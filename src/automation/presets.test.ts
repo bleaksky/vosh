@@ -191,9 +191,10 @@ describe('the Room, time, and weather colors preset', () => {
 
   it('colors every change in the weather the game sends, the whole line', () => {
     const weather = roomLines.lines.filter((l) => 'trigger' in l && l.trigger === 'weather.change');
-    // Fourteen from sky_event_text and ten from weather_affect_room.
-    expect(weather).toHaveLength(24);
-    expect(named('weather.change').patterns).toHaveLength(24);
+    // Fourteen from sky_event_text, ten from weather_affect_room and five
+    // from weather_hint.
+    expect(weather).toHaveLength(29);
+    expect(named('weather.change').patterns).toHaveLength(29);
     for (const entry of weather) {
       expect(span(named('weather.change'), plain(entry.line))).toBe(plain(entry.line));
     }
@@ -477,12 +478,12 @@ const SAMPLES_DRAW: Record<string, SampleRun[][]> = {
       [' and begin to smoke it.', null],
     ],
   ],
-  sent_tells: [[["You tell Tolliver 'The day has begun.'", null]]],
+  sent_tells: [[["You tell Tolliver 'The day begins.'", null]]],
   room_and_time: [
     [['[Exits: south]', 'green']],
     [['A villager is here, fighting Maren.', 'bright_red']],
     [['Maren is here, fighting a villager.', 'yellow']],
-    [['The day has begun.', 'blue']],
+    [['The day begins.', 'blue']],
     [['It starts to rain.', '#8fa7d9']],
   ],
 };
@@ -539,7 +540,7 @@ describe('the sample of every preset', () => {
     expect(parseRoutedLine({ pane: 'tell', text: line.text })).toMatchObject({
       direction: 'sent',
       speaker: 'Tolliver',
-      text: 'The day has begun.',
+      text: 'The day begins.',
     });
   });
 
@@ -835,7 +836,7 @@ describe('the colors a sample draws in', () => {
   it('finds the words a tell quotes, and no others', () => {
     const tell = presetById('sent_tells')!.sample[0].text;
     const at = quotedWords(tell);
-    expect(at && tell.slice(...at)).toBe('The day has begun.');
+    expect(at && tell.slice(...at)).toBe('The day begins.');
     expect(quotedWords("A villager's punch decimates you!")).toBeNull();
   });
 
@@ -850,9 +851,9 @@ describe('the colors a sample draws in', () => {
     for (const line of presetById('combat_incoming')!.sample) {
       expect(words(line.text, line.bars)).toEqual(["A villager's", 'punch']);
     }
-    expect(words("You tell Tolliver 'The day has begun.'", ['Tolliver'])).toEqual([
+    expect(words("You tell Tolliver 'The day begins.'", ['Tolliver'])).toEqual([
       'Tolliver',
-      'The day has begun.',
+      'The day begins.',
     ]);
     expect(words('You feel less sick.', ['dagger'])).toEqual([]);
   });

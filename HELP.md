@@ -611,7 +611,7 @@ The `Room, time, and weather colors` preset colors a room look, the clock, and t
 
 That red is the `room.target` trigger, and the red on the name in other lines is the `target.name` trigger. To keep your target yellow, turn off `Enabled` for each of them in Triggers. Or choose another color for `Your target` on the card of the preset. Each of these colors is a terminal color from your theme, so the colors change when you change the theme.
 
-A change in the weather turns pale blue, such as `It starts to rain.` or `A thick fog rolls in, shrouding the area.` That blue is `#8fa7d9`. It is a color of its own, separate from the blue and cyan of your theme. It is readable on every built in dark theme. On a light theme, `Keep highlight colors readable` under Accessibility makes it darker until it is readable.
+A change in the weather turns pale blue, such as `It starts to rain.` or `A thick fog forms.` When the game tells you what a blizzard, sandstorm, ice, mud, or fog does to you, that line also turns pale blue. That blue is `#8fa7d9`. It is a color of its own, separate from the blue and cyan of your theme. It is readable on every built in dark theme. On a light theme, `Keep highlight colors readable` under Accessibility makes it darker until it is readable.
 
 The exits, room, and target colors fill only the text that the game left with no color. So an aura, a red `[AFK]`, and the red `+` of a trap you see keep their own colors. The magenta covers only the WiZNET tag, so the message after it also keeps its colors. A say or a tell that quotes the same words stays as it was.
 
