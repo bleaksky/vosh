@@ -2270,6 +2270,20 @@ A player asked on December 6 for what CMUD gauges and buttons do. The value besi
 
 The order is G2, G1, G3. `Theme colors only` covers vitals and never a plugin's gauge. A pressed button has one look and a color, and looks a player defines in full stay out.
 
+#### December 6. G2, gauge options in Lua panes
+
+G2 is built. It is f3340e83 to 531326d8 on feat/lua-gauges, with this record after them.
+
+- A gauge takes `color`, `track` and `text` beside its label, value and max. `crates/script/src/color.rs` reads a color, and `pane.rs` stops a `pane:set` whose color names none, with a line that says what a color may be.
+- A hex color reaches the page as `#rrggbb` and draws as given under every theme. An ANSI name or an index from 0 to 15 takes your theme's color, and an index past 15 takes the fixed color of the 256 palette.
+- `mud.blend(a, b, t)` blends in Oklab, so red to green passes through yellow. It takes hex or an index from 16 to 255, since a theme color has no fixed value in Rust.
+- While every gauge of a pane shows its percent, the pane draws as before. Once one shows its value, its own words or nothing, every gauge of that pane gives its words one width, the longest up to 14 characters, so the meters line up. In a narrow pane the meter gives way first, then the name.
+- HELP 3.10 is now Make a pane and gauges with Lua, with the three fields, a breakpoint example and a blend example.
+
+Where G2 departs from the plan. Nothing in what it does. The words column and the order a narrow row gives way in came from the board, which the proposal did not name.
+
+At the close every gate passed on 531326d8. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,485 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets at 200, 260 and 360 pt and at 12, 14 and 16 px text. No run of the app drew a gauge from a plugin, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
