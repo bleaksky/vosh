@@ -131,3 +131,70 @@ async fn the_packets_of_one_read_send_the_pane_once_and_turning_it_off_empties_i
     );
     h.finish(grid).await;
 }
+
+/// A pane with one button that flips a state, sends a command for each
+/// way and draws itself again.
+const SNEAK_PANE: &str = "local pane = mud.pane('stance', 'Stance')
+local on = false
+local function draw()
+  pane:set({ { buttons = { { label = 'Sneak', pressed = on, on_click = function()
+    on = not on
+    mud.send(on and 'sneak' or 'visible')
+    draw()
+  end } } } })
+end
+draw()";
+
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_click_on_a_pane_button_sends_its_command_and_draws_the_pane_again() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options {
+        name: "Orla".into(),
+        ..Options::new(Build::New)
+    })
+    .await;
+    let folder = crate::disk::paths::plugins_dir(h.dir.path()).join("stance_pane");
+    std::fs::create_dir_all(&folder).expect("the plugin folder");
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "[plugin]\nname = \"stance_pane\"\n",
+    )
+    .expect("the manifest");
+    std::fs::write(folder.join("main.lua"), SNEAK_PANE).expect("the entry script");
+    h.connect().await;
+    h.until_shown("Welcome to the fake Aabahran, Orla.").await;
+    plugin(&h, "stance_pane", true).await;
+    h.until("the pane", |h| !sent(h).is_empty()).await;
+    let button = |h: &Harness| {
+        sent(h).last().expect("a send")["panes"][0]["blocks"][0]["buttons"][0].clone()
+    };
+    let first = button(&h);
+    assert_eq!(first["label"], "Sneak");
+    assert_eq!(first["pressed"], false);
+    let click = first["click"].as_i64().expect("a click id");
+
+    let heard = |h: &Harness| {
+        String::from_utf8_lossy(&h.servers[0].received.lock().expect("the bytes")).into_owned()
+    };
+    crate::ipc::panes::lua_pane_click(h.app.handle().clone(), h.app.state(), click, Some(h.first))
+        .await
+        .expect("the click");
+    h.until("the command", |h| heard(h).contains("sneak\r\n"))
+        .await;
+    h.until("the pane drawn again", |h| button(h)["pressed"] == true)
+        .await;
+
+    // The first id names no button now, so a late click sends nothing.
+    crate::ipc::panes::lua_pane_click(h.app.handle().clone(), h.app.state(), click, Some(h.first))
+        .await
+        .expect("the stale click");
+    let again = button(&h)["click"].as_i64().expect("a click id");
+    crate::ipc::panes::lua_pane_click(h.app.handle().clone(), h.app.state(), again, Some(h.first))
+        .await
+        .expect("the second click");
+    h.until("the second command", |h| heard(h).contains("visible\r\n"))
+        .await;
+    assert_eq!(heard(&h).matches("sneak\r\n").count(), 1);
+    h.finish(grid).await;
+}

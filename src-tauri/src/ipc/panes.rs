@@ -276,3 +276,26 @@ pub(crate) async fn lua_panes_get(
     let panes = session.connection.lock().lua_panes.all();
     Ok(panes)
 }
+
+/// A click on a button of a pane a plugin of `session` draws, or of the
+/// selected session. `click` is the id the pane sent with the button.
+/// The plugin's function runs under its limits, what it prints shows in
+/// the terminal, and what it sends goes to the game when the session
+/// runs a connection. A click on a button the pane no longer shows runs
+/// nothing.
+#[tauri::command]
+pub(crate) async fn lua_pane_click<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, SharedState>,
+    click: i64,
+    session: Option<SessionId>,
+) -> Result<(), String> {
+    let session = state.session(session)?;
+    let apply = {
+        let mut p = session.lock_profile().await;
+        let mut c = session.connection.lock();
+        crate::script::run_click(&mut p, &mut c, click).ran_under(p.open())
+    };
+    crate::session::effects::deliver_detached(&app, &session, apply).await;
+    Ok(())
+}

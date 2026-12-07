@@ -38,7 +38,22 @@ pub(crate) enum Block {
     Line {
         text: String,
     },
+    Buttons {
+        buttons: Vec<Button>,
+    },
     Rule,
+}
+
+/// One button as the page reads it. `click` is the id `lua_pane_click`
+/// takes, left out for a button that runs nothing.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub(crate) struct Button {
+    label: String,
+    pressed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    color: Option<Color>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    click: Option<i64>,
 }
 
 /// A color as the page reads it: `#rrggbb`, or a 256 palette index.
@@ -87,6 +102,17 @@ impl From<PaneBlock> for Block {
                 }
             }
             PaneBlock::Line(text) => Block::Line { text },
+            PaneBlock::Buttons(buttons) => Block::Buttons {
+                buttons: buttons
+                    .into_iter()
+                    .map(|button| Button {
+                        label: button.label,
+                        pressed: button.pressed,
+                        color: button.color.map(Color::from),
+                        click: button.click,
+                    })
+                    .collect(),
+            },
             PaneBlock::Rule => Block::Rule,
         }
     }
@@ -261,6 +287,21 @@ mod tests {
             }
             .into(),
             PaneBlock::Line("{red}Coastal North{reset}".into()).into(),
+            PaneBlock::Buttons(vec![
+                vosh_script::PaneButton {
+                    label: "Sneak".into(),
+                    pressed: true,
+                    color: Some(PaneColor::Rgb(0x3b, 0x6f, 0xd4)),
+                    click: Some(41),
+                },
+                vosh_script::PaneButton {
+                    label: "Idle".into(),
+                    pressed: false,
+                    color: None,
+                    click: None,
+                },
+            ])
+            .into(),
             PaneBlock::Rule.into(),
         ];
         assert_eq!(
@@ -272,6 +313,10 @@ mod tests {
                  "color": "#3b6fd4", "track": 5, "show": "text", "text": "novice"},
                 {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0, "show": "value"},
                 {"kind": "line", "text": "{red}Coastal North{reset}"},
+                {"kind": "buttons", "buttons": [
+                    {"label": "Sneak", "pressed": true, "color": "#3b6fd4", "click": 41},
+                    {"label": "Idle", "pressed": false},
+                ]},
                 {"kind": "rule"},
             ])
         );
