@@ -2,6 +2,21 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.97.0, December 6, 2026
+
+Give a vital a color of your own, and add gauges, bars and buttons to a Lua pane.
+
+### New
+
+- Give a vital a color of your own in `Settings › Layout › Customize vitals`. Select `Custom…` in the color menu and type a hex color such as `#3b6fd4`.
+- Turn on `Theme colors only` to show each vital in the colors of your theme. Vosh keeps your own colors for when you turn it off.
+- A gauge in a Lua pane takes a `color` for the full part and a `track` for the empty part. Its `text` shows the percent, the value, words of your own, or nothing.
+- `mud.blend` mixes two colors, so that a script can change the color of a gauge as its value changes.
+- A gauge with `style = "bar"` fills the row and shows its label and its text inside the bar.
+- A row in a Lua pane takes a `color` and shows on that color. Vosh makes the text black or white, so that you can read it.
+- A Lua pane can show buttons. A button runs a function of your plugin when you click it, and `pressed` shows a state that is on.
+- The help has examples for each of these in Make a pane, gauges, and buttons with Lua.
+
 ## 0.96.5, November 20, 2026
 
 A window that is too large for your screen opens at a size that fits.
