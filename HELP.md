@@ -727,7 +727,7 @@ Scripts talk to Vosh through the global `mud` table. `mud.send(text)` goes direc
 
 `mud.var(name)` reads a variable, `mud.set_var(name, value)` sets a session variable, `mud.set_profile_var(name, value)` sets a profile variable, and `mud.unset_var(name)` removes one. `mud.list(name)` gives a copy of a list as a table. `mud.set_list(name, items)` and `mud.set_profile_list(name, items)` put a list in place from a table of text, and `mud.unset_list(name)` removes one.
 
-`mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane and gauges with Lua at 3.10 shows.
+`mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane, gauges, and buttons with Lua at 3.10 shows.
 
 `mud.alert(title, options)` posts a banner with the title while you aren't looking at the session that runs the Lua. These are the `options`.
 
@@ -838,7 +838,7 @@ Each preset rings at most one time in 10 seconds, so a burst rings one time. Tel
 
 To ring on a line that you choose, use a trigger. Turn on a part in its `Alert` row, as Create a trigger at 3.2 shows.
 
-### 3.10 Make a pane and gauges with Lua
+### 3.10 Make a pane, gauges, and buttons with Lua
 
 <!-- id: automate.lua-panes -->
 
@@ -870,8 +870,46 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `{ row = { label, value } }`        | A row with a label and a value.                                                                                      |
 | `{ gauge = { label, value, max } }` | A row with a meter, like the Group pane.                                                                             |
 | `{ line = text }`                   | Terminal font text. `{red}` and `{reset}` color it.                                                                  |
+| `{ buttons = { button, ... } }`     | A row of buttons. In a narrow pane the row continues on the next line.                                               |
 | `{ rule = true }`                   | A thin line across the pane that sets the blocks apart.                                                              |
 | `pane:meta(text)`                   | The words beside the pane's name.                                                                                    |
+
+#### Add buttons
+
+A button runs a function of your plugin when you click it. The function can send commands, change a value, and draw the pane again.
+
+```lua
+local pane = mud.pane("stance", "Stance")
+local sneaking = false
+
+local function draw()
+  pane:set({
+    { buttons = {
+      { label = "Sneak", pressed = sneaking, color = "#3b6fd4", on_click = function()
+          sneaking = not sneaking
+          mud.send(sneaking and "sneak" or "visible")
+          draw()
+        end },
+      { label = "Scan", on_click = function() mud.send("scan") end },
+    } },
+  })
+end
+
+draw()
+```
+
+| Field      | What it does                                                                           |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `label`    | The text on the button.                                                                |
+| `on_click` | The function that runs when you click the button. A button without one is dim.         |
+| `pressed`  | When this is `true`, the button shows as pushed in. Use it to show a state that is on. |
+| `color`    | The color of the button. A gauge and a button take the same colors.                    |
+
+Your script keeps the state of each button. Thus a button can have two states or more. The function changes the state, sends the command for the new state, and draws the pane again. A trigger or a timer can change the same state and draw the pane again.
+
+- One pane can have 60 buttons at most.
+- Vosh runs 10 clicks in one second at most. It ignores the others and shows a line that tells you so.
+- What a button sends obeys the same limits as the other commands that Lua sends.
 
 #### Set the color and the text of a gauge
 
