@@ -4,8 +4,9 @@
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 
-use crate::actions::{Action, PaneBlock};
+use crate::actions::{Action, GaugeText, PaneBlock};
 use crate::api::{capped, with_state};
+use crate::color::{pane_color, PaneColor, FORMS};
 use crate::limits::{NAME_BYTES, PANE_BLOCKS, PANE_LINE_CHARS};
 use crate::owner::Owner;
 
@@ -120,12 +121,20 @@ fn block(lua: &Lua, n: usize, value: Value) -> LuaResult<PaneBlock> {
         }
         ("gauge", Value::Table(gauge)) => {
             let label = label(lua, n, "gauge", &gauge)?;
-            match (number(&gauge.raw_get(2)?), number(&gauge.raw_get(3)?)) {
-                (Some(value), Some(max)) => Ok(PaneBlock::Gauge { label, value, max }),
-                _ => fail(format!(
+            let (Some(value), Some(max)) = (number(&gauge.raw_get(2)?), number(&gauge.raw_get(3)?))
+            else {
+                return fail(format!(
                     "The gauge in pane block {n} needs a number for its value and its max."
-                )),
-            }
+                ));
+            };
+            Ok(PaneBlock::Gauge {
+                label,
+                value,
+                max,
+                color: gauge_color(n, "color", &gauge)?,
+                track: gauge_color(n, "track", &gauge)?,
+                text: gauge_text(lua, &gauge)?,
+            })
         }
         ("line", line) => match text_of(lua, &line)? {
             Some(line) => Ok(PaneBlock::Line(line)),
@@ -134,6 +143,34 @@ fn block(lua: &Lua, n: usize, value: Value) -> LuaResult<PaneBlock> {
         ("rule", Value::Boolean(true)) => Ok(PaneBlock::Rule),
         _ => fail(shape()),
     }
+}
+
+/// The `color` or `track` of a gauge, None when the gauge names none.
+fn gauge_color(n: usize, key: &str, gauge: &Table) -> LuaResult<Option<PaneColor>> {
+    match gauge.raw_get::<Value>(key)? {
+        Value::Nil => Ok(None),
+        value => match pane_color(&value) {
+            Some(color) => Ok(Some(color)),
+            None => fail(format!(
+                "The {key} of the gauge in pane block {n} needs {FORMS}."
+            )),
+        },
+    }
+}
+
+/// What a gauge shows beside its meter, from its `text`: `percent`, or
+/// nothing named, for its percent, `value` for its value over its max,
+/// `none` for nothing, and any other text as it is.
+fn gauge_text(lua: &Lua, gauge: &Table) -> LuaResult<GaugeText> {
+    Ok(match text_of(lua, &gauge.raw_get("text")?)? {
+        None => GaugeText::Percent,
+        Some(text) => match text.as_str() {
+            "percent" => GaugeText::Percent,
+            "value" => GaugeText::Value,
+            "none" => GaugeText::None,
+            _ => GaugeText::Own(text),
+        },
+    })
 }
 
 /// The label of a row or gauge, the first item of its table.
@@ -258,6 +295,9 @@ mod tests {
                             label: "Health".into(),
                             value: 1020.0,
                             max: 1200.0,
+                            color: None,
+                            track: None,
+                            text: GaugeText::Percent,
                         },
                         PaneBlock::Line("{red}It is pitch black ...{reset}".into()),
                         PaneBlock::Rule,
@@ -455,5 +495,90 @@ mod tests {
         let stopped = e.eval_in_plugin(WEATHER, "while true do end");
         assert_eq!(stopped.stopped, [weather()]);
         drops_after_release(&stopped);
+    }
+    /// The gauges `code` sets on a pane, as the blocks Vosh queues.
+    fn gauges(code: &str) -> Vec<PaneBlock> {
+        let mut e = ScriptEngine::new().unwrap();
+        let loaded = load(
+            &mut e,
+            &format!("mud.pane('weather', 'Weather'):set({code})"),
+        );
+        assert!(!loaded.failed, "{:?}", loaded.actions);
+        loaded
+            .actions
+            .into_iter()
+            .find_map(|action| match action {
+                Action::PaneSet { blocks, .. } => Some(blocks),
+                _ => None,
+            })
+            .expect("a pane set")
+    }
+
+    #[test]
+    fn a_gauge_takes_a_color_a_track_and_its_text() {
+        let gauge = |color, track, text| PaneBlock::Gauge {
+            label: "Beast".into(),
+            value: 25.0,
+            max: 110.0,
+            color,
+            track,
+            text,
+        };
+        assert_eq!(
+            gauges(
+                "{ { gauge = { 'Beast', 25, 110, color = '#3b6fd4', track = '#5b2a86', text = 'value' } },                    { gauge = { 'Beast', 25, 110, color = 'bright_blue', track = 208, text = 'novice' } },                    { gauge = { 'Beast', 25, 110, color = '#abc', text = 'none' } },                    { gauge = { 'Beast', 25, 110, text = 'percent' } },                    { gauge = { 'Beast', 25, 110, text = 12 } } }"
+            ),
+            vec![
+                gauge(
+                    Some(PaneColor::Rgb(0x3b, 0x6f, 0xd4)),
+                    Some(PaneColor::Rgb(0x5b, 0x2a, 0x86)),
+                    GaugeText::Value
+                ),
+                gauge(
+                    Some(PaneColor::Index(12)),
+                    Some(PaneColor::Index(208)),
+                    GaugeText::Own("novice".into())
+                ),
+                gauge(
+                    Some(PaneColor::Rgb(0xaa, 0xbb, 0xcc)),
+                    None,
+                    GaugeText::None
+                ),
+                gauge(None, None, GaugeText::Percent),
+                gauge(None, None, GaugeText::Own("12".into())),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_gauge_color_that_names_no_color_stops_the_set() {
+        for (code, key) in [
+            (
+                "{ { gauge = { 'Beast', 25, 110, color = 'purplish' } } }",
+                "color",
+            ),
+            (
+                "{ { gauge = { 'Beast', 25, 110, color = 'abcdef' } } }",
+                "color",
+            ),
+            ("{ { gauge = { 'Beast', 25, 110, track = 256 } } }", "track"),
+            ("{ { gauge = { 'Beast', 25, 110, track = 1.5 } } }", "track"),
+            (
+                "{ { gauge = { 'Beast', 25, 110, track = true } } }",
+                "track",
+            ),
+        ] {
+            let mut e = ScriptEngine::new().unwrap();
+            let out = load(
+                &mut e,
+                &format!("mud.pane('weather', 'Weather'):set({code})"),
+            );
+            let want = format!(
+                "The {key} of the gauge in pane block 1 needs an ANSI name like red, #rrggbb hex, \
+                 or a palette index from 0 to 255."
+            );
+            let lines = error_lines(&out);
+            assert!(lines.iter().any(|l| l.contains(&want)), "{code}: {lines:?}");
+        }
     }
 }

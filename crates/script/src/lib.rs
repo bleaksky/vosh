@@ -14,6 +14,7 @@
 mod actions;
 mod api;
 mod budget;
+mod color;
 mod env;
 mod hook;
 mod json;
@@ -39,8 +40,9 @@ use mlua::{Function, Lua, Table, Value};
 use regex::Regex;
 use thiserror::Error;
 
-pub use actions::{Action, PaneBlock, Place};
+pub use actions::{Action, GaugeText, PaneBlock, Place};
 use budget::{Budget, Event};
+pub use color::PaneColor;
 use env::Envs;
 pub use limits::StopReason;
 use limits::{Limits, Stop};

@@ -9,23 +9,83 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
-use vosh_script::PaneBlock;
+use vosh_script::{GaugeText, PaneBlock, PaneColor};
 
 /// One block of a pane as the page reads it, told apart by `kind`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum Block {
-    Row { label: String, value: String },
-    Gauge { label: String, value: f64, max: f64 },
-    Line { text: String },
+    Row {
+        label: String,
+        value: String,
+    },
+    /// `color` and `track` go only when the plugin picked one, and
+    /// `show` only when the gauge shows more or less than its percent,
+    /// with `text` for words of the plugin's own.
+    Gauge {
+        label: String,
+        value: f64,
+        max: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        track: Option<Color>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        show: Option<&'static str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+    },
+    Line {
+        text: String,
+    },
     Rule,
+}
+
+/// A color as the page reads it: `#rrggbb`, or a 256 palette index.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub(crate) enum Color {
+    Hex(String),
+    Index(u8),
+}
+
+impl From<PaneColor> for Color {
+    fn from(color: PaneColor) -> Self {
+        match color {
+            PaneColor::Rgb(r, g, b) => Color::Hex(format!("#{r:02x}{g:02x}{b:02x}")),
+            PaneColor::Index(n) => Color::Index(n),
+        }
+    }
 }
 
 impl From<PaneBlock> for Block {
     fn from(block: PaneBlock) -> Self {
         match block {
             PaneBlock::Row { label, value } => Block::Row { label, value },
-            PaneBlock::Gauge { label, value, max } => Block::Gauge { label, value, max },
+            PaneBlock::Gauge {
+                label,
+                value,
+                max,
+                color,
+                track,
+                text,
+            } => {
+                let (show, text) = match text {
+                    GaugeText::Percent => (None, None),
+                    GaugeText::Value => (Some("value"), None),
+                    GaugeText::None => (Some("none"), None),
+                    GaugeText::Own(words) => (Some("text"), Some(words)),
+                };
+                Block::Gauge {
+                    label,
+                    value,
+                    max,
+                    color: color.map(Color::from),
+                    track: track.map(Color::from),
+                    show,
+                    text,
+                }
+            }
             PaneBlock::Line(text) => Block::Line { text },
             PaneBlock::Rule => Block::Rule,
         }
@@ -177,6 +237,27 @@ mod tests {
                 label: "Health".into(),
                 value: 1020.0,
                 max: 1200.0,
+                color: None,
+                track: None,
+                text: GaugeText::Percent,
+            }
+            .into(),
+            PaneBlock::Gauge {
+                label: "Beast".into(),
+                value: 25.0,
+                max: 110.0,
+                color: Some(PaneColor::Rgb(0x3b, 0x6f, 0xd4)),
+                track: Some(PaneColor::Index(5)),
+                text: GaugeText::Own("novice".into()),
+            }
+            .into(),
+            PaneBlock::Gauge {
+                label: "Beast".into(),
+                value: 25.0,
+                max: 110.0,
+                color: None,
+                track: None,
+                text: GaugeText::Value,
             }
             .into(),
             PaneBlock::Line("{red}Coastal North{reset}".into()).into(),
@@ -187,6 +268,9 @@ mod tests {
             json!([
                 {"kind": "row", "label": "Sky", "value": "rainy"},
                 {"kind": "gauge", "label": "Health", "value": 1020.0, "max": 1200.0},
+                {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0,
+                 "color": "#3b6fd4", "track": 5, "show": "text", "text": "novice"},
+                {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0, "show": "value"},
                 {"kind": "line", "text": "{red}Coastal North{reset}"},
                 {"kind": "rule"},
             ])

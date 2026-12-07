@@ -7,6 +7,7 @@ use std::time::Duration;
 use vosh_automation::alert::AlertParts;
 use vosh_automation::vars::Scope;
 
+use crate::color::PaneColor;
 use crate::owner::Owner;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -156,13 +157,36 @@ pub enum Action {
     },
 }
 
+/// What a gauge shows beside its meter.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum GaugeText {
+    /// Its percent, as the Group pane shows.
+    #[default]
+    Percent,
+    /// Its value over its max, like `25 / 110`.
+    Value,
+    /// Nothing.
+    None,
+    /// The plugin's own words.
+    Own(String),
+}
+
 /// One block of a pane a plugin draws, which the page shows as text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PaneBlock {
     /// A label and a value on one row.
     Row { label: String, value: String },
-    /// A row with a meter, filled `value` of `max`.
-    Gauge { label: String, value: f64, max: f64 },
+    /// A row with a meter, filled `value` of `max`. `color` paints the
+    /// fill and `track` the part left empty, each the pane's own when
+    /// None.
+    Gauge {
+        label: String,
+        value: f64,
+        max: f64,
+        color: Option<PaneColor>,
+        track: Option<PaneColor>,
+        text: GaugeText,
+    },
     /// A line in the terminal font, with Vosh color codes.
     Line(String),
     /// A thin line between blocks.
@@ -174,7 +198,14 @@ impl PaneBlock {
     fn text_len(&self) -> usize {
         match self {
             PaneBlock::Row { label, value } => label.len() + value.len(),
-            PaneBlock::Gauge { label, .. } | PaneBlock::Line(label) => label.len(),
+            PaneBlock::Gauge { label, text, .. } => {
+                label.len()
+                    + match text {
+                        GaugeText::Own(words) => words.len(),
+                        _ => 0,
+                    }
+            }
+            PaneBlock::Line(label) => label.len(),
             PaneBlock::Rule => 0,
         }
     }
