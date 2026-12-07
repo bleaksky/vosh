@@ -2315,7 +2315,7 @@ G3 is built. It is 206199f0 to 5961db0b on feat/lua-gauges, with this record aft
 
 Where G3 departs from the plan. Nothing in what it does. `fixtures/ipc/names.txt` gains `lua_pane_click` for this item.
 
-At the close every gate passed on 5961db0b. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,495 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. A test through the real session against the fake game clicks a button, sees its command reach the game and the pane drawn again pressed, and sees a late click on the old id send nothing. The board drew the real pane with the real sheets at 200, 260 and 320 pt and at 12, 13 and 16 px text, with no button past the pane's edge. No run of the app clicked a button, so your app check waits.
+At the close every gate passed on 5961db0b. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,495 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. A test through the real session against the fake game clicks a button, sees its command reach the game and the pane drawn again pressed, and sees a late click on the old id send nothing. The board drew the real pane with the real sheets at 200, 260 and 320 pt and at 12, 13 and 16 px text, with no button past the pane's edge. No run of the app clicked a button before the close. You ran a test plugin in the dev window on December 6 and passed G3.
 
 ## Part 5. Decisions for you
 
