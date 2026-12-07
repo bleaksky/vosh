@@ -2299,7 +2299,7 @@ Where G1 departs from the plan. The plan put a color well and a hex field in the
 
 At the close every gate passed on 60ceee57. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,493 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real card with the real sheets at rest, with a hex color and its list open, and under Theme colors only, with no row past its edge. No run of the app picked a color, so your app check waits. An older installed Vosh that saves the profile drops `vitals_hex`, as it drops any key it does not know.
 
-You sent a CMUD window on December 6 as another look for gauges, a wide bar with its label and value inside it and rows on a colored ground. It is not built and waits for your word.
+You sent a CMUD window on December 6 as another look for gauges, a wide bar with its label and value inside it and rows on a colored ground. You approved it the same day as G4, to follow G3. A gauge takes a bar style that fills the row with its label and value inside it, and a row takes a color for its ground.
 
 ## Part 5. Decisions for you
 
