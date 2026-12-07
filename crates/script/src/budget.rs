@@ -31,6 +31,8 @@ pub(crate) enum Event {
     Timers,
     /// The last packets, handed to the GMCP handlers a call just made.
     Replay,
+    /// A click on a button of a pane.
+    Click,
 }
 
 /// The time each owner spent on one event, and whose handlers it skipped.

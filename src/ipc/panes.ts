@@ -86,13 +86,46 @@ export function subscribePaneLayoutChanged(cb: (payload: unknown) => void): Prom
   return listen<unknown>(PANE_LAYOUT_CHANGED, (event) => cb(event.payload));
 }
 
+/** A color a plugin picked: `#rrggbb`, or a 256 palette index, whose
+ *  first sixteen follow your theme. */
+export type LuaColor = string | number;
+
+/** What a gauge shows beside its meter: its percent, its value over its
+ *  max, nothing, or the plugin's own words in `text`. */
+export type LuaGaugeShow = 'percent' | 'value' | 'none' | 'text';
+
 /** One block of a Lua pane, `Block` in src-tauri/src/script/panes.rs.
- *  A line carries Vosh color codes like {red}. */
+ *  A line carries Vosh color codes like {red}. A gauge left without a
+ *  color, a track or a show draws as the Group pane does, with its
+ *  percent. A row with a color draws on that color. */
 export type LuaBlock =
-  | { kind: 'row'; label: string; value: string }
-  | { kind: 'gauge'; label: string; value: number; max: number }
+  | { kind: 'row'; label: string; value: string; color?: LuaColor }
+  | {
+      kind: 'gauge';
+      label: string;
+      value: number;
+      max: number;
+      color?: LuaColor;
+      track?: LuaColor;
+      show?: LuaGaugeShow;
+      text?: string;
+      /** Drawn as a bar the width of the row, its label and words
+       *  inside it. */
+      bar?: boolean;
+    }
   | { kind: 'line'; text: string }
+  | { kind: 'buttons'; buttons: LuaButton[] }
   | { kind: 'rule' };
+
+/** One button of a Lua pane. `click` is the id luaPaneClick takes, left
+ *  out for a button that runs nothing. Each time the plugin draws the
+ *  pane its buttons get new ids, so a click on an old one runs nothing. */
+export interface LuaButton {
+  label: string;
+  pressed: boolean;
+  color?: LuaColor;
+  click?: number;
+}
 
 /** A pane a plugin draws, by its plugin and the id mud.pane took, with
  *  its title, the words beside it, empty for none, and its blocks. */
@@ -102,6 +135,12 @@ export interface LuaPane {
   title: string;
   meta: string;
   blocks: LuaBlock[];
+}
+
+/** Run the function of the button `click` names, in `session` or the
+ *  selected session. What it sends goes to the game. */
+export function luaPaneClick(click: number, session?: number): Promise<void> {
+  return invoke('lua_pane_click', { click, session });
 }
 
 /** What changed in a session's Lua panes since the last send: each pane

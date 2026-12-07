@@ -118,6 +118,15 @@ pub(crate) fn run_console(
     result
 }
 
+/// Run the function of the pane button a click named by `click`, with
+/// the connection's variables fresh. A click the engine knows no button
+/// for runs nothing.
+pub(crate) fn run_click(profile: &mut Profile, c: &mut Connection, click: i64) -> ApplyResult {
+    refresh_vars(profile, c);
+    let outcome = c.script.click_button(click);
+    apply_actions(profile, c, outcome)
+}
+
 /// Turn off each trigger and alias whose Lua Vosh stopped in `outcome`,
 /// in the session whose stops `key` names, until you save it again or
 /// restart Vosh. The engine holds a stopped plugin or loose script off
@@ -796,6 +805,7 @@ mod tests {
             blocks: vec![vosh_script::PaneBlock::Row {
                 label: "Sky".into(),
                 value: value.into(),
+                color: None,
             }],
         }
     }
@@ -830,7 +840,8 @@ mod tests {
             pane.blocks,
             [panes::Block::Row {
                 label: "Sky".into(),
-                value: "rainy".into()
+                value: "rainy".into(),
+                color: None,
             }]
         );
         // A set for a pane the plugin never drew changes nothing.

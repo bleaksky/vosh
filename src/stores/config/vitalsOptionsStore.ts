@@ -3,7 +3,7 @@ import {
   DEFAULT_VITALS_OPTIONS,
   subscribeVitalsOptionsChanged,
   vitalsOptionsOf,
-  type VitalsColors,
+  type VitalsPicks,
   type VitalsOptions,
 } from '../../ipc/uiConfigVitals';
 import { createConfigStore } from './configStore';
@@ -17,7 +17,7 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-function sameColors(a: VitalsColors, b: VitalsColors): boolean {
+function sameColors(a: VitalsPicks, b: VitalsPicks): boolean {
   return a.hp === b.hp && a.mana === b.mana && a.move === b.move;
 }
 

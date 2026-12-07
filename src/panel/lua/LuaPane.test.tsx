@@ -8,7 +8,8 @@ import { chatInks } from '../chat/chatColors';
 import { PaneLeafContext } from '../paneActions';
 import type { PaneLeaf } from '../paneLayout';
 import { FakeDocument, FakeElement } from '../../test/fakeDom';
-import { LuaPane as LuaPaneLeaf, LuaPaneView } from './LuaPane';
+import { invoke as tauriInvoke } from '@tauri-apps/api/core';
+import { LuaButtons, LuaPane as LuaPaneLeaf, LuaPaneView } from './LuaPane';
 
 // The stores behind the header and its menu reach the Tauri bridge when
 // they start. The view draws from plain values and never calls it.
@@ -128,6 +129,196 @@ describe('LuaPaneView', () => {
     expect(pct(50, 40)).toEqual(['100', '100']);
     expect(pct(-5, 40)).toEqual(['0', '0']);
     expect(pct(5, 0)).toEqual(['0', '0']);
+  });
+
+  it('paints a gauge in the color and the track its plugin picked', () => {
+    const html = draw(
+      weather([
+        { kind: 'gauge', label: 'Beast', value: 55, max: 110, color: '#3b6fd4', track: '#5b2a86' },
+        { kind: 'gauge', label: 'Mana', value: 1, max: 2, color: 1, track: 208 },
+        { kind: 'gauge', label: 'Moves', value: 1, max: 2 },
+      ]),
+    );
+    expect(html).toContain(
+      '<span class="pane-member-meter" style="background:#5b2a86" aria-hidden="true">' +
+        '<span class="pane-member-fill" style="width:50%;background:#3b6fd4"></span>',
+    );
+    // An index under 16 takes your theme's color, and one past it the
+    // fixed color of the 256 palette.
+    expect(html).toContain(
+      `<span class="pane-member-meter" style="background:#ff8700" aria-hidden="true">` +
+        `<span class="pane-member-fill" style="width:50%;background:${palette.red}"></span>`,
+    );
+    expect(html).toContain(
+      '<span class="pane-member-meter" aria-hidden="true">' +
+        '<span class="pane-member-fill" style="width:50%"></span>',
+    );
+  });
+
+  it('shows a gauge value, its own words or nothing, in one column', () => {
+    const html = body(
+      draw(
+        weather([
+          { kind: 'gauge', label: 'Beast', value: 25, max: 110 },
+          { kind: 'gauge', label: 'Beast', value: 25.26, max: 110, show: 'value' },
+          { kind: 'gauge', label: 'Beast', value: 25, max: 110, show: 'text', text: 'novice' },
+          { kind: 'gauge', label: 'Beast', value: 25, max: 110, show: 'none' },
+        ]),
+      ),
+    );
+    const words = [...html.matchAll(/pane-lua-gauge-words" style="width:(\d+)ch">([^<]*)</g)].map(
+      (m) => [m[1], m[2]],
+    );
+    // The longest words, 25.3 / 110, set the width of all four.
+    expect(words).toEqual([
+      ['10', '23%'],
+      ['10', '25.3 / 110'],
+      ['10', 'novice'],
+      ['10', ''],
+    ]);
+    expect(html).not.toContain('pane-member-pct');
+    expect(html.match(/class="pane-row pane-lua-gauge-free"/g)).toHaveLength(4);
+  });
+
+  it('caps the column at 14 characters and drops it when no gauge shows words', () => {
+    const long = body(
+      draw(
+        weather([
+          { kind: 'gauge', label: 'Beast', value: 1, max: 2, show: 'text', text: 'a'.repeat(40) },
+        ]),
+      ),
+    );
+    expect(long).toContain('pane-lua-gauge-words" style="width:14ch"');
+    const none = body(
+      draw(weather([{ kind: 'gauge', label: 'Beast', value: 1, max: 2, show: 'none' }])),
+    );
+    expect(none).not.toContain('pane-lua-gauge-words');
+    expect(none).not.toContain('pane-member-pct');
+  });
+
+  it('draws a row on the color its plugin gave it, in words that read on it', () => {
+    const html = body(
+      draw(
+        weather([
+          { kind: 'row', label: 'Chest', value: 'Damage', color: '#2e7d32' },
+          { kind: 'row', label: 'Kidneys', value: 'Poison', color: '#ffff4d' },
+          { kind: 'row', label: 'Sky', value: 'rainy' },
+        ]),
+      ),
+    );
+    expect(html).toContain(
+      '<li class="pane-row pane-lua-tinted" style="--row-tint:#2e7d32;--row-on:#ffffff">' +
+        '<span class="pane-row-name">Chest</span><span class="pane-row-value">Damage</span></li>',
+    );
+    expect(html).toContain('style="--row-tint:#ffff4d;--row-on:#000000"');
+    expect(html).toContain('<li class="pane-row"><span class="pane-row-name">Sky</span>');
+  });
+
+  it('draws a bar gauge with its label and words inside, once for each ground', () => {
+    const html = body(
+      draw(
+        weather([
+          {
+            kind: 'gauge',
+            label: 'Beast',
+            value: 55,
+            max: 110,
+            bar: true,
+            color: '#3b6fd4',
+            track: '#c0c0c0',
+            show: 'value',
+          },
+        ]),
+      ),
+    );
+    expect(html).toContain(
+      '<li class="pane-row pane-lua-bar" style="--bar-pct:50%;--bar-fill:#3b6fd4;' +
+        '--bar-on-fill:#ffffff;--bar-track:#c0c0c0;--bar-on-track:#000000">',
+    );
+    const words =
+      '<span class="pane-lua-bar-name">Beast</span>' +
+      '<span class="pane-lua-bar-words">55 / 110</span></span>';
+    expect(html).toContain(`<span class="pane-lua-bar-text">${words}`);
+    // The copy clipped to the full part stays out of a screen reader.
+    expect(html).toContain(`<span class="pane-lua-bar-text is-over" aria-hidden="true">${words}`);
+    expect(html).not.toContain('pane-member-meter');
+  });
+
+  it('keeps a plain bar on the pane tones, and its words out of the thin gauges column', () => {
+    const html = body(
+      draw(
+        weather([
+          {
+            kind: 'gauge',
+            label: 'Beast',
+            value: 1,
+            max: 4,
+            bar: true,
+            show: 'text',
+            text: 'novice',
+          },
+          { kind: 'gauge', label: 'Elf', value: 1, max: 4, bar: true, show: 'none' },
+          { kind: 'gauge', label: 'Moves', value: 1, max: 4 },
+        ]),
+      ),
+    );
+    expect(html).toContain('<li class="pane-row pane-lua-bar" style="--bar-pct:25%">');
+    expect(html).toContain('<span class="pane-lua-bar-words">novice</span>');
+    // A bar with no words draws its name alone.
+    expect(html).toContain(
+      '<span class="pane-lua-bar-text"><span class="pane-lua-bar-name">Elf</span></span>',
+    );
+    // The thin gauge keeps the percent column, since no thin gauge shows words.
+    expect(html).toContain('<span class="pane-member-pct">25%</span>');
+  });
+
+  it('draws a row of buttons, pressed, tinted and resting', () => {
+    const html = body(
+      draw(
+        weather([
+          {
+            kind: 'buttons',
+            buttons: [
+              { label: 'Sneak', pressed: true, color: '#3b6fd4', click: 7 },
+              { label: 'Hide', pressed: false, color: '#f5e663', click: 8 },
+              { label: 'Scan', pressed: false, click: 9 },
+              { label: '<b>Rest</b>', pressed: false },
+            ],
+          },
+        ]),
+      ),
+    );
+    expect(html).toContain('<li class="pane-lua-buttons">');
+    // Pressed says so, and its words take white on the dark tint.
+    expect(html).toContain(
+      '<button type="button" class="pane-lua-button is-pressed" ' +
+        'style="--button-tint:#3b6fd4;--button-on:#ffffff" aria-pressed="true">Sneak</button>',
+    );
+    // A light tint takes black words once pressed.
+    expect(html).toContain('style="--button-tint:#f5e663;--button-on:#000000">Hide</button>');
+    expect(html).toContain('<button type="button" class="pane-lua-button">Scan</button>');
+    // A button with nothing to run rests, and its label stays text.
+    expect(html).toContain(
+      '<button type="button" class="pane-lua-button" disabled="">&lt;b&gt;Rest&lt;/b&gt;</button>',
+    );
+  });
+
+  it('sends the id of the button you click, and nothing for one that rests', () => {
+    const invoke = vi.mocked(tauriInvoke);
+    invoke.mockClear();
+    const row = LuaButtons({
+      buttons: [
+        { label: 'Sneak', pressed: false, click: 7 },
+        { label: 'Rest', pressed: false },
+      ],
+      palette,
+    });
+    const [sneak, rest] = (row.props as { children: { props: { onClick?: () => void } }[] })
+      .children;
+    sneak.props.onClick?.();
+    expect(invoke).toHaveBeenCalledWith('lua_pane_click', { click: 7, session: undefined });
+    expect(rest.props.onClick).toBeUndefined();
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it('keeps markup in a line as text', () => {

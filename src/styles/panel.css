@@ -1037,6 +1037,161 @@ body.is-arranging-drag * {
   background: var(--divider);
 }
 
+/* In a narrow pane the meter gives way first, then the name, and the
+   words stay whole. The meter grows from nothing into the room the name
+   and the words leave, up to its 48 px, and its margin takes the rest. */
+.pane-lua-gauge-free .pane-row-name {
+  flex: 0 1 auto;
+  margin-right: 8px;
+}
+
+.pane-lua-gauge-free .pane-member-meter {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 48px;
+  margin-left: auto;
+}
+
+/* The words beside a gauge that shows more than its percent. LuaPane
+   gives every gauge of the pane one width, so the meters line up, and
+   longer words end in an ellipsis. */
+.pane-lua-gauge-words {
+  flex: none;
+  max-width: 60%;
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+}
+
+/* A row on a color of the plugin's, and a gauge drawn as a bar. Both
+   paint a block inside the row, 12 px from the left edge and 8 from the
+   right with a 1 px gap above and below, so a run of them reads as a
+   table. The words keep the row's own insets, which sets them 6 and 4 px
+   inside the block. */
+.pane-lua-tinted::before,
+.pane-lua-bar::before {
+  content: '';
+  position: absolute;
+  inset: 1px 8px 1px 12px;
+  border-radius: var(--r-key);
+}
+
+.pane-lua-tinted::before {
+  background: var(--row-tint);
+}
+
+.pane-lua-tinted .pane-row-name,
+.pane-lua-tinted .pane-row-value {
+  position: relative;
+  color: var(--row-on);
+}
+
+/* The bar: one block, the full part to the gauge's percent and the
+   empty part after it. Its words draw twice in the same place, in the
+   tone for the empty part and, clipped to the full part, in the tone
+   for that. */
+.pane-lua-bar::before {
+  background: linear-gradient(
+    to right,
+    var(--bar-fill, var(--secondary)) var(--bar-pct),
+    var(--bar-track, var(--divider)) var(--bar-pct)
+  );
+}
+
+.pane-lua-bar-text {
+  position: absolute;
+  inset: 1px 8px 1px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 6px;
+  color: var(--bar-on-track, var(--text));
+  font-weight: 500;
+}
+
+.pane-lua-bar-text.is-over {
+  clip-path: inset(0 calc(100% - var(--bar-pct)) 0 0);
+  color: var(--bar-on-fill, var(--panel));
+}
+
+.pane-lua-bar-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-lua-bar-words {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A row of buttons a plugin draws. They wrap in a narrow pane. A button
+   takes its plugin's tint for its rim and its words, and a pressed one
+   fills with it, the words in black or white by which reads on it, so
+   the state shows at a glance. With no tint the rim is the separator and a pressed button
+   fills with the secondary tone. A button with nothing to run rests. */
+.pane-lua-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: round(4px * var(--mud-scale), 1px) 6px;
+  padding: round(3px * var(--mud-scale), 1px) 12px round(3px * var(--mud-scale), 1px) 18px;
+}
+
+.pane-lua-button {
+  flex: none;
+  max-width: 100%;
+  height: round(20px * var(--mud-scale), 1px);
+  margin: 0;
+  padding: 0 round(8px * var(--mud-scale), 1px);
+  border: 0;
+  border-radius: var(--r-key);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--button-tint, var(--sep));
+  color: var(--button-tint, var(--text));
+  font: inherit;
+  font-size: var(--mud-text);
+  line-height: round(20px * var(--mud-scale), 1px);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane-lua-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--button-tint, var(--text)) 14%, transparent);
+}
+
+.pane-lua-button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--button-tint, var(--text)) 24%, transparent);
+}
+
+.pane-lua-button.is-pressed,
+.pane-lua-button.is-pressed:hover:not(:disabled) {
+  background: var(--button-tint, var(--secondary));
+  box-shadow:
+    inset 0 0 0 1px var(--button-tint, var(--secondary)),
+    inset 0 1px 2px rgb(0 0 0 / 35%);
+  color: var(--button-on, var(--panel));
+}
+
+.pane-lua-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pane-lua-button:disabled {
+  opacity: 0.5;
+}
+
 /* Close pane under the note of a plugin you removed. */
 .pane-lua-close {
   padding: 6px 12px 0 18px;

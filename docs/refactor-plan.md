@@ -2260,6 +2260,78 @@ The review found three faults and smaller ones, fixed with tests.
 - The CHARSET answer reads a request with the `[TTABLE ]` version RFC 2066 allows, and knows more Latin 1 names.
 - Two things stay as they are. `charset_set`, like `reconnect_set`, says it saved when the file failed to write, since `save_by` reports nothing, and up to three bytes of a character that waits when the link ends are lost.
 
+#### December 6. Gauges and buttons
+
+A player asked on December 6 for what CMUD gauges and buttons do. The value beside a bar, any color on a bar and on its empty part, colors that change at breakpoints, gradients, and buttons that keep a state and send commands. You approved three items the same day, each its own stop, on feat/lua-gauges from main aacac82c. They sit outside the seven of October 27, which you accepted.
+
+1. G2, gauge options in Lua panes. A gauge takes `color`, `track` and `text`. A color is an ANSI name, `#rrggbb` hex or a 256 palette index. `text` is `percent` as now, `value` for `25 / 110`, `none`, or words of your own. `mud.blend(a, b, t)` gives the color between two colors. Breakpoints need no new call, since the script picks the color, and HELP 3.10 gains an example of each. Its heading names gauges.
+2. G1, any color on a vital. The color list under Customize vitals keeps Default and the theme's sixteen and gains `Custom…` with a color well and a hex field. `Theme colors only`, off at first, hides `Custom…` and draws a vital with a hex pick in Default, and keeps the pick for when you turn it off. A hex pick still turns the low and warn tones. Hex picks save in a new key beside `vitals_colors`, so an older build still reads the slots.
+3. G3, buttons in Lua panes. `{ buttons = { { label, pressed, color, on_click }, … } }` draws one row of buttons. The script keeps the state, so its handler sends what it likes and draws the pane again, which gives two states or many. A click runs the handler under the plugin's time budget and send caps, as an alias body runs. Each `pane:set` replaces the handlers. Vosh caps the buttons in a pane and the clicks in a second.
+
+The order is G2, G1, G3. `Theme colors only` covers vitals and never a plugin's gauge. A pressed button has one look and a color, and looks a player defines in full stay out.
+
+#### December 6. G2, gauge options in Lua panes
+
+G2 is built. It is f3340e83 to 531326d8 on feat/lua-gauges, with this record after them.
+
+- A gauge takes `color`, `track` and `text` beside its label, value and max. `crates/script/src/color.rs` reads a color, and `pane.rs` stops a `pane:set` whose color names none, with a line that says what a color may be.
+- A hex color reaches the page as `#rrggbb` and draws as given under every theme. An ANSI name or an index from 0 to 15 takes your theme's color, and an index past 15 takes the fixed color of the 256 palette.
+- `mud.blend(a, b, t)` blends in Oklab, so red to green passes through yellow. It takes hex or an index from 16 to 255, since a theme color has no fixed value in Rust.
+- While every gauge of a pane shows its percent, the pane draws as before. Once one shows its value, its own words or nothing, every gauge of that pane gives its words one width, the longest up to 14 characters, so the meters line up. In a narrow pane the meter gives way first, then the name.
+- HELP 3.10 is now Make a pane and gauges with Lua, with the three fields, a breakpoint example and a blend example.
+
+Where G2 departs from the plan. Nothing in what it does. The words column and the order a narrow row gives way in came from the board, which the proposal did not name.
+
+At the close every gate passed on 531326d8. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,485 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets at 200, 260 and 360 pt and at 12, 14 and 16 px text. No run of the app drew a gauge from a plugin before the close. You ran a test plugin in the dev window on December 6 and passed G2.
+
+#### December 6. G1, any color on a vital
+
+G1 is built. It is 0fb01be4 and 60ceee57 on feat/lua-gauges, with this record after them.
+
+- `Custom…` ends the color list of a vital. It starts a hex color from the color the vital shows, its slot's color or the text color for Default. The row then holds a hex field beside the swatch, with the system color picker on its small swatch. The swatch still opens the list, with a check on `Custom…`.
+- A hex color draws as given under every theme. Vosh lifts a slot to 3:1 on the panel and leaves a hex color alone, since it is yours to the digit. It still turns the low and warn tones, and `Custom…` says Like low or Like warn by the measure a slot takes.
+- `Theme colors only` sits under the list, off at first. While on, `Custom…` leaves the list, the hex field goes, and a vital with a hex color draws in Default. The pick stays in the profile and comes back when you turn it off. A slot you pick for that vital while it is on replaces the hex color.
+- The profile keeps hex colors in `[ui.vitals_hex]`, each `#rrggbb` in lower case, beside `[ui.vitals_colors]`, and `vitals_theme_only` once it is on. A vital holds a slot or a hex color, never both. A hand edit that names no hex color drops that vital and the profile still loads.
+- The panel footer, the status line and the gallery draw from one set of picks, `vitalsPicksOf` in `src/ipc/uiConfigVitals.ts`, so none of them reads the two fields apart.
+- Settings search finds the switch, and `fixtures/links/settings-anchors.json` gains its anchor for this item.
+
+Where G1 departs from the plan. The plan put a color well and a hex field in the list. The list is a menu, which holds no field, so `Custom…` is a row of the list and the field sits in the vital's row. `UiConfig` grew past the size clippy lets a future hold on the stack in the import tests, so their helper boxes that future as the session tests do.
+
+At the close every gate passed on 60ceee57. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,493 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real card with the real sheets at rest, with a hex color and its list open, and under Theme colors only, with no row past its edge. No run of the app picked a color before the close. You ran the dev window on December 6 and passed G1. An older installed Vosh that saves the profile drops `vitals_hex`, as it drops any key it does not know.
+
+You sent a CMUD window on December 6 as another look for gauges, a wide bar with its label and value inside it and rows on a colored ground. You approved it the same day as G4, to follow G3. A gauge takes a bar style that fills the row with its label and value inside it, and a row takes a color for its ground.
+
+#### December 6. G3, buttons in Lua panes
+
+G3 is built. It is 206199f0 to 5961db0b on feat/lua-gauges, with this record after them.
+
+- `{ buttons = { { label, pressed, color, on_click }, … } }` draws one row of buttons, which wraps in a narrow pane. A pressed button fills with its color, its words black or white by which reads on it. A button with no `on_click` rests.
+- The script keeps the state. Its function flips the state, sends the command for the new state and draws the pane again, which gives two states or many, and a trigger or a timer can change the same state.
+- Vosh holds the function of each button under a click id, as it holds a timer's. Each `pane:set` gives the pane's buttons new ids and lets the old functions go once the set applies. A set that fails, or one a stopped call drops, lets its new functions go and keeps the buttons the pane had.
+- The page sends the id to `lua_pane_click`, and `ScriptEngine::click_button` runs the function as an event of its own, under the plugin's time and memory limits. An id that names no button a pane shows now runs nothing, so a pane drawn again between the press and the call never runs an old function, and the page cannot run a timer or a trigger by its id.
+- What a click sends goes out as the Scripts console delivers Lua outside the session loop, so the pacing of what Lua sends covers it.
+- A pane holds 60 buttons, and a set with more is an error. A session runs 10 clicks in a second and drops the rest, with one line.
+- HELP 3.10 is now Make a pane, gauges, and buttons with Lua, with a two state example and the limits.
+
+Where G3 departs from the plan. Nothing in what it does. `fixtures/ipc/names.txt` gains `lua_pane_click` for this item.
+
+At the close every gate passed on 5961db0b. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,495 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. A test through the real session against the fake game clicks a button, sees its command reach the game and the pane drawn again pressed, and sees a late click on the old id send nothing. The board drew the real pane with the real sheets at 200, 260 and 320 pt and at 12, 13 and 16 px text, with no button past the pane's edge. No run of the app clicked a button before the close. You ran a test plugin in the dev window on December 6 and passed G3.
+
+#### December 6. G4, the bar gauge and colored rows
+
+G4 is built, from the CMUD window you sent. It is the three commits before this record on feat/lua-gauges.
+
+- A gauge with `style = "bar"` fills the row, its label on the left and its words on the right, inside the bar. It takes the `color`, `track` and `text` of the thin gauge. `style = "line"`, or none, keeps the thin meter, and any other style is an error.
+- The words of a bar draw twice in one place, once in the tone for the empty part and once clipped to the full part in the tone for that, so a word the edge of the fill crosses reads on both sides. With a color the tone is black or white by which reads on it, and with none the bar keeps the pane's own tones.
+- A row takes `color` for its ground, with its words black or white the same way.
+- A bar and a colored row paint the same block inside the row, with a 1 px gap above and below, so a run of them reads as the table in your picture.
+- A bar keeps its words itself, so only the thin gauges of a pane share the words column of G2.
+- HELP 3.10 gains Draw a gauge as a bar and put a row on a color.
+
+Where G4 departs from what you sent. CMUD centers the label and value in the bar as `Beast: 46`. Vosh keeps the label left and the value right, as every pane row reads.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets and the labels of your picture on a dark and a light theme, at 200, 260 and 320 pt and at 12, 13 and 16 px text, with nothing past the pane's edge. No run of the app drew a bar before the close. You ran a test plugin in the dev window on December 6 and passed G4, then asked for the merge into main and a release.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

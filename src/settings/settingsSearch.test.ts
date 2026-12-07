@@ -332,7 +332,7 @@ describe('searchSettingsRows', () => {
     expect(labels('order')[0]).toBe('Vitals and their order');
     expect(labels('vitals color')[0]).toBe('Vitals and their order');
     expect(labels('opponent')).toContain('Your opponent');
-    expect(labels('vitals colors')).toEqual(['Vitals and their order']);
+    expect(labels('vitals colors')).toEqual(['Vitals and their order', 'Theme colors only']);
     // Ledger names a vitals style and a Stats pane style.
     expect(labels('ledger')).toEqual(['Style', 'Stats style']);
     expect(labels('vitals text')).toContain('Style');

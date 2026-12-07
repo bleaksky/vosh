@@ -67,6 +67,8 @@
     "vitals_off": [],
     "vitals_opponent": "top",
     "vitals_colors": {},
+    "vitals_hex": {},
+    "vitals_theme_only": false,
     "vitals_text": "",
     "vitals_text_previous": [],
     "vitals_hit": false,

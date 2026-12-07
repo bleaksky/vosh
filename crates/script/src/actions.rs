@@ -7,6 +7,7 @@ use std::time::Duration;
 use vosh_automation::alert::AlertParts;
 use vosh_automation::vars::Scope;
 
+use crate::color::PaneColor;
 use crate::owner::Owner;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -156,15 +157,72 @@ pub enum Action {
     },
 }
 
+/// One button of a pane.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaneButton {
+    pub label: String,
+    /// Drawn pressed in, for a state that is on.
+    pub pressed: bool,
+    /// Its tint, the pane's own when None.
+    pub color: Option<PaneColor>,
+    /// The id a click sends back, which names the function the button
+    /// runs. None for a button with no `on_click`, which rests.
+    pub click: Option<i64>,
+}
+
+impl PaneBlock {
+    /// The click ids of the block's buttons.
+    pub(crate) fn clicks(&self) -> impl Iterator<Item = i64> + '_ {
+        let buttons: &[PaneButton] = match self {
+            PaneBlock::Buttons(buttons) => buttons,
+            _ => &[],
+        };
+        buttons.iter().filter_map(|button| button.click)
+    }
+}
+
+/// What a gauge shows beside its meter.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum GaugeText {
+    /// Its percent, as the Group pane shows.
+    #[default]
+    Percent,
+    /// Its value over its max, like `25 / 110`.
+    Value,
+    /// Nothing.
+    None,
+    /// The plugin's own words.
+    Own(String),
+}
+
 /// One block of a pane a plugin draws, which the page shows as text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PaneBlock {
-    /// A label and a value on one row.
-    Row { label: String, value: String },
-    /// A row with a meter, filled `value` of `max`.
-    Gauge { label: String, value: f64, max: f64 },
+    /// A label and a value on one row. `color` paints the row's ground,
+    /// the pane's own when None.
+    Row {
+        label: String,
+        value: String,
+        color: Option<PaneColor>,
+    },
+    /// A row with a meter, filled `value` of `max`. `color` paints the
+    /// fill and `track` the part left empty, each the pane's own when
+    /// None.
+    Gauge {
+        label: String,
+        value: f64,
+        max: f64,
+        color: Option<PaneColor>,
+        track: Option<PaneColor>,
+        text: GaugeText,
+        /// Drawn as a bar the width of the row, with the label and the
+        /// text inside it, in place of the thin meter.
+        bar: bool,
+    },
     /// A line in the terminal font, with Vosh color codes.
     Line(String),
+    /// One row of buttons.
+    Buttons(Vec<PaneButton>),
     /// A thin line between blocks.
     Rule,
 }
@@ -173,8 +231,16 @@ impl PaneBlock {
     /// How many bytes of text the block holds.
     fn text_len(&self) -> usize {
         match self {
-            PaneBlock::Row { label, value } => label.len() + value.len(),
-            PaneBlock::Gauge { label, .. } | PaneBlock::Line(label) => label.len(),
+            PaneBlock::Row { label, value, .. } => label.len() + value.len(),
+            PaneBlock::Gauge { label, text, .. } => {
+                label.len()
+                    + match text {
+                        GaugeText::Own(words) => words.len(),
+                        _ => 0,
+                    }
+            }
+            PaneBlock::Line(label) => label.len(),
+            PaneBlock::Buttons(buttons) => buttons.iter().map(|b| b.label.len()).sum(),
             PaneBlock::Rule => 0,
         }
     }

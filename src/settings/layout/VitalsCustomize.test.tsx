@@ -128,12 +128,16 @@ describe('CustomizeVitalsSection', () => {
     expect(html).toContain('aria-label="Show Moves"');
     expect(labels(html)).toEqual([
       'Vitals and their order',
+      'Theme colors only',
       'Your opponent',
       'Values',
       'Meter',
       'Warn before you run low',
       'Show each hit',
     ]);
+    expect(html).toContain(
+      'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.',
+    );
     expect(html).toContain(
       'A hit leaves the part it took pale for a moment, then it drains away. Works in every style with a fill.',
     );
@@ -159,8 +163,35 @@ describe('CustomizeVitalsSection', () => {
     expect(resting(draw({ vitals_off: ['opponent'] }))).toBe(false);
     expect(resting(draw({ vitals_warn_thirds: true }))).toBe(false);
     expect(resting(draw({ vitals_hit: true }))).toBe(false);
+    expect(resting(draw({ vitals_hex: { hp: '#3b6fd4' } }))).toBe(false);
+    expect(resting(draw({ vitals_theme_only: true }))).toBe(false);
     // Your style and where your vitals show sit above, so they never wake it.
     expect(resting(draw({ vitals_style: 'gauges', vitals_place: 'status' }))).toBe(true);
+  });
+
+  it('draws a color of your own on its swatch with a hex field beside it', () => {
+    const html = draw({ vitals_colors: { mana: 12 }, vitals_hex: { hp: '#3b6fd4' } });
+    expect(vitals(html)).toEqual(['Health on color', 'Mana on color', 'Moves on']);
+    expect(html).toContain('aria-label="Color for Health, Custom, #3b6fd4"');
+    expect(html).toContain('style="--swatch:#3b6fd4"');
+    expect(html.match(/aria-label="Hex color for [^"]*"/g)).toEqual([
+      'aria-label="Hex color for Health"',
+    ]);
+    expect(html).toContain('value="#3b6fd4"');
+  });
+
+  it('draws a vital with a color of your own on Default under Theme colors only', () => {
+    const html = draw({
+      vitals_colors: { mana: 12 },
+      vitals_hex: { hp: '#3b6fd4' },
+      vitals_theme_only: true,
+    });
+    // Health waits on Default with no hex field, and Mana keeps its slot.
+    expect(vitals(html)).toEqual(['Health on', 'Mana on color', 'Moves on']);
+    expect(html).not.toContain('Hex color for');
+    expect(html).toContain(
+      'Your vitals keep to your theme. The colors of your own come back when you turn this off.',
+    );
   });
 
   it('draws your order, the vitals you turned off and your colors, as board 3 Dropped', () => {

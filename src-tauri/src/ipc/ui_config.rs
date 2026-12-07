@@ -107,6 +107,10 @@ pub(crate) struct UiConfigPayload {
     pub vitals_opponent: String,
     /// Each vital's ANSI slot, 0 to 15. A vital left out takes Default.
     pub vitals_colors: std::collections::BTreeMap<String, u8>,
+    /// Each vital's exact color, `#rrggbb`, in place of a slot.
+    pub vitals_hex: std::collections::BTreeMap<String, String>,
+    /// Theme colors only.
+    pub vitals_theme_only: bool,
     pub vitals_text: String,
     /// At most two earlier texts, newest first.
     pub vitals_text_previous: Vec<String>,
@@ -215,6 +219,8 @@ impl UiConfigPayload {
             vitals_off: ui.vitals_off.clone(),
             vitals_opponent: ui.vitals_opponent.clone(),
             vitals_colors: ui.vitals_colors.clone(),
+            vitals_hex: ui.vitals_hex.clone(),
+            vitals_theme_only: ui.vitals_theme_only,
             vitals_text: ui.vitals_text.clone(),
             vitals_text_previous: ui.vitals_text_previous.clone(),
             vitals_hit: ui.vitals_hit,
@@ -334,6 +340,9 @@ pub(crate) enum UiField {
     VitalsOpponent(String),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_colors")]
     VitalsColors(std::collections::BTreeMap<String, u8>),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_hex")]
+    VitalsHex(std::collections::BTreeMap<String, String>),
+    VitalsThemeOnly(bool),
     /// The text it replaces goes first among the earlier texts.
     VitalsText(String),
     VitalsTextPrevious(Vec<String>),
@@ -546,6 +555,8 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::VitalsOff(v) => ui.vitals_off = cfg::coerce_vitals_off(v),
             UiField::VitalsOpponent(v) => ui.vitals_opponent = cfg::coerce_vitals_opponent(v),
             UiField::VitalsColors(v) => ui.vitals_colors = v,
+            UiField::VitalsHex(v) => ui.vitals_hex = v,
+            UiField::VitalsThemeOnly(v) => ui.vitals_theme_only = v,
             UiField::VitalsText(v) => cfg::replace_vitals_text(ui, v),
             UiField::VitalsTextPrevious(v) => {
                 ui.vitals_text_previous = cfg::normalize_vitals_text_previous(v);
@@ -1478,6 +1489,20 @@ mod tests {
         assert_eq!(ui.vitals_off, ["opponent"]);
         assert_eq!(ui.vitals_opponent, "top");
         assert_eq!(ui.vitals_colors, BTreeMap::from([("mana".into(), 4)]));
+
+        let fields = vec![
+            setter(
+                "vitals_hex",
+                &serde_json::json!({ "hp": "#3B6FD4", "mana": 4, "move": "red", "tp": "#fff" }),
+            ),
+            setter("vitals_theme_only", &true.into()),
+        ];
+        super::apply_fields(&mut ui, fields);
+        assert_eq!(
+            ui.vitals_hex,
+            BTreeMap::from([("hp".into(), "#3b6fd4".into())])
+        );
+        assert!(ui.vitals_theme_only);
 
         let text = |t: &str| vec![setter("vitals_text", &t.into())];
         super::apply_fields(&mut ui, text("%hp/%maxhp"));

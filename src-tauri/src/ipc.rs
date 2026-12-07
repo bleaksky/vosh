@@ -165,6 +165,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         panes::pane_history_get,
         panes::pane_history_restore,
         panes::lua_panes_get,
+        panes::lua_pane_click,
         snoop::snoop_get,
         snoop::snoop_stop,
         snoop::snoop_close,

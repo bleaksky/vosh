@@ -51,6 +51,7 @@
     "vitals:customize-vitals#opponent",
     "vitals:customize-vitals#values",
     "vitals:customize-vitals#meter",
+    "vitals:customize-vitals#vitals-theme-only",
     "vitals:customize-vitals#warn-low",
     "vitals:customize-vitals#show-each-hit",
     "layout:split#divider-color",
@@ -305,6 +306,7 @@
       "values",
       "vitals",
       "vitals-order",
+      "vitals-theme-only",
       "warn-low"
     ],
     "prompt": [

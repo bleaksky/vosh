@@ -727,7 +727,7 @@ Scripts talk to Vosh through the global `mud` table. `mud.send(text)` goes direc
 
 `mud.var(name)` reads a variable, `mud.set_var(name, value)` sets a session variable, `mud.set_profile_var(name, value)` sets a profile variable, and `mud.unset_var(name)` removes one. `mud.list(name)` gives a copy of a list as a table. `mud.set_list(name, items)` and `mud.set_profile_list(name, items)` put a list in place from a table of text, and `mud.unset_list(name)` removes one.
 
-`mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane with Lua at 3.10 shows.
+`mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane, gauges, and buttons with Lua at 3.10 shows.
 
 `mud.alert(title, options)` posts a banner with the title while you aren't looking at the session that runs the Lua. These are the `options`.
 
@@ -838,7 +838,7 @@ Each preset rings at most one time in 10 seconds, so a burst rings one time. Tel
 
 To ring on a line that you choose, use a trigger. Turn on a part in its `Alert` row, as Create a trigger at 3.2 shows.
 
-### 3.10 Make a pane with Lua
+### 3.10 Make a pane, gauges, and buttons with Lua
 
 <!-- id: automate.lua-panes -->
 
@@ -870,8 +870,104 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `{ row = { label, value } }`        | A row with a label and a value.                                                                                      |
 | `{ gauge = { label, value, max } }` | A row with a meter, like the Group pane.                                                                             |
 | `{ line = text }`                   | Terminal font text. `{red}` and `{reset}` color it.                                                                  |
+| `{ buttons = { button, ... } }`     | A row of buttons. In a narrow pane the row continues on the next line.                                               |
 | `{ rule = true }`                   | A thin line across the pane that sets the blocks apart.                                                              |
 | `pane:meta(text)`                   | The words beside the pane's name.                                                                                    |
+
+#### Draw a gauge as a bar and put a row on a color
+
+A gauge with `style = "bar"` fills the row. Its label and its text show inside the bar. A row with a `color` shows on that color. Vosh makes the text black or white, so that you can read it on the color.
+
+```lua
+pane:set({
+  { gauge = { "Beast", 46, 110, style = "bar", color = "#a4c639", track = "#c0c0c0", text = "46" } },
+  { gauge = { "Giant", 106, 110, style = "bar", color = "#ffff4d", track = "#c0c0c0", text = "106" } },
+  { rule = true },
+  { row = { "000 - CHEST", "Damage", color = "#2e7d32" } },
+  { row = { "101 - KIDNEYS", "Poison", color = "#ffff4d" } },
+})
+```
+
+A bar takes the same `color`, `track`, and `text` as the thin gauge. Without `style`, or with `style = "line"`, a gauge shows the thin meter.
+
+#### Add buttons
+
+A button runs a function of your plugin when you click it. The function can send commands, change a value, and draw the pane again.
+
+```lua
+local pane = mud.pane("stance", "Stance")
+local sneaking = false
+
+local function draw()
+  pane:set({
+    { buttons = {
+      { label = "Sneak", pressed = sneaking, color = "#3b6fd4", on_click = function()
+          sneaking = not sneaking
+          mud.send(sneaking and "sneak" or "visible")
+          draw()
+        end },
+      { label = "Scan", on_click = function() mud.send("scan") end },
+    } },
+  })
+end
+
+draw()
+```
+
+| Field      | What it does                                                                           |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `label`    | The text on the button.                                                                |
+| `on_click` | The function that runs when you click the button. A button without one is dim.         |
+| `pressed`  | When this is `true`, the button shows as pushed in. Use it to show a state that is on. |
+| `color`    | The color of the button. A gauge and a button take the same colors.                    |
+
+Your script keeps the state of each button. Thus a button can have two states or more. The function changes the state, sends the command for the new state, and draws the pane again. A trigger or a timer can change the same state and draw the pane again.
+
+- One pane can have 60 buttons at most.
+- Vosh runs 10 clicks in one second at most. It ignores the others and shows a line that tells you so.
+- What a button sends obeys the same limits as the other commands that Lua sends.
+
+#### Set the color and the text of a gauge
+
+A gauge shows a meter and its percent. To change it, give the gauge a `color`, a `track`, or a `text`.
+
+```lua
+pane:set({
+  { gauge = { "Beast", 25, 110, color = "#3b6fd4", track = "#5b2a86", text = "value" } },
+})
+```
+
+| Field   | What it does                                                                                                   |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| `color` | The color of the full part of the meter.                                                                       |
+| `track` | The color of the empty part of the meter.                                                                      |
+| `text`  | `"percent"` shows `23%`. `"value"` shows `25 / 110`. `"none"` shows nothing. Other text shows as you write it. |
+
+A color is `#rrggbb` hex, a palette index from 0 to 255, or an ANSI name such as `red` or `bright_blue`. A hex color stays the same in all themes. The ANSI names and the indexes from 0 to 15 use the colors of your theme.
+
+#### Change the color of a gauge at set values
+
+Your script sets the color each time it draws the pane. Thus the script can change the color when the value goes above a limit.
+
+```lua
+local function beast_color(value)
+  if value <= 100 then return "#4caf50" end
+  if value <= 120 then return "#e6c229" end
+  return "#f08a24"
+end
+
+pane:set({
+  { gauge = { "Beast", beast, 150, color = beast_color(beast), text = "value" } },
+})
+```
+
+For a color that changes smoothly, use `mud.blend(a, b, t)`. It gives the color between `a` and `b`. When `t` is 0, the result is `a`. When `t` is 1, the result is `b`. Each color is hex or a palette index from 16 to 255.
+
+```lua
+-- Red when Health is empty, green when it is full.
+local color = mud.blend("#d63b3b", "#4caf50", hp / max_hp)
+pane:set({ { gauge = { "Health", hp, max_hp, color = color } } })
+```
 
 ### 3.11 Use one alias or trigger name for each character
 
@@ -1038,6 +1134,8 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 - To keep the vitals, turn it off, or choose another place for your prompt. They then come back at once. They also come back while prompts are off in the game, because the band then has no prompt to show.
 - To change the order in which every style draws your vitals, drag a vital by its grip under `Customize vitals`. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
 - To give a vital one of the sixteen colors of your theme, or `Default`, click its swatch. The color tints the label of the vital and its mark, never its number.
+- To give a vital a color of your own, click its swatch and choose `Custom…`. A field shows beside the swatch. Type a hex color such as `#d63b8f` in the field, or click the small swatch in the field to choose a color. This color stays the same in all themes, and Vosh shows it as you set it.
+- To keep your vitals to the colors of your theme, turn on `Theme colors only`. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
 - A color that looks like the color of a low vital says `Like low`. While `Warn before you run low` is on, a color that looks like its warning says `Like warn`. Vosh checks both as your `Color vision` under Accessibility sees them. You can still choose either one, because the number still changes color.
 - To set where the row of your opponent shows in a fight, choose `On top` or `At the bottom` beside `Your opponent`. This works in every style. To leave the row out, turn off its switch.
 - Set `Values` to `Current and max` to read `186 / 1020`. Set it to `Current` to read `186`, or to `Percent` to read `18%`.

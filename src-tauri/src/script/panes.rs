@@ -9,24 +9,126 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
-use vosh_script::PaneBlock;
+use vosh_script::{GaugeText, PaneBlock, PaneColor};
 
 /// One block of a pane as the page reads it, told apart by `kind`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum Block {
-    Row { label: String, value: String },
-    Gauge { label: String, value: f64, max: f64 },
-    Line { text: String },
+    /// `color` goes only when the plugin gave the row one.
+    Row {
+        label: String,
+        value: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+    },
+    /// `color` and `track` go only when the plugin picked one, and
+    /// `show` only when the gauge shows more or less than its percent,
+    /// with `text` for words of the plugin's own.
+    Gauge {
+        label: String,
+        value: f64,
+        max: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        track: Option<Color>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        show: Option<&'static str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+        /// True for a gauge drawn as a bar, left out for the thin meter.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        bar: bool,
+    },
+    Line {
+        text: String,
+    },
+    Buttons {
+        buttons: Vec<Button>,
+    },
     Rule,
+}
+
+/// One button as the page reads it. `click` is the id `lua_pane_click`
+/// takes, left out for a button that runs nothing.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub(crate) struct Button {
+    label: String,
+    pressed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    color: Option<Color>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    click: Option<i64>,
+}
+
+/// A color as the page reads it: `#rrggbb`, or a 256 palette index.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub(crate) enum Color {
+    Hex(String),
+    Index(u8),
+}
+
+impl From<PaneColor> for Color {
+    fn from(color: PaneColor) -> Self {
+        match color {
+            PaneColor::Rgb(r, g, b) => Color::Hex(format!("#{r:02x}{g:02x}{b:02x}")),
+            PaneColor::Index(n) => Color::Index(n),
+        }
+    }
 }
 
 impl From<PaneBlock> for Block {
     fn from(block: PaneBlock) -> Self {
         match block {
-            PaneBlock::Row { label, value } => Block::Row { label, value },
-            PaneBlock::Gauge { label, value, max } => Block::Gauge { label, value, max },
+            PaneBlock::Row {
+                label,
+                value,
+                color,
+            } => Block::Row {
+                label,
+                value,
+                color: color.map(Color::from),
+            },
+            PaneBlock::Gauge {
+                label,
+                value,
+                max,
+                color,
+                track,
+                text,
+                bar,
+            } => {
+                let (show, text) = match text {
+                    GaugeText::Percent => (None, None),
+                    GaugeText::Value => (Some("value"), None),
+                    GaugeText::None => (Some("none"), None),
+                    GaugeText::Own(words) => (Some("text"), Some(words)),
+                };
+                Block::Gauge {
+                    label,
+                    value,
+                    max,
+                    color: color.map(Color::from),
+                    track: track.map(Color::from),
+                    show,
+                    text,
+                    bar,
+                }
+            }
             PaneBlock::Line(text) => Block::Line { text },
+            PaneBlock::Buttons(buttons) => Block::Buttons {
+                buttons: buttons
+                    .into_iter()
+                    .map(|button| Button {
+                        label: button.label,
+                        pressed: button.pressed,
+                        color: button.color.map(Color::from),
+                        click: button.click,
+                    })
+                    .collect(),
+            },
             PaneBlock::Rule => Block::Rule,
         }
     }
@@ -171,23 +273,78 @@ mod tests {
             PaneBlock::Row {
                 label: "Sky".into(),
                 value: "rainy".into(),
+                color: None,
+            }
+            .into(),
+            PaneBlock::Row {
+                label: "Chest".into(),
+                value: "Damage".into(),
+                color: Some(PaneColor::Rgb(0x2e, 0x7d, 0x32)),
             }
             .into(),
             PaneBlock::Gauge {
                 label: "Health".into(),
                 value: 1020.0,
                 max: 1200.0,
+                color: None,
+                track: None,
+                text: GaugeText::Percent,
+                bar: false,
+            }
+            .into(),
+            PaneBlock::Gauge {
+                label: "Beast".into(),
+                value: 25.0,
+                max: 110.0,
+                color: Some(PaneColor::Rgb(0x3b, 0x6f, 0xd4)),
+                track: Some(PaneColor::Index(5)),
+                text: GaugeText::Own("novice".into()),
+                bar: false,
+            }
+            .into(),
+            PaneBlock::Gauge {
+                label: "Beast".into(),
+                value: 25.0,
+                max: 110.0,
+                color: None,
+                track: None,
+                text: GaugeText::Value,
+                bar: true,
             }
             .into(),
             PaneBlock::Line("{red}Coastal North{reset}".into()).into(),
+            PaneBlock::Buttons(vec![
+                vosh_script::PaneButton {
+                    label: "Sneak".into(),
+                    pressed: true,
+                    color: Some(PaneColor::Rgb(0x3b, 0x6f, 0xd4)),
+                    click: Some(41),
+                },
+                vosh_script::PaneButton {
+                    label: "Idle".into(),
+                    pressed: false,
+                    color: None,
+                    click: None,
+                },
+            ])
+            .into(),
             PaneBlock::Rule.into(),
         ];
         assert_eq!(
             serde_json::to_value(&blocks).expect("json"),
             json!([
                 {"kind": "row", "label": "Sky", "value": "rainy"},
+                {"kind": "row", "label": "Chest", "value": "Damage", "color": "#2e7d32"},
                 {"kind": "gauge", "label": "Health", "value": 1020.0, "max": 1200.0},
+                {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0,
+                 "color": "#3b6fd4", "track": 5, "show": "text", "text": "novice"},
+                {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0, "show": "value",
+                 "bar": true},
                 {"kind": "line", "text": "{red}Coastal North{reset}"},
+                {"kind": "buttons", "buttons": [
+                    {"label": "Sneak", "pressed": true, "color": "#3b6fd4", "click": 41},
+                    {"label": "Idle", "pressed": false},
+                ]},
                 {"kind": "rule"},
             ])
         );

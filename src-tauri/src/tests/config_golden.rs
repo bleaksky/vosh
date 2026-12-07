@@ -449,6 +449,8 @@ fn full_ui() -> UiConfig {
         vitals_off: Vec::new(),
         vitals_opponent: "top".into(),
         vitals_colors: BTreeMap::new(),
+        vitals_hex: BTreeMap::new(),
+        vitals_theme_only: false,
         vitals_text: String::new(),
         vitals_text_previous: Vec::new(),
         vitals_hit: false,

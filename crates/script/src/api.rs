@@ -112,6 +112,7 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
 
     mud.set("alert", owned(lua, owner.as_ref(), mud_alert)?)?;
     mud.set("pane", owned(lua, owner.as_ref(), crate::pane::mud_pane)?)?;
+    mud.set("blend", lua.create_function(crate::color::mud_blend)?)?;
 
     mud.set("timer", owned(lua, owner.as_ref(), mud_timer)?)?;
     mud.set(
@@ -161,7 +162,7 @@ where
 
 /// Hold `key`, a function the call running now hands over, under `id`,
 /// for `owner`.
-fn hold(s: &mut StateInner, id: i64, key: mlua::RegistryKey, owner: Owner) {
+pub(crate) fn hold(s: &mut StateInner, id: i64, key: mlua::RegistryKey, owner: Owner) {
     s.callbacks.insert(id, Callback { key, owner });
 }
 

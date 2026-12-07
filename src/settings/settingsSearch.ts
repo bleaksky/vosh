@@ -330,6 +330,13 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('vitals', 'customize-vitals', 'meter'),
   },
   {
+    label: 'Theme colors only',
+    description:
+      'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.',
+    keywords: 'vitals color custom hex rgb own swatch theme health mana moves',
+    target: at('vitals', 'customize-vitals', 'vitals-theme-only'),
+  },
+  {
     label: 'Warn before you run low',
     description:
       "Vitals turn yellow under two thirds and red under one third, like your group's health.",
