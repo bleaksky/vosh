@@ -2317,6 +2317,21 @@ Where G3 departs from the plan. Nothing in what it does. `fixtures/ipc/names.txt
 
 At the close every gate passed on 5961db0b. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,495 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. A test through the real session against the fake game clicks a button, sees its command reach the game and the pane drawn again pressed, and sees a late click on the old id send nothing. The board drew the real pane with the real sheets at 200, 260 and 320 pt and at 12, 13 and 16 px text, with no button past the pane's edge. No run of the app clicked a button before the close. You ran a test plugin in the dev window on December 6 and passed G3.
 
+#### December 6. G4, the bar gauge and colored rows
+
+G4 is built, from the CMUD window you sent. It is the three commits before this record on feat/lua-gauges.
+
+- A gauge with `style = "bar"` fills the row, its label on the left and its words on the right, inside the bar. It takes the `color`, `track` and `text` of the thin gauge. `style = "line"`, or none, keeps the thin meter, and any other style is an error.
+- The words of a bar draw twice in one place, once in the tone for the empty part and once clipped to the full part in the tone for that, so a word the edge of the fill crosses reads on both sides. With a color the tone is black or white by which reads on it, and with none the bar keeps the pane's own tones.
+- A row takes `color` for its ground, with its words black or white the same way.
+- A bar and a colored row paint the same block inside the row, with a 1 px gap above and below, so a run of them reads as the table in your picture.
+- A bar keeps its words itself, so only the thin gauges of a pane share the words column of G2.
+- HELP 3.10 gains Draw a gauge as a bar and put a row on a color.
+
+Where G4 departs from what you sent. CMUD centers the label and value in the bar as `Beast: 46`. Vosh keeps the label left and the value right, as every pane row reads.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets and the labels of your picture on a dark and a light theme, at 200, 260 and 320 pt and at 12, 13 and 16 px text, with nothing past the pane's edge. No run of the app drew a bar, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
