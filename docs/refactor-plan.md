@@ -2282,7 +2282,7 @@ G2 is built. It is f3340e83 to 531326d8 on feat/lua-gauges, with this record aft
 
 Where G2 departs from the plan. Nothing in what it does. The words column and the order a narrow row gives way in came from the board, which the proposal did not name.
 
-At the close every gate passed on 531326d8. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,485 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets at 200, 260 and 360 pt and at 12, 14 and 16 px text. No run of the app drew a gauge from a plugin, so your app check waits.
+At the close every gate passed on 531326d8. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,485 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets at 200, 260 and 360 pt and at 12, 14 and 16 px text. No run of the app drew a gauge from a plugin before the close. You ran a test plugin in the dev window on December 6 and passed G2.
 
 ## Part 5. Decisions for you
 
