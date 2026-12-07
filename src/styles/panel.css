@@ -1037,6 +1037,38 @@ body.is-arranging-drag * {
   background: var(--divider);
 }
 
+/* In a narrow pane the meter gives way first, then the name, and the
+   words stay whole. The meter grows from nothing into the room the name
+   and the words leave, up to its 48 px, and its margin takes the rest. */
+.pane-lua-gauge-free .pane-row-name {
+  flex: 0 1 auto;
+  margin-right: 8px;
+}
+
+.pane-lua-gauge-free .pane-member-meter {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 48px;
+  margin-left: auto;
+}
+
+/* The words beside a gauge that shows more than its percent. LuaPane
+   gives every gauge of the pane one width, so the meters line up, and
+   longer words end in an ellipsis. */
+.pane-lua-gauge-words {
+  flex: none;
+  max-width: 60%;
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+}
+
 /* Close pane under the note of a plugin you removed. */
 .pane-lua-close {
   padding: 6px 12px 0 18px;

@@ -86,11 +86,30 @@ export function subscribePaneLayoutChanged(cb: (payload: unknown) => void): Prom
   return listen<unknown>(PANE_LAYOUT_CHANGED, (event) => cb(event.payload));
 }
 
+/** A color a plugin picked: `#rrggbb`, or a 256 palette index, whose
+ *  first sixteen follow your theme. */
+export type LuaColor = string | number;
+
+/** What a gauge shows beside its meter: its percent, its value over its
+ *  max, nothing, or the plugin's own words in `text`. */
+export type LuaGaugeShow = 'percent' | 'value' | 'none' | 'text';
+
 /** One block of a Lua pane, `Block` in src-tauri/src/script/panes.rs.
- *  A line carries Vosh color codes like {red}. */
+ *  A line carries Vosh color codes like {red}. A gauge left without a
+ *  color, a track or a show draws as the Group pane does, with its
+ *  percent. */
 export type LuaBlock =
   | { kind: 'row'; label: string; value: string }
-  | { kind: 'gauge'; label: string; value: number; max: number }
+  | {
+      kind: 'gauge';
+      label: string;
+      value: number;
+      max: number;
+      color?: LuaColor;
+      track?: LuaColor;
+      show?: LuaGaugeShow;
+      text?: string;
+    }
   | { kind: 'line'; text: string }
   | { kind: 'rule' };
 

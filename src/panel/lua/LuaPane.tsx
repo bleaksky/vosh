@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { colorize } from '../../automation/colorTokens';
-import type { LuaBlock, LuaPane as LuaPaneData } from '../../ipc/panes';
+import type { LuaBlock, LuaColor, LuaPane as LuaPaneData } from '../../ipc/panes';
 import type { PluginRow } from '../../ipc/scripts';
 import { useLuaPane } from '../../stores/session/luaPanesStore';
 import { usePluginRows } from '../../stores/session/pluginRowsStore';
@@ -87,12 +87,14 @@ export function LuaPaneView({
   const inks = useMemo(() => chatInks(palette, ground), [palette, ground]);
   const meta = pane?.meta.trim() ?? '';
 
+  const wordsCh = useMemo(() => gaugeWordsCh(pane?.blocks ?? []), [pane]);
+
   let body: ReactNode = null;
   if (pane) {
     body = (
       <ul className="pane-rows">
         {pane.blocks.map((block, i) => (
-          <Block key={i} block={block} palette={palette} inks={inks} />
+          <Block key={i} block={block} wordsCh={wordsCh} palette={palette} inks={inks} />
         ))}
       </ul>
     );
@@ -129,10 +131,14 @@ export function LuaPaneView({
 
 function Block({
   block,
+  wordsCh,
   palette,
   inks,
 }: {
   block: LuaBlock;
+  /** The width of the words beside each gauge, or null while every
+   *  gauge shows its percent. */
+  wordsCh: number | null;
   palette: XtermPalette;
   inks: Record<AnsiSlot, ChatInk>;
 }) {
@@ -146,13 +152,27 @@ function Block({
       );
     case 'gauge': {
       const pct = gaugePct(block.value, block.max);
+      const fill = block.color === undefined ? undefined : paintOf(block.color, palette);
+      const track = block.track === undefined ? undefined : paintOf(block.track, palette);
       return (
-        <li className="pane-row">
+        <li className={wordsCh === null ? 'pane-row' : 'pane-row pane-lua-gauge-free'}>
           <span className="pane-row-name">{block.label}</span>
-          <span className="pane-member-meter" aria-hidden="true">
-            <span className="pane-member-fill" style={{ width: `${pct}%` }} />
+          <span
+            className="pane-member-meter"
+            style={track ? { background: track } : undefined}
+            aria-hidden="true"
+          >
+            <span className="pane-member-fill" style={{ width: `${pct}%`, background: fill }} />
           </span>
-          <span className="pane-member-pct">{`${pct}%`}</span>
+          {wordsCh === null ? (
+            <span className="pane-member-pct">{`${pct}%`}</span>
+          ) : (
+            wordsCh > 0 && (
+              <span className="pane-lua-gauge-words" style={{ width: `${wordsCh}ch` }}>
+                {gaugeWords(block)}
+              </span>
+            )
+          )}
         </li>
       );
     }
@@ -171,6 +191,53 @@ function Block({
 function gaugePct(value: number, max: number): number {
   if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+}
+
+/** What a gauge shows beside its meter. */
+function gaugeWords(block: Extract<LuaBlock, { kind: 'gauge' }>): string {
+  switch (block.show ?? 'percent') {
+    case 'percent':
+      return `${gaugePct(block.value, block.max)}%`;
+    case 'value':
+      return `${gaugeNumber(block.value)} / ${gaugeNumber(block.max)}`;
+    case 'text':
+      return block.text ?? '';
+    case 'none':
+      return '';
+  }
+}
+
+/** The most room the words beside a gauge take, in characters. Longer
+ *  words end in an ellipsis. */
+const GAUGE_WORDS_MAX = 14;
+
+/** The width every gauge of a pane gives its words, in characters, so
+ *  the meters line up: the longest words, capped. Null while every gauge
+ *  shows its percent, which keeps the Group pane's column, and 0 when no
+ *  gauge shows words. */
+function gaugeWordsCh(blocks: readonly LuaBlock[]): number | null {
+  const gauges = blocks.filter((b) => b.kind === 'gauge');
+  if (gauges.every((b) => (b.show ?? 'percent') === 'percent')) return null;
+  const longest = Math.max(0, ...gauges.map((b) => [...gaugeWords(b)].length));
+  return Math.min(longest, GAUGE_WORDS_MAX);
+}
+
+/** A gauge's value or max as it reads beside the meter, whole or to one
+ *  place. */
+function gaugeNumber(n: number): string {
+  return String(Math.round(n * 10) / 10);
+}
+
+/** The color a plugin picked, as given: its hex, or the palette color
+ *  at its index. */
+function paintOf(color: LuaColor, palette: XtermPalette): string {
+  if (typeof color === 'string') return color;
+  return toHex(
+    indexedRgb(
+      color,
+      ANSI_SLOTS.map((slot) => palette[slot]),
+    ),
+  );
 }
 
 /** A line's text in runs that look alike, each a span with its look. */
