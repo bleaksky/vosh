@@ -2284,6 +2284,23 @@ Where G2 departs from the plan. Nothing in what it does. The words column and th
 
 At the close every gate passed on 531326d8. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,485 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets at 200, 260 and 360 pt and at 12, 14 and 16 px text. No run of the app drew a gauge from a plugin before the close. You ran a test plugin in the dev window on December 6 and passed G2.
 
+#### December 6. G1, any color on a vital
+
+G1 is built. It is 0fb01be4 and 60ceee57 on feat/lua-gauges, with this record after them.
+
+- `Custom…` ends the color list of a vital. It starts a hex color from the color the vital shows, its slot's color or the text color for Default. The row then holds a hex field beside the swatch, with the system color picker on its small swatch. The swatch still opens the list, with a check on `Custom…`.
+- A hex color draws as given under every theme. Vosh lifts a slot to 3:1 on the panel and leaves a hex color alone, since it is yours to the digit. It still turns the low and warn tones, and `Custom…` says Like low or Like warn by the measure a slot takes.
+- `Theme colors only` sits under the list, off at first. While on, `Custom…` leaves the list, the hex field goes, and a vital with a hex color draws in Default. The pick stays in the profile and comes back when you turn it off. A slot you pick for that vital while it is on replaces the hex color.
+- The profile keeps hex colors in `[ui.vitals_hex]`, each `#rrggbb` in lower case, beside `[ui.vitals_colors]`, and `vitals_theme_only` once it is on. A vital holds a slot or a hex color, never both. A hand edit that names no hex color drops that vital and the profile still loads.
+- The panel footer, the status line and the gallery draw from one set of picks, `vitalsPicksOf` in `src/ipc/uiConfigVitals.ts`, so none of them reads the two fields apart.
+- Settings search finds the switch, and `fixtures/links/settings-anchors.json` gains its anchor for this item.
+
+Where G1 departs from the plan. The plan put a color well and a hex field in the list. The list is a menu, which holds no field, so `Custom…` is a row of the list and the field sits in the vital's row. `UiConfig` grew past the size clippy lets a future hold on the stack in the import tests, so their helper boxes that future as the session tests do.
+
+At the close every gate passed on 60ceee57. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,493 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real card with the real sheets at rest, with a hex color and its list open, and under Theme colors only, with no row past its edge. No run of the app picked a color, so your app check waits. An older installed Vosh that saves the profile drops `vitals_hex`, as it drops any key it does not know.
+
+You sent a CMUD window on December 6 as another look for gauges, a wide bar with its label and value inside it and rows on a colored ground. It is not built and waits for your word.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
