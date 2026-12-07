@@ -2301,6 +2301,22 @@ At the close every gate passed on 60ceee57. The build, the format check, lint wi
 
 You sent a CMUD window on December 6 as another look for gauges, a wide bar with its label and value inside it and rows on a colored ground. You approved it the same day as G4, to follow G3. A gauge takes a bar style that fills the row with its label and value inside it, and a row takes a color for its ground.
 
+#### December 6. G3, buttons in Lua panes
+
+G3 is built. It is 206199f0 to 5961db0b on feat/lua-gauges, with this record after them.
+
+- `{ buttons = { { label, pressed, color, on_click }, … } }` draws one row of buttons, which wraps in a narrow pane. A pressed button fills with its color, its words black or white by which reads on it. A button with no `on_click` rests.
+- The script keeps the state. Its function flips the state, sends the command for the new state and draws the pane again, which gives two states or many, and a trigger or a timer can change the same state.
+- Vosh holds the function of each button under a click id, as it holds a timer's. Each `pane:set` gives the pane's buttons new ids and lets the old functions go once the set applies. A set that fails, or one a stopped call drops, lets its new functions go and keeps the buttons the pane had.
+- The page sends the id to `lua_pane_click`, and `ScriptEngine::click_button` runs the function as an event of its own, under the plugin's time and memory limits. An id that names no button a pane shows now runs nothing, so a pane drawn again between the press and the call never runs an old function, and the page cannot run a timer or a trigger by its id.
+- What a click sends goes out as the Scripts console delivers Lua outside the session loop, so the pacing of what Lua sends covers it.
+- A pane holds 60 buttons, and a set with more is an error. A session runs 10 clicks in a second and drops the rest, with one line.
+- HELP 3.10 is now Make a pane, gauges, and buttons with Lua, with a two state example and the limits.
+
+Where G3 departs from the plan. Nothing in what it does. `fixtures/ipc/names.txt` gains `lua_pane_click` for this item.
+
+At the close every gate passed on 5961db0b. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,495 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. A test through the real session against the fake game clicks a button, sees its command reach the game and the pane drawn again pressed, and sees a late click on the old id send nothing. The board drew the real pane with the real sheets at 200, 260 and 320 pt and at 12, 13 and 16 px text, with no button past the pane's edge. No run of the app clicked a button, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
