@@ -1069,6 +1069,64 @@ body.is-arranging-drag * {
   color: var(--secondary);
 }
 
+/* A row of buttons a plugin draws. They wrap in a narrow pane. A button
+   takes its plugin's tint for its rim and its words, and a pressed one
+   fills with it, the words in black or white by which reads on it, so
+   the state shows at a glance. With no tint the rim is the separator and a pressed button
+   fills with the secondary tone. A button with nothing to run rests. */
+.pane-lua-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: round(4px * var(--mud-scale), 1px) 6px;
+  padding: round(3px * var(--mud-scale), 1px) 12px round(3px * var(--mud-scale), 1px) 18px;
+}
+
+.pane-lua-button {
+  flex: none;
+  max-width: 100%;
+  height: round(20px * var(--mud-scale), 1px);
+  margin: 0;
+  padding: 0 round(8px * var(--mud-scale), 1px);
+  border: 0;
+  border-radius: var(--r-key);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--button-tint, var(--sep));
+  color: var(--button-tint, var(--text));
+  font: inherit;
+  font-size: var(--mud-text);
+  line-height: round(20px * var(--mud-scale), 1px);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane-lua-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--button-tint, var(--text)) 14%, transparent);
+}
+
+.pane-lua-button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--button-tint, var(--text)) 24%, transparent);
+}
+
+.pane-lua-button.is-pressed,
+.pane-lua-button.is-pressed:hover:not(:disabled) {
+  background: var(--button-tint, var(--secondary));
+  box-shadow:
+    inset 0 0 0 1px var(--button-tint, var(--secondary)),
+    inset 0 1px 2px rgb(0 0 0 / 35%);
+  color: var(--button-on, var(--panel));
+}
+
+.pane-lua-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pane-lua-button:disabled {
+  opacity: 0.5;
+}
+
 /* Close pane under the note of a plugin you removed. */
 .pane-lua-close {
   padding: 6px 12px 0 18px;

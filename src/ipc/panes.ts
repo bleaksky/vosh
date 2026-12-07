@@ -111,7 +111,18 @@ export type LuaBlock =
       text?: string;
     }
   | { kind: 'line'; text: string }
+  | { kind: 'buttons'; buttons: LuaButton[] }
   | { kind: 'rule' };
+
+/** One button of a Lua pane. `click` is the id luaPaneClick takes, left
+ *  out for a button that runs nothing. Each time the plugin draws the
+ *  pane its buttons get new ids, so a click on an old one runs nothing. */
+export interface LuaButton {
+  label: string;
+  pressed: boolean;
+  color?: LuaColor;
+  click?: number;
+}
 
 /** A pane a plugin draws, by its plugin and the id mud.pane took, with
  *  its title, the words beside it, empty for none, and its blocks. */
@@ -121,6 +132,12 @@ export interface LuaPane {
   title: string;
   meta: string;
   blocks: LuaBlock[];
+}
+
+/** Run the function of the button `click` names, in `session` or the
+ *  selected session. What it sends goes to the game. */
+export function luaPaneClick(click: number, session?: number): Promise<void> {
+  return invoke('lua_pane_click', { click, session });
 }
 
 /** What changed in a session's Lua panes since the last send: each pane

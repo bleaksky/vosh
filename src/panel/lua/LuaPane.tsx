@@ -1,11 +1,17 @@
 import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { colorize } from '../../automation/colorTokens';
-import type { LuaBlock, LuaColor, LuaPane as LuaPaneData } from '../../ipc/panes';
+import {
+  luaPaneClick,
+  type LuaBlock,
+  type LuaButton,
+  type LuaColor,
+  type LuaPane as LuaPaneData,
+} from '../../ipc/panes';
 import type { PluginRow } from '../../ipc/scripts';
 import { useLuaPane } from '../../stores/session/luaPanesStore';
 import { usePluginRows } from '../../stores/session/pluginRowsStore';
 import { ANSI_SLOTS, type AnsiSlot } from '../../theme/baseAnsi';
-import { indexedRgb, toHex } from '../../theme/color';
+import { BLACK, contrast, indexedRgb, parseHex, toHex, WHITE } from '../../theme/color';
 import { usePlayPalette } from '../../theme/fitGameColors';
 import { themeTokens, type XtermPalette } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
@@ -21,7 +27,9 @@ import { PaneHeader, PaneMeta } from '../PaneHeader';
 // plugin's meta beside it. Rows and gauges line up like the Group pane.
 // A line takes Vosh color codes like {red}, as Replace with does, drawn
 // in the game face with each color lifted to 3:1 on the panel as chat
-// does. A rule is a hairline. Every word is a text node, so a plugin
+// does. A rule is a hairline. Buttons sit in one row that wraps, and a
+// click runs the plugin's function for that button, which sends what it
+// likes and draws the pane again. Every word is a text node, so a plugin
 // cannot put markup on the page.
 //
 // While the plugin draws nothing, the pane says why: the plugin is off,
@@ -182,9 +190,50 @@ function Block({
           <LineRuns text={block.text} palette={palette} inks={inks} />
         </li>
       );
+    case 'buttons':
+      return <LuaButtons buttons={block.buttons} palette={palette} />;
     case 'rule':
       return <li className="pane-lua-rule" role="separator" />;
   }
+}
+
+/** One row of a plugin's buttons. A click sends the button's id back,
+ *  and the plugin's function for it runs. A button with no id rests.
+ *  Exported for its test. */
+export function LuaButtons({
+  buttons,
+  palette,
+}: {
+  buttons: readonly LuaButton[];
+  palette: XtermPalette;
+}) {
+  return (
+    <li className="pane-lua-buttons">
+      {buttons.map((button, i) => {
+        const tint = button.color === undefined ? undefined : paintOf(button.color, palette);
+        const click = button.click;
+        return (
+          <button
+            key={i}
+            type="button"
+            className={button.pressed ? 'pane-lua-button is-pressed' : 'pane-lua-button'}
+            style={
+              tint
+                ? ({ '--button-tint': tint, '--button-on': inkOn(tint) } as CSSProperties)
+                : undefined
+            }
+            // A state reads to a screen reader only on a button that
+            // keeps one, so a plain command stays a button.
+            aria-pressed={button.pressed || undefined}
+            disabled={click === undefined}
+            onClick={click === undefined ? undefined : () => void luaPaneClick(click)}
+          >
+            {button.label}
+          </button>
+        );
+      })}
+    </li>
+  );
 }
 
 /** The percent a gauge shows, whole and between 0 and 100. */
@@ -238,6 +287,14 @@ function paintOf(color: LuaColor, palette: XtermPalette): string {
       ANSI_SLOTS.map((slot) => palette[slot]),
     ),
   );
+}
+
+/** The words of a pressed button on its tint: black or white, whichever
+ *  reads better on it. */
+function inkOn(tint: string): string {
+  const ground = parseHex(tint);
+  if (!ground) return '#ffffff';
+  return contrast(BLACK, ground) >= contrast(WHITE, ground) ? '#000000' : '#ffffff';
 }
 
 /** A line's text in runs that look alike, each a span with its look. */

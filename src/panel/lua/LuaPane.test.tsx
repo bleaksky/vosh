@@ -8,7 +8,8 @@ import { chatInks } from '../chat/chatColors';
 import { PaneLeafContext } from '../paneActions';
 import type { PaneLeaf } from '../paneLayout';
 import { FakeDocument, FakeElement } from '../../test/fakeDom';
-import { LuaPane as LuaPaneLeaf, LuaPaneView } from './LuaPane';
+import { invoke as tauriInvoke } from '@tauri-apps/api/core';
+import { LuaButtons, LuaPane as LuaPaneLeaf, LuaPaneView } from './LuaPane';
 
 // The stores behind the header and its menu reach the Tauri bridge when
 // they start. The view draws from plain values and never calls it.
@@ -193,6 +194,55 @@ describe('LuaPaneView', () => {
     );
     expect(none).not.toContain('pane-lua-gauge-words');
     expect(none).not.toContain('pane-member-pct');
+  });
+
+  it('draws a row of buttons, pressed, tinted and resting', () => {
+    const html = body(
+      draw(
+        weather([
+          {
+            kind: 'buttons',
+            buttons: [
+              { label: 'Sneak', pressed: true, color: '#3b6fd4', click: 7 },
+              { label: 'Hide', pressed: false, color: '#f5e663', click: 8 },
+              { label: 'Scan', pressed: false, click: 9 },
+              { label: '<b>Rest</b>', pressed: false },
+            ],
+          },
+        ]),
+      ),
+    );
+    expect(html).toContain('<li class="pane-lua-buttons">');
+    // Pressed says so, and its words take white on the dark tint.
+    expect(html).toContain(
+      '<button type="button" class="pane-lua-button is-pressed" ' +
+        'style="--button-tint:#3b6fd4;--button-on:#ffffff" aria-pressed="true">Sneak</button>',
+    );
+    // A light tint takes black words once pressed.
+    expect(html).toContain('style="--button-tint:#f5e663;--button-on:#000000">Hide</button>');
+    expect(html).toContain('<button type="button" class="pane-lua-button">Scan</button>');
+    // A button with nothing to run rests, and its label stays text.
+    expect(html).toContain(
+      '<button type="button" class="pane-lua-button" disabled="">&lt;b&gt;Rest&lt;/b&gt;</button>',
+    );
+  });
+
+  it('sends the id of the button you click, and nothing for one that rests', () => {
+    const invoke = vi.mocked(tauriInvoke);
+    invoke.mockClear();
+    const row = LuaButtons({
+      buttons: [
+        { label: 'Sneak', pressed: false, click: 7 },
+        { label: 'Rest', pressed: false },
+      ],
+      palette,
+    });
+    const [sneak, rest] = (row.props as { children: { props: { onClick?: () => void } }[] })
+      .children;
+    sneak.props.onClick?.();
+    expect(invoke).toHaveBeenCalledWith('lua_pane_click', { click: 7, session: undefined });
+    expect(rest.props.onClick).toBeUndefined();
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it('keeps markup in a line as text', () => {
