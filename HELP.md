@@ -874,6 +874,22 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `{ rule = true }`                   | A thin line across the pane that sets the blocks apart.                                                              |
 | `pane:meta(text)`                   | The words beside the pane's name.                                                                                    |
 
+#### Draw a gauge as a bar and put a row on a color
+
+A gauge with `style = "bar"` fills the row. Its label and its text show inside the bar. A row with a `color` shows on that color. Vosh makes the text black or white, so that you can read it on the color.
+
+```lua
+pane:set({
+  { gauge = { "Beast", 46, 110, style = "bar", color = "#a4c639", track = "#c0c0c0", text = "46" } },
+  { gauge = { "Giant", 106, 110, style = "bar", color = "#ffff4d", track = "#c0c0c0", text = "106" } },
+  { rule = true },
+  { row = { "000 - CHEST", "Damage", color = "#2e7d32" } },
+  { row = { "101 - KIDNEYS", "Poison", color = "#ffff4d" } },
+})
+```
+
+A bar takes the same `color`, `track`, and `text` as the thin gauge. Without `style`, or with `style = "line"`, a gauge shows the thin meter.
+
 #### Add buttons
 
 A button runs a function of your plugin when you click it. The function can send commands, change a value, and draw the pane again.
