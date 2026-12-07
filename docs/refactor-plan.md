@@ -2330,7 +2330,7 @@ G4 is built, from the CMUD window you sent. It is the three commits before this 
 
 Where G4 departs from what you sent. CMUD centers the label and value in the bar as `Beast: 46`. Vosh keeps the label left and the value right, as every pane row reads.
 
-At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets and the labels of your picture on a dark and a light theme, at 200, 260 and 320 pt and at 12, 13 and 16 px text, with nothing past the pane's edge. No run of the app drew a bar, so your app check waits.
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets and the labels of your picture on a dark and a light theme, at 200, 260 and 320 pt and at 12, 13 and 16 px text, with nothing past the pane's edge. No run of the app drew a bar before the close. You ran a test plugin in the dev window on December 6 and passed G4, then asked for the merge into main and a release.
 
 ## Part 5. Decisions for you
 
