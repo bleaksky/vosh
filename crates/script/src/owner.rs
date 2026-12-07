@@ -115,6 +115,8 @@ pub(crate) enum Site {
     Gmcp { package: String, callback_id: i64 },
     /// A timer.
     Timer { callback_id: i64 },
+    /// A button of a pane.
+    Button { callback_id: i64 },
 }
 
 impl Site {
@@ -124,7 +126,8 @@ impl Site {
             Site::Entry => None,
             Site::LuaTrigger { callback_id, .. }
             | Site::Gmcp { callback_id, .. }
-            | Site::Timer { callback_id } => Some(*callback_id),
+            | Site::Timer { callback_id }
+            | Site::Button { callback_id } => Some(*callback_id),
         }
     }
 }

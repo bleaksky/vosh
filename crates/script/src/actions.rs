@@ -157,6 +157,30 @@ pub enum Action {
     },
 }
 
+/// One button of a pane.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaneButton {
+    pub label: String,
+    /// Drawn pressed in, for a state that is on.
+    pub pressed: bool,
+    /// Its tint, the pane's own when None.
+    pub color: Option<PaneColor>,
+    /// The id a click sends back, which names the function the button
+    /// runs. None for a button with no `on_click`, which rests.
+    pub click: Option<i64>,
+}
+
+impl PaneBlock {
+    /// The click ids of the block's buttons.
+    pub(crate) fn clicks(&self) -> impl Iterator<Item = i64> + '_ {
+        let buttons: &[PaneButton] = match self {
+            PaneBlock::Buttons(buttons) => buttons,
+            _ => &[],
+        };
+        buttons.iter().filter_map(|button| button.click)
+    }
+}
+
 /// What a gauge shows beside its meter.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum GaugeText {
@@ -189,6 +213,8 @@ pub enum PaneBlock {
     },
     /// A line in the terminal font, with Vosh color codes.
     Line(String),
+    /// One row of buttons.
+    Buttons(Vec<PaneButton>),
     /// A thin line between blocks.
     Rule,
 }
@@ -206,6 +232,7 @@ impl PaneBlock {
                     }
             }
             PaneBlock::Line(label) => label.len(),
+            PaneBlock::Buttons(buttons) => buttons.iter().map(|b| b.label.len()).sum(),
             PaneBlock::Rule => 0,
         }
     }

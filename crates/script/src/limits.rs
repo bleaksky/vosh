@@ -48,6 +48,11 @@ pub(crate) const NAME_BYTES: usize = 4 * 1024;
 pub(crate) const CALL_BYTES: usize = 256 * 1024;
 /// The most blocks one pane shows. The rest drop.
 pub(crate) const PANE_BLOCKS: usize = 200;
+/// The most buttons one pane holds. A set with more is an error, since a
+/// button that drops would leave a row with a hole in it.
+pub(crate) const PANE_BUTTONS: usize = 60;
+/// The most clicks on a session's buttons Vosh runs in one second.
+pub(crate) const CLICKS_PER_SECOND: usize = 10;
 /// The most characters one piece of text in a pane block may hold. The
 /// rest is cut.
 pub(crate) const PANE_LINE_CHARS: usize = 500;

@@ -40,7 +40,7 @@ use mlua::{Function, Lua, Table, Value};
 use regex::Regex;
 use thiserror::Error;
 
-pub use actions::{Action, GaugeText, PaneBlock, Place};
+pub use actions::{Action, GaugeText, PaneBlock, PaneButton, Place};
 use budget::{Budget, Event};
 pub use color::PaneColor;
 use env::Envs;
@@ -674,6 +674,58 @@ impl ScriptEngine {
         })
     }
 
+    /// Run the function of the button a click named by `click`, the id
+    /// its pane sent the page, as an event of its own. A click on a
+    /// button the pane no longer shows runs nothing, so a pane drawn
+    /// again between the press and the call never runs an old function.
+    /// Past [`limits::CLICKS_PER_SECOND`] in a second a click drops, with
+    /// a line the first time.
+    pub fn click_button(&mut self, click: i64) -> ScriptOutcome {
+        let now = Instant::now();
+        let (owner, over, first) = {
+            let Ok(mut s) = self.state.cell.lock() else {
+                return ScriptOutcome::default();
+            };
+            if !s.pane_buttons.values().any(|ids| ids.contains(&click)) {
+                return ScriptOutcome::default();
+            }
+            let Some(owner) = s.callbacks.get(&click).map(|cb| cb.owner.clone()) else {
+                return ScriptOutcome::default();
+            };
+            while s
+                .clicks
+                .front()
+                .is_some_and(|at| now.duration_since(*at) >= Duration::from_secs(1))
+            {
+                s.clicks.pop_front();
+            }
+            let over = s.clicks.len() >= limits::CLICKS_PER_SECOND;
+            // One more mark past the cap says the line went out.
+            let first = s.clicks.len() == limits::CLICKS_PER_SECOND;
+            if !over || first {
+                s.clicks.push_back(now);
+            }
+            (owner, over, first)
+        };
+        if over {
+            let mut outcome = ScriptOutcome::default();
+            if first {
+                outcome.actions.push(Action::Error {
+                    text: report::click_cap_line(),
+                    owner,
+                    at: None,
+                });
+            }
+            return outcome;
+        }
+        let site = Site::Button { callback_id: click };
+        self.in_event(Event::Click, |engine| {
+            match engine.run_callback(click, &site, |_| Ok(Value::Nil)) {
+                Handled::Ran(outcome) | Handled::Skipped(outcome) => outcome,
+            }
+        })
+    }
+
     /// Run `handlers` as the handlers of one `event`, with the whole
     /// budget for each owner, and give back the budget of the event they
     /// ran inside, if any, once they end.
@@ -891,6 +943,10 @@ impl ScriptEngine {
             for id in ids {
                 s.callbacks.remove(id);
             }
+            s.pane_buttons.retain(|_, clicks| {
+                clicks.retain(|id| !ids.contains(id));
+                !clicks.is_empty()
+            });
             s.timer_callbacks.retain(|timer_id, id| {
                 let keep = !ids.contains(id);
                 if !keep {
@@ -999,6 +1055,23 @@ impl ScriptEngine {
                         }
                     }
                     outcome.actions.push(Action::CancelTimer(timer_id));
+                }
+                // The pane takes its new buttons, and the functions of
+                // the ones it had go.
+                Action::PaneSet { plugin, id, blocks } => {
+                    let now: Vec<i64> = blocks.iter().flat_map(PaneBlock::clicks).collect();
+                    if let Ok(mut s) = self.state.cell.lock() {
+                        let key = (plugin.clone(), id.clone());
+                        let had = if now.is_empty() {
+                            s.pane_buttons.remove(&key)
+                        } else {
+                            s.pane_buttons.insert(key, now)
+                        };
+                        for callback_id in had.unwrap_or_default() {
+                            s.callbacks.remove(&callback_id);
+                        }
+                    }
+                    outcome.actions.push(Action::PaneSet { plugin, id, blocks });
                 }
                 other => outcome.actions.push(other),
             }

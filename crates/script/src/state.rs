@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use mlua::RegistryKey;
 
-use crate::actions::Action;
+use crate::actions::{Action, PaneBlock};
 use crate::limits::{ACTIONS_PER_CALL, CALL_BYTES};
 use crate::owner::Owner;
 
@@ -59,6 +59,12 @@ pub(crate) struct StateInner {
     /// Callback id of each timer that has not fired yet, by timer id, so
     /// `mud.cancel_timer` can free the callback it will never run.
     pub(crate) timer_callbacks: HashMap<u32, i64>,
+    /// The click ids of the buttons each pane shows now, by plugin and
+    /// pane id. A click on any other id runs nothing.
+    pub(crate) pane_buttons: HashMap<(String, String), Vec<i64>>,
+    /// When the last clicks ran, the newest last, for the cap on clicks
+    /// in a second.
+    pub(crate) clicks: std::collections::VecDeque<std::time::Instant>,
     /// Snapshot of session and profile variables, refreshed by the
     /// caller before each Lua entry. `mud.var(name)` reads from here.
     pub(crate) var_snapshot: HashMap<String, String>,
@@ -132,6 +138,12 @@ impl StateInner {
             } => {
                 self.callbacks.remove(callback_id);
                 self.timer_callbacks.remove(timer_id);
+            }
+            // The pane keeps the buttons it had, so the new ones go.
+            Action::PaneSet { blocks, .. } => {
+                for id in blocks.iter().flat_map(PaneBlock::clicks) {
+                    self.callbacks.remove(&id);
+                }
             }
             _ => {}
         }

@@ -5,8 +5,8 @@
 use crate::actions::{Action, Place};
 use crate::budget::{Event, EVENT_BUDGET};
 use crate::limits::{
-    At, Stop, StopReason, ACTIONS_PER_CALL, CALL_MEMORY, ECHO_BYTES, MB, PANE_BLOCKS, STATE_MEMORY,
-    TIME_BUDGET,
+    At, Stop, StopReason, ACTIONS_PER_CALL, CALL_MEMORY, CLICKS_PER_SECOND, ECHO_BYTES, MB,
+    PANE_BLOCKS, STATE_MEMORY, TIME_BUDGET,
 };
 use crate::owner::{Owner, Site};
 
@@ -147,7 +147,9 @@ pub(crate) fn stop_lines(owner: &Owner, site: &Site, stop: &Stop) -> Vec<Action>
         (Owner::Typed, Site::LuaTrigger { .. } | Site::Gmcp { .. }) => {
             vec![error(format!("{what} Vosh removed it."))]
         }
-        (Owner::Typed, Site::Entry | Site::Timer { .. }) => vec![error(what)],
+        (Owner::Typed, Site::Entry | Site::Timer { .. } | Site::Button { .. }) => {
+            vec![error(what)]
+        }
     }
 }
 
@@ -189,6 +191,13 @@ pub(crate) fn pane_cap_line(owner: &Owner, site: &Site) -> String {
     )
 }
 
+/// The line for the first click past the most Vosh runs in a second.
+pub(crate) fn click_cap_line() -> String {
+    format!(
+        "Vosh runs {CLICKS_PER_SECOND} clicks on your buttons in a second and dropped the rest."
+    )
+}
+
 /// The line for the first handler of `owner` that `event` skipped, once
 /// `owner` used its time for the event.
 pub(crate) fn budget_line(owner: &Owner, event: &Event) -> String {
@@ -205,6 +214,7 @@ pub(crate) fn budget_line(owner: &Owner, event: &Event) -> String {
         Event::Replay => format!(
             "{used} on the last packets, so the rest of its new handlers wait for the next packet."
         ),
+        Event::Click => format!("{used} for this click, so Vosh skipped it."),
     }
 }
 
@@ -219,6 +229,7 @@ fn subject(owner: &Owner, site: &Site) -> String {
             Site::LuaTrigger { name, .. } => format!("the Lua trigger {name}"),
             Site::Gmcp { package, .. } => format!("a {package} handler"),
             Site::Timer { .. } => "a timer".to_string(),
+            Site::Button { .. } => "a button".to_string(),
         },
     }
 }

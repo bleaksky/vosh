@@ -162,7 +162,7 @@ where
 
 /// Hold `key`, a function the call running now hands over, under `id`,
 /// for `owner`.
-fn hold(s: &mut StateInner, id: i64, key: mlua::RegistryKey, owner: Owner) {
+pub(crate) fn hold(s: &mut StateInner, id: i64, key: mlua::RegistryKey, owner: Owner) {
     s.callbacks.insert(id, Callback { key, owner });
 }
 
