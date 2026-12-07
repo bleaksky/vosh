@@ -276,6 +276,13 @@ describe('vitalInks', () => {
     expect(vitalInks({ mana: 12 }, kanso.xterm, ground).mana).toBe(kanso.xterm.brightBlue);
   });
 
+  it('draws a hex color of your own as given, however faint', () => {
+    const ground = themeTokens(kanso);
+    const inks = vitalInks({ hp: '#101010', mana: 12 }, kanso.xterm, ground);
+    expect(inks.hp).toBe('#101010');
+    expect(inks.mana).toBe(kanso.xterm.brightBlue);
+  });
+
   it('lifts every slot to 3:1 on the panel, dark and light', () => {
     for (const theme of [kanso, rubric]) {
       const ground = themeTokens(theme);

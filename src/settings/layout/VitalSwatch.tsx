@@ -23,7 +23,9 @@ import {
 // you picked, or a dashed ring for Default. A click opens the list Chat
 // uses for a channel, Default and the theme's sixteen, each on its play
 // palette color, with a check on your pick and a mark on a color near
-// the low or warn tone.
+// the low or warn tone. Custom… ends the list unless Theme colors only
+// is on. It starts a color of your own from the one the vital shows, and
+// the row then holds a hex field beside the swatch.
 
 /** The list's width, and its gap under the swatch and past its right
  *  edge. */
@@ -46,30 +48,41 @@ export function VitalSwatch({
   slot,
   palette,
   marks,
+  customMark,
+  custom,
   disabled,
   onPick,
 }: {
   vital: Vital;
-  /** The ANSI slot you picked, or undefined for Default. */
-  slot: number | undefined;
+  /** The ANSI slot you picked, your own hex color, or undefined for
+   *  Default. */
+  slot: number | string | undefined;
   palette: XtermPalette;
   marks: Partial<Record<AnsiSlot, ColorMark>>;
+  /** The mark of your own hex color, when it sits near a tone. */
+  customMark: ColorMark | undefined;
+  /** The color Custom… starts from, or null while Theme colors only
+   *  keeps Custom… out of the list. */
+  custom: string | null;
   disabled: boolean;
-  /** Saves a slot, or null for Default. */
-  onPick: (slot: number | null) => void;
+  /** Saves a slot, a hex color of your own, or null for Default. */
+  onPick: (pick: number | string | null) => void;
 }) {
   const button = useRef<HTMLButtonElement | null>(null);
   const [at, setAt] = useState<MenuPlacement | null>(null);
   const label = VITAL_LABELS[vital];
-  const picked = slot === undefined ? null : ANSI_SLOTS[slot];
-  const name = picked === null ? 'Default' : ANSI_SLOT_LABELS[picked];
+  const own = typeof slot === 'string' ? slot : null;
+  const picked = typeof slot === 'number' ? ANSI_SLOTS[slot] : null;
+  const shown = own ?? (picked === null ? null : palette[picked]);
+  const name =
+    own !== null ? `Custom, ${own}` : picked === null ? 'Default' : ANSI_SLOT_LABELS[picked];
   // Escape and a pick hand the keys back to the swatch. A click
   // elsewhere leaves them where it landed.
   const close = (reason: MenuCloseReason | 'pick') => {
     setAt(null);
     if (reason !== 'outside') button.current?.focus();
   };
-  const pick = (next: number | null) => {
+  const pick = (next: number | string | null) => {
     close('pick');
     if (next !== (slot ?? null)) onPick(next);
   };
@@ -101,8 +114,8 @@ export function VitalSwatch({
       <button
         ref={button}
         type="button"
-        className={cx('st-vital-swatch', picked === null && 'is-default', at && 'is-open')}
-        style={picked === null ? undefined : ({ '--swatch': palette[picked] } as CSSProperties)}
+        className={cx('st-vital-swatch', shown === null && 'is-default', at && 'is-open')}
+        style={shown === null ? undefined : ({ '--swatch': shown } as CSSProperties)}
         aria-label={`Color for ${label}, ${name}`}
         title={name}
         aria-haspopup="menu"
@@ -121,6 +134,18 @@ export function VitalSwatch({
           {item(fallback)}
           <MenuSeparator />
           {slots.map(item)}
+          {custom !== null && (
+            <>
+              <MenuSeparator />
+              {item({
+                slot: own ?? custom,
+                label: 'Custom…',
+                swatch: own ?? custom,
+                mark: own === null ? undefined : customMark,
+                checked: own !== null,
+              })}
+            </>
+          )}
         </MenuSurface>
       )}
     </>

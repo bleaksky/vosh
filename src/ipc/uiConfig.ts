@@ -26,6 +26,7 @@ import { CHAT_COLORS_CHANGED, UI_CONFIG_REPLACED, WRITING_ASK_POST_CHANGED } fro
 import { THEME_PREFS_FIELDS, type CustomTheme, type ThemeChoice } from './theme';
 import {
   normalizeVitalsColors,
+  normalizeVitalsHex,
   normalizeVitalsDensity,
   normalizeVitalsMeter,
   normalizeVitalsOff,
@@ -40,6 +41,7 @@ import {
   type Vital,
   type VitalOff,
   type VitalsColors,
+  type VitalsHex,
   type VitalsDensity,
   type VitalsMeter,
   type VitalsOpponent,
@@ -303,6 +305,11 @@ export interface UiConfig {
   vitals_opponent: VitalsOpponent;
   /** Each vital's ANSI slot. A vital left out takes Default. */
   vitals_colors: VitalsColors;
+  /** Each vital's exact color, `#rrggbb`, which wins its slot. */
+  vitals_hex: VitalsHex;
+  /** Theme colors only. While on, a vital with a hex color draws in
+   *  Default and keeps the pick. */
+  vitals_theme_only: boolean;
   /** The text the Text style writes your vitals with. */
   vitals_text: string;
   /** At most two earlier texts, newest first. Saving vitals_text puts
@@ -528,6 +535,8 @@ export interface RawUiConfig {
   vitals_off?: unknown;
   vitals_opponent?: string;
   vitals_colors?: unknown;
+  vitals_hex?: unknown;
+  vitals_theme_only?: boolean;
   vitals_text?: string;
   vitals_text_previous?: unknown;
   vitals_hit?: boolean;
@@ -694,6 +703,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_off: normalizeVitalsOff(cfg.vitals_off),
     vitals_opponent: normalizeVitalsOpponent(cfg.vitals_opponent),
     vitals_colors: normalizeVitalsColors(cfg.vitals_colors),
+    vitals_hex: normalizeVitalsHex(cfg.vitals_hex),
+    vitals_theme_only: cfg.vitals_theme_only === true,
     vitals_text: typeof cfg.vitals_text === 'string' ? cfg.vitals_text : '',
     vitals_text_previous: normalizeVitalsTextPrevious(cfg.vitals_text_previous),
     vitals_hit: cfg.vitals_hit === true,

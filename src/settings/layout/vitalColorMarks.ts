@@ -42,10 +42,27 @@ export function colorMarks(
   return marks;
 }
 
+/** What your `vision` sees a hex color of your own near, by the same
+ *  measure as a slot: the low tone, or while `warn` is on the warn tone. */
+export function hexMark(
+  hex: string,
+  tokens: Pick<ChromeTokens, 'danger' | 'warn'>,
+  vision: ColorVision,
+  warn: boolean,
+): ColorMark | undefined {
+  const color = parseHex(hex);
+  const low = parseHex(tokens.danger);
+  const warnTone = parseHex(tokens.warn);
+  if (!color) return undefined;
+  if (low && seenApart(color, low, vision) < PAIR_DE) return 'low';
+  if (warn && warnTone && seenApart(color, warnTone, vision) < PAIR_DE) return 'warn';
+  return undefined;
+}
+
 /** One row of a vital's color list. */
 export interface ColorChoice {
-  /** The slot, or null for Default. */
-  slot: number | null;
+  /** The slot, a hex color for Custom…, or null for Default. */
+  slot: number | string | null;
   label: string;
   /** The color its chip draws in, or null for Default's ring. */
   swatch: string | null;
@@ -59,7 +76,7 @@ export interface ColorChoice {
 export function colorChoices(
   palette: XtermPalette,
   marks: Partial<Record<AnsiSlot, ColorMark>>,
-  picked: number | undefined,
+  picked: number | string | undefined,
 ): ColorChoice[] {
   return [
     { slot: null, label: 'Default', swatch: null, mark: undefined, checked: picked === undefined },

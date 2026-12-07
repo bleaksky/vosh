@@ -146,6 +146,14 @@ describe('vitals options', () => {
     expect(ui.vitals_text_previous).toEqual(['a', 'b']);
     expect(normalizeUiConfig(raw({ vitals_style: 'pips' })).vitals_style).toBe('pips');
     expect(normalizeUiConfig(raw({ vitals_hit: true })).vitals_hit).toBe(true);
+    // A hex color keeps its vital in lower case. A word, a short hex, a
+    // number and an unknown vital all drop.
+    const hex = normalizeUiConfig(
+      raw({ vitals_hex: { hp: '#3B6FD4', mana: 'red', move: '#abc', tp: '#ffffff' } }),
+    );
+    expect(hex.vitals_hex).toEqual({ hp: '#3b6fd4' });
+    expect(hex.vitals_theme_only).toBe(false);
+    expect(normalizeUiConfig(raw({ vitals_theme_only: true })).vitals_theme_only).toBe(true);
   });
 
   it('coerces anything else to the defaults', () => {
@@ -282,5 +290,31 @@ describe('vitals options', () => {
       warn_thirds: true,
       hide_when_pinned: false,
     });
+  });
+});
+
+describe('vitals picks', () => {
+  const options = (patch: Partial<RawUiConfig>) => vitalsOptionsOf(normalizeUiConfig(raw(patch)));
+
+  it('draws a hex color of your own over the slot of its vital', () => {
+    expect(
+      options({ vitals_colors: { hp: 1, mana: 12 }, vitals_hex: { hp: '#3b6fd4' } }).colors,
+    ).toEqual({ hp: '#3b6fd4', mana: 12 });
+  });
+
+  it('leaves a vital with a hex color on Default under Theme colors only', () => {
+    expect(
+      options({
+        vitals_colors: { mana: 12 },
+        vitals_hex: { hp: '#3b6fd4' },
+        vitals_theme_only: true,
+      }).colors,
+    ).toEqual({ mana: 12 });
+  });
+
+  it('reads slots and hex colors off the bus and drops the rest', () => {
+    expect(
+      normalizeVitalsOptions({ colors: { hp: '#3B6FD4', mana: 12, move: 'red' } }).colors,
+    ).toEqual({ hp: '#3b6fd4', mana: 12 });
   });
 });

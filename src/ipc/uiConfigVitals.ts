@@ -161,6 +161,46 @@ export function normalizeVitalsColors(value: unknown): VitalsColors {
   return colors;
 }
 
+/** Each vital's exact color, lowercase `#rrggbb`, in place of a slot. */
+export type VitalsHex = Partial<Record<Vital, string>>;
+
+/** Keep the hex colors of known vitals, each a lowercase `#rrggbb`. */
+export function normalizeVitalsHex(value: unknown): VitalsHex {
+  const given = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const colors: VitalsHex = {};
+  for (const vital of VITALS) {
+    const color = given[vital];
+    if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
+      colors[vital] = color.toLowerCase();
+    }
+  }
+  return colors;
+}
+
+/** The color each vital draws in: an ANSI slot from 0 to 15, or an
+ *  exact `#rrggbb`. A vital left out takes Default. */
+export type VitalsPicks = Partial<Record<Vital, number | string>>;
+
+/** The picks the vitals draw with. A hex color wins its vital's slot,
+ *  and Theme colors only leaves a vital with a hex color on Default. */
+export function vitalsPicksOf(
+  slots: VitalsColors,
+  hex: VitalsHex,
+  themeOnly: boolean,
+): VitalsPicks {
+  const picks: VitalsPicks = {};
+  for (const vital of VITALS) {
+    const pick = hex[vital] === undefined ? slots[vital] : themeOnly ? undefined : hex[vital];
+    if (pick !== undefined) picks[vital] = pick;
+  }
+  return picks;
+}
+
+/** Keep the picks of known vitals, a slot from 0 to 15 or a hex color. */
+function normalizeVitalsPicks(value: unknown): VitalsPicks {
+  return { ...normalizeVitalsColors(value), ...normalizeVitalsHex(value) };
+}
+
 /** How many earlier vitals texts Vosh keeps. */
 const VITALS_TEXT_PREVIOUS = 2;
 
@@ -186,7 +226,8 @@ export interface VitalsOptions {
   order: Vital[];
   off: VitalOff[];
   opponent: VitalsOpponent;
-  colors: VitalsColors;
+  /** What each vital draws in, with Theme colors only applied. */
+  colors: VitalsPicks;
   values: VitalsValues;
   meter: VitalsMeter;
   /** Warn under two thirds and turn danger under one third, like the
@@ -208,6 +249,8 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   | 'vitals_order'
   | 'vitals_off'
   | 'vitals_colors'
+  | 'vitals_hex'
+  | 'vitals_theme_only'
   | 'vitals_opponent'
   | 'vitals_values'
   | 'vitals_meter'
@@ -217,6 +260,8 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   vitals_order: [...VITALS],
   vitals_off: [],
   vitals_colors: {},
+  vitals_hex: {},
+  vitals_theme_only: false,
   vitals_opponent: 'top',
   vitals_values: 'current-max',
   vitals_meter: 'line',
@@ -233,6 +278,8 @@ type VitalsFields =
   | 'vitals_off'
   | 'vitals_opponent'
   | 'vitals_colors'
+  | 'vitals_hex'
+  | 'vitals_theme_only'
   | 'vitals_values'
   | 'vitals_meter'
   | 'vitals_warn_thirds'
@@ -247,7 +294,7 @@ export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOpt
     order: config.vitals_order,
     off: config.vitals_off,
     opponent: config.vitals_opponent,
-    colors: config.vitals_colors,
+    colors: vitalsPicksOf(config.vitals_colors, config.vitals_hex, config.vitals_theme_only),
     values: config.vitals_values,
     meter: config.vitals_meter,
     warn_thirds: config.vitals_warn_thirds,
@@ -274,7 +321,7 @@ export function normalizeVitalsOptions(raw: unknown): VitalsOptions {
     order: normalizeVitalsOrder(o.order),
     off: normalizeVitalsOff(o.off),
     opponent: normalizeVitalsOpponent(o.opponent),
-    colors: normalizeVitalsColors(o.colors),
+    colors: normalizeVitalsPicks(o.colors),
     values: normalizeVitalsValues(o.values),
     meter: normalizeVitalsMeter(o.meter),
     warn_thirds: o.warn_thirds === true,

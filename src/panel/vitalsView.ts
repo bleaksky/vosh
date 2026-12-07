@@ -4,7 +4,7 @@ import type { UiFields } from '../ipc/uiConfig';
 import type {
   Vital,
   VitalOff,
-  VitalsColors,
+  VitalsPicks,
   VitalsMeter,
   VitalsOptions,
   VitalsStyle,
@@ -284,15 +284,20 @@ export type VitalsGround = Pick<ChromeTokens, 'panel' | 'appearance'>;
  *  value keeps the text color. A slot or panel that does not parse as
  *  hex draws as given. */
 export function vitalInks(
-  colors: VitalsColors,
+  colors: VitalsPicks,
   palette: XtermPalette,
   ground: VitalsGround,
 ): VitalInks {
   const panel = parseHex(ground.panel);
   const dir = ground.appearance === 'dark' ? 1 : -1;
   const inks: VitalInks = {};
-  for (const [vital, slot] of Object.entries(colors) as [Vital, number][]) {
-    const color = palette[ANSI_SLOTS[slot]];
+  for (const [vital, pick] of Object.entries(colors) as [Vital, number | string][]) {
+    // A hex color is yours to the digit, so it draws as given.
+    if (typeof pick === 'string') {
+      inks[vital] = pick;
+      continue;
+    }
+    const color = palette[ANSI_SLOTS[pick]];
     const rgb = parseHex(color);
     inks[vital] = rgb && panel ? toHex(liftAtHue(rgb, panel, VITAL_COLOR_CONTRAST, dir)) : color;
   }

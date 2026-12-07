@@ -119,6 +119,8 @@ export function customDiffers(config: Pick<UiConfig, CustomFields>): boolean {
     config.vitals_order.some((vital, i) => vital !== VITALS[i]) ||
     config.vitals_off.length > 0 ||
     Object.keys(config.vitals_colors).length > 0 ||
+    Object.keys(config.vitals_hex).length > 0 ||
+    config.vitals_theme_only !== d.vitals_theme_only ||
     config.vitals_opponent !== d.vitals_opponent ||
     config.vitals_values !== d.vitals_values ||
     config.vitals_meter !== d.vitals_meter ||

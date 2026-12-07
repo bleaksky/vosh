@@ -545,6 +545,21 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub vitals_colors: BTreeMap<String, u8>,
+    /// The exact color a vital takes in place of a slot, as `#rrggbb`.
+    /// A vital here draws in it under every theme, unless
+    /// `vitals_theme_only` is on. A hand edit that holds no hex color
+    /// drops that vital and never stops the profile loading.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_vitals_hex",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub vitals_hex: BTreeMap<String, String>,
+    /// Theme colors only: vitals draw in Default or a slot, and a vital
+    /// with a color in `vitals_hex` draws in Default while it keeps the
+    /// pick. Off by default and written only once you turn it on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub vitals_theme_only: bool,
     /// The text the Text style writes your vitals with, in your prompt's
     /// codes. Empty by default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -1655,6 +1670,8 @@ impl Default for UiConfig {
             vitals_off: Vec::new(),
             vitals_opponent: default_vitals_opponent(),
             vitals_colors: BTreeMap::new(),
+            vitals_hex: BTreeMap::new(),
+            vitals_theme_only: false,
             vitals_text: String::new(),
             vitals_text_previous: Vec::new(),
             vitals_hit: false,
@@ -2024,6 +2041,47 @@ pub(crate) fn coerce_vitals_colors(colors: BTreeMap<String, i64>) -> BTreeMap<St
             Some((vital, slot))
         })
         .collect()
+}
+
+/// Keep the hex colors of known vitals, each written as `#rrggbb` in
+/// lower case, and drop the rest, which then take their slot or Default.
+/// `#rgb` reads as its long form. A color with no `#` names none.
+pub(crate) fn coerce_vitals_hex(colors: BTreeMap<String, String>) -> BTreeMap<String, String> {
+    colors
+        .into_iter()
+        .filter(|(vital, _)| VITALS.contains(&vital.as_str()))
+        .filter_map(|(vital, color)| {
+            let (red, green, blue) = color
+                .trim()
+                .strip_prefix('#')
+                .and_then(vosh_automation::trigger::readable::parse_hex)?;
+            Some((vital, format!("#{red:02x}{green:02x}{blue:02x}")))
+        })
+        .collect()
+}
+
+/// Read the vitals hex colors leniently, so a hand edit never stops a
+/// profile loading. A value that is not text drops that vital, as text
+/// that names no hex color does.
+pub(crate) fn deserialize_vitals_hex<'de, D>(deser: D) -> Result<BTreeMap<String, String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Raw {
+        Text(String),
+        Other(serde::de::IgnoredAny),
+    }
+    let raw = BTreeMap::<String, Raw>::deserialize(deser)?;
+    Ok(coerce_vitals_hex(
+        raw.into_iter()
+            .filter_map(|(vital, color)| match color {
+                Raw::Text(color) => Some((vital, color)),
+                Raw::Other(_) => None,
+            })
+            .collect(),
+    ))
 }
 
 /// Read the vitals colors leniently, so a hand edit never stops a
@@ -2835,6 +2893,38 @@ name = "haste"
         let toml = "[ui.vitals_colors]\nhp = \"red\"\nmana = 99\nmove = 6\n";
         let ui = ProfileConfig::from_toml(toml).unwrap().ui;
         assert_eq!(ui.vitals_colors, BTreeMap::from([("move".to_string(), 6)]));
+
+        // A hex color keeps its vital in lower case, long form. A color
+        // with no #, a word, a number and an unknown vital all drop.
+        let toml = "[ui.vitals_hex]\nhp = \"#3B6FD4\"\nmana = \"#abc\"\nmove = \"3b6fd4\"\n\
+                    opponent = \"#ffffff\"\n";
+        let ui = ProfileConfig::from_toml(toml).unwrap().ui;
+        assert_eq!(
+            ui.vitals_hex,
+            BTreeMap::from([
+                ("hp".to_string(), "#3b6fd4".to_string()),
+                ("mana".to_string(), "#aabbcc".to_string()),
+            ])
+        );
+        let toml = "[ui.vitals_hex]\nhp = \"red\"\nmana = 4\n";
+        assert!(ProfileConfig::from_toml(toml)
+            .unwrap()
+            .ui
+            .vitals_hex
+            .is_empty());
+
+        // Theme colors only and the hex colors write only once set.
+        let written = ProfileConfig::default().to_toml().unwrap();
+        assert!(!written.contains("vitals_theme_only"), "{written}");
+        assert!(!written.contains("vitals_hex"), "{written}");
+        let ui = UiConfig {
+            vitals_hex: BTreeMap::from([("hp".into(), "#3b6fd4".into())]),
+            vitals_theme_only: true,
+            ..UiConfig::default()
+        };
+        let back = through_toml(&ui);
+        assert_eq!(back.vitals_hex, ui.vitals_hex);
+        assert!(back.vitals_theme_only);
 
         assert_eq!(
             normalize_vitals_text_previous(strings(&["", "a", "a", "b", "c"])),

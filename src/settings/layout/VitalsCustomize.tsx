@@ -10,15 +10,17 @@ import {
   type VitalsOpponent,
   type VitalsStyle,
   type VitalsColors,
+  type VitalsHex,
   type VitalsValues,
 } from '../../ipc/uiConfigVitals';
 import { partShift, useRowDrag } from '../../lib/useRowDrag';
 import { VITAL_LABELS, VITALS_VALUES_LABELS } from '../../panel/vitalsView';
-import type { AnsiSlot } from '../../theme/baseAnsi';
+import { ANSI_SLOTS, type AnsiSlot } from '../../theme/baseAnsi';
 import { playPalette, themeTokens, type XtermPalette } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
 import {
   Button,
+  ColorField,
   cx,
   GripIcon,
   Row,
@@ -28,7 +30,7 @@ import {
   VisuallyHidden,
   type SegmentedOption,
 } from '../../ui';
-import { colorMarks, type ColorMark } from './vitalColorMarks';
+import { colorMarks, hexMark, type ColorMark } from './vitalColorMarks';
 import { VitalSwatch } from './VitalSwatch';
 import { VitalsTextRows } from './VitalsTextRows';
 import { customDiffers, movedTo, movedWords, textDiffers } from './vitalsStyles';
@@ -154,6 +156,20 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
       </div>
       <VitalsList config={config} quietColors={status} update={update} />
       <Row
+        label="Theme colors only"
+        description={
+          Object.keys(config.vitals_hex).length > 0 && config.vitals_theme_only
+            ? 'Your vitals keep to your theme. The colors of your own come back when you turn this off.'
+            : 'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.'
+        }
+        anchor="vitals-theme-only"
+      >
+        <Toggle
+          checked={config.vitals_theme_only}
+          onChange={(on) => update({ vitals_theme_only: on })}
+        />
+      </Row>
+      <Row
         label="Your opponent"
         description="In a fight, its name and its health in warn, in every style."
         anchor="opponent"
@@ -217,11 +233,23 @@ function switched<T extends string>(off: readonly T[], name: T, on: boolean) {
   return normalizeVitalsOff(on ? off.filter((n) => n !== name) : [...off, name]);
 }
 
-/** `colors` with `vital` on `slot`, or on Default for null. */
-function colored(colors: VitalsColors, vital: Vital, slot: number | null): VitalsColors {
-  const { [vital]: _was, ...rest } = colors;
-  return slot === null ? rest : { ...rest, [vital]: slot };
+/** The two color fields with `vital` on a slot, on a hex color of your
+ *  own, or on Default for null. A vital holds one or the other. */
+function colored(
+  config: Pick<UiConfig, 'vitals_colors' | 'vitals_hex'>,
+  vital: Vital,
+  pick: number | string | null,
+): { vitals_colors: VitalsColors; vitals_hex: VitalsHex } {
+  const { [vital]: _slot, ...slots } = config.vitals_colors;
+  const { [vital]: _hex, ...hex } = config.vitals_hex;
+  return {
+    vitals_colors: typeof pick === 'number' ? { ...slots, [vital]: pick } : slots,
+    vitals_hex: typeof pick === 'string' ? { ...hex, [vital]: pick } : hex,
+  };
 }
+
+/** What Custom… starts from when the theme's text color is no hex. */
+const CUSTOM_START = '#808080';
 
 /** Vitals and their order: a row for each vital with its grip, its name,
  *  its color and its switch. Exported for its test. */
@@ -237,12 +265,12 @@ export function VitalsList({
 }) {
   const theme = useActiveTheme();
   const palette = playPalette(theme, config.fit_game_colors, config.color_vision);
-  const marks = colorMarks(
-    palette,
-    themeTokens(theme, config.color_vision),
-    config.color_vision,
-    config.vitals_warn_thirds,
-  );
+  const tokens = themeTokens(theme, config.color_vision);
+  const marks = colorMarks(palette, tokens, config.color_vision, config.vitals_warn_thirds);
+  const themeOnly = config.vitals_theme_only;
+  // Default draws a vital in the panel's own tones, so Custom… starts a
+  // vital on Default from the text color.
+  const start = /^#[0-9a-f]{6}$/i.test(tokens.text) ? tokens.text.toLowerCase() : CUSTOM_START;
   const list = useRef<HTMLUListElement | null>(null);
   const order = config.vitals_order;
   const [said, setSaid] = useState('');
@@ -267,9 +295,32 @@ export function VitalsList({
             key={vital}
             vital={vital}
             on={!config.vitals_off.includes(vital)}
-            slot={config.vitals_colors[vital]}
+            slot={
+              config.vitals_hex[vital] === undefined
+                ? config.vitals_colors[vital]
+                : themeOnly
+                  ? undefined
+                  : config.vitals_hex[vital]
+            }
             palette={palette}
             marks={marks}
+            customMark={
+              config.vitals_hex[vital] === undefined
+                ? undefined
+                : hexMark(
+                    config.vitals_hex[vital],
+                    tokens,
+                    config.color_vision,
+                    config.vitals_warn_thirds,
+                  )
+            }
+            custom={
+              themeOnly
+                ? null
+                : config.vitals_colors[vital] === undefined
+                  ? start
+                  : palette[ANSI_SLOTS[config.vitals_colors[vital]]]
+            }
             quietColor={quietColors}
             lifted={drag?.id === vital}
             offset={
@@ -279,9 +330,7 @@ export function VitalsList({
             onKeyDown={(e) => keyDown(e, vital)}
             onBlur={putBack}
             onSwitch={(on) => update({ vitals_off: switched(config.vitals_off, vital, on) })}
-            onColor={(slot) =>
-              update({ vitals_colors: colored(config.vitals_colors, vital, slot) })
-            }
+            onColor={(pick) => update(colored(config, vital, pick))}
           />
         ))}
         {drag && drag.to !== drag.from && (
@@ -307,6 +356,8 @@ function VitalRow({
   slot,
   palette,
   marks,
+  customMark,
+  custom,
   quietColor,
   lifted,
   offset,
@@ -318,10 +369,14 @@ function VitalRow({
 }: {
   vital: Vital;
   on: boolean;
-  /** The ANSI slot you picked, or undefined for Default. */
-  slot: number | undefined;
+  /** The ANSI slot you picked, your own hex color, or undefined for
+   *  Default. */
+  slot: number | string | undefined;
   palette: XtermPalette;
   marks: Partial<Record<AnsiSlot, ColorMark>>;
+  customMark: ColorMark | undefined;
+  /** The color Custom… starts from, or null under Theme colors only. */
+  custom: string | null;
   quietColor: boolean;
   lifted: boolean;
   offset: number;
@@ -329,7 +384,7 @@ function VitalRow({
   onKeyDown: (e: KeyboardEvent) => void;
   onBlur: () => void;
   onSwitch: (on: boolean) => void;
-  onColor: (slot: number | null) => void;
+  onColor: (pick: number | string | null) => void;
 }) {
   const label = VITAL_LABELS[vital];
   return (
@@ -349,11 +404,23 @@ function VitalRow({
         <GripIcon />
       </span>
       <span className="st-vital-name">{label}</span>
+      {typeof slot === 'string' && !quietColor && on && (
+        <ColorField
+          value={slot}
+          onChange={(hex) => onColor(hex)}
+          hexOnly
+          width={112}
+          aria-label={`Hex color for ${label}`}
+          pickerLabel={`Choose a color for ${label}`}
+        />
+      )}
       <VitalSwatch
         vital={vital}
         slot={slot}
         palette={palette}
         marks={marks}
+        customMark={customMark}
+        custom={custom}
         disabled={quietColor || !on}
         onPick={onColor}
       />

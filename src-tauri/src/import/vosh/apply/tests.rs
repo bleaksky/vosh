@@ -49,7 +49,9 @@ async fn import(
 ) -> Result<ImportResult, String> {
     let state = app.state::<SharedState>().inner().clone();
     let logins: Vec<String> = logins.iter().map(ToString::to_string).collect();
-    apply_import(
+    // The import holds a whole profile, so its future goes on the heap,
+    // as the session tests box it.
+    Box::pin(apply_import(
         app.handle(),
         &state,
         "Healer profile.toml",
@@ -57,7 +59,7 @@ async fn import(
         add_as,
         name,
         &logins,
-    )
+    ))
     .await
 }
 
