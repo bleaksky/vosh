@@ -727,7 +727,7 @@ Scripts talk to Vosh through the global `mud` table. `mud.send(text)` goes direc
 
 `mud.var(name)` reads a variable, `mud.set_var(name, value)` sets a session variable, `mud.set_profile_var(name, value)` sets a profile variable, and `mud.unset_var(name)` removes one. `mud.list(name)` gives a copy of a list as a table. `mud.set_list(name, items)` and `mud.set_profile_list(name, items)` put a list in place from a table of text, and `mud.unset_list(name)` removes one.
 
-`mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane with Lua at 3.10 shows.
+`mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane and gauges with Lua at 3.10 shows.
 
 `mud.alert(title, options)` posts a banner with the title while you aren't looking at the session that runs the Lua. These are the `options`.
 
@@ -838,7 +838,7 @@ Each preset rings at most one time in 10 seconds, so a burst rings one time. Tel
 
 To ring on a line that you choose, use a trigger. Turn on a part in its `Alert` row, as Create a trigger at 3.2 shows.
 
-### 3.10 Make a pane with Lua
+### 3.10 Make a pane and gauges with Lua
 
 <!-- id: automate.lua-panes -->
 
@@ -872,6 +872,48 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `{ line = text }`                   | Terminal font text. `{red}` and `{reset}` color it.                                                                  |
 | `{ rule = true }`                   | A thin line across the pane that sets the blocks apart.                                                              |
 | `pane:meta(text)`                   | The words beside the pane's name.                                                                                    |
+
+#### Set the color and the text of a gauge
+
+A gauge shows a meter and its percent. To change it, give the gauge a `color`, a `track`, or a `text`.
+
+```lua
+pane:set({
+  { gauge = { "Beast", 25, 110, color = "#3b6fd4", track = "#5b2a86", text = "value" } },
+})
+```
+
+| Field   | What it does                                                                                                   |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| `color` | The color of the full part of the meter.                                                                       |
+| `track` | The color of the empty part of the meter.                                                                      |
+| `text`  | `"percent"` shows `23%`. `"value"` shows `25 / 110`. `"none"` shows nothing. Other text shows as you write it. |
+
+A color is `#rrggbb` hex, a palette index from 0 to 255, or an ANSI name such as `red` or `bright_blue`. A hex color stays the same in all themes. The ANSI names and the indexes from 0 to 15 use the colors of your theme.
+
+#### Change the color of a gauge at set values
+
+Your script sets the color each time it draws the pane. Thus the script can change the color when the value goes above a limit.
+
+```lua
+local function beast_color(value)
+  if value <= 100 then return "#4caf50" end
+  if value <= 120 then return "#e6c229" end
+  return "#f08a24"
+end
+
+pane:set({
+  { gauge = { "Beast", beast, 150, color = beast_color(beast), text = "value" } },
+})
+```
+
+For a color that changes smoothly, use `mud.blend(a, b, t)`. It gives the color between `a` and `b`. When `t` is 0, the result is `a`. When `t` is 1, the result is `b`. Each color is hex or a palette index from 16 to 255.
+
+```lua
+-- Red when Health is empty, green when it is full.
+local color = mud.blend("#d63b3b", "#4caf50", hp / max_hp)
+pane:set({ { gauge = { "Health", hp, max_hp, color = color } } })
+```
 
 ### 3.11 Use one alias or trigger name for each character
 
