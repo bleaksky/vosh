@@ -27,7 +27,9 @@ import { PaneHeader, PaneMeta } from '../PaneHeader';
 // plugin's meta beside it. Rows and gauges line up like the Group pane.
 // A line takes Vosh color codes like {red}, as Replace with does, drawn
 // in the game face with each color lifted to 3:1 on the panel as chat
-// does. A rule is a hairline. Buttons sit in one row that wraps, and a
+// does. A row may sit on a color, and a gauge may draw as a bar the
+// width of the row with its label and words inside. A rule is a
+// hairline. Buttons sit in one row that wraps, and a
 // click runs the plugin's function for that button, which sends what it
 // likes and draws the pane again. Every word is a text node, so a plugin
 // cannot put markup on the page.
@@ -151,17 +153,63 @@ function Block({
   inks: Record<AnsiSlot, ChatInk>;
 }) {
   switch (block.kind) {
-    case 'row':
+    case 'row': {
+      if (block.color === undefined) {
+        return (
+          <li className="pane-row">
+            <span className="pane-row-name">{block.label}</span>
+            <span className="pane-row-value">{block.value}</span>
+          </li>
+        );
+      }
+      // A row on a color of the plugin's, its words black or white by
+      // which reads on it.
+      const tint = paintOf(block.color, palette);
       return (
-        <li className="pane-row">
+        <li
+          className="pane-row pane-lua-tinted"
+          style={{ '--row-tint': tint, '--row-on': inkOn(tint) } as CSSProperties}
+        >
           <span className="pane-row-name">{block.label}</span>
           <span className="pane-row-value">{block.value}</span>
         </li>
       );
+    }
     case 'gauge': {
       const pct = gaugePct(block.value, block.max);
       const fill = block.color === undefined ? undefined : paintOf(block.color, palette);
       const track = block.track === undefined ? undefined : paintOf(block.track, palette);
+      if (block.bar) {
+        // The words draw twice, once for the empty part and once
+        // clipped to the full part, so each reads on its own ground.
+        const words = gaugeWords(block);
+        const text = (over: boolean) => (
+          <span
+            className={over ? 'pane-lua-bar-text is-over' : 'pane-lua-bar-text'}
+            aria-hidden={over || undefined}
+          >
+            <span className="pane-lua-bar-name">{block.label}</span>
+            {words !== '' && <span className="pane-lua-bar-words">{words}</span>}
+          </span>
+        );
+        return (
+          <li
+            className="pane-row pane-lua-bar"
+            style={
+              {
+                '--bar-pct': `${pct}%`,
+                '--bar-fill': fill,
+                '--bar-on-fill': fill && inkOn(fill),
+                '--bar-track': track,
+                '--bar-on-track': track && inkOn(track),
+              } as CSSProperties
+            }
+          >
+            {text(false)}
+            {text(true)}
+          </li>
+        );
+      }
       return (
         <li className={wordsCh === null ? 'pane-row' : 'pane-row pane-lua-gauge-free'}>
           <span className="pane-row-name">{block.label}</span>
@@ -265,7 +313,10 @@ const GAUGE_WORDS_MAX = 14;
  *  shows its percent, which keeps the Group pane's column, and 0 when no
  *  gauge shows words. */
 function gaugeWordsCh(blocks: readonly LuaBlock[]): number | null {
-  const gauges = blocks.filter((b) => b.kind === 'gauge');
+  // A bar holds its words itself, so only the thin gauges share a column.
+  const gauges = blocks.filter(
+    (b): b is Extract<LuaBlock, { kind: 'gauge' }> => b.kind === 'gauge' && !b.bar,
+  );
   if (gauges.every((b) => (b.show ?? 'percent') === 'percent')) return null;
   const longest = Math.max(0, ...gauges.map((b) => [...gaugeWords(b)].length));
   return Math.min(longest, GAUGE_WORDS_MAX);

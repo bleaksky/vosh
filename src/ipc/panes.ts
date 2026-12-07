@@ -97,9 +97,9 @@ export type LuaGaugeShow = 'percent' | 'value' | 'none' | 'text';
 /** One block of a Lua pane, `Block` in src-tauri/src/script/panes.rs.
  *  A line carries Vosh color codes like {red}. A gauge left without a
  *  color, a track or a show draws as the Group pane does, with its
- *  percent. */
+ *  percent. A row with a color draws on that color. */
 export type LuaBlock =
-  | { kind: 'row'; label: string; value: string }
+  | { kind: 'row'; label: string; value: string; color?: LuaColor }
   | {
       kind: 'gauge';
       label: string;
@@ -109,6 +109,9 @@ export type LuaBlock =
       track?: LuaColor;
       show?: LuaGaugeShow;
       text?: string;
+      /** Drawn as a bar the width of the row, its label and words
+       *  inside it. */
+      bar?: boolean;
     }
   | { kind: 'line'; text: string }
   | { kind: 'buttons'; buttons: LuaButton[] }

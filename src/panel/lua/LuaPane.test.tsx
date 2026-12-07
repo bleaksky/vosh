@@ -196,6 +196,82 @@ describe('LuaPaneView', () => {
     expect(none).not.toContain('pane-member-pct');
   });
 
+  it('draws a row on the color its plugin gave it, in words that read on it', () => {
+    const html = body(
+      draw(
+        weather([
+          { kind: 'row', label: 'Chest', value: 'Damage', color: '#2e7d32' },
+          { kind: 'row', label: 'Kidneys', value: 'Poison', color: '#ffff4d' },
+          { kind: 'row', label: 'Sky', value: 'rainy' },
+        ]),
+      ),
+    );
+    expect(html).toContain(
+      '<li class="pane-row pane-lua-tinted" style="--row-tint:#2e7d32;--row-on:#ffffff">' +
+        '<span class="pane-row-name">Chest</span><span class="pane-row-value">Damage</span></li>',
+    );
+    expect(html).toContain('style="--row-tint:#ffff4d;--row-on:#000000"');
+    expect(html).toContain('<li class="pane-row"><span class="pane-row-name">Sky</span>');
+  });
+
+  it('draws a bar gauge with its label and words inside, once for each ground', () => {
+    const html = body(
+      draw(
+        weather([
+          {
+            kind: 'gauge',
+            label: 'Beast',
+            value: 55,
+            max: 110,
+            bar: true,
+            color: '#3b6fd4',
+            track: '#c0c0c0',
+            show: 'value',
+          },
+        ]),
+      ),
+    );
+    expect(html).toContain(
+      '<li class="pane-row pane-lua-bar" style="--bar-pct:50%;--bar-fill:#3b6fd4;' +
+        '--bar-on-fill:#ffffff;--bar-track:#c0c0c0;--bar-on-track:#000000">',
+    );
+    const words =
+      '<span class="pane-lua-bar-name">Beast</span>' +
+      '<span class="pane-lua-bar-words">55 / 110</span></span>';
+    expect(html).toContain(`<span class="pane-lua-bar-text">${words}`);
+    // The copy clipped to the full part stays out of a screen reader.
+    expect(html).toContain(`<span class="pane-lua-bar-text is-over" aria-hidden="true">${words}`);
+    expect(html).not.toContain('pane-member-meter');
+  });
+
+  it('keeps a plain bar on the pane tones, and its words out of the thin gauges column', () => {
+    const html = body(
+      draw(
+        weather([
+          {
+            kind: 'gauge',
+            label: 'Beast',
+            value: 1,
+            max: 4,
+            bar: true,
+            show: 'text',
+            text: 'novice',
+          },
+          { kind: 'gauge', label: 'Elf', value: 1, max: 4, bar: true, show: 'none' },
+          { kind: 'gauge', label: 'Moves', value: 1, max: 4 },
+        ]),
+      ),
+    );
+    expect(html).toContain('<li class="pane-row pane-lua-bar" style="--bar-pct:25%">');
+    expect(html).toContain('<span class="pane-lua-bar-words">novice</span>');
+    // A bar with no words draws its name alone.
+    expect(html).toContain(
+      '<span class="pane-lua-bar-text"><span class="pane-lua-bar-name">Elf</span></span>',
+    );
+    // The thin gauge keeps the percent column, since no thin gauge shows words.
+    expect(html).toContain('<span class="pane-member-pct">25%</span>');
+  });
+
   it('draws a row of buttons, pressed, tinted and resting', () => {
     const html = body(
       draw(
