@@ -2260,6 +2260,16 @@ The review found three faults and smaller ones, fixed with tests.
 - The CHARSET answer reads a request with the `[TTABLE ]` version RFC 2066 allows, and knows more Latin 1 names.
 - Two things stay as they are. `charset_set`, like `reconnect_set`, says it saved when the file failed to write, since `save_by` reports nothing, and up to three bytes of a character that waits when the link ends are lost.
 
+#### December 6. Gauges and buttons
+
+A player asked on December 6 for what CMUD gauges and buttons do. The value beside a bar, any color on a bar and on its empty part, colors that change at breakpoints, gradients, and buttons that keep a state and send commands. You approved three items the same day, each its own stop, on feat/lua-gauges from main aacac82c. They sit outside the seven of October 27, which you accepted.
+
+1. G2, gauge options in Lua panes. A gauge takes `color`, `track` and `text`. A color is an ANSI name, `#rrggbb` hex or a 256 palette index. `text` is `percent` as now, `value` for `25 / 110`, `none`, or words of your own. `mud.blend(a, b, t)` gives the color between two colors. Breakpoints need no new call, since the script picks the color, and HELP 3.10 gains an example of each. Its heading names gauges.
+2. G1, any color on a vital. The color list under Customize vitals keeps Default and the theme's sixteen and gains `Custom…` with a color well and a hex field. `Theme colors only`, off at first, hides `Custom…` and draws a vital with a hex pick in Default, and keeps the pick for when you turn it off. A hex pick still turns the low and warn tones. Hex picks save in a new key beside `vitals_colors`, so an older build still reads the slots.
+3. G3, buttons in Lua panes. `{ buttons = { { label, pressed, color, on_click }, … } }` draws one row of buttons. The script keeps the state, so its handler sends what it likes and draws the pane again, which gives two states or many. A click runs the handler under the plugin's time budget and send caps, as an alias body runs. Each `pane:set` replaces the handlers. Vosh caps the buttons in a pane and the clicks in a second.
+
+The order is G2, G1, G3. `Theme colors only` covers vitals and never a plugin's gauge. A pressed button has one look and a color, and looks a player defines in full stay out.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
