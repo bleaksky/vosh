@@ -15,9 +15,12 @@ use vosh_script::{GaugeText, PaneBlock, PaneColor};
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum Block {
+    /// `color` goes only when the plugin gave the row one.
     Row {
         label: String,
         value: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
     },
     /// `color` and `track` go only when the plugin picked one, and
     /// `show` only when the gauge shows more or less than its percent,
@@ -34,6 +37,9 @@ pub(crate) enum Block {
         show: Option<&'static str>,
         #[serde(skip_serializing_if = "Option::is_none")]
         text: Option<String>,
+        /// True for a gauge drawn as a bar, left out for the thin meter.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        bar: bool,
     },
     Line {
         text: String,
@@ -76,7 +82,15 @@ impl From<PaneColor> for Color {
 impl From<PaneBlock> for Block {
     fn from(block: PaneBlock) -> Self {
         match block {
-            PaneBlock::Row { label, value } => Block::Row { label, value },
+            PaneBlock::Row {
+                label,
+                value,
+                color,
+            } => Block::Row {
+                label,
+                value,
+                color: color.map(Color::from),
+            },
             PaneBlock::Gauge {
                 label,
                 value,
@@ -84,6 +98,7 @@ impl From<PaneBlock> for Block {
                 color,
                 track,
                 text,
+                bar,
             } => {
                 let (show, text) = match text {
                     GaugeText::Percent => (None, None),
@@ -99,6 +114,7 @@ impl From<PaneBlock> for Block {
                     track: track.map(Color::from),
                     show,
                     text,
+                    bar,
                 }
             }
             PaneBlock::Line(text) => Block::Line { text },
@@ -257,6 +273,13 @@ mod tests {
             PaneBlock::Row {
                 label: "Sky".into(),
                 value: "rainy".into(),
+                color: None,
+            }
+            .into(),
+            PaneBlock::Row {
+                label: "Chest".into(),
+                value: "Damage".into(),
+                color: Some(PaneColor::Rgb(0x2e, 0x7d, 0x32)),
             }
             .into(),
             PaneBlock::Gauge {
@@ -266,6 +289,7 @@ mod tests {
                 color: None,
                 track: None,
                 text: GaugeText::Percent,
+                bar: false,
             }
             .into(),
             PaneBlock::Gauge {
@@ -275,6 +299,7 @@ mod tests {
                 color: Some(PaneColor::Rgb(0x3b, 0x6f, 0xd4)),
                 track: Some(PaneColor::Index(5)),
                 text: GaugeText::Own("novice".into()),
+                bar: false,
             }
             .into(),
             PaneBlock::Gauge {
@@ -284,6 +309,7 @@ mod tests {
                 color: None,
                 track: None,
                 text: GaugeText::Value,
+                bar: true,
             }
             .into(),
             PaneBlock::Line("{red}Coastal North{reset}".into()).into(),
@@ -308,10 +334,12 @@ mod tests {
             serde_json::to_value(&blocks).expect("json"),
             json!([
                 {"kind": "row", "label": "Sky", "value": "rainy"},
+                {"kind": "row", "label": "Chest", "value": "Damage", "color": "#2e7d32"},
                 {"kind": "gauge", "label": "Health", "value": 1020.0, "max": 1200.0},
                 {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0,
                  "color": "#3b6fd4", "track": 5, "show": "text", "text": "novice"},
-                {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0, "show": "value"},
+                {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0, "show": "value",
+                 "bar": true},
                 {"kind": "line", "text": "{red}Coastal North{reset}"},
                 {"kind": "buttons", "buttons": [
                     {"label": "Sneak", "pressed": true, "color": "#3b6fd4", "click": 41},

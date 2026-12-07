@@ -805,6 +805,7 @@ mod tests {
             blocks: vec![vosh_script::PaneBlock::Row {
                 label: "Sky".into(),
                 value: value.into(),
+                color: None,
             }],
         }
     }
@@ -839,7 +840,8 @@ mod tests {
             pane.blocks,
             [panes::Block::Row {
                 label: "Sky".into(),
-                value: "rainy".into()
+                value: "rainy".into(),
+                color: None,
             }]
         );
         // A set for a pane the plugin never drew changes nothing.

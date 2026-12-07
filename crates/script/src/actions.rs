@@ -198,8 +198,13 @@ pub enum GaugeText {
 /// One block of a pane a plugin draws, which the page shows as text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PaneBlock {
-    /// A label and a value on one row.
-    Row { label: String, value: String },
+    /// A label and a value on one row. `color` paints the row's ground,
+    /// the pane's own when None.
+    Row {
+        label: String,
+        value: String,
+        color: Option<PaneColor>,
+    },
     /// A row with a meter, filled `value` of `max`. `color` paints the
     /// fill and `track` the part left empty, each the pane's own when
     /// None.
@@ -210,6 +215,9 @@ pub enum PaneBlock {
         color: Option<PaneColor>,
         track: Option<PaneColor>,
         text: GaugeText,
+        /// Drawn as a bar the width of the row, with the label and the
+        /// text inside it, in place of the thin meter.
+        bar: bool,
     },
     /// A line in the terminal font, with Vosh color codes.
     Line(String),
@@ -223,7 +231,7 @@ impl PaneBlock {
     /// How many bytes of text the block holds.
     fn text_len(&self) -> usize {
         match self {
-            PaneBlock::Row { label, value } => label.len() + value.len(),
+            PaneBlock::Row { label, value, .. } => label.len() + value.len(),
             PaneBlock::Gauge { label, text, .. } => {
                 label.len()
                     + match text {

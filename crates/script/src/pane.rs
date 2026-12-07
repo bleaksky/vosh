@@ -148,7 +148,12 @@ fn block(
         ("row", Value::Table(row)) => {
             let label = label(lua, n, "row", &row)?;
             let value = text_of(lua, &row.raw_get(2)?)?.unwrap_or_default();
-            Ok(PaneBlock::Row { label, value })
+            let color = color_of(n, "color", "row", &row)?;
+            Ok(PaneBlock::Row {
+                label,
+                value,
+                color,
+            })
         }
         ("gauge", Value::Table(gauge)) => {
             let label = label(lua, n, "gauge", &gauge)?;
@@ -165,6 +170,7 @@ fn block(
                 color: gauge_color(n, "color", &gauge)?,
                 track: gauge_color(n, "track", &gauge)?,
                 text: gauge_text(lua, &gauge)?,
+                bar: gauge_bar(lua, n, &gauge)?,
             })
         }
         ("line", line) => match text_of(lua, &line)? {
@@ -254,6 +260,18 @@ fn button(
         color,
         click,
     })
+}
+
+/// Whether a gauge draws as a bar, from its `style`: `bar`, or `line`
+/// or nothing named for the thin meter.
+fn gauge_bar(lua: &Lua, n: usize, gauge: &Table) -> LuaResult<bool> {
+    match text_of(lua, &gauge.raw_get("style")?)?.as_deref() {
+        None | Some("line") => Ok(false),
+        Some("bar") => Ok(true),
+        Some(_) => fail(format!(
+            "The style of the gauge in pane block {n} needs line or bar."
+        )),
+    }
 }
 
 /// What a gauge shows beside its meter, from its `text`: `percent`, or
@@ -360,6 +378,7 @@ mod tests {
         PaneBlock::Row {
             label: label.into(),
             value: value.into(),
+            color: None,
         }
     }
 
@@ -396,6 +415,7 @@ mod tests {
                             color: None,
                             track: None,
                             text: GaugeText::Percent,
+                            bar: false,
                         },
                         PaneBlock::Line("{red}It is pitch black ...{reset}".into()),
                         PaneBlock::Rule,
@@ -621,6 +641,7 @@ mod tests {
             color,
             track,
             text,
+            bar: false,
         };
         assert_eq!(
             gauges(
@@ -839,5 +860,60 @@ mod tests {
         e.unload(&weather());
         assert!(e.state.cell.lock().unwrap().pane_buttons.is_empty());
         assert_eq!(e.click_button(click).actions, Vec::new());
+    }
+    #[test]
+    fn a_row_takes_a_color_and_a_gauge_a_bar_style() {
+        assert_eq!(
+            gauges(
+                "{ { row = { 'Chest', 'Damage', color = '#2e7d32' } }, \
+                   { row = { 'Legs', 'Dex' } }, \
+                   { gauge = { 'Beast', 46, 110, style = 'bar', text = 'value' } }, \
+                   { gauge = { 'Elf', 27, 110, style = 'line' } } }"
+            ),
+            vec![
+                PaneBlock::Row {
+                    label: "Chest".into(),
+                    value: "Damage".into(),
+                    color: Some(PaneColor::Rgb(0x2e, 0x7d, 0x32)),
+                },
+                row("Legs", "Dex"),
+                PaneBlock::Gauge {
+                    label: "Beast".into(),
+                    value: 46.0,
+                    max: 110.0,
+                    color: None,
+                    track: None,
+                    text: GaugeText::Value,
+                    bar: true,
+                },
+                PaneBlock::Gauge {
+                    label: "Elf".into(),
+                    value: 27.0,
+                    max: 110.0,
+                    color: None,
+                    track: None,
+                    text: GaugeText::Percent,
+                    bar: false,
+                },
+            ]
+        );
+        for (code, want) in [
+            (
+                "{ { gauge = { 'Beast', 46, 110, style = 'pill' } } }",
+                "The style of the gauge in pane block 1 needs line or bar.",
+            ),
+            (
+                "{ { row = { 'Chest', 'Damage', color = 'greenish' } } }",
+                "The color of the row in pane block 1 needs an ANSI name like red",
+            ),
+        ] {
+            let mut e = ScriptEngine::new().unwrap();
+            let out = load(
+                &mut e,
+                &format!("mud.pane('weather', 'Weather'):set({code})"),
+            );
+            let lines = error_lines(&out);
+            assert!(lines.iter().any(|l| l.contains(want)), "{code}: {lines:?}");
+        }
     }
 }
