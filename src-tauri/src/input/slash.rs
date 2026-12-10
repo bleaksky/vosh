@@ -108,7 +108,7 @@ pub(super) fn handle_slash(
         "tarn" => run_target_cycle(c, 1),
         "tarp" => run_target_cycle(c, -1),
         "tarclear" => run_target_clear(c),
-        "qkey" => slash_qkey(c, &profile.aliases, args),
+        "qkey" => slash_qkey(profile, c, args),
         "qkeys" => slash_qkeys_list(c),
         "help" => InputResult::echo_lines(HELP_TEXT.lines().map(str::to_string).collect()),
         "" => InputResult::error("missing slash command. try #help"),

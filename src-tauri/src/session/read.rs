@@ -49,6 +49,7 @@ impl<R: tauri::Runtime> Conn<R> {
     pub(super) async fn handle_read(&mut self, bytes: &[u8], log_sink: &LogSink) -> ReadBatch {
         self.perf.socket_reads += 1;
         self.perf.bytes_in += bytes.len() as u64;
+        self.bytes_in += bytes.len() as u64;
         self.follow_charset();
         let events = self.decoder.events(self.parser.feed(bytes));
         let mut batch = ReadBatch::new(self.others_wrote());
@@ -146,6 +147,7 @@ async fn handle_event<R: tauri::Runtime>(
                 .map(vosh_protocol::ansi::plain_text);
             for line in conn.accumulator.feed(&bytes) {
                 conn.perf.lines_processed += 1;
+                conn.lines_in += 1;
                 let plain = vosh_protocol::ansi::plain_text(&line.bytes);
                 let ended = partial.take();
                 let watched = conn

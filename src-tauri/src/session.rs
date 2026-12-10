@@ -80,6 +80,7 @@ pub(crate) mod round_trip;
 pub(crate) mod snoop;
 mod socket;
 mod steps;
+mod summary;
 pub(crate) mod vitals_text;
 pub(crate) mod walk;
 pub(crate) mod writer;
@@ -299,6 +300,10 @@ pub(crate) async fn connect<R: tauri::Runtime>(
     }
     reconnect::cancel(app, session).await;
     session.forget_played();
+    // The redials a summary counts start again with a connect of yours.
+    session
+        .redials
+        .store(0, std::sync::atomic::Ordering::Release);
     dial(app, state, session, host, port, tls, false).await
 }
 

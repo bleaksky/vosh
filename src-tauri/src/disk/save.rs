@@ -145,6 +145,9 @@ pub(crate) async fn settle_line_effects<R: tauri::Runtime>(
             crate::prompt::choose_in_other_sessions(&shared, session.id, open, chosen).await;
         }
     }
+    if effects.quick_keys {
+        crate::input::quick_keys_in_other_sessions(app, &shared, session.id, open).await;
+    }
     // The windows hear the settings of the profile in front alone, so a
     // replace or a `#tick` in a session on a profile behind waits for the
     // selection that brings it to the front.

@@ -215,6 +215,9 @@ pub(crate) struct Session {
     /// has yet to come, which rings the Connection alert. Only
     /// [`crate::session::reconnect`] reads or sets it.
     pub(crate) awaiting_game_prompt: crate::session::reconnect::AwaitingPrompt,
+    /// The redials that reached the game since you last connected, which
+    /// the summary at the end of a connection names.
+    pub(crate) redials: std::sync::atomic::AtomicU32,
 }
 
 impl Session {
@@ -251,6 +254,7 @@ impl Session {
             logs: std::sync::Mutex::new(Vec::new()),
             redial: std::sync::Mutex::new(None),
             awaiting_game_prompt: crate::session::reconnect::AwaitingPrompt::default(),
+            redials: std::sync::atomic::AtomicU32::new(0),
         }
     }
 

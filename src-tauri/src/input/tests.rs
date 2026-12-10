@@ -743,6 +743,7 @@ const DIRTY: LineEffects = LineEffects {
     dirty: true,
     tick_before: None,
     prompt: None,
+    quick_keys: false,
 };
 
 const REPLACED: LineEffects = LineEffects {
@@ -750,6 +751,7 @@ const REPLACED: LineEffects = LineEffects {
     dirty: false,
     tick_before: None,
     prompt: None,
+    quick_keys: false,
 };
 
 /// Whether `line` changed the tick settings of `p`.
@@ -946,6 +948,7 @@ fn a_reset_replaces_the_profile_and_saves_nothing() {
             dirty: true,
             tick_before: None,
             prompt: None,
+            quick_keys: false,
         }
     );
 }
@@ -1938,13 +1941,13 @@ fn a_typed_line_fires_a_quick_key_as_the_pipeline_reads_it() {
     let mut p = Profile::default();
     let mut c = Connection::default();
     // A quick key with no verb set fires nothing.
-    assert!(!fires_quick_key(&c, "gg"));
+    assert!(!fires_quick_key(&c.target.quick_keys, "gg"));
     let _ = process_on(&mut p, &mut c, "#qkey gg kick");
     for line in ["gg", "  gg", "gg now"] {
-        assert!(fires_quick_key(&c, line), "{line}");
+        assert!(fires_quick_key(&c.target.quick_keys, line), "{line}");
     }
     for line in ["#gg", "ggg", "look", "tar 1", ""] {
-        assert!(!fires_quick_key(&c, line), "{line}");
+        assert!(!fires_quick_key(&c.target.quick_keys, line), "{line}");
     }
 }
 

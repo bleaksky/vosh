@@ -228,6 +228,9 @@ async fn move_session(
     // values the last profile's prompt read go first, since they came
     // from its capture and its scripts.
     let mut c = session.connection.lock();
+    // The quick keys are the next profile's, and
+    // [`apply_profile_switch`] tells the target display.
+    c.target.follow(&p.quick_keys);
     c.prompt.switch_profile();
     if beside_a_count {
         c.tick
@@ -299,7 +302,16 @@ pub(crate) async fn apply_profile_switch<R: tauri::Runtime>(
     session: &Arc<Session>,
     name: &str,
 ) -> Result<(), String> {
+    let keys = session.connection.lock().target.quick_keys.clone();
     let plugins = switch_profile(state, session, name).await?;
+    // The target display shows the quick keys of the next profile.
+    let target = {
+        let c = session.connection.lock();
+        (c.target.quick_keys != keys).then(|| crate::session::TargetPayload::of(&c))
+    };
+    if let Some(payload) = target {
+        session.emit(app, crate::app::events::TARGET, &payload);
+    }
     // The new profile's capture took the game's latest prompt settings.
     // The plugins ran under that profile, so their result names it.
     let seen = session.connection.lock().prompt.take_seen();
@@ -699,7 +711,10 @@ pub(crate) mod tests {
         let c = session.connection.lock();
         assert_eq!(c.target.name.as_deref(), Some("goblin"));
         assert_eq!(c.target.room_idx, Some(1));
-        assert_eq!(c.target.quick_keys, [gg]);
+        // The quick keys are the next profile's, here the stock slots.
+        assert_ne!(c.target.quick_keys, [gg]);
+        assert_eq!(c.target.quick_keys, p.quick_keys.0);
+        assert!(p.quick_keys.is_stock());
         assert_eq!(c.room_chars, goblin);
         assert_eq!(c.room_block, look);
         assert!(c.fight_tail);

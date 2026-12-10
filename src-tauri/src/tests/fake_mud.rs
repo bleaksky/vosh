@@ -2533,7 +2533,8 @@ async fn target_goblin_and_mark_your_prompt(h: &Harness) {
 }
 
 // A profile switch while you play keeps what belongs to the connection.
-// Your target and quick keys stay, the packets of the login stay, so the
+// Your target stays, your quick keys become the next profile's, and the
+// target display hears of them. The packets of the login stay, so the
 // sky still draws, and the tick counts on and stays on, although the next
 // profile saved it off. Only the values Lua gave your prompt drop. The
 // guard keeps other tests off the shared native grid.
@@ -2546,6 +2547,7 @@ async fn a_profile_switch_while_connected_keeps_your_target_prompt_and_tick() {
     let mut healer = crate::profile::file::ProfileConfig::default();
     healer.set_prompt(codes_and_sky());
     healer.tick.enabled = false;
+    healer.quick_keys.0[0].verb = "heal".into();
     healer
         .save(&h.profile_file("Healer").await)
         .expect("Healer's file");
@@ -2566,14 +2568,15 @@ async fn a_profile_switch_while_connected_keeps_your_target_prompt_and_tick() {
     .await
     .expect("the switch");
 
-    // Your target and quick keys stay, and the target display hears
-    // nothing that clears them.
+    // Your target stays, and the target display hears nothing that
+    // clears it. The quick keys are Healer's, which it hears of.
     h.type_line("tar").await;
     h.until_shown("current target: goblin").await;
     h.type_line("#qkeys").await;
-    h.until_shown("gg  ->  kill").await;
+    h.until_shown("gg  ->  heal").await;
     let heard = &h.events("session://target")[targets..];
     assert!(heard.iter().all(|t| t["name"] == "goblin"), "{heard:?}");
+    assert_eq!(heard[0]["quick_keys"][0]["verb"], "heal", "{heard:?}");
 
     // The next pulse draws your prompt, and the sky comes from the
     // packet of the login, since the game sends no World.Time after it.
@@ -2823,5 +2826,38 @@ async fn a_bash_with_lines_typed_ahead_and_a_trigger_line_is_no_stall() {
     );
     h.type_line("#lag").await;
     h.until_shown("no stalls since you connected at ").await;
+    h.finish(grid).await;
+}
+
+// A connection that ends says what it came to in the terminal: when it
+// opened and for how long, what you sent and what the game sent. The
+// guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_disconnect_says_what_the_connection_came_to() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.connect().await;
+    h.until_shown("Welcome to the fake Aabahran, Tester.").await;
+    h.type_line("look").await;
+    h.disconnect().await;
+    h.until_shown("[Connected at ").await;
+    let screen = h.screen();
+    let said = |start: &str| {
+        screen
+            .iter()
+            .find(|row| row.starts_with(start))
+            .unwrap_or_else(|| panic!("no row starts with {start}: {screen:#?}"))
+            .clone()
+    };
+    let first = said("[Connected at ");
+    assert!(first.contains(" for "), "{first}");
+    let second = said("[You sent ");
+    assert!(second.contains(" ago. The game sent "), "{second}");
+    assert!(
+        second.ends_with("bytes.]") || second.ends_with("KB.]"),
+        "{second}"
+    );
+    assert!(!second.contains("reconnected"), "{second}");
     h.finish(grid).await;
 }

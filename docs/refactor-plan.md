@@ -2332,6 +2332,51 @@ Where G4 departs from what you sent. CMUD centers the label and value in the bar
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets and the labels of your picture on a dark and a light theme, at 200, 260 and 320 pt and at 12, 13 and 16 px text, with nothing past the pane's edge. No run of the app drew a bar before the close. You ran a test plugin in the dev window on December 6 and passed G4, then asked for the merge into main and a release.
 
+#### December 10. K1, quick keys in the profile
+
+You asked on December 10 for Vosh to keep quick keys, which went back to the stock slots at each launch and each new session. K1 is built on feat/qkeys-profile, in the two commits before this record. K2, a summary in the terminal when a connection ends, is approved to follow once you choose its figures.
+
+- The profile holds the keys. `[[quick_keys]]` in the profile file saves each name and verb in the order `#qkeys` lists them, and stays out of the file while the keys are the stock `gg`, `xx`, `zz` and `tt` with no verbs. A file edited by hand keeps the rule `#qkey` keeps.
+- `#qkey` and `#qkey clear` change the profile, and the save that follows every `#` command writes it.
+- Each session fires the keys from a copy on its connection, as before, since the target display reads them under that lock alone. The copy follows the profile before each run of lines, at a profile switch, after a `#profile load` or reset, and when the target display first asks.
+- A `#qkey` in one session hands the keys to every other session on the profile at once and tells its target display, so the page and the app agree on which names fire.
+- A profile switch gives the session the next profile's keys. Before, the keys stayed with the session across a switch. Your target still stays.
+- HELP 5.2 and the list of what sessions share say so.
+
+Where K1 departs from what you approved. Nothing. `fixtures/config` gains the keys in the three full profile goldens.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. Tests cover the file round trip, a key set in one session firing in another, a profile laid over, and the switch against the fake game. No run of the app restarted with a key set before the close. You checked K1 in the dev window on December 10 and it passed. For K2 you chose the terminal, and the time the connection opened, the idle time and the reconnects beside the first five figures.
+
+#### December 10. K2, what a connection came to
+
+K2 is built on feat/connection-summary, which sits on K1, in the two commits before this record.
+
+- As a connection ends, Vosh prints two faint lines in the terminal, after the reason on a drop. `[Connected at 19:42 for 2h 14m. Round trip 48ms on average, from 31ms to 212ms.]` and `[You sent 1,204 lines, the last 31m 5s ago. The game sent 18,330 lines, 2.1 MB. Vosh reconnected 2 times.]`.
+- The times read as `#lag` writes them, a 24 hour clock, `2h 14m` and `48ms`.
+- The round trip is the mean, the least and the most of every reading the status line took, so it sends nothing to the game. A system that gives no reading leaves the sentence out, and one reading shows with no range.
+- The lines you sent are every line that left for the game, so your login and what your automation sent count. The idle time is since the last of them.
+- The reconnects are the redials that reached the game since you last connected yourself, left out at none.
+- A connection that never opened prints nothing.
+- HELP gains a paragraph where it tells what a disconnect does.
+
+Where K2 departs from what you approved. The lines print as the connection closes its log, so they show in the terminal and its scrollback and not in the saved log. The mockup said commands, and the build says lines, since Vosh counts lines.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. A test against the fake game connects, sends a line, disconnects and reads both lines on the screen. No run of the app showed them before the close. You checked K2 in the dev window on December 10 and it passed.
+
+#### December 10. K3, an icon for the mode on the command line
+
+You said the pills that name a password prompt and the other modes sit too large, and chose the icon look from four mockups, with the icon small and centered on the line and the line's text in the icon's color. K3 is built on feat/mode-icons, which sits on K2, in the two commits before this record.
+
+- A 16 px icon takes the pill's place where your mark sits: a lock for a password, a pencil for the game's editor, two chevrons down for More, an arrow for a walk. The row centers it.
+- The placeholder names the mode. `Password`, `Description. Type @ on a blank line to finish`, `More. Press Enter for the next page`, `Walking, 12 steps left. Esc stops the walk`.
+- A short count stays beside the icon while you type, `4/30` in the editor and the steps left on a walk, so you keep the line you are on. Past the editor's limit it turns to the warn color, as the pill's count did.
+- The icon, the count and what you type take the mode color mixed toward the text color, and the placeholder a fainter mix. The 2 px edge at the row's left stays, and the wash across the row goes.
+- In the game's editor the icon is still the button that opens Open in the writing card and Finish, with a small chevron after the count. Each icon carries its full name as a tooltip and for a screen reader.
+
+Where K3 departs from the mockup. The mockup put the count in the placeholder alone, where it would go as you type, so the build keeps a short count beside the icon.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check and cargo test on macOS. The board drew the real component on a dark and a light theme, empty and while you type. No run of the app showed a mode before the close. You checked K3 in the dev window on December 10 and it passed.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

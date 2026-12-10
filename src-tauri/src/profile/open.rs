@@ -71,8 +71,8 @@ impl OpenProfile {
     }
 
     /// The profile, locked, unless another step holds it. A frame of the
-    /// native surface reads the font this way, so it never waits.
-    #[cfg(native_surface)]
+    /// native surface reads the font this way, and `target_get` the
+    /// quick keys, so neither waits.
     pub(crate) fn try_lock(&self) -> Option<tokio::sync::MutexGuard<'_, Profile>> {
         self.profile.try_lock().ok()
     }

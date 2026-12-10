@@ -17,7 +17,7 @@ You connect from the session button. It sits in the middle of the title band, ov
 - To play in a second session next to this one, choose `New session…` instead. It opens a new row with a form. The form starts from the world you saved last.
 - Watch the dot change from connecting to connected.
 - At the login prompt, type your character name and press `Enter`.
-- When the server asks for a password, the command line changes to a masked field. The pill at its start reads `Password`. What you type doesn't show on screen. It doesn't echo to the terminal, go into command history, or go into the session log. Vosh sends it exactly as you type it, with no aliases, variables, or `#` commands. Press `Enter` to send it. Here `Shift+Enter` also sends it and doesn't add a line.
+- When the server asks for a password, the command line changes to a masked field. A lock shows at its start, and the field reads `Password` until you type. What you type doesn't show on screen. It doesn't echo to the terminal, go into command history, or go into the session log. Vosh sends it exactly as you type it, with no aliases, variables, or `#` commands. Press `Enter` to send it. Here `Shift+Enter` also sends it and doesn't add a line.
 
 While you're connected, the button shows your character name and the world. If a saved profile matches the host and port you dialed, Vosh changes to that profile before it connects. A profile set to log in as your character takes over right after login, when the server tells Vosh who you are.
 
@@ -167,12 +167,12 @@ The tick sound plays only for the session in front. The `Connected`, `Connection
 Each session keeps these things of its own.
 
 - Its terminal and scrollback, and its command line with its history and the text you left in it. Also the world it dials.
-- Its target, its quick keys, and the count of its tick.
+- Its target and the count of its tick.
 - Its session variables, set with `#var`.
 - Its recorder, so `#record` takes only the commands you type in that session.
 - Its Lua, with the plugins its profile turns on, the scripts you load with `#script load`, and the aliases its plugins make. When Vosh stops the Lua of a trigger or an alias, it stays off only in that session.
 
-The sessions on one profile share everything the profile holds. That is its aliases, triggers, macros, and timers, and its groups and profile variables. It is also its tick settings, its prompt design, its loadouts, and its panes. A change from any of these sessions reaches the others at once and saves one time. So `#group combat off` turns that group off in every session on the profile, and so does its switch in Settings.
+The sessions on one profile share everything the profile holds. That is its aliases, triggers, macros, and timers, its quick keys, and its groups and profile variables. It is also its tick settings, its prompt design, its loadouts, and its panes. A change from any of these sessions reaches the others at once and saves one time. So `#group combat off` turns that group off in every session on the profile, and so does its switch in Settings.
 
 Each `#tick` command that changes a setting reaches all the sessions on the profile. But `#tick reset` restarts the count of its own session only. `#profile load` and `#profile reset` also reach all of them. Each of the other sessions prints a line that names the session where you typed the command.
 
@@ -230,7 +230,7 @@ The command line sends lines to the game. It sends single commands, chained comm
 - Paste text with more than one line into the command line. A single line sends at once. Two or more lines become a paste burst. By default Vosh sends one line every 500 ms. A `paste N/M esc cancels` counter shows in the command line.
 - To cancel every line of a burst that hasn't gone out yet, press `Esc`. A new paste also cancels the old burst.
 
-When `Enter` does something else, the command line names it in a pill where your mark sits. At a password prompt the pill reads `Password`. At the pager of the game it reads `More`, and `Enter` shows the next page. During a walk it reads `Walking` with the steps left, and `Esc` stops the walk. In the editor of the game it names your text, as Write your description shows.
+When `Enter` does something else, the command line shows a small icon where your mark sits, and the empty line names what happens. The icon, the edge of the line, and what you type take one color. At a password prompt the icon is a lock and the line reads `Password`. At the pager of the game the line reads `More`, and `Enter` shows the next page. During a walk the line reads `Walking` with the steps left, and `Esc` stops the walk. The number of steps stays beside the icon. In the editor of the game the icon is a pencil and the line names your text, as Write your description shows.
 
 When `Keep last command` is on in Settings under Input, then Command line, a command you send stays in the command line, fully selected. Press `Enter` again to send it again. Or start to type to replace it.
 
@@ -1322,7 +1322,7 @@ Set a target with `tar`, and Vosh keeps it in the status line. A quick key pairs
 - To set a quick key, type `#qkey <name> <verb>`, such as `#qkey gg backstab`. Then type `gg` as the first word of a command. Vosh sends `backstab` and your target. Vosh doesn't echo it, because the backend echoes the expansion instead.
 - Type `#qkeys` to list the quick keys. Type `#qkey clear <name>` to clear one.
 
-When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $target` aims at your current target. Each session keeps its own target and its own quick keys. A new session starts from the stock `gg`, `xx`, `zz`, and `tt` slots. Every session goes back to them when you restart. So set your verbs again with `#qkey` after each launch.
+When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $target` aims at your current target. Each session keeps its own target. Your profile keeps the quick keys, so they are there after you restart Vosh, and each profile has its own. The sessions on one profile share them. A new profile starts with the `gg`, `xx`, `zz`, and `tt` slots, which have no verbs.
 
 ## Make it yours
 
@@ -1678,6 +1678,8 @@ The session button in the title band holds the connection controls. Its dot show
 `Use TLS` puts the connection in TLS. Set it to match what the server offers on that port. The default port `1848` needs it off. Settings under General, then Connection, edits the same address for the session in front. It has the `World`, `Host and port`, and `Use TLS` rows. Its `Reconnect when the link drops` row turns the reconnect after a drop on or off for the profile of that session.
 
 A disconnect has other effects. Session variables clear when the next connection opens, so nothing you set with `#var` lasts longer than its connection. Profile variables stay.
+
+When a connection ends, Vosh shows two faint lines in the terminal. The first line gives the time the connection opened, how long it lasted, and the round trip time, as an average and a range. The second line gives the number of lines you sent, how long ago the last one went, and the lines and data the game sent. Lines that your triggers, timers, and scripts sent count as yours. When Vosh reconnected after a drop, the second line also gives the number of times. Some systems give no round trip time, and then Vosh leaves it out.
 
 The chat pane empties when you choose `Disconnect` or connect to another world. It keeps its lines through a drop and the reconnect after it. When you reconnect, Vosh compares the host and port with your profiles and changes to the best match automatically. After login, it changes to the profile set to log in as your character.
 

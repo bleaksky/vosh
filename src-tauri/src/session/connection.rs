@@ -227,10 +227,13 @@ pub(crate) struct TargetState {
     pub(crate) room_idx: Option<usize>,
     /// Configurable quick-key slots. Defaults to `gg`/`xx`/`zz`/`tt`
     /// with empty verbs; users edit via `#qkey <name> <verb>`. They
-    /// belong to the session. Each new session starts with the stock
-    /// slots, and they last until it closes. They sit here because every
-    /// target payload carries them, and `target_get` and the end of a
-    /// connection build one under this lock alone.
+    /// belong to the profile, which saves them, and this is the
+    /// session's copy of [`Profile::quick_keys`]. [`Self::follow`] brings
+    /// it up to the profile before each run of lines. The copy sits here
+    /// because every target payload carries the keys, and the end of a
+    /// connection builds one under this lock alone.
+    ///
+    /// [`Profile::quick_keys`]: crate::profile::live::Profile::quick_keys
     pub(crate) quick_keys: Vec<QuickKey>,
 }
 
@@ -250,10 +253,54 @@ pub(crate) struct MacroRecorder {
     pub(crate) commands: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct QuickKey {
     pub(crate) name: String,
+    /// Empty for a slot with no verb yet.
+    #[serde(default)]
     pub(crate) verb: String,
+}
+
+/// The quick keys of a profile, in the order `#qkeys` lists them. A new
+/// profile holds the stock slots with no verbs.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub(crate) struct QuickKeys(pub(crate) Vec<QuickKey>);
+
+impl Default for QuickKeys {
+    fn default() -> Self {
+        Self(TargetState::default_quick_keys())
+    }
+}
+
+impl QuickKeys {
+    /// True for the stock slots with no verbs, which the profile file
+    /// leaves out.
+    pub(crate) fn is_stock(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The keys a profile file holds, as `#qkey` would take them: a name
+    /// is one word that is no target word, and the first key of a name
+    /// counts.
+    pub(crate) fn checked(&self) -> Self {
+        let mut keys: Vec<QuickKey> = Vec::new();
+        for key in &self.0 {
+            let name = key.name.trim();
+            let one_word = !name.is_empty() && !name.contains(char::is_whitespace);
+            if one_word
+                && !name.starts_with('#')
+                && !crate::input::is_target_keyword(name)
+                && keys.iter().all(|k| k.name != name)
+            {
+                keys.push(QuickKey {
+                    name: name.to_string(),
+                    verb: key.verb.trim().to_string(),
+                });
+            }
+        }
+        Self(keys)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -263,6 +310,16 @@ pub(crate) struct RoomChar {
 }
 
 impl TargetState {
+    /// Take the quick keys `profile` holds, when they are not the ones
+    /// held here already. Returns whether they changed.
+    pub(crate) fn follow(&mut self, keys: &QuickKeys) -> bool {
+        let changed = self.quick_keys != keys.0;
+        if changed {
+            self.quick_keys.clone_from(&keys.0);
+        }
+        changed
+    }
+
     pub(crate) fn default_quick_keys() -> Vec<QuickKey> {
         ["gg", "xx", "zz", "tt"]
             .iter()

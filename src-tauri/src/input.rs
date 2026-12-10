@@ -33,10 +33,12 @@ use crate::prompt::request_prompt_repaint;
 use crate::script::{run_alias_body, ApplyResult};
 use crate::session::connection::{Connection, QuickKey};
 use crate::session::effects::{collect_script_result, run_lines_locked, Collected, LinesRun};
-use crate::sessions::Session;
+use crate::session::TargetPayload;
+use crate::sessions::{Session, SessionId};
 use crate::tick::TickConfig;
 
 use slash::handle_slash;
+pub(crate) use target::is_target_keyword;
 use target::{run_target_clear, run_target_cycle, run_target_set};
 
 /// What the input pipeline produced.
@@ -296,7 +298,7 @@ pub(crate) async fn run_typed_line<R: tauri::Runtime>(
         let mut connection = session.connection.lock();
         // A quick key echoes its command from here, since the page leaves
         // its echo out, so that echo lands after the prompt.
-        let quick = fires_quick_key(&connection, line);
+        let quick = fires_quick_key(&profile.quick_keys.0, line);
         let run = run_lines_locked(
             state,
             &mut profile,
@@ -487,6 +489,9 @@ pub(crate) struct LineEffects {
     /// engine, like `#prompt draw off`. The engine of every other session
     /// on the profile takes what you chose in it.
     pub(crate) prompt: Option<PromptConfig>,
+    /// A line changed the quick keys of the profile, like `#qkey`. Every
+    /// other session on the profile takes them and shows them.
+    pub(crate) quick_keys: bool,
 }
 
 impl LineEffects {
@@ -608,7 +613,7 @@ fn process_line(
     // then to the MUD if no alias matches), so a default-but-unused
     // name like `gg` does not shadow a user alias of the same name
     // with a "no verb is set" error.
-    if let Some(qk) = quick_key(c, head) {
+    if let Some(qk) = quick_key(&c.target.quick_keys, head) {
         let target = c.target.name.clone().unwrap_or_default();
         if target.is_empty() {
             return InputResult::error("no target — set one with `tar <name|index>` first");
@@ -705,22 +710,21 @@ fn split_first_word(input: &str) -> (&str, &str) {
 
 /// The quick key a line that starts with `head` fires: one of that
 /// name with a verb set.
-fn quick_key<'a>(c: &'a Connection, head: &str) -> Option<&'a QuickKey> {
-    c.target
-        .quick_keys
-        .iter()
-        .find(|q| q.name == head && !q.verb.is_empty())
+fn quick_key<'a>(keys: &'a [QuickKey], head: &str) -> Option<&'a QuickKey> {
+    keys.iter().find(|q| q.name == head && !q.verb.is_empty())
 }
 
 /// Whether `line`, typed, fires a quick key, whose echo Vosh draws in
 /// place of the page's, as [`process_line`] reads it: its first word
 /// names a quick key and it is neither a `#` command nor a target word.
-fn fires_quick_key(c: &Connection, line: &str) -> bool {
+/// It reads the keys of the profile, which the connection takes before
+/// the line runs.
+fn fires_quick_key(keys: &[QuickKey], line: &str) -> bool {
     let trimmed = line.trim_start();
     let (head, _) = split_first_word(trimmed);
     !trimmed.starts_with('#')
         && !matches!(head, "tar" | "tarn" | "tarp" | "tarclear")
-        && quick_key(c, head).is_some()
+        && quick_key(keys, head).is_some()
 }
 
 /// The echo of a command you send, as the command line draws it: the
@@ -808,3 +812,31 @@ fn echo_rgb(color: &str) -> Option<(u8, u8, u8)> {
 
 #[cfg(test)]
 mod tests;
+
+/// Hand every session on `open` but `session` the quick keys `open` holds
+/// now, and tell its windows. The sessions come from the map before the
+/// profile lock, and each one's connection is locked in turn under it,
+/// never two at once. Call with no lock held.
+pub(crate) async fn quick_keys_in_other_sessions<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    session: SessionId,
+    open: &Arc<crate::profile::open::OpenProfile>,
+) {
+    let others = state.other_sessions(session);
+    if others.is_empty() {
+        return;
+    }
+    let p = open.lock().await;
+    for other in p.players(&others) {
+        let payload = {
+            let mut c = other.connection.lock();
+            c.target
+                .follow(&p.quick_keys)
+                .then(|| TargetPayload::of(&c))
+        };
+        if let Some(payload) = payload {
+            other.emit(app, events::TARGET, &payload);
+        }
+    }
+}

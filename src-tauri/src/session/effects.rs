@@ -575,6 +575,9 @@ pub(crate) fn run_lines_locked<'a>(
 ) -> LinesRun {
     let lists_before = ListRevisions::of(p, c);
     let shown_before = Shown::of(c);
+    // After the snapshot, so keys another session set show here too.
+    c.target.follow(&p.quick_keys);
+    let keys_before = p.quick_keys.clone();
     let mut effects = input::LineEffects::default();
     let mut apply = ApplyResult::default();
     let mut replaced_by = None;
@@ -586,6 +589,10 @@ pub(crate) fn run_lines_locked<'a>(
         apply.append(line_script_result(ran));
     }
     apply.lists = ListChanges::since(lists_before, p, c);
+    // A `#profile load` or reset laid other keys over, which this
+    // session takes with the rest.
+    c.target.follow(&p.quick_keys);
+    effects.quick_keys = p.quick_keys != keys_before;
     LinesRun {
         apply,
         shown: ShownChanges::since(shown_before, c),

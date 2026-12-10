@@ -27,6 +27,14 @@ foes = [
     "the guard",
 ]
 
+[[quick_keys]]
+name = "gg"
+verb = "backstab"
+
+[[quick_keys]]
+name = "xx"
+verb = ""
+
 [[triggers]]
 name = "tells"
 pattern = '''^(\w+) tells you '(.*)'$'''

@@ -142,7 +142,8 @@ pub(crate) async fn profile_import_apply<R: tauri::Runtime>(
     name: String,
     logins: Vec<String>,
 ) -> Result<ImportResult, String> {
-    apply_import(
+    // The import holds a whole profile, so its future goes on the heap.
+    Box::pin(apply_import(
         &app,
         state.inner(),
         &file_name,
@@ -150,7 +151,7 @@ pub(crate) async fn profile_import_apply<R: tauri::Runtime>(
         add_as,
         &name,
         &logins,
-    )
+    ))
     .await
 }
 
