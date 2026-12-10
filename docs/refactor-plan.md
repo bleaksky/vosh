@@ -2332,6 +2332,21 @@ Where G4 departs from what you sent. CMUD centers the label and value in the bar
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. The board drew the real pane with the real sheets and the labels of your picture on a dark and a light theme, at 200, 260 and 320 pt and at 12, 13 and 16 px text, with nothing past the pane's edge. No run of the app drew a bar before the close. You ran a test plugin in the dev window on December 6 and passed G4, then asked for the merge into main and a release.
 
+#### December 10. K1, quick keys in the profile
+
+You asked on December 10 for Vosh to keep quick keys, which went back to the stock slots at each launch and each new session. K1 is built on feat/qkeys-profile, in the two commits before this record. K2, a summary in the terminal when a connection ends, is approved to follow once you choose its figures.
+
+- The profile holds the keys. `[[quick_keys]]` in the profile file saves each name and verb in the order `#qkeys` lists them, and stays out of the file while the keys are the stock `gg`, `xx`, `zz` and `tt` with no verbs. A file edited by hand keeps the rule `#qkey` keeps.
+- `#qkey` and `#qkey clear` change the profile, and the save that follows every `#` command writes it.
+- Each session fires the keys from a copy on its connection, as before, since the target display reads them under that lock alone. The copy follows the profile before each run of lines, at a profile switch, after a `#profile load` or reset, and when the target display first asks.
+- A `#qkey` in one session hands the keys to every other session on the profile at once and tells its target display, so the page and the app agree on which names fire.
+- A profile switch gives the session the next profile's keys. Before, the keys stayed with the session across a switch. Your target still stays.
+- HELP 5.2 and the list of what sessions share say so.
+
+Where K1 departs from what you approved. Nothing. `fixtures/config` gains the keys in the three full profile goldens.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. Tests cover the file round trip, a key set in one session firing in another, a profile laid over, and the switch against the fake game. No run of the app restarted with a key set, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
