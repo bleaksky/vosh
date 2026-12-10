@@ -1679,6 +1679,8 @@ The session button in the title band holds the connection controls. Its dot show
 
 A disconnect has other effects. Session variables clear when the next connection opens, so nothing you set with `#var` lasts longer than its connection. Profile variables stay.
 
+When a connection ends, Vosh shows two faint lines in the terminal. The first line gives the time the connection opened, how long it lasted, and the round trip time, as an average and a range. The second line gives the number of lines you sent, how long ago the last one went, and the lines and data the game sent. Lines that your triggers, timers, and scripts sent count as yours. When Vosh reconnected after a drop, the second line also gives the number of times. Some systems give no round trip time, and then Vosh leaves it out.
+
 The chat pane empties when you choose `Disconnect` or connect to another world. It keeps its lines through a drop and the reconnect after it. When you reconnect, Vosh compares the host and port with your profiles and changes to the best match automatically. After login, it changes to the profile set to log in as your character.
 
 Two other places have the same controls. On macOS the Session menu in the menu bar has the `Connect to` row, `Edit connection…`, `New session…`, and `Disconnect`. The command palette (`Cmd+K`) runs the `Connect to` row or `Disconnect`.
