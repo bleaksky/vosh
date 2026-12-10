@@ -565,6 +565,16 @@ You can also make triggers in the command line. `#trigger name {pattern} send co
 
 A highlight trigger changes the style of every line that matches a pattern. Make one in the command line with `#trigger`, or in Settings under Automation, then Triggers.
 
+To color a word or a phrase quickly, use `#highlight`.
+
+- Type `#highlight <color> <words>`, such as `#highlight red Orla`. Each line that has the words shows them in that color. `#high` is the short form.
+- Type no color, as in `#highlight Orla`, and the words show in bright yellow.
+- To list the words you highlight, type `#highlights`. To stop, type `#unhighlight <words>`, or `#unhigh`.
+
+The words are text and not a pattern. Vosh ignores case and finds only whole words, so `Orla` does not match in `Orlando`. The colors and styles come first, and the last word of the line is always one of the words. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words in lower case as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
+
+For a pattern, a wash on the full line, or more control, make the trigger yourself.
+
 - Type `#trigger <name> {pattern} highlight <color> [styles]`. Every line that matches the pattern shows in that color and style.
 - To tint the whole line and not only the text, add `wash` to the list of styles.
 - To check the pattern and the action, type `#triggers`. A new trigger with the name of an existing trigger replaces it, and stays in its group. When two groups have a trigger with that name, it replaces the trigger in the group that is first in the list. A new trigger goes in no group.
@@ -572,6 +582,8 @@ A highlight trigger changes the style of every line that matches a pattern. Make
 A plain highlight changes the style of the matched words. The rest of the line keeps the colors that the game sent. A wash marks the whole line. The text of the line takes the highlight color. A dim field in that color fills the row from edge to edge. The field follows the palette of your theme, so a washed line goes well with the colors around it.
 
 Colors take the sixteen ANSI names. They are `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, and `white`, plus a `bright_` variant of each. `purple` gives magenta and `gray` gives `bright_black`. You can use `bold`, `underline`, and `inverse` together. Add `bg:<color>` for a background.
+
+A color can also be a color of your own, written `#rrggbb`, such as `#ff8800`. It is the same on every theme. A wash takes only the sixteen names. In Settings, `Text color` and `Background` show a color of your own, and you set one with `#highlight`, with `#trigger`, or in `Edit all as JSON…` as `fg_hex` and `bg_hex`.
 
 Example. `#trigger tell-glow {tells you} highlight bright_yellow bold` shows every tell in bright yellow and bold. `#trigger tell-glow {tells you} highlight bright_yellow wash` replaces it with a wash on the full line.
 
