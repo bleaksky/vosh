@@ -702,7 +702,7 @@ Example. Bind `F1` to `stand; flee`. When you press `F1` in the command line, Vo
 
 Slash commands control Vosh from the command line, without Settings. Vosh handles every line that starts with `#` itself, and the line never goes to the MUD.
 
-- Type `#help` at any time for the full list, or `#help <words>` to open Help on those words.
+- Type `#help` at any time for the full list. Type `#help <command>`, such as `#help trigger`, to see what one command does, with an example. Type `#help <words>` with other words to open Help on those words.
 - Manage aliases with `#alias <name> <expansion>`, `#unalias <name> [group]`, and `#aliases`.
 - Manage variables with `#var <name> [value]`, `#unvar <name>`, and `#vars`. Manage lists with `#list <name> ...` and `#lists`.
 - Manage triggers with `#trigger <name> {pattern} <action>`, `#untrigger <name> [group]`, and `#triggers`.
@@ -1741,30 +1741,38 @@ A `profile.toml` that is still at the root is the single profile file of the bui
 
 <!-- id: reference.slash-commands -->
 
-These are all the slash commands that Vosh knows today.
+These are all the slash commands that Vosh knows today. Each entry gives the forms of the command, what it does, and an example to type. `#help <command>` shows the same in the terminal, such as `#help trigger`.
 
-- `#help` prints the command summary. `#help <words>` opens Help on those words.
-- `#alias <name> <expansion>` makes an alias. `#unalias <name> [group]` removes it. Add the group when two groups have an alias with that name. `#aliases` lists the aliases.
-- `#var <name> [value]` sets or shows a variable of this session. `#unvar <name>` removes it from this session and from the profile. `#vars` lists the variables.
-- `#trigger <name> {pattern} <action> [args]` makes a trigger. `#untrigger <name> [group]` removes it. Add the group when two groups have a trigger with that name. `#triggers` lists the triggers by priority.
+- `#help` prints the summary of every command. `#help <command>` tells you about one command and gives an example. The command can have its `#` or not. `#help <words>` with other words opens Help on those words.
+- `#alias <name> <expansion>` makes an alias, or replaces it. An alias is a short word that sends a longer command. In the expansion, `%1` to `%9` are the words you type after the alias, and `%0` is all of them. Example. `#alias gs get %1 from sack`
+- `#unalias <name> [group]` removes an alias. Add the group when two groups have an alias with that name.
+- `#aliases` lists the aliases.
+- `#var <name> <value>` sets a variable of this session. `#var <name>` shows it. Write `$name` in an alias or in `#echo` to use the value. Example. `#var tank Maren`
+- `#unvar <name>` removes a variable or a list from this session and from the profile. `#vars` lists the variables.
+- `#list <name> add <items>` adds items to a list. Put two words in braces to keep them as one item. Example. `#list loot add sword {iron key}` Also, `#list <name> insert <n> <item>`, `#list <name> delete <n>`, and `#list <name> set <n> <item>` change the item at place `n`. `#list <name> find <item>`, `#list <name> sort`, and `#list <name> clear` find an item, sort the list, and empty it. `#list <name> keep` keeps the list in the profile. `#list <name>` shows a list. Read one item as `$name[1]`. `#lists` lists the lists.
+- `#trigger <name> {pattern} <action> [args]` makes a trigger, or replaces it. The pattern is a regular expression. The actions are `highlight`, `gag`, `replace`, `send`, and `route`. Example. `#trigger tell-glow {tells you} highlight bright_yellow bold`
+- `#untrigger <name> [group]` removes a trigger. Add the group when two groups have a trigger with that name. `#triggers` lists the triggers by priority.
+- `#highlight [color] [styles] <words>` colors a word or a phrase in every line. `#high` is the short form. With no color, the words show in bright yellow. A color is one of the sixteen names or a color of your own as `#rrggbb`. Example. `#highlight red Orla`
+- `#unhighlight <words>` stops the color. `#unhigh` is the short form. `#highlights` lists the words you highlight.
 - `#prompt game {setting}` and `#prompt fight {setting}` read your prompt in this profile from the codes of your PROMPT and fight prompt. `#prompt {regex}` reads it with a pattern. `#prompt` tells you how Vosh reads it. `#unprompt` stops reading it.
 - `#prompt draw on|off` draws your design in place of your prompt in this profile, or shows the prompt of the game.
-- `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line.
+- `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line. Example. `#prompt show pinned`
 - `#prompt default` puts the default design of Vosh in place of the design in this profile. It keeps your design as an earlier design.
-- `#group <name> on|off` turns a group of triggers, aliases, macros, and timers on or off for every session on the profile. `#group <name>` shows its state. `#groups` lists the groups.
-- `#tick`, `#tick interval <secs>`, `#tick reset`, `#tick on {pattern}`, `#tick off`, `#tick fire <command>`, `#tick nofire`, `#tick sound on|off`, `#tick disable`, and `#tick enable` control the tick timer. `#tick reset` starts the count of this session again. Each command that changes a setting changes it for every session on the profile.
-- `#tick warn`, `#tick warn at <secs>`, `#tick warn message <text>`, `#tick warn color <name>`, and `#tick warn off` set the tick warning.
-- `#lag` prints the round trip to the game now, and how it usually runs over the last 10 minutes. Then it prints each stall since you connected, with its time, its worst reading, and how long it lasted.
-- `#script load <name>` loads a Lua file. `#script reload` reads every loaded script again and runs it. `#scripts` lists the scripts.
-- `#lua <code>` runs Lua inline.
-- `#profile save`, `#profile load`, and `#profile reset` manage the profile snapshot. A load or a reset reaches every session on the profile. In loadout mode all three only show notices.
-- `#import-tintin <path>` imports TinTin++ aliases and variables.
-- `#logs forget-passwords` counts the lines in your session log where you sent a password. `#logs forget-passwords now` blanks them.
-- `#record <name>` starts to record what you type in this session. `#record` shows the status. `#record cancel` discards the recording. `#endrec` saves it as an alias.
-- `#qkey <name> <verb>` sets a quick key. `#qkey clear <name>` clears it. `#qkeys` lists the quick keys.
-- `#target <args>` works like `tar`. `#target clear|next|prev`, `#tarn`, `#tarp`, and `#tarclear` are its slash forms.
-- `#walk <steps>` walks a string of directions such as `3n2e`, one room at a time. `#walk` tells how many steps are left. `#walk stop` stops the walk.
-- `#nativesurface on|off|default` sets the renderer on macOS. The change applies when you restart.
+- `#group <name> on|off` turns a group of triggers, aliases, macros, and timers on or off for every session on the profile. The group stays that way until you change it. `#group <name>` shows its state. `#groups` lists the groups. Example. `#group Highlights off`
+- `#tick`, `#tick interval <secs>`, `#tick reset`, `#tick on {pattern}`, `#tick off`, `#tick fire <command>`, `#tick nofire`, `#tick sound on|off`, `#tick disable`, and `#tick enable` control the tick timer. `#tick reset` starts the count of this session again.
+- `#tick warn`, `#tick warn at <secs>`, `#tick warn message <text>`, `#tick warn color <name>`, and `#tick warn off` set the tick warning. Example. `#tick warn at 5`
+- `#lag` prints the round trip to the game now, and how it usually runs over the last 10 minutes. Then it prints each stall since you connected, with its time, its worst reading, and how long it lasted. Example. `#lag`
+- `#script load <name>` loads a Lua file from your scripts folder and runs it. `#script reload` reads every loaded script again and runs it. `#scripts` lists the scripts. Example. `#script load healer`
+- `#lua <code>` runs one line of Lua. Example. `#lua mud.echo("hello")`
+- `#echo <text>` prints text in your terminal and sends nothing to the game. Variables fill in, so an alias or a timer can show you a value. `#showme` does the same. Example. `#echo tank is $tank`
+- `#profile save`, `#profile load`, and `#profile reset` manage the profile snapshot. A load or a reset reaches every session on the profile. In loadout mode all three only show notices. Example. `#profile save`
+- `#import-tintin <path>` imports TinTin++ aliases and variables. Example. `#import-tintin ~/mud/main.tin`
+- `#logs forget-passwords` counts the lines in your session log where you sent a password. `#logs forget-passwords now` blanks them. Example. `#logs forget-passwords`
+- `#record <name>` starts to record what you type in this session. `#record` shows the status. `#record cancel` discards the recording. `#endrec` saves it as an alias. Example. `#record buffs`
+- `#target <args>` works like `tar`. `#target clear|next|prev`, `#tarn`, `#tarp`, and `#tarclear` are its slash forms. Example. `tar nymph`
+- `#qkey <name> <verb>` sets a quick key. A quick key sends its verb at your target. `#qkey clear <name>` clears it. `#qkeys` lists the quick keys. Example. `#qkey gg kill`
+- `#walk <steps>` walks a string of directions one room at a time. A number before a direction repeats it. `#walk` tells how many steps are left. `#walk stop` stops the walk. Example. `#walk 3n2e`
+- `#nativesurface on|off|default` sets the renderer on macOS. The change applies when you restart. Example. `#nativesurface default`
 
 Targeting also works with no `#`. Type `tar` to list, `tar <N>` or `tar <substr>` to choose, `tarn` and `tarp` to go through the list, and `tarclear` to clear.
 
