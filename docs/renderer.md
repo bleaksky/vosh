@@ -96,6 +96,7 @@ draws. It stays at the grid's size, so both hold the same lines.
 - Your sent text, echoed in its own color.
 - The prompt Vosh redraws, the band under a lifted prompt and the
   repeated lines it collapses, matching what the page draws on xterm.
+- The card a command answers in, with its round corners, ring and shadow, drawn in the band pass under its rows.
 - Web links, underlined on hover and opened with Cmd+click.
 - Scrollback from your last session, written in before live output.
 

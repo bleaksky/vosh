@@ -1741,7 +1741,7 @@ A `profile.toml` that is still at the root is the single profile file of the bui
 
 <!-- id: reference.slash-commands -->
 
-These are all the slash commands that Vosh knows today. Each entry gives the forms of the command, what it does, and an example to type. `#help <command>` shows the same in the terminal, such as `#help trigger`.
+These are all the slash commands that Vosh knows today. Each entry gives the forms of the command, what it does, and an example to type. `#help <command>` shows the same in the terminal, such as `#help trigger`. The answer shows in a card, and its See also line names related commands.
 
 - `#help` prints the summary of every command. `#help <command>` tells you about one command and gives an example. The command can have its `#` or not. `#help <words>` with other words opens Help on those words.
 - `#alias <name> <expansion>` makes an alias, or replaces it. An alias is a short word that sends a longer command. In the expansion, `%1` to `%9` are the words you type after the alias, and `%0` is all of them. A part of the expansion that starts with `#` is a slash command, and Vosh runs it where it is in the line. So `#alias quiet #group Highlights off;look` turns the group off and then looks. Example. `#alias gs get %1 from sack`
