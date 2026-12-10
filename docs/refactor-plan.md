@@ -2425,6 +2425,18 @@ You asked whether Vosh needs the alarms of CMUD. Settings timers repeat a comman
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, cargo fmt, clippy and cargo test on macOS, with a fake game test where a delayed command reaches the game after its second. No run of the app showed it, so your app check waits.
 
+#### December 10. C1, help in a card
+
+You asked for `#help` to answer in a card and not in plain text. You chose the raised block from four mockups, asked for a shadow at its edge and a See also line, and chose a fill other than the plain raised gray on a dark theme.
+
+- `#help <command>` answers in a card. The card holds the name of the command and its other names, each form with what it does, what the command is for, a line to try and a See also line. `#help` alone puts the whole summary in one card.
+- A row of a card carries a signal color as its background, the way a washed line does, so the bytes stay the same on every theme, through reflow and in the scrollback. Each renderer paints the row in the card fill. On a dark ground the fill is the ground moved 16 percent toward the blue of the theme. On a light ground it is the ground moved 45 percent toward white.
+- The native renderer draws the card under its rows in the band pass, with round corners, a hairline ring and a shadow. The band shader draws the shadow.
+- xterm paints the rows in the fill, and `src/terminal/xterm/cardEdges.ts` lays the round edge, the ring and the shadow over them.
+- The lists other commands print, such as `#triggers`, `#highlights` and `#delay`, stay plain. They move to cards in a second pass.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,505 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy, and every Rust test. Headless Chrome drew the real xterm code on a dark and a light theme. Nobody has looked at the card in the running app yet, on either renderer.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
