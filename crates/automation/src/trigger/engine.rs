@@ -42,7 +42,7 @@ impl MatchScope {
         use TriggerTarget as T;
         matches!(
             (self, target),
-            (S::Line | S::Room | S::RoomTarget, T::Line)
+            (S::Line | S::Room | S::RoomTarget, T::Line | T::TargetName)
                 | (S::Prompt, T::Prompt)
                 | (S::Room | S::RoomTarget, T::Room)
                 | (S::RoomTarget, T::RoomTarget)
@@ -55,6 +55,11 @@ impl MatchScope {
 pub struct LineResult {
     /// Text to display. `None` means the line was gagged.
     pub display: Option<String>,
+    /// The `#` commands the Send actions hold, for Vosh to run and not
+    /// to send, in priority order. A piece of a send template counts
+    /// when it starts with `#` as you wrote it, before its captures
+    /// fill in, so text the game sent can never start one.
+    pub commands: Vec<String>,
     /// Commands to send to the server, in priority order.
     pub sends: Vec<String>,
     /// Pane names to route the line to, each once, in the order the
@@ -151,6 +156,51 @@ pub fn process_on_ground(
     game_ground: Option<readable::Rgb>,
     key: StopKey,
 ) -> LineResult {
+    process_pass(
+        store,
+        original,
+        plain,
+        &Pass {
+            scope,
+            ground,
+            game_ground,
+            key,
+            target_name: None,
+        },
+    )
+}
+
+/// How one line runs, for [`process_pass`].
+#[derive(Debug, Clone, Copy)]
+pub struct Pass<'a> {
+    pub scope: MatchScope,
+    /// See [`process_on_ground`].
+    pub ground: Option<readable::Rgb>,
+    /// See [`process_on_ground`].
+    pub game_ground: Option<readable::Rgb>,
+    pub key: StopKey,
+    /// The pattern of the name you gave `tar`, from
+    /// [`crate::trigger::target_name_regex`]. A `TargetName` trigger
+    /// whose own patterns fit the line runs its actions on each place
+    /// this finds, and with None it stays quiet.
+    pub target_name: Option<&'a Regex>,
+}
+
+/// [`process_on_ground`] with the name of your target, which the session
+/// passes for every completed line.
+pub fn process_pass(
+    store: &TriggerStore,
+    original: &[u8],
+    plain: &str,
+    pass: &Pass<'_>,
+) -> LineResult {
+    let Pass {
+        scope,
+        ground,
+        game_ground,
+        key,
+        target_name,
+    } = *pass;
     // The game's bytes with its faded 256 colors lifted, which every path
     // below draws from in place of the bytes as sent. Only SGR parameters
     // change, so `plain` still spells them.
@@ -169,6 +219,7 @@ pub fn process_on_ground(
     let mut text = plain.to_string();
     let mut highlights: Vec<(Regex, HighlightStyle)> = Vec::new();
     let mut sends = Vec::new();
+    let mut commands = Vec::new();
     let mut routes = Vec::new();
     let mut scripts: Vec<ScriptCall> = Vec::new();
     let mut alerts: Vec<TriggerAlert> = Vec::new();
@@ -192,7 +243,19 @@ pub fn process_on_ground(
         // keeps capture groups specific to the matching pattern, so a
         // Send template with `$1` references the correct capture
         // regardless of which sibling pattern fired.
-        for regex in &compiled.regexes {
+        // A Your target's name trigger is gated by its own patterns and
+        // then acts on the name, once, wherever the line holds it.
+        let named: &[Regex] = if compiled.trigger.target == TriggerTarget::TargetName {
+            match target_name {
+                Some(name) if compiled.regexes.iter().any(|r| r.is_match(plain)) => {
+                    std::slice::from_ref(name)
+                }
+                _ => continue,
+            }
+        } else {
+            &compiled.regexes
+        };
+        for regex in named {
             if !regex.is_match(plain) {
                 continue;
             }
@@ -241,6 +304,31 @@ pub fn process_on_ground(
                     TriggerAction::Send { template } => {
                         let caps_list =
                             caps_cache.get_or_insert_with(|| regex.captures_iter(plain).collect());
+                        // A template that holds a `#` command splits
+                        // into its pieces first, so each piece is a
+                        // command of Vosh or text for the game by what
+                        // you wrote, and a capture stays inside its
+                        // piece.
+                        let pieces: Vec<String> = split_commands(template)
+                            .into_iter()
+                            .map(|piece| piece.trim().to_string())
+                            .filter(|piece| !piece.is_empty())
+                            .collect();
+                        if pieces.iter().any(|piece| piece.starts_with('#')) {
+                            for caps in caps_list.iter() {
+                                for piece in &pieces {
+                                    let mut buf = String::new();
+                                    caps.expand(piece, &mut buf);
+                                    let line = buf.trim().replace(['\r', '\n'], " ");
+                                    if piece.starts_with('#') {
+                                        commands.push(line);
+                                    } else if !line.is_empty() {
+                                        sends.push(line);
+                                    }
+                                }
+                            }
+                            continue;
+                        }
                         for caps in caps_list.iter() {
                             let mut buf = String::new();
                             caps.expand(template, &mut buf);
@@ -297,6 +385,7 @@ pub fn process_on_ground(
     if gagged {
         return LineResult {
             display: None,
+            commands,
             sends,
             routes,
             scripts,
@@ -368,6 +457,7 @@ pub fn process_on_ground(
 
     LineResult {
         display,
+        commands,
         sends,
         routes,
         scripts,
@@ -379,7 +469,10 @@ pub fn process_on_ground(
 /// without running any of their actions. A trigger counts when it is on,
 /// its group is on, Vosh has not stopped it under `key`, and any of its
 /// enabled patterns matches. The session uses it to name triggers, such
-/// as a Line trigger that matched a line Vosh read as your prompt.
+/// as a Line trigger that matched a line Vosh read as your prompt. A
+/// Your target's name trigger never counts. It answers to the name you
+/// gave `tar`, which this does not take, and its pattern alone fits
+/// nearly every line.
 pub fn matching<'a>(
     store: &'a TriggerStore,
     plain: &str,
@@ -389,6 +482,7 @@ pub fn matching<'a>(
     store
         .iter_compiled(key)
         .filter(|c| c.trigger.enabled && scope.matches(c.trigger.target))
+        .filter(|c| c.trigger.target != TriggerTarget::TargetName)
         .filter(|c| c.regexes.iter().any(|r| r.is_match(plain)))
         .map(|c| &c.trigger)
         .collect()
@@ -1769,6 +1863,135 @@ mod tests {
             },
         }];
         t
+    }
+
+    #[test]
+    fn a_send_holds_commands_for_vosh_only_where_you_wrote_them() {
+        let send = |template: &str| {
+            store(vec![Trigger::new(
+                "t",
+                r"^(\w+) says '(.*)'$",
+                TriggerAction::Send {
+                    template: template.into(),
+                },
+            )])
+        };
+        let s = send("#var speaker $1;nod $1");
+        let r = process(&s, b"Orla says 'hello'", SESSION);
+        assert_eq!(r.commands, ["#var speaker Orla"]);
+        assert_eq!(r.sends, ["nod Orla"]);
+        // What the game sent fills a capture and never starts a command
+        // or splits one, in a template that holds a command.
+        let s = send("#echo $2;say $2");
+        let r = process(&s, b"Orla says '#profile reset;#lua x()'", SESSION);
+        assert_eq!(r.commands, ["#echo #profile reset;#lua x()"]);
+        assert_eq!(r.sends, ["say #profile reset;#lua x()"]);
+        // And in a template that holds none, a # the game sent is text
+        // for the game, as it always was.
+        let s = send("say $2");
+        let r = process(&s, b"Orla says '#profile reset'", SESSION);
+        assert_eq!(r.commands, Vec::<String>::new());
+        assert_eq!(r.sends, ["say #profile reset"]);
+    }
+
+    /// Run `line` with the name `tar` holds, in `scope`.
+    fn named(s: &TriggerStore, line: &str, tar: &str, scope: MatchScope) -> Option<String> {
+        let name = crate::trigger::target_name_regex(tar);
+        process_pass(
+            s,
+            line.as_bytes(),
+            line,
+            &Pass {
+                scope,
+                ground: None,
+                game_ground: None,
+                key: SESSION,
+                target_name: name.as_ref(),
+            },
+        )
+        .display
+    }
+
+    fn name_trigger() -> Trigger {
+        let mut t = highlight("target.name", ".", NamedColor::BrightRed);
+        t.target = TriggerTarget::TargetName;
+        t
+    }
+
+    #[test]
+    fn a_target_name_trigger_colors_the_name_on_any_line() {
+        let s = store(vec![name_trigger()]);
+        // A scan line, each place the name sits, whatever its case, with
+        // the rest of the word.
+        assert_eq!(
+            named(
+                &s,
+                "A forest nymph and two Nymphs are north.",
+                "nymph",
+                MatchScope::Line
+            )
+            .as_deref(),
+            Some("A forest \x1b[91mnymph\x1b[0m and two \x1b[91mNymphs\x1b[0m are north.")
+        );
+        // A room line and the line of your target are lines too.
+        for scope in [MatchScope::Room, MatchScope::RoomTarget] {
+            assert_eq!(
+                named(&s, "A nymph is here.", "nymph", scope).as_deref(),
+                Some("A \x1b[91mnymph\x1b[0m is here.")
+            );
+        }
+        // A prompt is not.
+        assert_eq!(
+            named(&s, "nymph>", "nymph", MatchScope::Prompt).as_deref(),
+            Some("nymph>")
+        );
+    }
+
+    #[test]
+    fn a_target_name_starts_a_word_and_needs_three_letters() {
+        let s = store(vec![name_trigger()]);
+        let line = "The sorcerer and an orc are here.";
+        assert_eq!(
+            named(&s, line, "orc", MatchScope::Line).as_deref(),
+            Some("The sorcerer and an \x1b[91morc\x1b[0m are here.")
+        );
+        // Two letters sit in too many lines, and no target marks nothing.
+        assert_eq!(
+            named(&s, line, "or", MatchScope::Line).as_deref(),
+            Some(line)
+        );
+        let none = process(&s, line.as_bytes(), SESSION);
+        assert_eq!(none.display.as_deref(), Some(line));
+        // A name is text, not a pattern.
+        assert_eq!(
+            named(
+                &s,
+                "A (pink) nymph and a pink one.",
+                "(pink)",
+                MatchScope::Line
+            )
+            .as_deref(),
+            Some("A \x1b[91m(pink)\x1b[0m nymph and a pink one.")
+        );
+    }
+
+    #[test]
+    fn a_target_name_trigger_runs_only_where_its_own_pattern_fits() {
+        let mut t = highlight("target.name", "^You scan", NamedColor::BrightRed);
+        t.target = TriggerTarget::TargetName;
+        let s = store(vec![t]);
+        assert_eq!(
+            named(&s, "A nymph is here.", "nymph", MatchScope::Line).as_deref(),
+            Some("A nymph is here.")
+        );
+        assert_eq!(
+            named(&s, "You scan north, a nymph.", "nymph", MatchScope::Line).as_deref(),
+            Some("You scan north, a \x1b[91mnymph\x1b[0m.")
+        );
+        assert_eq!(
+            serde_json::to_string(&TriggerTarget::TargetName).unwrap(),
+            "\"target_name\""
+        );
     }
 
     #[test]

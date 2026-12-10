@@ -7,7 +7,7 @@ use crate::profile::file::ProfileConfig;
 use crate::prompt::take_config;
 use crate::session::connection::{Connection, RoomChar};
 use vosh_automation::alias::Alias;
-use vosh_automation::trigger::{NamedColor, TriggerAction};
+use vosh_automation::trigger::{HexColor, HighlightStyle, NamedColor, TriggerAction};
 
 fn regex_capture(c: &Connection) -> vosh_prompt::config::RegexCapture {
     match &c.prompt.config().capture {
@@ -2518,7 +2518,7 @@ fn logs_forget_passwords_reads_like_the_slash_dispatcher() {
 
 #[test]
 fn help_with_words_opens_help_on_them() {
-    assert_eq!(help_query("#help prompt"), Some("prompt".to_string()));
+    assert_eq!(help_query("#help colors"), Some("colors".to_string()));
     // A run of spaces between the words reads as one.
     assert_eq!(
         help_query("  #help   tick  timer "),
@@ -2532,13 +2532,100 @@ fn help_with_words_opens_help_on_them() {
 }
 
 #[test]
+fn help_with_a_command_tells_about_it_in_the_terminal() {
+    // The one word of a command runs the pipeline, with or without #.
+    for line in ["#help prompt", "#help #echo", "#help HIGH", "#help tar"] {
+        assert_eq!(help_query(line), None, "{line:?}");
+    }
+    let mut p = Profile::default();
+    let r = process(&mut p, "#help showme");
+    let plain: Vec<String> = r.echo.iter().map(|l| super::card::plain(l)).collect();
+    assert_eq!(
+        plain,
+        [
+            "",
+            "",
+            "#echo   also #showme",
+            "",
+            "#echo <text>                         print text locally (also #showme)",
+            "",
+            "This prints text in your terminal and sends nothing to the game. Variables",
+            "fill in, so an alias or a timer can show you a value.",
+            "",
+            "Try       #echo tank is $tank",
+            "See also  #var   #delay",
+            "",
+            "",
+        ]
+    );
+    // Each row of the card carries the card signal, and the lines around
+    // it are plain.
+    assert!(r.echo[0].is_empty() && r.echo.last().unwrap().is_empty());
+    for row in &r.echo[1..r.echo.len() - 1] {
+        assert!(row.starts_with("\x1b[48;2;9;19;29m"), "{row:?}");
+        assert!(row.ends_with("\x1b[0m"), "{row:?}");
+    }
+    // A family prints each of its commands, and a line that carries on.
+    let r: Vec<String> = process(&mut p, "#help unhigh")
+        .echo
+        .iter()
+        .map(|l| super::card::plain(l))
+        .collect();
+    assert_eq!(r[2], "#highlight   also #high, #unhigh", "{r:?}");
+    assert!(r[4].starts_with("#highlight [color] <words> "), "{r:?}");
+    assert!(r[5].starts_with("#highlight red Orla"), "{r:?}");
+    assert!(r.iter().any(|l| l.starts_with("#highlights ")), "{r:?}");
+    // #trigger lists its actions too.
+    let r = process(&mut p, "#help trigger").echo;
+    assert!(r.iter().any(|l| super::card::plain(l) == "gag"), "{r:?}");
+}
+
+#[test]
+fn every_command_has_help_of_its_own_and_a_place_in_the_help_file() {
+    let file = include_str!("../../../HELP.md");
+    let start = file.find("### 9.1 Slash commands").expect("9.1");
+    let end = start + file[start..].find("\n### 9.2").expect("9.2");
+    let reference = &file[start..end];
+    for name in SLASH_COMMANDS {
+        assert!(
+            super::help::topic(name).is_some(),
+            "#help {name} knows nothing"
+        );
+        assert!(super::help::lines(name).unwrap().len() >= 4, "{name}");
+        assert!(
+            reference.contains(&format!("`#{name}")),
+            "9.1 leaves out #{name}"
+        );
+    }
+    for topic in super::help::TOPICS {
+        assert!(
+            reference.contains(&format!("`{}`", topic.example)),
+            "9.1 leaves out the example {}",
+            topic.example
+        );
+        assert!(
+            !super::card::plain(&super::help::lines(topic.heads[0]).unwrap()[4]).is_empty(),
+            "{} has no line in the summary",
+            topic.heads[0]
+        );
+    }
+}
+
+#[test]
 fn help_alone_still_prints_the_summary() {
     for line in ["#help", "  #help   ", "# help"] {
         assert_eq!(help_query(line), None, "{line:?}");
     }
     let mut p = Profile::default();
     let r = process(&mut p, "#help");
-    assert_eq!(r.echo.first().map(String::as_str), Some("slash commands:"));
+    assert_eq!(
+        super::card::plain(&r.echo[2]),
+        "Commands   #help <command> tells you more"
+    );
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| super::card::plain(l) == "trigger actions:"));
     let leftover = &r.bytes;
     assert!(leftover.is_empty(), "{leftover:?}");
 }
@@ -2842,4 +2929,239 @@ fn a_list_holds_five_hundred_items_from_any_path() {
     );
     let _ = ran;
     assert!(c.vars.list("big").is_none());
+}
+
+/// The highlight style of the trigger `#highlight` made for `words`.
+fn highlighted(p: &Profile, words: &str) -> (String, HighlightStyle) {
+    let t = p
+        .triggers
+        .get_in(Some("Highlights"), words)
+        .unwrap_or_else(|| panic!("no highlight for {words}"));
+    match &t.actions[..] {
+        [TriggerAction::Highlight { style }] => (t.patterns[0].pattern.clone(), style.clone()),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
+    let mut p = Profile::default();
+    // No color is bright yellow, and #high is the short form.
+    let r = process(&mut p, "#high Orla");
+    assert_eq!(
+        r.echo,
+        ["Orla now shows in bright_yellow. #unhighlight Orla takes it away"]
+    );
+    let (pattern, style) = highlighted(&p, "orla");
+    assert_eq!(pattern, r"(?i)\bOrla\b");
+    assert_eq!(style.fg, Some(NamedColor::BrightYellow));
+    let shown = |p: &Profile, line: &str| {
+        vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
+            .display
+            .unwrap()
+    };
+    assert_eq!(
+        shown(&p, "You see orla and Orlando."),
+        "You see \x1b[93morla\x1b[0m and Orlando."
+    );
+
+    // A color, styles, and a phrase that is text and not a regex.
+    process(&mut p, "#highlight red bold bg:#102030 a (forest) nymph");
+    let (pattern, style) = highlighted(&p, "a (forest) nymph");
+    assert_eq!(pattern, r"(?i)\ba \(forest\) nymph\b");
+    assert_eq!(style.fg, Some(NamedColor::Red));
+    assert_eq!(style.bg_hex, Some(HexColor(0x10, 0x20, 0x30)));
+    assert!(style.bold);
+
+    // A color of your own, as a true color.
+    process(&mut p, "#highlight #ff8800 Maren");
+    assert_eq!(
+        shown(&p, "Maren waves."),
+        "\x1b[38;2;255;136;0mMaren\x1b[0m waves."
+    );
+    // The last word is always a word, so a color name can be marked.
+    process(&mut p, "#highlight red");
+    assert_eq!(highlighted(&p, "red").1.fg, Some(NamedColor::BrightYellow));
+    // Styles alone take the starting color.
+    process(&mut p, "#highlight underline Tolliver");
+    let (_, style) = highlighted(&p, "tolliver");
+    assert!(style.underline);
+    assert_eq!(style.fg, Some(NamedColor::BrightYellow));
+
+    let listed = process(&mut p, "#highlights").echo;
+    assert_eq!(listed[0], "5 highlight(s):");
+    assert!(
+        listed
+            .iter()
+            .any(|l| l.contains("maren -> highlight fg=#ff8800")),
+        "{listed:?}"
+    );
+
+    assert_eq!(
+        process(&mut p, "#unhigh ORLA").echo,
+        ["ORLA is no longer highlighted"]
+    );
+    assert!(p.triggers.get_in(Some("Highlights"), "orla").is_none());
+    assert!(process(&mut p, "#unhighlight orla").echo[0].contains("no highlight for orla"));
+    assert!(process(&mut p, "#highlight").echo[0].contains("usage #highlight"));
+    assert!(process(&mut p, "#highlight #ff8800 wash Orla").echo[0].contains("sixteen"));
+}
+
+#[test]
+fn a_trigger_highlight_takes_a_color_of_your_own() {
+    let mut p = Profile::default();
+    process(
+        &mut p,
+        "#trigger glow {tells you} highlight #8FA7D9 bg:#000",
+    );
+    let t = p.triggers.get("glow").unwrap();
+    let TriggerAction::Highlight { style } = &t.actions[0] else {
+        panic!("a highlight");
+    };
+    assert_eq!(style.fg_hex, Some(HexColor(0x8f, 0xa7, 0xd9)));
+    assert_eq!(style.bg_hex, Some(HexColor(0, 0, 0)));
+    // It saves under keys of its own and reads back.
+    let json = serde_json::to_string(style).unwrap();
+    assert_eq!(json, r##"{"fg_hex":"#8fa7d9","bg_hex":"#000000"}"##);
+    assert_eq!(
+        &serde_json::from_str::<HighlightStyle>(&json).unwrap(),
+        style
+    );
+}
+
+#[test]
+fn a_trigger_and_a_group_turn_on_and_off_for_good_or_for_a_time() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    let run =
+        |p: &mut Profile, c: &mut Connection, line: &str| run_line(&state, p, c, line).result.echo;
+    run(&mut p, &mut c, "#trigger tells {tells you} highlight cyan");
+    run(&mut p, &mut c, "#highlight Orla");
+    let on = |p: &Profile, group: Option<&str>, name: &str| {
+        p.triggers.get_in(group, name).unwrap().enabled
+    };
+
+    // One trigger, for good.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells off"),
+        ["trigger tells is off"]
+    );
+    assert!(!on(&p, None, "tells"));
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells on"),
+        ["trigger tells is on"]
+    );
+    // A trigger in a group, by its name and its group.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger orla Highlights off"),
+        ["trigger orla in Highlights is off"]
+    );
+    assert!(!on(&p, Some("Highlights"), "orla"));
+    run(&mut p, &mut c, "#trigger orla on");
+    assert!(run(&mut p, &mut c, "#trigger nobody off")[0].contains("not found"));
+
+    // For a time, with the command that puts it back kept.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells off 90"),
+        ["trigger tells is off, back on in 1m 30s"]
+    );
+    assert!(!on(&p, None, "tells"));
+    let later = tokio::time::Instant::now() + std::time::Duration::from_secs(91);
+    assert_eq!(c.switches.take_due(later), ["#trigger tells on"]);
+    run(&mut p, &mut c, "#trigger tells on");
+    // Nothing to hold when it is that way already.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells on 30"),
+        ["trigger tells is on already"]
+    );
+    assert_eq!(c.switches.take_all(), Vec::<String>::new());
+
+    // A group, for this connection.
+    assert_eq!(
+        run(&mut p, &mut c, "#group Highlights off session"),
+        ["group `Highlights` disabled for triggers, back on when you disconnect"]
+    );
+    // Turning it for good leaves nothing to put back.
+    run(&mut p, &mut c, "#group Highlights off");
+    assert_eq!(c.switches.take_all(), Vec::<String>::new());
+    run(&mut p, &mut c, "#group Highlights on 5m");
+    assert_eq!(c.switches.take_all(), ["#group Highlights off"]);
+    assert!(run(&mut p, &mut c, "#group Highlights off soon")[0].contains("is not a time"));
+}
+
+#[test]
+fn a_command_in_an_alias_or_after_a_semicolon_runs_and_is_not_sent() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    run_line(&state, &mut p, &mut c, "#highlight Orla");
+    run_line(
+        &state,
+        &mut p,
+        &mut c,
+        "#alias quiet #group Highlights off;look",
+    );
+    let ran = run_line(&state, &mut p, &mut c, "quiet").result;
+    assert_eq!(ran.bytes, b"look\r\n");
+    assert_eq!(ran.echo, ["group `Highlights` disabled for triggers"]);
+    // A command you type after a ; runs too, where it stands.
+    let ran = run_line(&state, &mut p, &mut c, "north;#echo moved;south").result;
+    assert_eq!(ran.bytes, b"north\r\nsouth\r\n");
+    assert_eq!(ran.echo, ["moved"]);
+}
+
+#[test]
+fn a_plugin_alias_runs_no_command_of_vosh() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    run_line(&state, &mut p, &mut c, "#highlight Orla");
+    c.plugin_aliases
+        .set("healer", "sneak", "#group Highlights off");
+    let ran = run_line(&state, &mut p, &mut c, "sneak").result;
+    // It goes to the game as text, as it always did.
+    assert_eq!(ran.bytes, b"#group Highlights off\r\n");
+    assert!(p.triggers.get_in(Some("Highlights"), "orla").is_some());
+    assert_eq!(ran.echo, Vec::<String>::new());
+}
+
+#[test]
+fn delay_holds_a_command_lists_it_and_cancels_it() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    let run = |p: &mut Profile, c: &mut Connection, line: &str| run_line(&state, p, c, line).result;
+    let held = run(&mut p, &mut c, "#delay 90 stand;look");
+    // Nothing goes to the game yet.
+    assert_eq!(held.bytes, Vec::<u8>::new());
+    assert_eq!(held.echo, ["stand;look runs in 1m 30s"]);
+    run(&mut p, &mut c, "#delay 5m #group Fight off");
+    let listed = run(&mut p, &mut c, "#delay").echo;
+    assert_eq!(listed[0], "2 delayed command(s):");
+    assert!(listed[1].ends_with("  stand;look"), "{listed:?}");
+    assert!(listed[2].ends_with("  #group Fight off"), "{listed:?}");
+
+    // Each comes due at its time, with who asked for it.
+    let now = tokio::time::Instant::now();
+    let due = c.delays.take_due(now + std::time::Duration::from_secs(91));
+    assert_eq!(due.len(), 1);
+    assert_eq!(due[0].command, "stand;look");
+    assert_eq!(due[0].from, LineFrom::You);
+
+    assert_eq!(
+        run(&mut p, &mut c, "#delay cancel").echo,
+        ["1 delayed command(s) cancelled"]
+    );
+    assert_eq!(run(&mut p, &mut c, "#delay cancel").echo, ["nothing waits"]);
+    for bad in ["#delay soon stand", "#delay 30", "#delay 0 stand"] {
+        assert!(
+            run(&mut p, &mut c, bad).echo[0].contains("usage #delay"),
+            "{bad}"
+        );
+    }
+    // A disconnect drops what waits.
+    run(&mut p, &mut c, "#delay 30 stand");
+    c.clear_on_disconnect();
+    assert!(run(&mut p, &mut c, "#delay").echo[0].starts_with("nothing waits"));
 }

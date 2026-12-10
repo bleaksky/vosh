@@ -193,17 +193,22 @@ impl GroupFolders {
 /// or a `room_target` there would fail the whole file, so a rollback
 /// would start on defaults. They skip the key they do not know, and a
 /// load here puts the two lists back together, so the field holds every
-/// trigger in memory. Use it on a `Vec<Trigger>` field with
+/// trigger in memory. Your target's name triggers go under
+/// `name_triggers` the same way, a key the builds up to 0.98.0 skip,
+/// where a `target_name` under either older key would fail their read.
+/// Use it on a `Vec<Trigger>` field with
 /// `#[serde(flatten, with = "trigger_lists")]`.
 pub(crate) mod trigger_lists {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
-    use vosh_automation::trigger::Trigger;
+    use vosh_automation::trigger::{Trigger, TriggerTarget};
 
     #[derive(Serialize)]
     struct Written<'a> {
         triggers: Vec<&'a Trigger>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         room_triggers: Vec<&'a Trigger>,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        name_triggers: Vec<&'a Trigger>,
     }
 
     #[derive(Deserialize)]
@@ -212,13 +217,19 @@ pub(crate) mod trigger_lists {
         triggers: Vec<Trigger>,
         #[serde(default)]
         room_triggers: Vec<Trigger>,
+        #[serde(default)]
+        name_triggers: Vec<Trigger>,
     }
 
     pub(crate) fn serialize<S: Serializer>(list: &[Trigger], s: S) -> Result<S::Ok, S::Error> {
-        let (room_triggers, triggers) = list.iter().partition(|t| t.target.is_room());
+        let (name_triggers, rest): (Vec<_>, Vec<_>) = list
+            .iter()
+            .partition(|t| t.target == TriggerTarget::TargetName);
+        let (room_triggers, triggers) = rest.into_iter().partition(|t| t.target.is_room());
         Written {
             triggers,
             room_triggers,
+            name_triggers,
         }
         .serialize(s)
     }
@@ -227,8 +238,10 @@ pub(crate) mod trigger_lists {
         let Read {
             mut triggers,
             room_triggers,
+            name_triggers,
         } = Read::deserialize(d)?;
         triggers.extend(room_triggers);
+        triggers.extend(name_triggers);
         Ok(triggers)
     }
 }

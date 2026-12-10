@@ -81,6 +81,7 @@ pub(crate) mod snoop;
 mod socket;
 mod steps;
 mod summary;
+pub(crate) mod switches;
 pub(crate) mod vitals_text;
 pub(crate) mod walk;
 pub(crate) mod writer;

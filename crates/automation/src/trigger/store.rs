@@ -198,6 +198,12 @@ impl<'de> Deserialize<'de> for MatchMode {
 ///   `tar`, among the people a room look lists. The session runs that
 ///   line with [`crate::trigger::MatchScope::RoomTarget`], which fires `Line`,
 ///   `Room` and `RoomTarget` triggers in one pass.
+/// - `TargetName` — runs on any completed line that holds the name you
+///   gave `tar`, wherever the line comes from, a scan as much as a room.
+///   The trigger's own patterns still have to fit the line, and its
+///   actions then run on the name, so a highlight colors the name alone.
+///   The session passes the name's pattern with each line (see
+///   [`crate::trigger::target_name_regex`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum TriggerTarget {
@@ -206,6 +212,29 @@ pub enum TriggerTarget {
     Prompt,
     Room,
     RoomTarget,
+    TargetName,
+}
+
+/// The shortest name `tar` takes that a `TargetName` trigger looks for.
+/// A shorter one sits in too many lines to mark.
+pub const TARGET_NAME_MIN: usize = 3;
+
+/// The pattern a `TargetName` trigger looks for, from the name you gave
+/// `tar`. It ignores case and takes the name where a word starts, with
+/// the rest of that word, so `nymph` finds `nymphs` and `orc` does not
+/// find `sorcerer`. None for a name under [`TARGET_NAME_MIN`] letters.
+pub fn target_name_regex(name: &str) -> Option<regex::Regex> {
+    let name = name.trim();
+    if name.chars().count() < TARGET_NAME_MIN {
+        return None;
+    }
+    // A name that starts on punctuation has no word edge before it.
+    let edge = if name.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+        r"\b"
+    } else {
+        ""
+    };
+    regex::Regex::new(&format!(r"(?i){edge}{}\w*", regex::escape(name))).ok()
 }
 
 impl TriggerTarget {

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::trigger::color::NamedColor;
+use crate::trigger::color::{HexColor, NamedColor};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HighlightStyle {
@@ -10,6 +10,15 @@ pub struct HighlightStyle {
     pub fg: Option<NamedColor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bg: Option<NamedColor>,
+    /// A text color of your own, `#rrggbb`, which wins over `fg`. It has
+    /// a key of its own because builds up to 0.98.0 read `fg` as one of
+    /// the sixteen names and fail the whole file on anything else. They
+    /// skip a key they do not know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fg_hex: Option<HexColor>,
+    /// A background of your own, as `fg_hex` is for the text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bg_hex: Option<HexColor>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub bold: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -46,10 +55,14 @@ impl HighlightStyle {
         if self.inverse {
             codes.push(7);
         }
-        if let Some(c) = self.fg {
+        if let Some(HexColor(r, g, b)) = self.fg_hex {
+            codes.extend([38, 2, u32::from(r), u32::from(g), u32::from(b)]);
+        } else if let Some(c) = self.fg {
             codes.push(c.fg_code());
         }
-        if let Some(c) = self.bg {
+        if let Some(HexColor(r, g, b)) = self.bg_hex {
+            codes.extend([48, 2, u32::from(r), u32::from(g), u32::from(b)]);
+        } else if let Some(c) = self.bg {
             codes.push(c.bg_code());
         }
         if codes.is_empty() {
@@ -67,6 +80,8 @@ impl HighlightStyle {
     pub fn is_empty(&self) -> bool {
         self.fg.is_none()
             && self.bg.is_none()
+            && self.fg_hex.is_none()
+            && self.bg_hex.is_none()
             && !self.bold
             && !self.underline
             && !self.inverse

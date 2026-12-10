@@ -58,7 +58,7 @@ fn slash_command_echoes_and_the_logs_reply_reach_the_native_grid() {
     // echo the input pipeline gives for it goes through the same helper
     // session_send_input prints echoes with.
     let help = crate::input::process(&mut Profile::default(), "#help").echo;
-    assert_eq!(help.first().map(String::as_str), Some("slash commands:"));
+    assert!(help.iter().any(|l| l.contains("Commands")), "{help:?}");
     let session = app.state::<SharedState>().selected_session();
     crate::output::echo_lines(handle, &session, &help);
 
@@ -87,7 +87,7 @@ fn slash_command_echoes_and_the_logs_reply_reach_the_native_grid() {
 
     let reply = forget_passwords::message(&Outcome::NoLog);
     let rows = screen_once_it_shows(&reply);
-    let help_rows = rows_showing(&rows, "slash commands:");
+    let help_rows = rows_showing(&rows, "#help <command> tells you more");
     let usage_rows = rows_showing(&rows, forget_passwords::USAGE);
     let not_connected_rows = rows_showing(&rows, "[not connected]");
     let reply_rows = rows_showing(&rows, &reply);

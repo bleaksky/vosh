@@ -2377,6 +2377,66 @@ Where K3 departs from the mockup. The mockup put the count in the placeholder al
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check and cargo test on macOS. The board drew the real component on a dark and a light theme, empty and while you type. No run of the app showed a mode before the close. You checked K3 in the dev window on December 10 and it passed.
 
+#### December 10. T1, the name of your target on any line
+
+Magick targeted a nymph and saw one room line turn red and nothing else, and a scan with no nymph in the room colored nothing. You approved T1 that day, with the preset trigger on from the start and a floor of three letters. T1 is built on feat/target-anywhere in the two commits before this record.
+
+- `Match` on a trigger gains `Your target’s name`. The trigger runs on each complete line that has what you gave `tar` in it and that fits the trigger's own pattern. Its actions run on the name, so a `Highlight` colors the name alone. A prompt never counts.
+- Vosh ignores case and finds the name where a word starts, with the rest of that word. `nymph` finds `nymphs`, and `orc` does not find `sorcerer`. A name under three letters matches nothing. With `tar 3` the name is the one the room gave.
+- The `Room, time, and weather colors` preset gains `target.name`, which colors the name bright red, from the `Your target` swatch. The line of your target in the room keeps its full red.
+- A profile file keeps these triggers under `name_triggers`. Builds up to 0.98.0 skip that key, where a `target_name` under `triggers` or `room_triggers` would fail their read of the file.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. No run of the app showed it, so your app check waits.
+
+`#highlight` and `$variable` in a pattern are proposed and not built.
+
+#### December 10. H1, #highlight, colors of your own, and help for each command
+
+You asked for `#highlight` with `#high` for short, with the color optional and hex colors allowed, for a richer `#help`, and for a fuller slash command reference, and noted that the reference left out `#echo`. H1 is built on feat/highlight-command, which sits on T1, in the four commits before this record.
+
+- `#highlight [color] [styles] <words>` colors a word or a phrase in every line, as plain text, whole words, any case. No color is bright yellow. `#unhighlight <words>` removes it and `#highlights` lists them. `#high` and `#unhigh` are the short forms. Each one is a trigger in the `Highlights` group, named for its words in lower case.
+- A highlight takes `#rrggbb` or `#rgb` for its text and its background, from `#highlight`, `#trigger` and the JSON. The file keeps them as `fg_hex` and `bg_hex`, keys that builds up to 0.98.0 skip. Settings shows such a color in `Text color` and `Background`, and a pick there replaces it. Settings has no field to type one. A wash keeps to the sixteen names, because the renderer knows a washed row by them.
+- `#help <command>` prints that command's lines from the summary, what it is for and an example, in the terminal. The word can have its `#` or not. Other words still open the Help window.
+- HELP.md 9.1 gives each command its forms and an example, and gains `#echo`, `#list` and `#highlight`. A test fails when a command has no help of its own or no place in 9.1, or when 9.1 leaves out an example.
+
+One change to what was there. `#help prompt`, the one word of a command, once opened the Help window on that word. It now prints in the terminal.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. No run of the app showed it, so your app check waits.
+
+#### December 10. S1, commands from aliases and triggers, and switches for a time
+
+You asked whether a trigger or an alias can turn triggers and groups on and off, for a time and for good, and approved the three parts proposed. S1 is built on feat/switch-commands, which sits on H1, in the two commits before this record.
+
+- A part of an alias expansion that starts with `#` runs as a command of Vosh, where it stands in the line. So does a `#` command you type after a `;`. Before, both went to the game as text.
+- A trigger `send` runs each part you wrote as a `#` command and sends the rest. The split comes before the captures fill in, so text the game sent can fill `$1` and can never start a command. These commands run after the line shows, under the limits of your own Lua, so `#script load`, `#script reload`, `#import-tintin` and `#profile` stay refused.
+- `#trigger <name> [group] on|off` turns one trigger on or off.
+- A time after `on` or `off`, on `#trigger` or `#group`, turns the switch back after it: seconds, or `5m`, or `2h`. The word `session` turns it back when the connection ends. A switch that waits also turns back when the connection ends. A switch for good, or a new time, replaces one that waits.
+
+Where it stops. An alias of a plugin still runs no command, and its `#` lines go to the game as text. A `#` command held behind `#walk` in one line still goes to the game as text when the walk ends. A switch for a time changes the profile like any switch, so a quit before it turns back leaves it as switched.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, cargo fmt, clippy and cargo test on macOS, with a fake game test where a trigger turns a group off for the session and the disconnect turns it back. No run of the app showed it, so your app check waits.
+
+#### December 10. D1, #delay
+
+You asked whether Vosh needs the alarms of CMUD. Settings timers repeat a command, and S1 switches a trigger or a group for a time, so the one gap was a command that runs once after a time, and you approved `#delay` for it. D1 is built on feat/delay-command, which sits on S1, in the two commits before this record.
+
+- `#delay <time> <command>` runs the command once after the time, in seconds or as `5m` or `2h`. The command runs as a line you type, so an alias expands and a `#` command runs, with the rights of whoever asked for the delay.
+- `#delay` lists what waits, soonest first. `#delay cancel` drops it all. A connection holds 100 at most, and what waits goes when the connection ends.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, cargo fmt, clippy and cargo test on macOS, with a fake game test where a delayed command reaches the game after its second. No run of the app showed it, so your app check waits.
+
+#### December 10. C1, help in a card
+
+You asked for `#help` to answer in a card and not in plain text. You chose the raised block from four mockups, asked for a shadow at its edge and a See also line, and chose a fill other than the plain raised gray on a dark theme.
+
+- `#help <command>` answers in a card. The card holds the name of the command and its other names, each form with what it does, what the command is for, a line to try and a See also line. `#help` alone puts the whole summary in one card.
+- A row of a card carries a signal color as its background, the way a washed line does, so the bytes stay the same on every theme, through reflow and in the scrollback. Each renderer paints the row in the card fill. On a dark ground the fill is the ground moved 16 percent toward the blue of the theme. On a light ground it is the ground moved 45 percent toward white.
+- The native renderer draws the card under its rows in the band pass, with round corners, a hairline ring and a shadow. The band shader draws the shadow.
+- xterm paints the rows in the fill, and `src/terminal/xterm/cardEdges.ts` lays the round edge, the ring and the shadow over them.
+- The lists other commands print, such as `#triggers`, `#highlights` and `#delay`, stay plain. They move to cards in a second pass.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,505 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy, and every Rust test. Headless Chrome drew the real xterm code on a dark and a light theme. Nobody has looked at the card in the running app yet, on either renderer.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

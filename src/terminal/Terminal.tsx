@@ -18,12 +18,19 @@ import { echoMark } from '../input/maskedInput';
 import { getEchoMarkOptions, subscribeEchoMarkOptions } from '../stores/config/echoMarkStore';
 import { nativeSurfaceEnabled } from './terminalRenderer';
 import { BandLayer, LiftTracker, markLifted } from './xterm/liftBands';
+import { CardEdges } from './xterm/cardEdges';
 import { GameSizeReport, gameSize, keepTail, type WindowSize } from './terminalRows';
 import { noteReader } from './readerBusy';
 import { ingestRecentNames } from '../input/recentNames';
 import { watchSelection } from './xterm/xtermSelection';
 import { underlayShows, XtermMirror } from './xterm/xtermMirror';
-import { refillsWashes, WashPainter, WashWidth, type WashFields } from './xterm/xtermWash';
+import {
+  CARD_TINT,
+  refillsWashes,
+  WashPainter,
+  WashWidth,
+  type WashFields,
+} from './xterm/xtermWash';
 import { XtermBlink } from './xterm/xtermBlink';
 import { xtermWebgl } from './xterm/xtermWebgl';
 import { forwardUnderlayPointer } from './native/underlayPointer';
@@ -307,6 +314,16 @@ export function Terminal({
       bandsRef.current = new BandLayer(term, lifts, area);
       applyLift(term);
     }
+    // The edges of the cards commands answer in, where xterm draws.
+    const cards =
+      area && !quietRef.current && !nativeSurfaceEnabled()
+        ? new CardEdges(
+            term,
+            area,
+            () => washRef.current.get(CARD_TINT),
+            () => shownRef.current,
+          )
+        : null;
 
     // Sizes the pane and places the grid in it, for xterm and the native
     // grid alike (src/terminal/paneSizer.ts).
@@ -712,10 +729,12 @@ export function Terminal({
         webgl.load();
         tellOwn = true;
         scheduleSizePush();
+        cards?.refresh();
       },
       hide: () => {
         webgl.release();
         applyLift(term);
+        cards?.refresh();
       },
     };
 
@@ -739,6 +758,7 @@ export function Terminal({
       writer.dispose();
       bandsRef.current?.dispose();
       bandsRef.current = null;
+      cards?.dispose();
       blink.dispose();
       blinkRef.current = null;
       lifts?.dispose();

@@ -2,7 +2,7 @@
 //! the macro recorder that saves what you type as an alias.
 
 use vosh_automation::trigger::{
-    HighlightStyle, MatchMode, NamedColor, Trigger, TriggerAction, TriggerPattern,
+    HexColor, HighlightStyle, MatchMode, NamedColor, Trigger, TriggerAction, TriggerPattern,
 };
 
 use super::slash::parse_braced_pattern;
@@ -10,6 +10,7 @@ use super::target::is_target_keyword;
 use super::{split_first_word, InputResult};
 use crate::profile::live::Profile;
 use crate::session::connection::{Connection, MacroRecorder};
+use crate::session::switches::Hold;
 
 pub(super) fn slash_alias(profile: &mut Profile, c: &Connection, args: &str) -> InputResult {
     let (name, expansion) = split_first_word(args);
@@ -108,7 +109,10 @@ pub(super) fn slash_aliases_list(profile: &Profile, c: &Connection) -> InputResu
     InputResult::echo_lines(lines)
 }
 
-pub(super) fn slash_trigger(profile: &mut Profile, args: &str) -> InputResult {
+pub(super) fn slash_trigger(profile: &mut Profile, c: &mut Connection, args: &str) -> InputResult {
+    if let Some((name, on, hold)) = switch_words(args) {
+        return switch_trigger(profile, c, name, on, hold);
+    }
     let (name, rest) = split_first_word(args);
     if name.is_empty() {
         return InputResult::error("usage #trigger <name> {pattern} <action> [args]");
@@ -142,6 +146,90 @@ pub(super) fn slash_untrigger(profile: &mut Profile, args: &str) -> InputResult 
     if args.is_empty() {
         return InputResult::error("usage #untrigger <name> [group]");
     }
+    let target = match find_trigger(profile, args, "#untrigger") {
+        Ok(target) => target,
+        Err(msg) => return InputResult::error(msg),
+    };
+    profile
+        .triggers
+        .remove(target.group.as_deref(), &target.name);
+    InputResult::echo_line(format!("trigger {} removed", target.label()))
+}
+
+/// What a line ends with when it turns something on or off: the words
+/// before, `on` or `off`, and how long it holds, like `30` or `session`.
+/// None for a line that defines a trigger, which holds a `{pattern}`, or
+/// that ends another way.
+fn switch_words(args: &str) -> Option<(&str, bool, Option<Hold>)> {
+    if args.contains('{') {
+        return None;
+    }
+    let state = |word: &str| match word {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    };
+    let (before, last) = args.trim().rsplit_once(char::is_whitespace)?;
+    if let Some(on) = state(last) {
+        return Some((before.trim(), on, None));
+    }
+    let (name, word) = before.trim().rsplit_once(char::is_whitespace)?;
+    Some((name.trim(), state(word)?, Some(Hold::parse(last)?)))
+}
+
+/// `#trigger <name> [group] on|off [time]`.
+fn switch_trigger(
+    profile: &mut Profile,
+    c: &mut Connection,
+    name: &str,
+    on: bool,
+    hold: Option<Hold>,
+) -> InputResult {
+    let mut trigger = match find_trigger(profile, name, "#trigger") {
+        Ok(trigger) => trigger,
+        Err(msg) => return InputResult::error(msg),
+    };
+    let label = trigger.label();
+    let state = if on { "on" } else { "off" };
+    let key = format!(
+        "trigger:{}/{}",
+        trigger.group.as_deref().unwrap_or_default(),
+        trigger.name
+    );
+    let was = trigger.enabled;
+    if hold.is_some() && was == on {
+        return InputResult::echo_line(format!("trigger {label} is {state} already"));
+    }
+    trigger.enabled = on;
+    let name = match &trigger.group {
+        Some(group) => format!("{} {group}", trigger.name),
+        None => trigger.name.clone(),
+    };
+    if let Err(e) = profile.triggers.set(trigger) {
+        return InputResult::error(format!("trigger {label} rejected: {e}"));
+    }
+    let back = if was { "on" } else { "off" };
+    match hold {
+        Some(hold) => {
+            c.switches.hold(
+                &key,
+                format!("#trigger {name} {back}"),
+                hold,
+                tokio::time::Instant::now(),
+            );
+            InputResult::echo_line(format!("trigger {label} is {state}, {}", hold.says(back)))
+        }
+        None => {
+            c.switches.forget(&key);
+            InputResult::echo_line(format!("trigger {label} is {state}"))
+        }
+    }
+}
+
+/// The trigger `args` names, as a name, or as a name and a group after
+/// it. `command` is the one to repeat with a group when two groups hold
+/// the name.
+fn find_trigger(profile: &Profile, args: &str, command: &str) -> Result<Trigger, String> {
     let found = profile.triggers.named(args);
     let target = if found.is_empty() {
         args.char_indices()
@@ -160,17 +248,14 @@ pub(super) fn slash_untrigger(profile: &mut Profile, args: &str) -> InputResult 
         if found.len() > 1 {
             let groups: Vec<&str> = found.iter().filter_map(|t| t.group.as_deref()).collect();
             let example = groups.first().copied().unwrap_or_default();
-            return InputResult::error(format!(
-                "{args} is in {}, so name the group too, like #untrigger {args} {example}",
+            return Err(format!(
+                "{args} is in {}, so name the group too, like {command} {args} {example}",
                 join_and(&groups)
             ));
         }
-        return InputResult::error(format!("trigger {args} not found"));
+        return Err(format!("trigger {args} not found"));
     };
-    profile
-        .triggers
-        .remove(target.group.as_deref(), &target.name);
-    InputResult::echo_line(format!("trigger {} removed", target.label()))
+    Ok(target)
 }
 
 pub(super) fn slash_triggers_list(profile: &Profile) -> InputResult {
@@ -259,9 +344,15 @@ fn parse_highlight_action(input: &str) -> Result<TriggerAction, String> {
             "wash" => style.wash = true,
             other => {
                 if let Some(name) = other.strip_prefix("bg:") {
-                    let color =
-                        NamedColor::parse(name).ok_or_else(|| format!("unknown color `{name}`"))?;
-                    style.bg = Some(color);
+                    if let Some(hex) = HexColor::parse(name) {
+                        style.bg_hex = Some(hex);
+                    } else {
+                        let color = NamedColor::parse(name)
+                            .ok_or_else(|| format!("unknown color `{name}`"))?;
+                        style.bg = Some(color);
+                    }
+                } else if let Some(hex) = HexColor::parse(other) {
+                    style.fg_hex = Some(hex);
                 } else if let Some(color) = NamedColor::parse(other) {
                     style.fg = Some(color);
                 } else {
@@ -273,17 +364,149 @@ fn parse_highlight_action(input: &str) -> Result<TriggerAction, String> {
     if style.is_empty() {
         return Err("highlight needs at least one color or attribute".to_string());
     }
+    // The renderer knows a washed row by the field of one of the sixteen.
+    if style.wash && (style.fg_hex.is_some() || style.bg_hex.is_some()) {
+        return Err("a wash takes one of the sixteen color names, not a # color".to_string());
+    }
     Ok(TriggerAction::Highlight { style })
+}
+
+/// The group `#highlight` keeps its triggers in.
+pub(super) const HIGHLIGHT_GROUP: &str = "Highlights";
+
+const HIGHLIGHT_USAGE: &str = "usage #highlight [color] [styles] <words>, like #highlight red Orla";
+
+/// Whether `token` is a color or a style of a highlight action.
+fn is_style_token(token: &str) -> bool {
+    let token = token.to_ascii_lowercase();
+    let color = |name: &str| HexColor::parse(name).is_some() || NamedColor::parse(name).is_some();
+    matches!(token.as_str(), "bold" | "underline" | "inverse" | "wash")
+        || token
+            .strip_prefix("bg:")
+            .map_or_else(|| color(&token), color)
+}
+
+/// The pattern that finds `words` in a line: as text and not a regex,
+/// whatever its case, and as whole words where it starts or ends on a
+/// letter or a digit.
+fn words_pattern(words: &str) -> String {
+    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    let open = if word(words.chars().next()) {
+        r"\b"
+    } else {
+        ""
+    };
+    let close = if word(words.chars().last()) {
+        r"\b"
+    } else {
+        ""
+    };
+    format!("(?i){open}{}{close}", regex::escape(words))
+}
+
+/// `#highlight [color] [styles] <words>`, or `#high`. It colors the
+/// words wherever a line holds them, through a trigger named for the
+/// words in the Highlights group, so it stays in the profile and shows
+/// in Settings. The colors and styles come first and the words are the
+/// rest of the line, with at least one word left for them, so
+/// `#highlight red` marks the word red in the color a highlight starts
+/// with, bright yellow.
+pub(super) fn slash_highlight(profile: &mut Profile, args: &str) -> InputResult {
+    let tokens: Vec<&str> = args.split_whitespace().collect();
+    if tokens.is_empty() {
+        return InputResult::error(HIGHLIGHT_USAGE);
+    }
+    let styled = tokens[..tokens.len() - 1]
+        .iter()
+        .take_while(|t| is_style_token(t))
+        .count();
+    let words = tokens[styled..].join(" ");
+    let style = if styled == 0 {
+        "bright_yellow".to_string()
+    } else {
+        tokens[..styled].join(" ")
+    };
+    let mut action = match parse_highlight_action(&style) {
+        Ok(action) => action,
+        Err(msg) => return InputResult::error(msg),
+    };
+    // Styles alone, like bold, still take the starting color.
+    let mut said = style.to_lowercase();
+    if let TriggerAction::Highlight { style } = &mut action {
+        let colored = style.fg.is_some()
+            || style.fg_hex.is_some()
+            || style.bg.is_some()
+            || style.bg_hex.is_some();
+        if !colored {
+            style.fg = Some(NamedColor::BrightYellow);
+            said = format!("bright_yellow {said}");
+        }
+    }
+    let mut trigger = Trigger::new(words.to_lowercase(), words_pattern(&words), action);
+    trigger.group = Some(HIGHLIGHT_GROUP.to_string());
+    match profile.triggers.set(trigger) {
+        Ok(()) => InputResult::echo_line(format!(
+            "{words} now shows in {said}. #unhighlight {words} takes it away"
+        )),
+        Err(e) => InputResult::error(format!("highlight {words} rejected: {e}")),
+    }
+}
+
+/// `#unhighlight <words>`, or `#unhigh`.
+pub(super) fn slash_unhighlight(profile: &mut Profile, args: &str) -> InputResult {
+    let words = args.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.is_empty() {
+        return InputResult::error("usage #unhighlight <words>");
+    }
+    if profile
+        .triggers
+        .remove(Some(HIGHLIGHT_GROUP), &words.to_lowercase())
+    {
+        InputResult::echo_line(format!("{words} is no longer highlighted"))
+    } else {
+        InputResult::error(format!("no highlight for {words}. #highlights lists them"))
+    }
+}
+
+/// `#highlights`, the words `#highlight` colors.
+pub(super) fn slash_highlights_list(profile: &Profile) -> InputResult {
+    let mine: Vec<Trigger> = profile
+        .triggers
+        .list()
+        .into_iter()
+        .filter(|t| t.group.as_deref() == Some(HIGHLIGHT_GROUP))
+        .collect();
+    if mine.is_empty() {
+        return InputResult::echo_line(
+            "no highlights yet. #highlight red Orla colors Orla red in every line",
+        );
+    }
+    let mut lines = vec![format!("{} highlight(s):", mine.len())];
+    for t in mine {
+        let mark = if t.enabled { ' ' } else { '*' };
+        let action = t
+            .actions
+            .iter()
+            .map(describe_action)
+            .collect::<Vec<_>>()
+            .join(" + ");
+        lines.push(format!("  {mark} {} -> {action}", t.name));
+    }
+    InputResult::echo_lines(lines)
 }
 
 fn describe_action(action: &TriggerAction) -> String {
     match action {
         TriggerAction::Highlight { style } => {
             let mut parts = Vec::new();
-            if let Some(c) = style.fg {
+            if let Some(c) = style.fg_hex {
+                parts.push(format!("fg={c}"));
+            } else if let Some(c) = style.fg {
                 parts.push(format!("fg={c:?}"));
             }
-            if let Some(c) = style.bg {
+            if let Some(c) = style.bg_hex {
+                parts.push(format!("bg={c}"));
+            } else if let Some(c) = style.bg {
                 parts.push(format!("bg={c:?}"));
             }
             if style.bold {
@@ -315,16 +538,39 @@ fn describe_action(action: &TriggerAction) -> String {
 /// `#group <name> [on|off]` — flip a group's enabled state across
 /// triggers, aliases, macros and timers in one call. With no on/off
 /// arg, echo the current state in each store the group appears in.
-pub(super) fn slash_group(profile: &mut Profile, args: &str) -> InputResult {
+pub(super) fn slash_group(profile: &mut Profile, c: &mut Connection, args: &str) -> InputResult {
+    const USAGE: &str = "usage #group <name> [on|off] [time], like #group fight off 30";
     let (name, rest) = split_first_word(args);
     if name.is_empty() {
-        return InputResult::error("usage #group <name> [on|off]");
+        return InputResult::error(USAGE);
     }
-    let state = rest.trim();
+    let (state, time) = split_first_word(rest);
+    let hold = match time.trim() {
+        "" => None,
+        word => match Hold::parse(word) {
+            Some(hold) => Some(hold),
+            None => {
+                return InputResult::error(format!(
+                    "`{word}` is not a time. Use seconds, 5m, 2h or session"
+                ))
+            }
+        },
+    };
     match state {
         "" => slash_group_show(profile, name),
         "on" | "off" => {
             let enabled = state == "on";
+            let key = format!("group:{name}");
+            // A group counts as on while no part of it is off.
+            let was = !crate::script::group_states(profile, name).iter().any(|s| {
+                matches!(
+                    s,
+                    Some(crate::script::GroupState::Off | crate::script::GroupState::Mixed)
+                )
+            });
+            if hold.is_some() && was == enabled {
+                return InputResult::echo_line(format!("group `{name}` is {state} already"));
+            }
             let report = crate::script::toggle_group(profile, name, enabled);
             if !report.touched() {
                 return InputResult::error(format!(
@@ -344,15 +590,29 @@ pub(super) fn slash_group(profile: &mut Profile, args: &str) -> InputResult {
             if report.timers {
                 stores.push("timers");
             }
+            let back = if was { "on" } else { "off" };
+            let tail = match hold {
+                Some(hold) => {
+                    c.switches.hold(
+                        &key,
+                        format!("#group {name} {back}"),
+                        hold,
+                        tokio::time::Instant::now(),
+                    );
+                    format!(", {}", hold.says(back))
+                }
+                None => {
+                    c.switches.forget(&key);
+                    String::new()
+                }
+            };
             InputResult::echo_line(format!(
-                "group `{name}` {} for {}",
+                "group `{name}` {} for {}{tail}",
                 if enabled { "enabled" } else { "disabled" },
                 stores.join(" + "),
             ))
         }
-        other => InputResult::error(format!(
-            "unknown group state `{other}`. usage #group <name> [on|off]"
-        )),
+        other => InputResult::error(format!("unknown group state `{other}`. {USAGE}")),
     }
 }
 

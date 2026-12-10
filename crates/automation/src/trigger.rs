@@ -22,8 +22,13 @@ pub mod readable;
 pub mod store;
 
 pub use action::{HighlightStyle, TriggerAction};
-pub use color::NamedColor;
-pub use engine::{matching, process_on_ground, LineResult, MatchScope, TriggerAlert};
+pub use color::{card_field, HexColor, NamedColor, CARD_TINT};
+pub use engine::{
+    matching, process_on_ground, process_pass, LineResult, MatchScope, Pass, TriggerAlert,
+};
 #[cfg(any(test, feature = "testkit"))]
 pub use engine::{process, process_scoped};
-pub use store::{MatchMode, Trigger, TriggerError, TriggerPattern, TriggerStore, TriggerTarget};
+pub use store::{
+    target_name_regex, MatchMode, Trigger, TriggerError, TriggerPattern, TriggerStore,
+    TriggerTarget, TARGET_NAME_MIN,
+};

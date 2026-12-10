@@ -198,6 +198,120 @@ pub(super) fn band_instances(
     out
 }
 
+// A card, the raised block a command answers in
+// (src-tauri/src/input/card.rs), in CSS px. It reaches as far past the
+// text as a band does, so it fits the band pass's viewport, with a
+// rounder corner, a hairline ring and a shadow under it.
+const CARD_RADIUS: f32 = 6.0;
+const CARD_SHADOW_BLUR: f32 = 10.0;
+const CARD_SHADOW_DROP: f32 = 4.0;
+const CARD_SHADOW_DARK: Paint = Paint {
+    r: 0,
+    g: 0,
+    b: 0,
+    a: 0.55,
+};
+const CARD_SHADOW_LIGHT: Paint = Paint {
+    r: 60,
+    g: 40,
+    b: 10,
+    a: 0.22,
+};
+const CARD_RING_DARK: Paint = Paint {
+    r: 255,
+    g: 255,
+    b: 255,
+    a: 0.07,
+};
+
+/// The runs of card rows among the `vis` rows of a region whose first
+/// row is grid line `line0`, as first and last row. A run the region cuts
+/// ends one row outside it, at -1 or at `vis`.
+pub(super) fn card_runs(
+    carded: &std::collections::HashSet<i32>,
+    line0: i32,
+    vis: usize,
+) -> Vec<(i32, i32)> {
+    let vis = i32::try_from(vis).unwrap_or(i32::MAX - 1);
+    let mut runs: Vec<(i32, i32)> = Vec::new();
+    for row in -1..=vis {
+        if !carded.contains(&(line0 + row)) {
+            continue;
+        }
+        match runs.last_mut() {
+            Some(run) if run.1 + 1 == row => run.1 = row,
+            _ => runs.push((row, row)),
+        }
+    }
+    runs.retain(|&(top, bottom)| bottom >= 0 && top < vis);
+    runs
+}
+
+/// Each run's card in pane pixels: the pane's width and a band's reach
+/// past it on each side, from the top of its first row to the bottom of
+/// its last. A row outside the region puts that edge, and its corners,
+/// out of sight.
+pub(super) fn card_rects(
+    runs: &[(i32, i32)],
+    y0: f32,
+    pane_w: f32,
+    cell_h: f32,
+    scale: f32,
+) -> Vec<BandRect> {
+    runs.iter()
+        .map(|&(top, bottom)| {
+            let y = y0 + top as f32 * cell_h;
+            BandRect {
+                x: -BAND_X * scale,
+                y,
+                w: pane_w + 2.0 * BAND_X * scale,
+                h: y0 + (bottom + 1) as f32 * cell_h - y,
+                notch: None,
+            }
+        })
+        .collect()
+}
+
+/// The quads that draw `rects` as cards: the shadow, the fill, then the
+/// ring. The shader reads a shadow from a ring width below zero, the
+/// blur's reach, and the shadow's quad is that much bigger all round.
+pub(super) fn card_instances(
+    rects: &[BandRect],
+    shift: [f32; 2],
+    fill: Paint,
+    light: bool,
+    scale: f32,
+) -> Vec<CellInstance> {
+    let radius = CARD_RADIUS * scale;
+    let blur = CARD_SHADOW_BLUR * scale;
+    let (shadow, ring) = if light {
+        (CARD_SHADOW_LIGHT, LIGHT_RING)
+    } else {
+        (CARD_SHADOW_DARK, CARD_RING_DARK)
+    };
+    let mut out = Vec::with_capacity(rects.len() * 3);
+    for r in rects {
+        let (x, y) = (r.x + shift[0], r.y + shift[1]);
+        out.push(CellInstance {
+            offset: [x - blur, y - blur + CARD_SHADOW_DROP * scale],
+            size: [r.w + 2.0 * blur, r.h + 2.0 * blur],
+            color: paint_to_rgba(shadow),
+            uv_min: [radius, -blur],
+            uv_max: [0.0, 0.0],
+        });
+        for (color, ring_w) in [(fill, 0.0), (ring, BAND_RING * scale)] {
+            out.push(CellInstance {
+                offset: [x, y],
+                size: [r.w, r.h],
+                color: paint_to_rgba(color),
+                uv_min: [radius, ring_w],
+                uv_max: [0.0, 0.0],
+            });
+        }
+    }
+    out
+}
+
 /// The band pass's viewport, `[x, y, width, height]` in the target: the
 /// pane grown by a band's reach on every side, kept inside the target.
 pub(super) fn band_viewport(pane: [u32; 4], target: [u32; 2], scale: f32) -> [u32; 4] {

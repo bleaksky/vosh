@@ -161,6 +161,11 @@ impl PluginAliases {
 pub enum ExpandStep {
     /// A command to send to the game.
     Command(String),
+    /// A `#` command of yours, for Vosh to run where it stands in the
+    /// line: one you typed after a `;`, or one your alias expands to. A
+    /// `#` line an alias of a plugin makes is a [`Self::Command`], text
+    /// for the game, since a plugin runs no command of Vosh.
+    Slash(String),
     /// The Lua body of a script alias, to run at this point in the line.
     Script(ScriptCall),
 }
@@ -549,7 +554,7 @@ impl AliasStore {
             .expand_line_full(line, &PluginAliases::default(), key)?
             .into_iter()
             .filter_map(|step| match step {
-                ExpandStep::Command(command) => Some(command),
+                ExpandStep::Command(command) | ExpandStep::Slash(command) => Some(command),
                 ExpandStep::Script(_) => None,
             })
             .collect())
@@ -574,7 +579,7 @@ impl AliasStore {
             if trimmed.is_empty() {
                 continue;
             }
-            self.expand_into(trimmed, plugins, key, &mut chain, &mut steps)?;
+            self.expand_into(trimmed, plugins, key, false, &mut chain, &mut steps)?;
         }
         Ok(steps)
     }
@@ -587,6 +592,7 @@ impl AliasStore {
         command: &str,
         plugins: &PluginAliases,
         key: StopKey,
+        plugin: bool,
         chain: &mut Vec<String>,
         out: &mut Vec<ExpandStep>,
     ) -> Result<(), ExpandError> {
@@ -602,10 +608,16 @@ impl AliasStore {
         // one whose group Settings lists first wins. An alias a plugin
         // made has none of these and comes first.
         let saved = || self.winner(name, key);
-        let Some(alias) = plugins.get(name).or_else(saved) else {
-            out.push(ExpandStep::Command(command.to_string()));
+        let of_plugin = plugins.get(name);
+        let Some(alias) = of_plugin.or_else(saved) else {
+            out.push(if command.starts_with('#') && !plugin {
+                ExpandStep::Slash(command.to_string())
+            } else {
+                ExpandStep::Command(command.to_string())
+            });
             return Ok(());
         };
+        let plugin = plugin || of_plugin.is_some();
         if chain.len() >= self.max_depth {
             let mut chain = chain.clone();
             chain.push(alias.label());
@@ -635,7 +647,7 @@ impl AliasStore {
             if trimmed.is_empty() {
                 continue;
             }
-            self.expand_into(trimmed, plugins, key, chain, out)?;
+            self.expand_into(trimmed, plugins, key, plugin, chain, out)?;
         }
         chain.pop();
         Ok(())
@@ -788,7 +800,7 @@ mod tests {
             .unwrap()
             .into_iter()
             .filter_map(|step| match step {
-                ExpandStep::Command(command) => Some(command),
+                ExpandStep::Command(command) | ExpandStep::Slash(command) => Some(command),
                 ExpandStep::Script(_) => None,
             })
             .collect()

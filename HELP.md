@@ -531,6 +531,7 @@ A trigger watches the lines that come in and runs actions when a pattern matches
 - Leave `Priority` under `Advanced` at `5`, the default for a new trigger. Or make it higher to run before other triggers. Triggers with a higher priority run first. Leave `Match` on `Lines`.
 - Choose `Room` in `Match` to match only the armies, things, and people that a room lists after its exits line. The game sends `Room.Chars` and `Room.Items` packets with each look. Vosh counts the lines from them. So a say or an arrival after the look stays a plain line.
 - Choose `Your target` in `Match` to match only the line of the one you target with `tar`. This works when a room lists them. Vosh finds that line by the place of your target in the room. That is the place that `tar` marks with `>`. So `tar 3` finds the third person even when their line gives the name in another way. When more than one person in the room fits what you gave `tar`, the first of them is your target. So one line matches.
+- Choose `Your target’s name` in `Match` to match each line that has what you gave `tar` in it. A scan, a fight, and a second one of that kind in the room all count. The line must also fit the pattern, so use `^.+$` for every line. A `Highlight` colors the name and not the pattern. Vosh ignores case and finds the name only at the start of a word, so `nymph` finds `nymphs` and `orc` does not find `sorcerer`. A name shorter than three letters matches nothing.
 - Choose a `Style`. The choices are `None`, `Highlight`, `Wash`, `Replace`, and `Hide`.
 - Put a command in `Then send`. `Send to pane` and `Lua script` are under `Advanced`. Send and replace templates get capture groups with `$1` through `$9` or `${name}`. `;` splits a send into separate commands.
 - To make the trigger get your attention when it matches, click `Banner`, `Sound`, or `Bounce` in `Alert`. Each one turns on and off by itself. `Banner` posts a system banner. `Sound` plays a chime. `Bounce` bounces the Dock icon.
@@ -564,6 +565,16 @@ You can also make triggers in the command line. `#trigger name {pattern} send co
 
 A highlight trigger changes the style of every line that matches a pattern. Make one in the command line with `#trigger`, or in Settings under Automation, then Triggers.
 
+To color a word or a phrase quickly, use `#highlight`.
+
+- Type `#highlight <color> <words>`, such as `#highlight red Orla`. Each line that has the words shows them in that color. `#high` is the short form.
+- Type no color, as in `#highlight Orla`, and the words show in bright yellow.
+- To list the words you highlight, type `#highlights`. To stop, type `#unhighlight <words>`, or `#unhigh`.
+
+The words are text and not a pattern. Vosh ignores case and finds only whole words, so `Orla` does not match in `Orlando`. The colors and styles come first, and the last word of the line is always one of the words. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words in lower case as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
+
+For a pattern, a wash on the full line, or more control, make the trigger yourself.
+
 - Type `#trigger <name> {pattern} highlight <color> [styles]`. Every line that matches the pattern shows in that color and style.
 - To tint the whole line and not only the text, add `wash` to the list of styles.
 - To check the pattern and the action, type `#triggers`. A new trigger with the name of an existing trigger replaces it, and stays in its group. When two groups have a trigger with that name, it replaces the trigger in the group that is first in the list. A new trigger goes in no group.
@@ -571,6 +582,8 @@ A highlight trigger changes the style of every line that matches a pattern. Make
 A plain highlight changes the style of the matched words. The rest of the line keeps the colors that the game sent. A wash marks the whole line. The text of the line takes the highlight color. A dim field in that color fills the row from edge to edge. The field follows the palette of your theme, so a washed line goes well with the colors around it.
 
 Colors take the sixteen ANSI names. They are `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, and `white`, plus a `bright_` variant of each. `purple` gives magenta and `gray` gives `bright_black`. You can use `bold`, `underline`, and `inverse` together. Add `bg:<color>` for a background.
+
+A color can also be a color of your own, written `#rrggbb`, such as `#ff8800`. It is the same on every theme. A wash takes only the sixteen names. In Settings, `Text color` and `Background` show a color of your own, and you set one with `#highlight`, with `#trigger`, or in `Edit all as JSON…` as `fg_hex` and `bg_hex`.
 
 Example. `#trigger tell-glow {tells you} highlight bright_yellow bold` shows every tell in bright yellow and bold. `#trigger tell-glow {tells you} highlight bright_yellow wash` replaces it with a wash on the full line.
 
@@ -592,9 +605,9 @@ A swatch with a color that a fix changed has a warning ring with the same two ch
 
 When a fix removes a trigger you changed, the notice says `A preset fix removed a trigger you edited`. Vosh tells you about each fix one time.
 
-The `Room, time, and weather colors` preset colors a room look, the clock, and the weather. The exits line turns green. The armies, things, and people that the room lists turn yellow. The day and night messages turn blue, and the WiZNET tag turns bold magenta. The one you target with `tar` turns bright red when the room lists them, so your target is easy to see in the room.
+The `Room, time, and weather colors` preset colors a room look, the clock, and the weather. The exits line turns green. The armies, things, and people that the room lists turn yellow. The day and night messages turn blue, and the WiZNET tag turns bold magenta. The one you target with `tar` turns bright red when the room lists them, so your target is easy to see in the room. What you gave `tar` also turns bright red in each other line that has it, such as a line of a scan. There Vosh colors only the name.
 
-That red is the `room.target` trigger. To keep your target yellow, turn off its `Enabled` in Triggers. Or choose another color for `Your target` on the card of the preset. Each of these colors is a terminal color from your theme, so the colors change when you change the theme.
+That red is the `room.target` trigger, and the red on the name in other lines is the `target.name` trigger. To keep your target yellow, turn off `Enabled` for each of them in Triggers. Or choose another color for `Your target` on the card of the preset. Each of these colors is a terminal color from your theme, so the colors change when you change the theme.
 
 A change in the weather turns pale blue, such as `It starts to rain.` or `A thick fog rolls in, shrouding the area.` That blue is `#8fa7d9`. It is a color of its own, separate from the blue and cyan of your theme. It is readable on every built in dark theme. On a light theme, `Keep highlight colors readable` under Accessibility makes it darker until it is readable.
 
@@ -689,7 +702,7 @@ Example. Bind `F1` to `stand; flee`. When you press `F1` in the command line, Vo
 
 Slash commands control Vosh from the command line, without Settings. Vosh handles every line that starts with `#` itself, and the line never goes to the MUD.
 
-- Type `#help` at any time for the full list, or `#help <words>` to open Help on those words.
+- Type `#help` at any time for the full list. Type `#help <command>`, such as `#help trigger`, to see what one command does, with an example. Type `#help <words>` with other words to open Help on those words.
 - Manage aliases with `#alias <name> <expansion>`, `#unalias <name> [group]`, and `#aliases`.
 - Manage variables with `#var <name> [value]`, `#unvar <name>`, and `#vars`. Manage lists with `#list <name> ...` and `#lists`.
 - Manage triggers with `#trigger <name> {pattern} <action>`, `#untrigger <name> [group]`, and `#triggers`.
@@ -1728,30 +1741,39 @@ A `profile.toml` that is still at the root is the single profile file of the bui
 
 <!-- id: reference.slash-commands -->
 
-These are all the slash commands that Vosh knows today.
+These are all the slash commands that Vosh knows today. Each entry gives the forms of the command, what it does, and an example to type. `#help <command>` shows the same in the terminal, such as `#help trigger`. The answer shows in a card, and its See also line names related commands.
 
-- `#help` prints the command summary. `#help <words>` opens Help on those words.
-- `#alias <name> <expansion>` makes an alias. `#unalias <name> [group]` removes it. Add the group when two groups have an alias with that name. `#aliases` lists the aliases.
-- `#var <name> [value]` sets or shows a variable of this session. `#unvar <name>` removes it from this session and from the profile. `#vars` lists the variables.
-- `#trigger <name> {pattern} <action> [args]` makes a trigger. `#untrigger <name> [group]` removes it. Add the group when two groups have a trigger with that name. `#triggers` lists the triggers by priority.
+- `#help` prints the summary of every command. `#help <command>` tells you about one command and gives an example. The command can have its `#` or not. `#help <words>` with other words opens Help on those words.
+- `#alias <name> <expansion>` makes an alias, or replaces it. An alias is a short word that sends a longer command. In the expansion, `%1` to `%9` are the words you type after the alias, and `%0` is all of them. A part of the expansion that starts with `#` is a slash command, and Vosh runs it where it is in the line. So `#alias quiet #group Highlights off;look` turns the group off and then looks. Example. `#alias gs get %1 from sack`
+- `#unalias <name> [group]` removes an alias. Add the group when two groups have an alias with that name.
+- `#aliases` lists the aliases.
+- `#var <name> <value>` sets a variable of this session. `#var <name>` shows it. Write `$name` in an alias or in `#echo` to use the value. Example. `#var tank Maren`
+- `#unvar <name>` removes a variable or a list from this session and from the profile. `#vars` lists the variables.
+- `#list <name> add <items>` adds items to a list. Put two words in braces to keep them as one item. Example. `#list loot add sword {iron key}` Also, `#list <name> insert <n> <item>`, `#list <name> delete <n>`, and `#list <name> set <n> <item>` change the item at place `n`. `#list <name> find <item>`, `#list <name> sort`, and `#list <name> clear` find an item, sort the list, and empty it. `#list <name> keep` keeps the list in the profile. `#list <name>` shows a list. Read one item as `$name[1]`. `#lists` lists the lists.
+- `#trigger <name> {pattern} <action> [args]` makes a trigger, or replaces it. The pattern is a regular expression. The actions are `highlight`, `gag`, `replace`, `send`, and `route`. Example. `#trigger tell-glow {tells you} highlight bright_yellow bold` `#trigger <name> [group] on|off` turns one trigger on or off. It stays that way. Add a time to turn it back after that time, such as `#trigger tells off 30` for 30 seconds, or `5m`, or `2h`. Add `session` to turn it back when the connection ends. A trigger that waits to turn back also turns back when the connection ends. `send` in a trigger can have a slash command in it. Vosh runs a part of the send that starts with `#` and sends the other parts to the game. So one trigger can turn off a group, as in `#trigger calm {You are no longer fighting} send #group Fight off`. Text that the game sent can fill `$1`, but it can never start a command. A send can't run `#script load`, `#script reload`, `#import-tintin`, or `#profile`.
+- `#untrigger <name> [group]` removes a trigger. Add the group when two groups have a trigger with that name. `#triggers` lists the triggers by priority.
+- `#highlight [color] [styles] <words>` colors a word or a phrase in every line. `#high` is the short form. With no color, the words show in bright yellow. A color is one of the sixteen names or a color of your own as `#rrggbb`. Example. `#highlight red Orla`
+- `#unhighlight <words>` stops the color. `#unhigh` is the short form. `#highlights` lists the words you highlight.
 - `#prompt game {setting}` and `#prompt fight {setting}` read your prompt in this profile from the codes of your PROMPT and fight prompt. `#prompt {regex}` reads it with a pattern. `#prompt` tells you how Vosh reads it. `#unprompt` stops reading it.
 - `#prompt draw on|off` draws your design in place of your prompt in this profile, or shows the prompt of the game.
-- `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line.
+- `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line. Example. `#prompt show pinned`
 - `#prompt default` puts the default design of Vosh in place of the design in this profile. It keeps your design as an earlier design.
-- `#group <name> on|off` turns a group of triggers, aliases, macros, and timers on or off for every session on the profile. `#group <name>` shows its state. `#groups` lists the groups.
-- `#tick`, `#tick interval <secs>`, `#tick reset`, `#tick on {pattern}`, `#tick off`, `#tick fire <command>`, `#tick nofire`, `#tick sound on|off`, `#tick disable`, and `#tick enable` control the tick timer. `#tick reset` starts the count of this session again. Each command that changes a setting changes it for every session on the profile.
-- `#tick warn`, `#tick warn at <secs>`, `#tick warn message <text>`, `#tick warn color <name>`, and `#tick warn off` set the tick warning.
-- `#lag` prints the round trip to the game now, and how it usually runs over the last 10 minutes. Then it prints each stall since you connected, with its time, its worst reading, and how long it lasted.
-- `#script load <name>` loads a Lua file. `#script reload` reads every loaded script again and runs it. `#scripts` lists the scripts.
-- `#lua <code>` runs Lua inline.
-- `#profile save`, `#profile load`, and `#profile reset` manage the profile snapshot. A load or a reset reaches every session on the profile. In loadout mode all three only show notices.
-- `#import-tintin <path>` imports TinTin++ aliases and variables.
-- `#logs forget-passwords` counts the lines in your session log where you sent a password. `#logs forget-passwords now` blanks them.
-- `#record <name>` starts to record what you type in this session. `#record` shows the status. `#record cancel` discards the recording. `#endrec` saves it as an alias.
-- `#qkey <name> <verb>` sets a quick key. `#qkey clear <name>` clears it. `#qkeys` lists the quick keys.
-- `#target <args>` works like `tar`. `#target clear|next|prev`, `#tarn`, `#tarp`, and `#tarclear` are its slash forms.
-- `#walk <steps>` walks a string of directions such as `3n2e`, one room at a time. `#walk` tells how many steps are left. `#walk stop` stops the walk.
-- `#nativesurface on|off|default` sets the renderer on macOS. The change applies when you restart.
+- `#group <name> on|off` turns a group of triggers, aliases, macros, and timers on or off for every session on the profile. The group stays that way until you change it. `#group <name> on|off <time>` turns it back after that time, such as `#group Fight on 30`. `#group <name> on|off session` turns it back when the connection ends. `#group <name>` shows its state. `#groups` lists the groups. Example. `#group Highlights off`
+- `#tick`, `#tick interval <secs>`, `#tick reset`, `#tick on {pattern}`, `#tick off`, `#tick fire <command>`, `#tick nofire`, `#tick sound on|off`, `#tick disable`, and `#tick enable` control the tick timer. `#tick reset` starts the count of this session again.
+- `#tick warn`, `#tick warn at <secs>`, `#tick warn message <text>`, `#tick warn color <name>`, and `#tick warn off` set the tick warning. Example. `#tick warn at 5`
+- `#delay <time> <command>` runs a command one time, after the time. The time is in seconds, or as `5m` or `2h`. The command runs as a line that you type, so it can be an alias or a slash command. `#delay` lists the commands that wait. `#delay cancel` removes them all. The commands that wait go away when the connection ends. Example. `#delay 30 stand`
+- `#lag` prints the round trip to the game now, and how it usually runs over the last 10 minutes. Then it prints each stall since you connected, with its time, its worst reading, and how long it lasted. Example. `#lag`
+- `#script load <name>` loads a Lua file from your scripts folder and runs it. `#script reload` reads every loaded script again and runs it. `#scripts` lists the scripts. Example. `#script load healer`
+- `#lua <code>` runs one line of Lua. Example. `#lua mud.echo("hello")`
+- `#echo <text>` prints text in your terminal and sends nothing to the game. Variables fill in, so an alias or a timer can show you a value. `#showme` does the same. Example. `#echo tank is $tank`
+- `#profile save`, `#profile load`, and `#profile reset` manage the profile snapshot. A load or a reset reaches every session on the profile. In loadout mode all three only show notices. Example. `#profile save`
+- `#import-tintin <path>` imports TinTin++ aliases and variables. Example. `#import-tintin ~/mud/main.tin`
+- `#logs forget-passwords` counts the lines in your session log where you sent a password. `#logs forget-passwords now` blanks them. Example. `#logs forget-passwords`
+- `#record <name>` starts to record what you type in this session. `#record` shows the status. `#record cancel` discards the recording. `#endrec` saves it as an alias. Example. `#record buffs`
+- `#target <args>` works like `tar`. `#target clear|next|prev`, `#tarn`, `#tarp`, and `#tarclear` are its slash forms. Example. `tar nymph`
+- `#qkey <name> <verb>` sets a quick key. A quick key sends its verb at your target. `#qkey clear <name>` clears it. `#qkeys` lists the quick keys. Example. `#qkey gg kill`
+- `#walk <steps>` walks a string of directions one room at a time. A number before a direction repeats it. `#walk` tells how many steps are left. `#walk stop` stops the walk. Example. `#walk 3n2e`
+- `#nativesurface on|off|default` sets the renderer on macOS. The change applies when you restart. Example. `#nativesurface default`
 
 Targeting also works with no `#`. Type `tar` to list, `tar <N>` or `tar <substr>` to choose, `tarn` and `tarp` to go through the list, and `tarclear` to clear.
 

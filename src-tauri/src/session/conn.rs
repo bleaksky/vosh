@@ -704,6 +704,16 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
         (had.then(|| TargetPayload::of(&c)), c.snoops.take_changes())
     };
     super::snoop::emit(&conn.app, &conn.session, snoops);
+    // What you switched for a time or for this connection turns back
+    // with it, while the stream still stands for the commands to run on.
+    let back = conn.session.connection.lock().switches.take_all();
+    for command in back {
+        let mut sink = OutputSink::Direct;
+        let mut io = ScriptIo::Session(&mut conn.stream, &mut sink, &mut conn.walker);
+        if let Err(e) = run_fired_command(&conn.app, &mut io, &conn.session, &command).await {
+            error!(error = %e, "a switch did not turn back");
+        }
+    }
     // Line triggers no longer see a prompt the profile reads, so the first
     // session that read yours names the ones that matched it, once, at the
     // next launch.
@@ -986,6 +996,17 @@ async fn fire_due_settings_timers<R: tauri::Runtime>(
     let mut io = ScriptIo::Session(stream, &mut sink, walker);
     for command in due {
         run_fired_command(app, &mut io, session, &command).await?;
+    }
+    // A group or a trigger you switched for a time turns back.
+    let back = session.connection.lock().switches.take_due(Instant::now());
+    for command in back {
+        run_fired_command(app, &mut io, session, &command).await?;
+    }
+    // The commands #delay held until now.
+    let delayed = session.connection.lock().delays.take_due(Instant::now());
+    for delay in delayed {
+        super::effects::run_delayed_command(app, &mut io, session, delay.from, &delay.command)
+            .await?;
     }
     Ok(())
 }

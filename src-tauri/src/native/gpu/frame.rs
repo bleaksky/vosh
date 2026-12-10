@@ -8,15 +8,15 @@
 //! palette and the bright bold setting, which the page sets. The wash
 //! inputs color only the field of a washed row.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
 use vosh_automation::trigger::color::wash_field;
 
 use super::bands::{
-    band_instances, band_rects, band_viewport, ground_tint, lift_boxes, widen_newest, LiftBox,
-    MAX_LIFT_ROWS,
+    band_instances, band_rects, band_viewport, card_instances, card_rects, card_runs, ground_tint,
+    lift_boxes, widen_newest, LiftBox, MAX_LIFT_ROWS,
 };
 use super::decor::{line_instances, Decor};
 use super::style::{
@@ -266,7 +266,7 @@ pub(super) fn build_frame(
     // draws: the theme's color for that mark mixed down into the
     // terminal ground (wash_field in the trigger crate). There is no edge bar, so a washed row reads
     // as one quiet band, the way the rest of the window marks rows.
-    let wash_paint: HashMap<[u8; 3], Rgba> = vosh_automation::trigger::NamedColor::ALL
+    let mut wash_paint: HashMap<[u8; 3], Rgba> = vosh_automation::trigger::NamedColor::ALL
         .iter()
         .enumerate()
         .map(|(idx, c)| {
@@ -277,6 +277,19 @@ pub(super) fn build_frame(
             ([tr, tg, tb], rgb_to_rgba(Rgb { r, g, b }))
         })
         .collect();
+    // A card's rows carry a signal of their own, and paint in the card
+    // fill: the ground moved toward the theme's blue, or toward white on
+    // a light ground.
+    {
+        let (tr, tg, tb) = vosh_automation::trigger::CARD_TINT;
+        let blue = inputs.wash_palette[4];
+        let ground = inputs.wash_ground;
+        let (r, g, b) = vosh_automation::trigger::card_field(
+            (blue.r, blue.g, blue.b),
+            (ground.r, ground.g, ground.b),
+        );
+        wash_paint.insert([tr, tg, tb], rgb_to_rgba(Rgb { r, g, b }));
+    }
 
     let blink_hidden = placement.blink_hidden;
     // A cell on screen that blinks with something to hide.
@@ -327,9 +340,14 @@ pub(super) fn build_frame(
     // the wrapped tail of an older wash that did erase its row, and
     // paints as plain ground.
     let mut washed: HashMap<i32, Rgba> = HashMap::new();
+    // The rows of a card, which draw clear over the card under them,
+    // one row past each edge of a region included, so a card the region
+    // cuts runs on past the cut.
+    let mut carded: HashSet<i32> = HashSet::new();
+    let (ct_r, ct_g, ct_b) = vosh_automation::trigger::CARD_TINT;
     for reg in &regions {
-        for row in 0..reg.vis {
-            let grid_line = reg.line0 + row as i32;
+        for row in -1..=reg.vis as i32 {
+            let grid_line = reg.line0 + row;
             let (_, _, first_bg, _) = grid.cell_at_line(grid_line, 0);
             let Color::Spec(rgb) = first_bg else {
                 continue;
@@ -341,7 +359,12 @@ pub(super) fn build_frame(
                 let (ch, _, _, _) = grid.cell_at_line(grid_line, col);
                 ch != ' ' && ch != '\0'
             });
-            if has_text {
+            if !has_text {
+                continue;
+            }
+            if [rgb.r, rgb.g, rgb.b] == [ct_r, ct_g, ct_b] {
+                carded.insert(grid_line);
+            } else if row >= 0 && row < reg.vis as i32 {
                 washed.insert(grid_line, field);
             }
         }
@@ -349,9 +372,12 @@ pub(super) fn build_frame(
     // Your prompt shows lifted: each region reads the lifts that meet
     // it, and the cells of the ground the text sits on go clear so
     // the bands drawn under them show.
-    let bands_on = inputs.bands;
+    // A card draws under its rows the same way, and its shadow under
+    // the rows around it, so a frame that shows a card clears its ground
+    // too.
+    let bands_on = inputs.bands || !carded.is_empty();
     let mut region_boxes: Vec<Vec<LiftBox>> = Vec::new();
-    if bands_on {
+    if inputs.bands {
         for reg in &regions {
             let last = reg.line0 + reg.vis as i32 - 1;
             let spans = grid.lift_spans(reg.line0 - MAX_LIFT_ROWS, last + MAX_LIFT_ROWS);
@@ -370,7 +396,10 @@ pub(super) fn build_frame(
             let field = washed.get(&grid_line).copied();
             let signal =
                 matches!(bg, Color::Spec(rgb) if wash_paint.contains_key(&[rgb.r, rgb.g, rgb.b]));
-            if signal {
+            let card = carded.contains(&grid_line);
+            if card {
+                // The card under the row is its ground.
+            } else if signal {
                 bg_rgba = field.unwrap_or_else(|| {
                     styled_colors(fg, Color::Named(NamedColor::Background), flags).1
                 });
@@ -383,10 +412,12 @@ pub(super) fn build_frame(
             // and its tints blend over whatever lies under it, so a band
             // keeps its shape under a selection or a find match.
             let ground = bands_on
-                && matches!(bg, Color::Named(NamedColor::Background))
                 && !flags.inverse
-                && !signal
-                && field.is_none();
+                && if card {
+                    signal || matches!(bg, Color::Named(NamedColor::Background))
+                } else {
+                    matches!(bg, Color::Named(NamedColor::Background)) && !signal && field.is_none()
+                };
             let mut tints = [chrome.selection; 2];
             let mut tinted = 0;
             if cell_in_selection(selection, grid_line, col) {
@@ -542,8 +573,27 @@ pub(super) fn build_frame(
     let mut band_ranges: Vec<Range<u32>> = Vec::new();
     let newest = region_boxes.iter().flatten().map(|b| b.id).max();
     let reach = inputs.reach * placement.scale;
-    for (reg, boxes) in regions.iter().zip(&region_boxes) {
+    let no_boxes: Vec<LiftBox> = Vec::new();
+    let card_fill = {
+        let blue = inputs.wash_palette[4];
+        let ground = inputs.wash_ground;
+        let (r, g, b) = vosh_automation::trigger::card_field(
+            (blue.r, blue.g, blue.b),
+            (ground.r, ground.g, ground.b),
+        );
+        crate::color::Paint { r, g, b, a: 1.0 }
+    };
+    for (i, reg) in regions.iter().enumerate() {
+        let boxes = region_boxes.get(i).unwrap_or(&no_boxes);
         let start = instances.len() as u32;
+        let runs = card_runs(&carded, reg.line0, reg.vis);
+        instances.extend(card_instances(
+            &card_rects(&runs, reg.y0, surface_w as f32, cell_h, placement.scale),
+            shift,
+            card_fill,
+            chrome.ring.is_some(),
+            placement.scale,
+        ));
         let mut rects = band_rects(boxes, reg.y0, cell_w, cell_h, placement.scale);
         widen_newest(&mut rects, boxes, newest, reach);
         instances.extend(band_instances(
@@ -554,6 +604,11 @@ pub(super) fn build_frame(
             placement.scale,
         ));
         band_ranges.push(start..instances.len() as u32);
+    }
+
+    // A frame with no band and no card draws none.
+    if band_ranges.iter().all(Range::is_empty) {
+        band_ranges.clear();
     }
 
     FrameQuads {

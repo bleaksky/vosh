@@ -92,10 +92,16 @@ fn preset_triggers() -> Vec<vosh_automation::trigger::Trigger> {
         .triggers
 }
 
-/// A profile with the Room, time, and weather colors preset installed.
+/// A profile with the Room, time, and weather colors preset installed,
+/// but for the trigger that colors the name of your target in any line.
+/// looks.json marks each line by where the look lists it, and that
+/// trigger has a test of its own.
 fn preset_profile() -> Profile {
     let mut p = Profile::default();
     for trigger in preset_triggers() {
+        if trigger.name == "target.name" {
+            continue;
+        }
         p.triggers
             .set(trigger)
             .expect("every preset pattern compiles");
@@ -699,5 +705,60 @@ fn a_line_finds_the_next_room_chars_of_its_read_and_none_past_a_ga() {
     assert_eq!(
         room_chars_ahead(&Parser::new().feed(b"Orla arrives.\n\r")),
         [None; 0]
+    );
+}
+
+#[test]
+fn a_target_name_trigger_colors_your_target_in_a_line_outside_a_room() {
+    let mut p = Profile::default();
+    p.triggers
+        .set(yellow(
+            "named",
+            vosh_automation::trigger::TriggerTarget::TargetName,
+        ))
+        .unwrap();
+    let mut c = Connection::default();
+    // No nymph is in the room, as on a scan.
+    let line = b"A forest nymph is to the north.\r\n";
+    assert_eq!(
+        read(&mut p, &mut c, line),
+        "A forest nymph is to the north.\r\n"
+    );
+    let state = crate::app::state::AppState::default();
+    let said = crate::input::run_line(&state, &mut p, &mut c, "tar nymph");
+    assert_eq!(said.result.echo.len(), 1);
+    assert_eq!(
+        read(&mut p, &mut c, line),
+        "A forest \x1b[33mnymph\x1b[0m is to the north.\r\n"
+    );
+    // A disconnect clears the target and its name with it.
+    c.clear_on_disconnect();
+    assert_eq!(
+        read(&mut p, &mut c, line),
+        "A forest nymph is to the north.\r\n"
+    );
+}
+
+#[test]
+fn the_preset_colors_the_name_of_your_target_in_the_lines_after_a_look() {
+    let case = looks()
+        .into_iter()
+        .find(|c| c.name.starts_with("an army before a thing and a mob"))
+        .expect("the case");
+    let mut p = Profile::default();
+    for trigger in preset_triggers() {
+        p.triggers.set(trigger).unwrap();
+    }
+    let mut c = targeting(&case);
+    let shown = read(&mut p, &mut c, &wire(&case.events));
+    // The line of your target stays red from edge to edge, and what the
+    // mob does after the look names it in red too.
+    assert!(
+        shown.contains("\x1b[91mA young \x1b[91mwerebeast\x1b[0m\x1b[91m stands here"),
+        "{shown:?}"
+    );
+    assert!(
+        shown.contains("\r\nA \x1b[91mwerebeast\x1b[0m looks into the sky.\r\n"),
+        "{shown:?}"
     );
 }

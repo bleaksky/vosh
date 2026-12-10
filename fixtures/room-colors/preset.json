@@ -33,6 +33,15 @@
       "preset": "room_and_time"
     },
     {
+      "name": "target.name",
+      "patterns": [{ "pattern": "^.+$", "enabled": true }],
+      "priority": 5,
+      "enabled": true,
+      "actions": [{ "kind": "highlight", "style": { "fg": "bright_red" } }],
+      "target": "target_name",
+      "preset": "room_and_time"
+    },
+    {
       "name": "time.of_day",
       "patterns": [
         { "pattern": "^The night is about to end\\.$", "enabled": true },

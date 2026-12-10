@@ -1,9 +1,10 @@
 {
-  "notes": "Written from the sources. Each case holds a terminal ground and the 16 colors a renderer paints washes in, in ANSI order. obsidian-ember is the play palette of that built in theme from src/theme/themes.ts, with Fit game colors on and Typical color vision, and its terminal background. canonical is ANSI_16 from src-tauri/src/native/gpu/style.rs on black, what the native frame tests draw with. washes holds, for each NamedColor in ALL order, the wash tint the trigger engine bakes into a washed line and the field a renderer paints behind it, the palette color for that mark mixed into the ground with WASH_FIELD_MIX. The tests in crates/automation/src/trigger/color.rs check wash_tint and wash_field against every entry.",
+  "notes": "Written from the sources. Each case holds a terminal ground and the 16 colors a renderer paints washes in, in ANSI order. obsidian-ember is the play palette of that built in theme from src/theme/themes.ts, with Fit game colors on and Typical color vision, and its terminal background. canonical is ANSI_16 from src-tauri/src/native/gpu/style.rs on black, what the native frame tests draw with. washes holds, for each NamedColor in ALL order, the wash tint the trigger engine bakes into a washed line and the field a renderer paints behind it, the palette color for that mark mixed into the ground with WASH_FIELD_MIX. card is the fill of a card on that ground, card_field of the palette blue. The tests in crates/automation/src/trigger/color.rs check wash_tint and wash_field against every entry.",
   "cases": [
     {
       "name": "obsidian-ember",
       "ground": "#050403",
+      "card": "#181d25",
       "palette": [
         "#4a4642", "#d07166", "#95e4b0", "#d2af64",
         "#799ed6", "#b08ac5", "#79c3cf", "#b8b2ac",
@@ -32,6 +33,7 @@
     {
       "name": "canonical",
       "ground": "#000000",
+      "card": "#000026",
       "palette": [
         "#000000", "#cd0000", "#00cd00", "#cdcd00",
         "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",

@@ -6,6 +6,8 @@
 //! in it to the walker there.
 
 mod automation;
+pub(crate) mod card;
+pub(crate) mod help;
 pub(crate) mod history;
 pub(crate) mod profile;
 mod prompt;
@@ -75,7 +77,7 @@ impl InputResult {
     }
 
     /// Send `bytes` and echo nothing.
-    fn send(bytes: Vec<u8>) -> Self {
+    pub(crate) fn send(bytes: Vec<u8>) -> Self {
         Self {
             bytes,
             echo: Vec::new(),
@@ -220,13 +222,15 @@ pub(crate) fn logs_command(line: &str) -> Option<LogsCommand> {
 /// The words of a `#help <words>` line, or None for any other line.
 /// Typed input opens the Help window on them instead of running the
 /// pipeline, since the topics live in the page. `#help` alone runs the
-/// pipeline and prints the command summary.
+/// pipeline and prints the command summary, and so does `#help` with
+/// the one word of a command, like `#help trigger` or `#help #echo`,
+/// which prints that command in the terminal.
 pub(crate) fn help_query(line: &str) -> Option<String> {
     let rest = line.trim_start().strip_prefix('#')?;
     let (cmd, words) = split_first_word(rest);
     // The search reads a phrase, so a run of spaces reads as one.
     let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
-    (cmd == "help" && !words.is_empty()).then_some(words)
+    (cmd == "help" && !words.is_empty() && help::topic(&words).is_none()).then_some(words)
 }
 
 /// True when `line` may replace the live profile: a `#profile reset` or
@@ -581,6 +585,11 @@ fn process_line(
         if let Some(refusal) = slash_refusal(from, trimmed) {
             return InputResult::echo_lines(crate::script::lua_error_lines(&refusal).collect());
         }
+        // #delay keeps who asked, so its command runs later with the
+        // rights this line has.
+        if let ("delay", args) = split_first_word(rest) {
+            return slash::slash_delay(c, args, from);
+        }
         return handle_slash(state, profile, c, rest, replaced, lua);
     }
 
@@ -648,28 +657,41 @@ fn process_line(
             return InputResult::error(e.to_string());
         }
     };
-    run_expanded(profile, c, steps, lua)
+    run_expanded(profile, c, steps, lua, &mut |profile, c, command, lua| {
+        process_line(state, profile, c, command, from, replaced, lua)
+    })
 }
+
+/// What [`run_expanded`] calls to run a `#` command a line holds.
+pub(crate) type RunSlash<'a> =
+    dyn FnMut(&mut Profile, &mut Connection, &str, &mut ApplyResult) -> InputResult + 'a;
 
 /// Run the steps a line expanded to, in order: each command goes out as
 /// text and each script alias body runs where it stands, adding to `lua`
 /// what it asks for besides its sends and echo lines. A command that is a
 /// `#walk` runs it, and the steps after it ride in the walk, so they wait
-/// for it to end and run where it takes you. Every other `#` command
-/// goes out as text, as it always did. The walker runs what a walk held
-/// this way once you arrive.
+/// for it to end and run where it takes you. Every other `#` command of
+/// yours runs through `slash`, where it stands. The walker runs what a
+/// walk held this way once you arrive.
 pub(crate) fn run_expanded(
     profile: &mut Profile,
     c: &mut Connection,
     steps: Vec<ExpandStep>,
     lua: &mut ApplyResult,
+    slash: &mut RunSlash<'_>,
 ) -> InputResult {
     let mut bytes = Vec::new();
     let mut echo = Vec::new();
     let mut steps = steps.into_iter();
     while let Some(step) = steps.next() {
         match step {
-            ExpandStep::Command(cmd) => {
+            ExpandStep::Slash(cmd) if walk::walk_args(&cmd).is_none() => {
+                // A `#` command of yours runs where it stands.
+                let mut ran = slash(profile, c, &cmd, lua);
+                bytes.append(&mut ran.bytes);
+                echo.append(&mut ran.echo);
+            }
+            ExpandStep::Command(cmd) | ExpandStep::Slash(cmd) => {
                 if let Some(args) = walk::walk_args(&cmd) {
                     let mut walked = walk::walk_result(args, steps.collect());
                     echo.append(&mut walked.echo);

@@ -551,6 +551,8 @@ fn full_triggers() -> Vec<Trigger> {
                     style: HighlightStyle {
                         fg: Some(NamedColor::BrightCyan),
                         bg: Some(NamedColor::Black),
+                        fg_hex: None,
+                        bg_hex: None,
                         bold: true,
                         underline: true,
                         inverse: true,
@@ -1653,7 +1655,7 @@ fn the_room_time_and_weather_colors_preset_saves_where_0_8_0_still_reads_the_fil
         room_names(&loaded.triggers),
         ["room.target", "room.contents"]
     );
-    assert_eq!(loaded.triggers.len(), 6);
+    assert_eq!(loaded.triggers.len(), 7);
 
     // catalog.toml in loadout mode.
     let text = catalog_bytes(&GlobalCatalog::from_profile(&profile));
@@ -1670,7 +1672,7 @@ fn the_room_time_and_weather_colors_preset_saves_where_0_8_0_still_reads_the_fil
         room_names(&loaded.triggers),
         ["room.target", "room.contents"]
     );
-    assert_eq!(loaded.triggers.len(), 6);
+    assert_eq!(loaded.triggers.len(), 7);
 }
 
 #[test]
@@ -1701,6 +1703,26 @@ fn a_your_target_trigger_saves_where_0_8_0_still_reads_the_file() {
     assert_eq!(room_names(&loaded.triggers), ["room", "target"]);
     let target = loaded.triggers.iter().find(|t| t.name == "target").unwrap();
     assert_eq!(target.target, TriggerTarget::RoomTarget);
+
+    // A Your target's name trigger goes under a key of its own, which
+    // the builds that read room_triggers skip.
+    profile
+        .triggers
+        .set(Trigger {
+            target: TriggerTarget::TargetName,
+            ..Trigger::new("named", ".", TriggerAction::Gag)
+        })
+        .unwrap();
+    let text = profile_bytes(&ProfileConfig::from_profile(&profile));
+    assert!(text.contains("[[name_triggers]]"), "{text}");
+    let before_name = text.split("[[name_triggers]]").next().unwrap();
+    assert!(!before_name.contains("target_name"), "{text}");
+    assert_eq!(old_build_reads(&text).unwrap().len(), 1);
+    std::fs::write(&path, &text).unwrap();
+    let loaded = ProfileConfig::load(&path).unwrap();
+    let named = loaded.triggers.iter().find(|t| t.name == "named").unwrap();
+    assert_eq!(named.target, TriggerTarget::TargetName);
+    assert_eq!(loaded.triggers.len(), 4);
 
     let text = catalog_bytes(&GlobalCatalog::from_profile(&profile));
     assert_eq!(

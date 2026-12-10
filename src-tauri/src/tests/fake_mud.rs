@@ -1983,6 +1983,85 @@ async fn a_lua_alias_that_mud_input_names_runs_its_body() {
     h.finish(grid).await;
 }
 
+// A trigger whose send holds a # command runs it and sends the rest, so
+// one trigger turns another off, and a switch for a time turns back as
+// the connection ends. The guard keeps other tests off the shared
+// native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_trigger_send_runs_a_command_and_a_switch_turns_back_at_the_end() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(codes(PROMPT)).await;
+    h.connect().await;
+    h.until_last_row("<1020>").await;
+    {
+        let mut p = h.state.selected_profile().await;
+        let mut glow = vosh_automation::trigger::Trigger::new(
+            "glow",
+            "never",
+            vosh_automation::trigger::TriggerAction::Gag,
+        );
+        glow.group = Some("Fight".into());
+        p.triggers.set(glow).expect("the trigger compiles");
+        p.triggers
+            .set(vosh_automation::trigger::Trigger::new(
+                "exits",
+                r"^\[Exits: south\]$",
+                vosh_automation::trigger::TriggerAction::Send {
+                    template: "#group Fight off session;afk".into(),
+                },
+            ))
+            .expect("the trigger compiles");
+    }
+    let fight_on = |p: &crate::profile::live::Profile| {
+        p.triggers
+            .groups()
+            .into_iter()
+            .find(|(group, _)| group == "Fight")
+            .map(|(_, on)| on)
+    };
+
+    h.type_line("look").await;
+    // The game heard afk and never the command.
+    h.until_shown("You are now in AFK mode.").await;
+    h.until_shown("group `Fight` disabled for triggers, back on when you disconnect")
+        .await;
+    let screen = h.screen();
+    assert!(
+        !screen.iter().any(|row| row.contains("Huh?")),
+        "{screen:#?}"
+    );
+    assert_eq!(fight_on(&*h.state.selected_profile().await), Some(false));
+
+    h.disconnect().await;
+    h.until_shown("[Connected at ").await;
+    assert_eq!(fight_on(&*h.state.selected_profile().await), Some(true));
+    h.finish(grid).await;
+}
+
+// A command #delay holds reaches the game once its time has come, and
+// not before. The guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delayed_command_runs_after_its_time() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(codes(PROMPT)).await;
+    h.connect().await;
+    h.until_last_row("<1020>").await;
+
+    h.type_line("#delay 1 afk").await;
+    h.until_shown("afk runs in 1s").await;
+    let screen = h.screen();
+    assert!(
+        !screen.iter().any(|row| row.contains("AFK mode")),
+        "{screen:#?}"
+    );
+    h.until_shown("You are now in AFK mode.").await;
+    h.finish(grid).await;
+}
+
 // Lua you type with #lua does all it asks, the way the Lua a trigger
 // runs does. Its timers fire, a timer it cancels never does, its
 // mud.input lines run, and the values it gives your prompt reach the

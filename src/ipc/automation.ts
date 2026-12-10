@@ -78,7 +78,9 @@ export interface TriggerRecord {
    *  lines a room look lists after its exits line, the armies, the
    *  things and the people in the room (src-tauri/src/session/room_block.rs).
    *  'room_target' fires only on the line of the person you target with
-   *  `tar` among them. Omitted on the wire when the value is 'line' (the
+   *  `tar` among them. 'target_name' fires on any complete line that
+   *  holds the name you gave `tar` and that the trigger's own patterns
+   *  fit, and its actions run on the name. Omitted on the wire when the value is 'line' (the
    *  backend's default). */
   target?: TriggerTarget;
   /** The alert the trigger rings when it matches, in a table of its own
@@ -105,7 +107,7 @@ export interface AlertParts {
   words: boolean;
 }
 
-export type TriggerTarget = 'line' | 'prompt' | 'room' | 'room_target';
+export type TriggerTarget = 'line' | 'prompt' | 'room' | 'room_target' | 'target_name';
 
 /** Read a `patterns:` list out of a raw wire-shape object, falling
  *  back to the legacy `pattern:` string the backend still emits
@@ -171,6 +173,12 @@ export type NamedColor =
 export interface HighlightStyle {
   fg?: NamedColor;
   bg?: NamedColor;
+  /** A text color of your own, `#rrggbb`, which wins over `fg`. The
+   *  commands and the JSON set it. Its own key keeps a file readable
+   *  by builds that know only the sixteen names. */
+  fg_hex?: string;
+  /** A background of your own, as `fg_hex` is for the text. */
+  bg_hex?: string;
   bold?: boolean;
   underline?: boolean;
   inverse?: boolean;

@@ -49,6 +49,7 @@ const MATCH_OPTIONS = [
   { value: 'prompt', label: 'Prompts' },
   { value: 'room', label: 'Room' },
   { value: 'room_target', label: 'Your target' },
+  { value: 'target_name', label: 'Your target’s name' },
 ] as const;
 
 const EFFECT_LABELS = {
@@ -122,7 +123,7 @@ export function TriggerAdvanced({
       <Row
         label="Match"
         description={withChanged(
-          'Prompts match what your MUD sends before you type. Room matches the armies, things, and people a room lists after its exits. Your target matches the line of the one you target with tar when a room lists them.',
+          'Prompts match what your MUD sends before you type. Room matches the armies, things, and people a room lists after its exits. Your target matches the line of the one you target with tar when a room lists them. Your target’s name matches any line that has what you gave tar in it, and the style colors the name.',
           changed('target', (v) => MATCH_OPTIONS.find((o) => o.value === v)?.label ?? String(v)),
         )}
       >
@@ -145,15 +146,18 @@ export function TriggerAdvanced({
           <Row label="Text color" description={changed('fg', colorWords)}>
             <Select
               width={160}
-              value={shownFg ?? ''}
-              options={colorOptions(shownFg)}
+              value={highlight.fg_hex ?? shownFg ?? ''}
+              options={colorOptions(highlight.fg_hex ?? shownFg)}
               disabled={locked}
               onChange={(fg) =>
-                setHighlight(
-                  'fg',
-                  (isKey(shipFg) && fg === shown(shipFg) ? shipFg : fg || undefined) as
-                    | NamedColor
-                    | undefined,
+                // A named color takes the place of a color of your own.
+                setActions((a) =>
+                  withHighlight(a, {
+                    fg_hex: undefined,
+                    fg: (isKey(shipFg) && fg === shown(shipFg) ? shipFg : fg || undefined) as
+                      | NamedColor
+                      | undefined,
+                  }),
                 )
               }
             />
@@ -161,10 +165,17 @@ export function TriggerAdvanced({
           <Row label="Background" description={changed('bg', colorWords)}>
             <Select
               width={160}
-              value={highlight.bg ?? ''}
-              options={colorOptions(highlight.bg)}
+              value={highlight.bg_hex ?? highlight.bg ?? ''}
+              options={colorOptions(highlight.bg_hex ?? highlight.bg)}
               disabled={locked}
-              onChange={(bg) => setHighlight('bg', (bg || undefined) as NamedColor | undefined)}
+              onChange={(bg) =>
+                setActions((a) =>
+                  withHighlight(a, {
+                    bg_hex: undefined,
+                    bg: (bg || undefined) as NamedColor | undefined,
+                  }),
+                )
+              }
             />
           </Row>
           <Row label="Bold" description={changed('bold', presetSwitch)}>

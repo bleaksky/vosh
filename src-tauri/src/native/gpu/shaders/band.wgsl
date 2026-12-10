@@ -57,6 +57,16 @@ fn lin_to_srgb(c: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn fs(in: BandOut) -> @location(0) vec4<f32> {
+    // A shadow: the shape sits `blur` inside the quad, and fades out
+    // across twice that from just inside its edge.
+    if (in.shape.y < 0.0) {
+        let blur = -in.shape.y;
+        let inner = in.size - vec2<f32>(2.0 * blur, 2.0 * blur);
+        let sd = rounded(in.local - vec2<f32>(blur, blur), inner, in.shape.x);
+        let t = 1.0 - smoothstep(-blur, blur, sd);
+        let sa = t * t * in.color.a;
+        return vec4<f32>(lin_to_srgb(in.color.rgb) * sa, sa);
+    }
     var d = rounded(in.local, in.size, in.shape.x);
     if (in.notch.x > 0.0) {
         let upper = rounded(in.local, vec2<f32>(in.size.x, in.notch.y), in.shape.x);

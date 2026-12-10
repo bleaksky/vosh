@@ -562,6 +562,36 @@ pub(super) fn run_fired_locked(
     run_lines_locked(state, p, c, [(LineFrom::You, command)], shared)
 }
 
+/// [`run_fired_command`] for a command `#delay` held, which runs for
+/// whoever asked for the delay.
+pub(super) async fn run_delayed_command<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    io: &mut ScriptIo<'_, '_>,
+    session: &Arc<Session>,
+    from: LineFrom,
+    command: &str,
+) -> std::io::Result<()> {
+    let shared = crate::profile::switch::shared_layer_for_lines(app, [command]).await;
+    let state = app.state::<SharedState>();
+    let (
+        open,
+        LinesRun {
+            apply,
+            shown,
+            effects,
+            replaced_by,
+        },
+    ) = {
+        let mut p = session.lock_profile().await;
+        let mut c = session.connection.lock();
+        let run = run_lines_locked(&state, &mut p, &mut c, [(from, command)], shared.as_ref());
+        (p.open().clone(), run)
+    };
+    crate::disk::save::settle_line_effects(app, session, &open, effects, replaced_by).await;
+    shown.send(app, session);
+    apply_script_result(app, io, session, apply.ran_under(&open)).await
+}
+
 /// Run `lines` through the input pipeline under the profile lock and the
 /// connection's, each for whoever asked for it, as [`line_script_result`]
 /// reads it. Every path runs its lines here: a typed line, a Settings
