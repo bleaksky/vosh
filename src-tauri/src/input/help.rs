@@ -139,6 +139,12 @@ pub(crate) const TOPICS: &[Topic] = &[
         example: "#nativesurface default",
     },
     Topic {
+        heads: &["#delay"],
+        also: &[],
+        about: "This runs a command once, after a time. The command runs as a line you type does, so it can be an alias or a # command. What waits goes when the connection ends.",
+        example: "#delay 30 stand",
+    },
+    Topic {
         heads: &["#help"],
         also: &[],
         about: "With a command after it, #help tells you about that command here. With other words, it opens the Help window on them.",

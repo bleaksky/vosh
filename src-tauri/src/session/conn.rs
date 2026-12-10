@@ -1002,6 +1002,12 @@ async fn fire_due_settings_timers<R: tauri::Runtime>(
     for command in back {
         run_fired_command(app, &mut io, session, &command).await?;
     }
+    // The commands #delay held until now.
+    let delayed = session.connection.lock().delays.take_due(Instant::now());
+    for delay in delayed {
+        super::effects::run_delayed_command(app, &mut io, session, delay.from, &delay.command)
+            .await?;
+    }
     Ok(())
 }
 

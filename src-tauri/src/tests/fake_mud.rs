@@ -2040,6 +2040,28 @@ async fn a_trigger_send_runs_a_command_and_a_switch_turns_back_at_the_end() {
     h.finish(grid).await;
 }
 
+// A command #delay holds reaches the game once its time has come, and
+// not before. The guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delayed_command_runs_after_its_time() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(codes(PROMPT)).await;
+    h.connect().await;
+    h.until_last_row("<1020>").await;
+
+    h.type_line("#delay 1 afk").await;
+    h.until_shown("afk runs in 1s").await;
+    let screen = h.screen();
+    assert!(
+        !screen.iter().any(|row| row.contains("AFK mode")),
+        "{screen:#?}"
+    );
+    h.until_shown("You are now in AFK mode.").await;
+    h.finish(grid).await;
+}
+
 // Lua you type with #lua does all it asks, the way the Lua a trigger
 // runs does. Its timers fire, a timer it cancels never does, its
 // mud.input lines run, and the values it gives your prompt reach the

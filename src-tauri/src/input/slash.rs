@@ -66,6 +66,7 @@ pub(crate) const SLASH_COMMANDS: &[&str] = &[
     "qkeys",
     "help",
     "walk",
+    "delay",
 ];
 
 pub(super) fn handle_slash(
@@ -121,12 +122,70 @@ pub(super) fn handle_slash(
         "qkeys" => slash_qkeys_list(c),
         // Other words open the Help window before the pipeline (see
         // `help_query`), so only the name of a command gets here.
+        // The pipeline runs #delay before it gets here, with who asked.
+        "delay" => slash_delay(c, args, super::LineFrom::YourLua),
         "help" => InputResult::echo_lines(
             super::help::lines(args)
                 .unwrap_or_else(|| HELP_TEXT.lines().map(str::to_string).collect()),
         ),
         "" => InputResult::error("missing slash command. try #help"),
         other => InputResult::error(format!("unknown slash command #{other}. try #help")),
+    }
+}
+
+/// `#delay <time> <command>` runs the command once, after the time, as
+/// a line you type runs: an alias expands and a `#` command runs.
+/// `#delay` alone lists what waits and `#delay cancel` drops it all. A
+/// delay goes with the connection. `from` is who asked, kept with the
+/// command.
+pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom) -> InputResult {
+    use crate::session::switches::{Delay, Hold, DELAYS_MAX};
+    let now = tokio::time::Instant::now();
+    let (first, command) = split_first_word(args);
+    match first {
+        "" => {
+            let waiting = c.delays.waiting();
+            if waiting.is_empty() {
+                return InputResult::echo_line(
+                    "nothing waits. #delay 30 stand runs stand in 30 seconds",
+                );
+            }
+            let mut lines = vec![format!("{} delayed command(s):", waiting.len())];
+            for delay in waiting {
+                let left = delay.at.saturating_duration_since(now).as_secs().max(1);
+                lines.push(format!("  in {left}s  {}", delay.command));
+            }
+            InputResult::echo_lines(lines)
+        }
+        "cancel" => match c.delays.clear() {
+            0 => InputResult::echo_line("nothing waits"),
+            n => InputResult::echo_line(format!("{n} delayed command(s) cancelled")),
+        },
+        time => {
+            let Some(Hold::For(wait)) = Hold::parse(time) else {
+                return InputResult::error(
+                    "usage #delay <time> <command>, with the time in seconds, or like 5m or 2h",
+                );
+            };
+            let command = command.trim();
+            if command.is_empty() {
+                return InputResult::error("usage #delay <time> <command>, like #delay 30 stand");
+            }
+            let delay = Delay {
+                at: now + wait,
+                from,
+                command: command.to_string(),
+            };
+            match c.delays.hold(delay) {
+                Ok(()) => InputResult::echo_line(format!(
+                    "{command} runs in {}",
+                    Hold::For(wait).says("").trim_start_matches("back  in ")
+                )),
+                Err(_) => InputResult::error(format!(
+                    "{DELAYS_MAX} commands wait already. #delay cancel drops them"
+                )),
+            }
+        }
     }
 }
 
@@ -216,6 +275,10 @@ slash commands:
                                        like #walk 3n2e
   #walk                                say how many steps are left
   #walk stop                           stop walking
+  #delay <time> <command>              run a command once, after a time in
+                                       seconds, or like 5m or 2h
+  #delay                               list the commands that wait
+  #delay cancel                        drop every command that waits
   #help                                show this list
   #help <command>                      say what a command does, with an
                                        example, like #help trigger

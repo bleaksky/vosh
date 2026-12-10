@@ -3099,3 +3099,43 @@ fn a_plugin_alias_runs_no_command_of_vosh() {
     assert!(p.triggers.get_in(Some("Highlights"), "orla").is_some());
     assert_eq!(ran.echo, Vec::<String>::new());
 }
+
+#[test]
+fn delay_holds_a_command_lists_it_and_cancels_it() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    let run = |p: &mut Profile, c: &mut Connection, line: &str| run_line(&state, p, c, line).result;
+    let held = run(&mut p, &mut c, "#delay 90 stand;look");
+    // Nothing goes to the game yet.
+    assert_eq!(held.bytes, Vec::<u8>::new());
+    assert_eq!(held.echo, ["stand;look runs in 1m 30s"]);
+    run(&mut p, &mut c, "#delay 5m #group Fight off");
+    let listed = run(&mut p, &mut c, "#delay").echo;
+    assert_eq!(listed[0], "2 delayed command(s):");
+    assert!(listed[1].ends_with("  stand;look"), "{listed:?}");
+    assert!(listed[2].ends_with("  #group Fight off"), "{listed:?}");
+
+    // Each comes due at its time, with who asked for it.
+    let now = tokio::time::Instant::now();
+    let due = c.delays.take_due(now + std::time::Duration::from_secs(91));
+    assert_eq!(due.len(), 1);
+    assert_eq!(due[0].command, "stand;look");
+    assert_eq!(due[0].from, LineFrom::You);
+
+    assert_eq!(
+        run(&mut p, &mut c, "#delay cancel").echo,
+        ["1 delayed command(s) cancelled"]
+    );
+    assert_eq!(run(&mut p, &mut c, "#delay cancel").echo, ["nothing waits"]);
+    for bad in ["#delay soon stand", "#delay 30", "#delay 0 stand"] {
+        assert!(
+            run(&mut p, &mut c, bad).echo[0].contains("usage #delay"),
+            "{bad}"
+        );
+    }
+    // A disconnect drops what waits.
+    run(&mut p, &mut c, "#delay 30 stand");
+    c.clear_on_disconnect();
+    assert!(run(&mut p, &mut c, "#delay").echo[0].starts_with("nothing waits"));
+}

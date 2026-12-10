@@ -45,6 +45,8 @@ pub(crate) struct Connection {
     /// The groups and triggers you switched for a time or for this
     /// connection, which turn back on their own.
     pub(crate) switches: super::switches::Switches,
+    /// The commands `#delay` holds for this connection.
+    pub(crate) delays: super::switches::Delays,
     /// Your target plus the quick keys that aim at it. The target clears
     /// on disconnect. The quick keys live in memory only. No profile file
     /// holds them, so a restart, like a new session, brings back the
@@ -164,6 +166,7 @@ impl Connection {
     /// with it. Your quick keys stay. Returns whether a target was set.
     pub(crate) fn clear_on_disconnect(&mut self) -> bool {
         let had = self.target.name.is_some();
+        self.delays.clear();
         self.target.name = None;
         self.target.name_changed();
         self.target.room_idx = None;

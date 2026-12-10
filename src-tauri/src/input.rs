@@ -584,6 +584,11 @@ fn process_line(
         if let Some(refusal) = slash_refusal(from, trimmed) {
             return InputResult::echo_lines(crate::script::lua_error_lines(&refusal).collect());
         }
+        // #delay keeps who asked, so its command runs later with the
+        // rights this line has.
+        if let ("delay", args) = split_first_word(rest) {
+            return slash::slash_delay(c, args, from);
+        }
         return handle_slash(state, profile, c, rest, replaced, lua);
     }
 

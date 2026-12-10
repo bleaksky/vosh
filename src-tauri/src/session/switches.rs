@@ -109,6 +109,57 @@ impl Switches {
     }
 }
 
+/// The most commands `#delay` holds at one time for a connection.
+pub(crate) const DELAYS_MAX: usize = 100;
+
+/// A command `#delay` holds, with who asked for it, so it runs later
+/// with the rights its line had.
+#[derive(Debug, Clone)]
+pub(crate) struct Delay {
+    pub(crate) at: Instant,
+    pub(crate) from: crate::input::LineFrom,
+    pub(crate) command: String,
+}
+
+/// The commands of one connection that `#delay` holds. They go with
+/// the connection and never run after it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Delays(Vec<Delay>);
+
+impl Delays {
+    /// Hold `delay`, or give it back when the list is full.
+    pub(crate) fn hold(&mut self, delay: Delay) -> Result<(), Delay> {
+        if self.0.len() >= DELAYS_MAX {
+            return Err(delay);
+        }
+        self.0.push(delay);
+        Ok(())
+    }
+
+    /// The commands whose time has come at `now`, taken out, in the
+    /// order they come due.
+    pub(crate) fn take_due(&mut self, now: Instant) -> Vec<Delay> {
+        let (mut due, wait): (Vec<_>, Vec<_>) = std::mem::take(&mut self.0)
+            .into_iter()
+            .partition(|d| d.at <= now);
+        self.0 = wait;
+        due.sort_by_key(|d| d.at);
+        due
+    }
+
+    /// Each command that waits, soonest first.
+    pub(crate) fn waiting(&self) -> Vec<&Delay> {
+        let mut all: Vec<&Delay> = self.0.iter().collect();
+        all.sort_by_key(|d| d.at);
+        all
+    }
+
+    /// Drop every command that waits, and say how many there were.
+    pub(crate) fn clear(&mut self) -> usize {
+        std::mem::take(&mut self.0).len()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
