@@ -2403,6 +2403,19 @@ One change to what was there. `#help prompt`, the one word of a command, once op
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. No run of the app showed it, so your app check waits.
 
+#### December 10. S1, commands from aliases and triggers, and switches for a time
+
+You asked whether a trigger or an alias can turn triggers and groups on and off, for a time and for good, and approved the three parts proposed. S1 is built on feat/switch-commands, which sits on H1, in the two commits before this record.
+
+- A part of an alias expansion that starts with `#` runs as a command of Vosh, where it stands in the line. So does a `#` command you type after a `;`. Before, both went to the game as text.
+- A trigger `send` runs each part you wrote as a `#` command and sends the rest. The split comes before the captures fill in, so text the game sent can fill `$1` and can never start a command. These commands run after the line shows, under the limits of your own Lua, so `#script load`, `#script reload`, `#import-tintin` and `#profile` stay refused.
+- `#trigger <name> [group] on|off` turns one trigger on or off.
+- A time after `on` or `off`, on `#trigger` or `#group`, turns the switch back after it: seconds, or `5m`, or `2h`. The word `session` turns it back when the connection ends. A switch that waits also turns back when the connection ends. A switch for good, or a new time, replaces one that waits.
+
+Where it stops. An alias of a plugin still runs no command, and its `#` lines go to the game as text. A `#` command held behind `#walk` in one line still goes to the game as text when the walk ends. A switch for a time changes the profile like any switch, so a quit before it turns back leaves it as switched.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, cargo fmt, clippy and cargo test on macOS, with a fake game test where a trigger turns a group off for the session and the disconnect turns it back. No run of the app showed it, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
