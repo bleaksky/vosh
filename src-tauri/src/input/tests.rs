@@ -2518,7 +2518,7 @@ fn logs_forget_passwords_reads_like_the_slash_dispatcher() {
 
 #[test]
 fn help_with_words_opens_help_on_them() {
-    assert_eq!(help_query("#help prompt"), Some("prompt".to_string()));
+    assert_eq!(help_query("#help colors"), Some("colors".to_string()));
     // A run of spaces between the words reads as one.
     assert_eq!(
         help_query("  #help   tick  timer "),
@@ -2529,6 +2529,67 @@ fn help_with_words_opens_help_on_them() {
         Some("prompt show".to_string())
     );
     assert_eq!(help_query("# help map"), Some("map".to_string()));
+}
+
+#[test]
+fn help_with_a_command_tells_about_it_in_the_terminal() {
+    // The one word of a command runs the pipeline, with or without #.
+    for line in ["#help prompt", "#help #echo", "#help HIGH", "#help tar"] {
+        assert_eq!(help_query(line), None, "{line:?}");
+    }
+    let mut p = Profile::default();
+    let r = process(&mut p, "#help showme");
+    assert_eq!(
+        r.echo,
+        [
+            "#echo <text>                         print text locally (also #showme)",
+            "",
+            "This prints text in your terminal and sends nothing to the game. Variables fill in, so an alias or a timer can show you a value.",
+            "For example, type  #echo tank is $tank",
+        ]
+    );
+    // A family prints each of its commands, and a line that carries on.
+    let r = process(&mut p, "#help unhigh").echo;
+    assert!(r[0].starts_with("#highlight [color] <words> "), "{r:?}");
+    assert!(
+        r[1].trim_start().starts_with("#highlight red Orla"),
+        "{r:?}"
+    );
+    assert!(r.iter().any(|l| l.starts_with("#highlights ")), "{r:?}");
+    // #trigger lists its actions too.
+    let r = process(&mut p, "#help trigger").echo;
+    assert!(r.iter().any(|l| l.trim() == "gag"), "{r:?}");
+}
+
+#[test]
+fn every_command_has_help_of_its_own_and_a_place_in_the_help_file() {
+    let file = include_str!("../../../HELP.md");
+    let start = file.find("### 9.1 Slash commands").expect("9.1");
+    let end = start + file[start..].find("\n### 9.2").expect("9.2");
+    let reference = &file[start..end];
+    for name in SLASH_COMMANDS {
+        assert!(
+            super::help::topic(name).is_some(),
+            "#help {name} knows nothing"
+        );
+        assert!(super::help::lines(name).unwrap().len() >= 4, "{name}");
+        assert!(
+            reference.contains(&format!("`#{name}")),
+            "9.1 leaves out #{name}"
+        );
+    }
+    for topic in super::help::TOPICS {
+        assert!(
+            reference.contains(&format!("`{}`", topic.example)),
+            "9.1 leaves out the example {}",
+            topic.example
+        );
+        assert!(
+            !super::help::lines(topic.heads[0]).unwrap()[0].is_empty(),
+            "{} has no line in the summary",
+            topic.heads[0]
+        );
+    }
 }
 
 #[test]

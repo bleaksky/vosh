@@ -119,7 +119,12 @@ pub(super) fn handle_slash(
         "tarclear" => run_target_clear(c),
         "qkey" => slash_qkey(profile, c, args),
         "qkeys" => slash_qkeys_list(c),
-        "help" => InputResult::echo_lines(HELP_TEXT.lines().map(str::to_string).collect()),
+        // Other words open the Help window before the pipeline (see
+        // `help_query`), so only the name of a command gets here.
+        "help" => InputResult::echo_lines(
+            super::help::lines(args)
+                .unwrap_or_else(|| HELP_TEXT.lines().map(str::to_string).collect()),
+        ),
         "" => InputResult::error("missing slash command. try #help"),
         other => InputResult::error(format!("unknown slash command #{other}. try #help")),
     }
@@ -207,6 +212,8 @@ slash commands:
   #walk                                say how many steps are left
   #walk stop                           stop walking
   #help                                show this list
+  #help <command>                      say what a command does, with an
+                                       example, like #help trigger
   #help <words>                        open Help on those words
 trigger actions:
   highlight <color> [bold] [underline] [inverse] [wash] [bg:<color>]

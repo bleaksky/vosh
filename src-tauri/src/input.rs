@@ -6,6 +6,7 @@
 //! in it to the walker there.
 
 mod automation;
+pub(crate) mod help;
 pub(crate) mod history;
 pub(crate) mod profile;
 mod prompt;
@@ -220,13 +221,15 @@ pub(crate) fn logs_command(line: &str) -> Option<LogsCommand> {
 /// The words of a `#help <words>` line, or None for any other line.
 /// Typed input opens the Help window on them instead of running the
 /// pipeline, since the topics live in the page. `#help` alone runs the
-/// pipeline and prints the command summary.
+/// pipeline and prints the command summary, and so does `#help` with
+/// the one word of a command, like `#help trigger` or `#help #echo`,
+/// which prints that command in the terminal.
 pub(crate) fn help_query(line: &str) -> Option<String> {
     let rest = line.trim_start().strip_prefix('#')?;
     let (cmd, words) = split_first_word(rest);
     // The search reads a phrase, so a run of spaces reads as one.
     let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
-    (cmd == "help" && !words.is_empty()).then_some(words)
+    (cmd == "help" && !words.is_empty() && help::topic(&words).is_none()).then_some(words)
 }
 
 /// True when `line` may replace the live profile: a `#profile reset` or
