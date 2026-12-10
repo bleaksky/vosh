@@ -21,7 +21,7 @@ pub(crate) const TOPICS: &[Topic] = &[
     Topic {
         heads: &["#alias", "#unalias", "#aliases"],
         also: &[],
-        about: "An alias is a short word that sends a longer command. In the expansion, %1 to %9 are the words you type after the alias, and %0 is all of them.",
+        about: "An alias is a short word that sends a longer command. In the expansion, %1 to %9 are the words you type after the alias, and %0 is all of them. A part that starts with # is a command, and Vosh runs it.",
         example: "#alias gs get %1 from sack",
     },
     Topic {
@@ -39,7 +39,7 @@ pub(crate) const TOPICS: &[Topic] = &[
     Topic {
         heads: &["#trigger", "#untrigger", "#triggers"],
         also: &[],
-        about: "A trigger watches the lines the game sends and acts when its pattern matches. The pattern is a regular expression in braces. The actions are highlight, gag, replace, send and route.",
+        about: "A trigger watches the lines the game sends and acts when its pattern matches. The pattern is a regular expression in braces. The actions are highlight, gag, replace, send and route. A send can hold a # command, which Vosh runs. With on or off after the name, the trigger turns on or off, for good, for a time, or for this connection.",
         example: "#trigger tell-glow {tells you} highlight bright_yellow bold",
     },
     Topic {
@@ -57,7 +57,7 @@ pub(crate) const TOPICS: &[Topic] = &[
     Topic {
         heads: &["#group", "#groups"],
         also: &[],
-        about: "A group turns its triggers, aliases, macros and timers on or off together, for every session on the profile. The state stays until you change it.",
+        about: "A group turns its triggers, aliases, macros and timers on or off together, for every session on the profile. The state stays until you change it. Add a time like 30 or 5m, or the word session, and the group turns back on its own.",
         example: "#group Highlights off",
     },
     Topic {

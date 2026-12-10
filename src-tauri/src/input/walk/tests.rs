@@ -154,11 +154,14 @@ fn a_script_alias_after_walk_waits_and_runs_nothing_yet() {
 }
 
 #[test]
-fn every_other_hash_command_from_an_alias_still_goes_out_as_text() {
+fn every_other_hash_command_from_an_alias_runs_and_none_is_a_walk() {
     let mut p = Profile::default();
     p.aliases.set(Alias::new("x", "#echo hi;# walkies;look"));
     let r = process(&mut p, "x");
-    assert_eq!(r.bytes, b"#echo hi\r\n# walkies\r\nlook\r\n");
+    // Each runs as a command of Vosh, and only look goes to the game.
+    assert_eq!(r.bytes, b"look\r\n");
+    assert_eq!(r.echo[0], "hi");
+    assert!(r.echo[1].contains("unknown slash command"), "{:?}", r.echo);
     assert_eq!(r.walk, None);
 }
 

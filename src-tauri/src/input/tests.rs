@@ -3002,3 +3002,100 @@ fn a_trigger_highlight_takes_a_color_of_your_own() {
         style
     );
 }
+
+#[test]
+fn a_trigger_and_a_group_turn_on_and_off_for_good_or_for_a_time() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    let run =
+        |p: &mut Profile, c: &mut Connection, line: &str| run_line(&state, p, c, line).result.echo;
+    run(&mut p, &mut c, "#trigger tells {tells you} highlight cyan");
+    run(&mut p, &mut c, "#highlight Orla");
+    let on = |p: &Profile, group: Option<&str>, name: &str| {
+        p.triggers.get_in(group, name).unwrap().enabled
+    };
+
+    // One trigger, for good.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells off"),
+        ["trigger tells is off"]
+    );
+    assert!(!on(&p, None, "tells"));
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells on"),
+        ["trigger tells is on"]
+    );
+    // A trigger in a group, by its name and its group.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger orla Highlights off"),
+        ["trigger orla in Highlights is off"]
+    );
+    assert!(!on(&p, Some("Highlights"), "orla"));
+    run(&mut p, &mut c, "#trigger orla on");
+    assert!(run(&mut p, &mut c, "#trigger nobody off")[0].contains("not found"));
+
+    // For a time, with the command that puts it back kept.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells off 90"),
+        ["trigger tells is off, back on in 1m 30s"]
+    );
+    assert!(!on(&p, None, "tells"));
+    let later = tokio::time::Instant::now() + std::time::Duration::from_secs(91);
+    assert_eq!(c.switches.take_due(later), ["#trigger tells on"]);
+    run(&mut p, &mut c, "#trigger tells on");
+    // Nothing to hold when it is that way already.
+    assert_eq!(
+        run(&mut p, &mut c, "#trigger tells on 30"),
+        ["trigger tells is on already"]
+    );
+    assert_eq!(c.switches.take_all(), Vec::<String>::new());
+
+    // A group, for this connection.
+    assert_eq!(
+        run(&mut p, &mut c, "#group Highlights off session"),
+        ["group `Highlights` disabled for triggers, back on when you disconnect"]
+    );
+    // Turning it for good leaves nothing to put back.
+    run(&mut p, &mut c, "#group Highlights off");
+    assert_eq!(c.switches.take_all(), Vec::<String>::new());
+    run(&mut p, &mut c, "#group Highlights on 5m");
+    assert_eq!(c.switches.take_all(), ["#group Highlights off"]);
+    assert!(run(&mut p, &mut c, "#group Highlights off soon")[0].contains("is not a time"));
+}
+
+#[test]
+fn a_command_in_an_alias_or_after_a_semicolon_runs_and_is_not_sent() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    run_line(&state, &mut p, &mut c, "#highlight Orla");
+    run_line(
+        &state,
+        &mut p,
+        &mut c,
+        "#alias quiet #group Highlights off;look",
+    );
+    let ran = run_line(&state, &mut p, &mut c, "quiet").result;
+    assert_eq!(ran.bytes, b"look\r\n");
+    assert_eq!(ran.echo, ["group `Highlights` disabled for triggers"]);
+    // A command you type after a ; runs too, where it stands.
+    let ran = run_line(&state, &mut p, &mut c, "north;#echo moved;south").result;
+    assert_eq!(ran.bytes, b"north\r\nsouth\r\n");
+    assert_eq!(ran.echo, ["moved"]);
+}
+
+#[test]
+fn a_plugin_alias_runs_no_command_of_vosh() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let state = AppState::default();
+    run_line(&state, &mut p, &mut c, "#highlight Orla");
+    c.plugin_aliases
+        .set("healer", "sneak", "#group Highlights off");
+    let ran = run_line(&state, &mut p, &mut c, "sneak").result;
+    // It goes to the game as text, as it always did.
+    assert_eq!(ran.bytes, b"#group Highlights off\r\n");
+    assert!(p.triggers.get_in(Some("Highlights"), "orla").is_some());
+    assert_eq!(ran.echo, Vec::<String>::new());
+}

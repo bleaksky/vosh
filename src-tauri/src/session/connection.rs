@@ -42,6 +42,9 @@ use crate::tick::TickRuntime;
 /// engine runs `#lua` and plugin aliases while no game listens.
 #[derive(Debug, Default)]
 pub(crate) struct Connection {
+    /// The groups and triggers you switched for a time or for this
+    /// connection, which turn back on their own.
+    pub(crate) switches: super::switches::Switches,
     /// Your target plus the quick keys that aim at it. The target clears
     /// on disconnect. The quick keys live in memory only. No profile file
     /// holds them, so a restart, like a new session, brings back the

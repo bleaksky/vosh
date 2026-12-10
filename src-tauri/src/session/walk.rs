@@ -570,7 +570,13 @@ pub(super) async fn release(session: &Session, rest: Vec<ExpandStep>) -> ApplyRe
     let (open, result) = {
         let mut p = session.lock_profile().await;
         let mut c = session.connection.lock();
-        let result = crate::input::run_expanded(&mut p, &mut c, rest, &mut lua);
+        // Who typed the walk is gone by now, so a `#` command it held
+        // goes to the game as text, as every one did before, and never
+        // runs with rights its line may not have had.
+        let result =
+            crate::input::run_expanded(&mut p, &mut c, rest, &mut lua, &mut |_, _, command, _| {
+                crate::input::InputResult::send(format!("{command}\r\n").into_bytes())
+            });
         (p.open().clone(), result)
     };
     let mut apply = ApplyResult {

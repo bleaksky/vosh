@@ -61,7 +61,7 @@ pub(crate) fn keeps(profile: &Profile, c: &Connection, line: &str, connected: bo
     {
         Ok(steps) => !steps.iter().any(|step| match step {
             ExpandStep::Command(cmd) => vosh_log::carries_password(cmd),
-            ExpandStep::Script(_) => false,
+            ExpandStep::Script(_) | ExpandStep::Slash(_) => false,
         }),
         Err(_) => false,
     }

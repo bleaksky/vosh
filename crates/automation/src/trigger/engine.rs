@@ -55,6 +55,11 @@ impl MatchScope {
 pub struct LineResult {
     /// Text to display. `None` means the line was gagged.
     pub display: Option<String>,
+    /// The `#` commands the Send actions hold, for Vosh to run and not
+    /// to send, in priority order. A piece of a send template counts
+    /// when it starts with `#` as you wrote it, before its captures
+    /// fill in, so text the game sent can never start one.
+    pub commands: Vec<String>,
     /// Commands to send to the server, in priority order.
     pub sends: Vec<String>,
     /// Pane names to route the line to, each once, in the order the
@@ -214,6 +219,7 @@ pub fn process_pass(
     let mut text = plain.to_string();
     let mut highlights: Vec<(Regex, HighlightStyle)> = Vec::new();
     let mut sends = Vec::new();
+    let mut commands = Vec::new();
     let mut routes = Vec::new();
     let mut scripts: Vec<ScriptCall> = Vec::new();
     let mut alerts: Vec<TriggerAlert> = Vec::new();
@@ -298,6 +304,31 @@ pub fn process_pass(
                     TriggerAction::Send { template } => {
                         let caps_list =
                             caps_cache.get_or_insert_with(|| regex.captures_iter(plain).collect());
+                        // A template that holds a `#` command splits
+                        // into its pieces first, so each piece is a
+                        // command of Vosh or text for the game by what
+                        // you wrote, and a capture stays inside its
+                        // piece.
+                        let pieces: Vec<String> = split_commands(template)
+                            .into_iter()
+                            .map(|piece| piece.trim().to_string())
+                            .filter(|piece| !piece.is_empty())
+                            .collect();
+                        if pieces.iter().any(|piece| piece.starts_with('#')) {
+                            for caps in caps_list.iter() {
+                                for piece in &pieces {
+                                    let mut buf = String::new();
+                                    caps.expand(piece, &mut buf);
+                                    let line = buf.trim().replace(['\r', '\n'], " ");
+                                    if piece.starts_with('#') {
+                                        commands.push(line);
+                                    } else if !line.is_empty() {
+                                        sends.push(line);
+                                    }
+                                }
+                            }
+                            continue;
+                        }
                         for caps in caps_list.iter() {
                             let mut buf = String::new();
                             caps.expand(template, &mut buf);
@@ -354,6 +385,7 @@ pub fn process_pass(
     if gagged {
         return LineResult {
             display: None,
+            commands,
             sends,
             routes,
             scripts,
@@ -425,6 +457,7 @@ pub fn process_pass(
 
     LineResult {
         display,
+        commands,
         sends,
         routes,
         scripts,
@@ -1830,6 +1863,35 @@ mod tests {
             },
         }];
         t
+    }
+
+    #[test]
+    fn a_send_holds_commands_for_vosh_only_where_you_wrote_them() {
+        let send = |template: &str| {
+            store(vec![Trigger::new(
+                "t",
+                r"^(\w+) says '(.*)'$",
+                TriggerAction::Send {
+                    template: template.into(),
+                },
+            )])
+        };
+        let s = send("#var speaker $1;nod $1");
+        let r = process(&s, b"Orla says 'hello'", SESSION);
+        assert_eq!(r.commands, ["#var speaker Orla"]);
+        assert_eq!(r.sends, ["nod Orla"]);
+        // What the game sent fills a capture and never starts a command
+        // or splits one, in a template that holds a command.
+        let s = send("#echo $2;say $2");
+        let r = process(&s, b"Orla says '#profile reset;#lua x()'", SESSION);
+        assert_eq!(r.commands, ["#echo #profile reset;#lua x()"]);
+        assert_eq!(r.sends, ["say #profile reset;#lua x()"]);
+        // And in a template that holds none, a # the game sent is text
+        // for the game, as it always was.
+        let s = send("say $2");
+        let r = process(&s, b"Orla says '#profile reset'", SESSION);
+        assert_eq!(r.commands, Vec::<String>::new());
+        assert_eq!(r.sends, ["say #profile reset"]);
     }
 
     /// Run `line` with the name `tar` holds, in `scope`.

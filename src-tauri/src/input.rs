@@ -76,7 +76,7 @@ impl InputResult {
     }
 
     /// Send `bytes` and echo nothing.
-    fn send(bytes: Vec<u8>) -> Self {
+    pub(crate) fn send(bytes: Vec<u8>) -> Self {
         Self {
             bytes,
             echo: Vec::new(),
@@ -651,28 +651,41 @@ fn process_line(
             return InputResult::error(e.to_string());
         }
     };
-    run_expanded(profile, c, steps, lua)
+    run_expanded(profile, c, steps, lua, &mut |profile, c, command, lua| {
+        process_line(state, profile, c, command, from, replaced, lua)
+    })
 }
+
+/// What [`run_expanded`] calls to run a `#` command a line holds.
+pub(crate) type RunSlash<'a> =
+    dyn FnMut(&mut Profile, &mut Connection, &str, &mut ApplyResult) -> InputResult + 'a;
 
 /// Run the steps a line expanded to, in order: each command goes out as
 /// text and each script alias body runs where it stands, adding to `lua`
 /// what it asks for besides its sends and echo lines. A command that is a
 /// `#walk` runs it, and the steps after it ride in the walk, so they wait
-/// for it to end and run where it takes you. Every other `#` command
-/// goes out as text, as it always did. The walker runs what a walk held
-/// this way once you arrive.
+/// for it to end and run where it takes you. Every other `#` command of
+/// yours runs through `slash`, where it stands. The walker runs what a
+/// walk held this way once you arrive.
 pub(crate) fn run_expanded(
     profile: &mut Profile,
     c: &mut Connection,
     steps: Vec<ExpandStep>,
     lua: &mut ApplyResult,
+    slash: &mut RunSlash<'_>,
 ) -> InputResult {
     let mut bytes = Vec::new();
     let mut echo = Vec::new();
     let mut steps = steps.into_iter();
     while let Some(step) = steps.next() {
         match step {
-            ExpandStep::Command(cmd) => {
+            ExpandStep::Slash(cmd) if walk::walk_args(&cmd).is_none() => {
+                // A `#` command of yours runs where it stands.
+                let mut ran = slash(profile, c, &cmd, lua);
+                bytes.append(&mut ran.bytes);
+                echo.append(&mut ran.echo);
+            }
+            ExpandStep::Command(cmd) | ExpandStep::Slash(cmd) => {
                 if let Some(args) = walk::walk_args(&cmd) {
                     let mut walked = walk::walk_result(args, steps.collect());
                     echo.append(&mut walked.echo);

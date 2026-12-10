@@ -90,7 +90,7 @@ pub(super) fn handle_slash(
         "vars" => slash_vars_list(profile, c),
         "list" => slash_list(profile, c, args),
         "lists" => slash_lists(profile, c),
-        "trigger" => slash_trigger(profile, args),
+        "trigger" => slash_trigger(profile, c, args),
         "untrigger" => slash_untrigger(profile, args),
         "triggers" => slash_triggers_list(profile),
         "highlight" | "high" => slash_highlight(profile, args),
@@ -98,7 +98,7 @@ pub(super) fn handle_slash(
         "highlights" => slash_highlights_list(profile),
         "prompt" => slash_prompt(profile, c, args),
         "unprompt" => slash_unprompt(profile, c),
-        "group" => slash_group(profile, args),
+        "group" => slash_group(profile, c, args),
         "groups" => slash_groups_list(profile),
         "tick" => slash_tick(profile, c, args),
         "lag" => InputResult::echo_lines(c.round_trip.report(tokio::time::Instant::now())),
@@ -146,6 +146,9 @@ slash commands:
   #lists                               list lists
   #trigger <name> {pattern} <action>   define or replace a trigger
   #untrigger <name>                    remove a trigger
+  #trigger <name> on|off [time]        turn one trigger on or off, for good,
+                                       for a time like 30 or 5m, or for
+                                       this connection with session
   #triggers                            list triggers
   #highlight [color] <words>           color the words in every line, like
                                        #highlight red Orla (also #high)
@@ -164,6 +167,8 @@ slash commands:
   #unprompt                            stop reading your prompt here
   #group <name> on|off                 enable/disable a group across
                                        triggers + aliases + macros + timers
+  #group <name> on|off <time>          the same for a time like 30 or 5m,
+                                       or for this connection with session
   #group <name>                        show current state of a group
   #groups                              list every group and its state
   #tick                                show tick timer state

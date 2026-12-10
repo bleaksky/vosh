@@ -74,6 +74,7 @@ fn line_pass(
     // Lua registered triggers wrote, so one apply takes both.
     outcome.append(run_trigger_scripts(p, c, &result));
     let mut apply = script::apply_actions(p, c, outcome);
+    queue_trigger_commands(&mut apply, &result);
     // The alerts ride on the match, so a line a trigger hides rings too,
     // and so does a line that names you.
     apply.alerts.extend(
@@ -108,6 +109,19 @@ pub(super) fn game_ticked(c: &mut Connection, step: Option<&TickStep>) {
     if let Some(step) = step {
         c.prompt.vars.tick_turned(!step.payload.fired);
     }
+}
+
+/// Queue the `#` commands the Send actions of `result` hold, to run
+/// through the input pipeline once the line has shown, as a line your
+/// own Lua gives `mud.input` runs: under its limits, and without the
+/// commands kept from Lua, which read a file or replace your profile.
+fn queue_trigger_commands(apply: &mut ApplyResult, result: &LineResult) {
+    apply.inputs.extend(
+        result
+            .commands
+            .iter()
+            .map(|command| (crate::input::LineFrom::YourLua, command.clone())),
+    );
 }
 
 /// Run the Lua bodies of the Script actions in `result`, with their
@@ -641,6 +655,7 @@ fn prompt_block(
     }
     let outcome = run_trigger_scripts(p, c, &result);
     let mut apply = script::apply_actions(p, c, outcome);
+    queue_trigger_commands(&mut apply, &result);
     batch.prompt_vars = true;
     batch.prompt = true;
     // The prompt draws with the packets that came before it.
@@ -779,6 +794,7 @@ fn unread_partial(
         None => true,
         Some(text) => text.as_bytes() != bare.as_ref(),
     } || !result.sends.is_empty()
+        || !result.commands.is_empty()
         || !result.routes.is_empty()
         || !result.scripts.is_empty();
     let mut apply = ApplyResult::default();
@@ -786,6 +802,7 @@ fn unread_partial(
         script::snapshot_vars(p, c);
         let outcome = run_trigger_scripts(p, c, &result);
         apply = script::apply_actions(p, c, outcome);
+        queue_trigger_commands(&mut apply, &result);
         // The webview hears every prompt a Prompts trigger acted on.
         batch.prompt_vars = true;
     }
