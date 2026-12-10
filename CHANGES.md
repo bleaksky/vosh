@@ -2,6 +2,27 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.98.1, December 10, 2026
+
+Highlight a word with one command, run a command after a time, and read `#help` in a card.
+
+### New
+
+- `#highlight` colors a word or a phrase in every line, such as `#highlight red Orla`. `#high` is the short form. Leave the color out for bright yellow. `#unhighlight` stops it, and `#highlights` lists your words.
+- A highlight takes a hex color, such as `#highlight #ff8800 Maren`. A trigger made with `#trigger` takes one too.
+- `#delay` runs a command one time after a time, such as `#delay 30 stand` or `#delay 5m look`. `#delay` alone lists the commands that wait, and `#delay cancel` drops them.
+- `#trigger <name> on` and `#trigger <name> off` turn one trigger on or off.
+- Add a time or the word `session` to turn a trigger or a group back automatically, such as `#group Fight off 5m`.
+- An alias and the send of a trigger can hold a `#` command, and Vosh runs it. Thus a trigger can turn a group off, or an alias can start a delay.
+- `#help <command>` tells you about one command, such as `#help trigger`. It shows each form of the command, an example, and related commands.
+- A trigger can match the name of your target. Select `Your target’s name` in the `Match` menu of the trigger.
+
+### Changed
+
+- The name of your target shows in the target color on every line, not only in the list of the room. The `Room, time, and weather colors` preset does this.
+- `#help` and the lists of `#aliases`, `#triggers`, `#highlights`, `#groups`, `#vars`, `#lists`, `#qkeys` and `#delay` show in a card in the terminal. The card takes its color from your theme.
+- The slash command reference in Help gives an example for each command, and it lists `#echo`.
+
 ## 0.98.0, December 10, 2026
 
 Your quick keys stay after a restart, and a connection tells you how it went.
