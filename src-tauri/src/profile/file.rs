@@ -23,6 +23,7 @@ use crate::profile::ui::{
     coerce_affects_thresholds, coerce_input_echo_mark_text, read_input_echo_mark,
     read_theme_follow, set_input_echo_mark, set_theme_follow, UiConfig,
 };
+use crate::session::connection::QuickKeys;
 use crate::tick::{TickConfig, TickSettings};
 
 #[derive(Debug, Error)]
@@ -45,6 +46,10 @@ pub(crate) struct ProfileConfig {
     /// in order. Out of the file while there are none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profile_lists: BTreeMap<String, Vec<String>>,
+    /// The quick keys `#qkey` sets, in the order `#qkeys` lists them.
+    /// Out of the file while they are the stock slots with no verbs.
+    #[serde(default, skip_serializing_if = "QuickKeys::is_stock")]
+    pub quick_keys: QuickKeys,
     /// Every trigger. Room triggers go under `room_triggers` on disk,
     /// see [`trigger_lists`].
     #[serde(flatten, with = "trigger_lists")]
@@ -280,6 +285,7 @@ impl ProfileConfig {
             tick,
             ui,
             plugins,
+            quick_keys: profile.quick_keys.clone(),
             macros: profile.macros.clone(),
             timers: profile.timers.clone(),
             disabled_alias_groups,
@@ -446,6 +452,10 @@ impl ProfileConfig {
         profile.plugins = PluginsPersist {
             enabled: self.plugins.enabled.clone(),
         };
+
+        // Quick keys: replace, by the rule `#qkey` keeps. Each session
+        // on the profile takes them before its next line.
+        profile.quick_keys = self.quick_keys.checked();
 
         // Macros round-trip whole; the disabled-groups set lives
         // directly on Profile because there is no MacroStore wrapper.
@@ -762,6 +772,44 @@ count = 3
             .unwrap()
             .apply_to(&mut again);
         assert_eq!(again.reconnect, OnSwitch(false));
+    }
+
+    #[test]
+    fn quick_keys_round_trip_and_stay_out_of_the_file_while_stock() {
+        use crate::session::connection::QuickKey;
+        let mut profile = Profile::default();
+        let stock = toml::to_string(&ProfileConfig::from_profile(&profile)).unwrap();
+        assert!(!stock.contains("quick_keys"), "{stock}");
+
+        profile.quick_keys.0[0].verb = "backstab".into();
+        profile.quick_keys.0.push(QuickKey {
+            name: "hh".into(),
+            verb: "cast heal".into(),
+        });
+        let text = toml::to_string(&ProfileConfig::from_profile(&profile)).unwrap();
+        let mut back = Profile::default();
+        toml::from_str::<ProfileConfig>(&text)
+            .unwrap()
+            .apply_to(&mut back);
+        assert_eq!(back.quick_keys, profile.quick_keys);
+
+        // A file you edit by hand keeps the rule `#qkey` keeps: one word
+        // that is no target word, and the first key of a name.
+        let edited = "[[quick_keys]]\nname = \"gg\"\nverb = \" kick \"\n\n\
+                      [[quick_keys]]\nname = \"gg\"\nverb = \"bash\"\n\n\
+                      [[quick_keys]]\nname = \"tar\"\nverb = \"kill\"\n\n\
+                      [[quick_keys]]\nname = \"two words\"\nverb = \"kill\"\n\n\
+                      [[quick_keys]]\nname = \"zz\"\n";
+        toml::from_str::<ProfileConfig>(edited)
+            .unwrap()
+            .apply_to(&mut back);
+        let keys: Vec<(&str, &str)> = back
+            .quick_keys
+            .0
+            .iter()
+            .map(|key| (key.name.as_str(), key.verb.as_str()))
+            .collect();
+        assert_eq!(keys, [("gg", "kick"), ("zz", "")]);
     }
 
     #[test]

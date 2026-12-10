@@ -497,7 +497,16 @@ pub(crate) async fn target_get(
     session: Option<SessionId>,
 ) -> Result<TargetPayload, String> {
     let session = state.session(session)?;
-    let c = session.connection.lock();
+    // A session takes the quick keys of its profile before its first
+    // line too, so the bar shows them from the start. A profile a line
+    // holds is never waited for, since that line hands the keys over
+    // itself.
+    let open = session.profile();
+    let p = open.try_lock();
+    let mut c = session.connection.lock();
+    if let Some(p) = p.as_ref() {
+        c.target.follow(&p.quick_keys);
+    }
     Ok(TargetPayload::of(&c))
 }
 

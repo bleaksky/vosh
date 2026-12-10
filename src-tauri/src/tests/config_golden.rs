@@ -696,6 +696,16 @@ fn full_profile() -> ProfileConfig {
         plugins: PluginsPersist {
             enabled: vec!["vitals_alert".into()],
         },
+        quick_keys: crate::session::connection::QuickKeys(vec![
+            crate::session::connection::QuickKey {
+                name: "gg".into(),
+                verb: "backstab".into(),
+            },
+            crate::session::connection::QuickKey {
+                name: "xx".into(),
+                verb: String::new(),
+            },
+        ]),
         macros: full_macros(),
         timers: vec![Timer {
             id: 1,

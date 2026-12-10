@@ -2533,7 +2533,8 @@ async fn target_goblin_and_mark_your_prompt(h: &Harness) {
 }
 
 // A profile switch while you play keeps what belongs to the connection.
-// Your target and quick keys stay, the packets of the login stay, so the
+// Your target stays, your quick keys become the next profile's, and the
+// target display hears of them. The packets of the login stay, so the
 // sky still draws, and the tick counts on and stays on, although the next
 // profile saved it off. Only the values Lua gave your prompt drop. The
 // guard keeps other tests off the shared native grid.
@@ -2546,6 +2547,7 @@ async fn a_profile_switch_while_connected_keeps_your_target_prompt_and_tick() {
     let mut healer = crate::profile::file::ProfileConfig::default();
     healer.set_prompt(codes_and_sky());
     healer.tick.enabled = false;
+    healer.quick_keys.0[0].verb = "heal".into();
     healer
         .save(&h.profile_file("Healer").await)
         .expect("Healer's file");
@@ -2566,14 +2568,15 @@ async fn a_profile_switch_while_connected_keeps_your_target_prompt_and_tick() {
     .await
     .expect("the switch");
 
-    // Your target and quick keys stay, and the target display hears
-    // nothing that clears them.
+    // Your target stays, and the target display hears nothing that
+    // clears it. The quick keys are Healer's, which it hears of.
     h.type_line("tar").await;
     h.until_shown("current target: goblin").await;
     h.type_line("#qkeys").await;
-    h.until_shown("gg  ->  kill").await;
+    h.until_shown("gg  ->  heal").await;
     let heard = &h.events("session://target")[targets..];
     assert!(heard.iter().all(|t| t["name"] == "goblin"), "{heard:?}");
+    assert_eq!(heard[0]["quick_keys"][0]["verb"], "heal", "{heard:?}");
 
     // The next pulse draws your prompt, and the sky comes from the
     // packet of the login, since the game sends no World.Time after it.

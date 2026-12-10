@@ -59,6 +59,10 @@ pub(crate) struct Profile {
     /// switch tell it themselves. A profile switch or replace leaves this
     /// alone.
     pub(crate) macro_group_toggles: u64,
+    /// Your quick keys, which the file saves and `#qkey` changes. Every
+    /// session on the profile fires them from a copy on its connection,
+    /// see [`crate::session::connection::TargetState::follow`].
+    pub(crate) quick_keys: crate::session::connection::QuickKeys,
     /// Moves each time a group of any list turns on or off, through
     /// [`crate::script::set_list_group`]: `#group`, Lua, or the switch on a
     /// group heading in Settings. [`crate::app::events::ListRevisions`]

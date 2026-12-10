@@ -637,7 +637,7 @@ fn an_import_tells_every_window_once() {
 
         // A new profile changes the list and that profile.
         let listening = Heard::listen(&app, &[PROFILES_CHANGED, PROFILE_CHANGED]);
-        apply_import(
+        Box::pin(apply_import(
             handle,
             &state,
             "Healer profile.toml",
@@ -645,7 +645,7 @@ fn an_import_tells_every_window_once() {
             AddAs::New,
             "Healer",
             &[],
-        )
+        ))
         .await
         .unwrap();
         listening.finish("an import as a new profile", &mut heard, &mut want);
@@ -667,7 +667,7 @@ fn an_import_tells_every_window_once() {
             PROFILE_CHANGED,
         ]);
         let listening = Heard::listen(&app, &events);
-        apply_import(
+        Box::pin(apply_import(
             handle,
             &state,
             "Healer profile.toml",
@@ -675,7 +675,7 @@ fn an_import_tells_every_window_once() {
             AddAs::Replace,
             DEFAULT_PROFILE_NAME,
             &[],
-        )
+        ))
         .await
         .unwrap();
         listening.finish("an import over the selected profile", &mut heard, &mut want);

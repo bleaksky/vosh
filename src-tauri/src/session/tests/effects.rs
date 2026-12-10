@@ -155,6 +155,7 @@ fn tick_and_lua_lines_note_what_they_ask_of_the_profile() {
             dirty: false,
             tick_before: None,
             prompt: None,
+            quick_keys: false,
         }
     );
     assert!(p.aliases.get("greet").is_none());
@@ -415,4 +416,50 @@ fn a_timer_in_a_group_that_is_off_waits_and_starts_fresh_when_it_comes_back() {
     );
     assert_eq!(due_settings_timers(&p, &mut next, secs(30)), ["timer 2"]);
     assert_eq!(due_settings_timers(&p, &mut next, secs(35)), ["timer 1"]);
+}
+
+#[test]
+fn a_quick_key_goes_in_the_profile_and_every_session_on_it_takes_it() {
+    let state = AppState::default();
+    let mut p = Profile::default();
+    let mut one = Connection::default();
+    let mut two = Connection::default();
+    assert!(p.quick_keys.is_stock());
+
+    let run = super::run_fired_locked(&state, &mut p, &mut one, "#qkey gg kick", None);
+    assert!(run.effects.dirty, "the file saves it");
+    assert!(run.effects.quick_keys, "the other sessions hear of it");
+    assert_eq!(p.quick_keys.0[0].verb, "kick");
+    assert_eq!(p.quick_keys.0, one.target.quick_keys);
+    assert!(run.shown.target.is_some());
+
+    // The other session takes the key before its next line, which
+    // fires it, and its target display hears of it.
+    two.target.name = Some("ogre".into());
+    let run = super::run_fired_locked(&state, &mut p, &mut two, "gg", None);
+    assert_eq!(run.apply.send_bytes, b"kick ogre\r\n");
+    assert!(!run.effects.quick_keys);
+    let shown = run.shown.target.expect("the keys it took");
+    assert_eq!(shown.quick_keys[0].verb, "kick");
+
+    // Clearing one changes the profile too, and a line that changes no
+    // key says nothing.
+    let run = super::run_fired_locked(&state, &mut p, &mut two, "#qkey clear gg", None);
+    assert!(run.effects.quick_keys);
+    assert!(p.quick_keys.0.iter().all(|key| key.name != "gg"));
+    let run = super::run_fired_locked(&state, &mut p, &mut one, "#qkeys", None);
+    assert!(!run.effects.quick_keys);
+    assert_eq!(one.target.quick_keys, p.quick_keys.0);
+}
+
+#[test]
+fn a_profile_laid_over_hands_the_session_its_quick_keys() {
+    let state = AppState::default();
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let _ = super::run_fired_locked(&state, &mut p, &mut c, "#qkey gg kick", None);
+    let run = super::run_fired_locked(&state, &mut p, &mut c, "#profile reset", None);
+    assert!(p.quick_keys.is_stock());
+    assert_eq!(c.target.quick_keys, p.quick_keys.0);
+    assert!(run.shown.target.is_some());
 }

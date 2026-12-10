@@ -7,11 +7,12 @@ use serde_json::Value;
 use vosh_automation::alias::AliasStore;
 
 use super::{split_first_word, InputResult};
+use crate::profile::live::Profile;
 use crate::session::connection::{Connection, QuickKey, RoomChar};
 
 const TARGET_KEYWORDS: &[&str] = &["tar", "tarn", "tarp", "tarclear"];
 
-pub(super) fn is_target_keyword(name: &str) -> bool {
+pub(crate) fn is_target_keyword(name: &str) -> bool {
     TARGET_KEYWORDS.contains(&name)
 }
 
@@ -191,9 +192,16 @@ pub(super) fn slash_target(c: &mut Connection, args: &str) -> InputResult {
     run_target_set(c, args)
 }
 
-/// `#qkey`, which sets a quick key on `c`, or clears one. A name your
-/// `aliases` use stays theirs.
-pub(super) fn slash_qkey(c: &mut Connection, aliases: &AliasStore, args: &str) -> InputResult {
+/// `#qkey`, which sets a quick key, or clears one. The profile keeps the
+/// keys, and `c` holds the copy its session fires. A name your aliases
+/// use stays theirs.
+pub(super) fn slash_qkey(profile: &mut Profile, c: &mut Connection, args: &str) -> InputResult {
+    let result = set_quick_key(c, &profile.aliases, args);
+    profile.quick_keys.0.clone_from(&c.target.quick_keys);
+    result
+}
+
+fn set_quick_key(c: &mut Connection, aliases: &AliasStore, args: &str) -> InputResult {
     let (name, rest) = split_first_word(args);
     if name.is_empty() {
         return InputResult::error("usage: #qkey <name> <verb>  |  #qkey clear <name>");
