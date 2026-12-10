@@ -2345,7 +2345,7 @@ You asked on December 10 for Vosh to keep quick keys, which went back to the sto
 
 Where K1 departs from what you approved. Nothing. `fixtures/config` gains the keys in the three full profile goldens.
 
-At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. Tests cover the file round trip, a key set in one session firing in another, a profile laid over, and the switch against the fake game. No run of the app restarted with a key set, so your app check waits.
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. Tests cover the file round trip, a key set in one session firing in another, a profile laid over, and the switch against the fake game. No run of the app restarted with a key set before the close. You checked K1 in the dev window on December 10 and it passed. For K2 you chose the terminal, and the time the connection opened, the idle time and the reconnects beside the first five figures.
 
 ## Part 5. Decisions for you
 
