@@ -167,12 +167,12 @@ The tick sound plays only for the session in front. The `Connected`, `Connection
 Each session keeps these things of its own.
 
 - Its terminal and scrollback, and its command line with its history and the text you left in it. Also the world it dials.
-- Its target, its quick keys, and the count of its tick.
+- Its target and the count of its tick.
 - Its session variables, set with `#var`.
 - Its recorder, so `#record` takes only the commands you type in that session.
 - Its Lua, with the plugins its profile turns on, the scripts you load with `#script load`, and the aliases its plugins make. When Vosh stops the Lua of a trigger or an alias, it stays off only in that session.
 
-The sessions on one profile share everything the profile holds. That is its aliases, triggers, macros, and timers, and its groups and profile variables. It is also its tick settings, its prompt design, its loadouts, and its panes. A change from any of these sessions reaches the others at once and saves one time. So `#group combat off` turns that group off in every session on the profile, and so does its switch in Settings.
+The sessions on one profile share everything the profile holds. That is its aliases, triggers, macros, and timers, its quick keys, and its groups and profile variables. It is also its tick settings, its prompt design, its loadouts, and its panes. A change from any of these sessions reaches the others at once and saves one time. So `#group combat off` turns that group off in every session on the profile, and so does its switch in Settings.
 
 Each `#tick` command that changes a setting reaches all the sessions on the profile. But `#tick reset` restarts the count of its own session only. `#profile load` and `#profile reset` also reach all of them. Each of the other sessions prints a line that names the session where you typed the command.
 
@@ -1322,7 +1322,7 @@ Set a target with `tar`, and Vosh keeps it in the status line. A quick key pairs
 - To set a quick key, type `#qkey <name> <verb>`, such as `#qkey gg backstab`. Then type `gg` as the first word of a command. Vosh sends `backstab` and your target. Vosh doesn't echo it, because the backend echoes the expansion instead.
 - Type `#qkeys` to list the quick keys. Type `#qkey clear <name>` to clear one.
 
-When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $target` aims at your current target. Each session keeps its own target and its own quick keys. A new session starts from the stock `gg`, `xx`, `zz`, and `tt` slots. Every session goes back to them when you restart. So set your verbs again with `#qkey` after each launch.
+When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $target` aims at your current target. Each session keeps its own target. Your profile keeps the quick keys, so they are there after you restart Vosh, and each profile has its own. The sessions on one profile share them. A new profile starts with the `gg`, `xx`, `zz`, and `tt` slots, which have no verbs.
 
 ## Make it yours
 
