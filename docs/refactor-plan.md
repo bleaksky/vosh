@@ -2347,6 +2347,22 @@ Where K1 departs from what you approved. Nothing. `fixtures/config` gains the ke
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. Tests cover the file round trip, a key set in one session firing in another, a profile laid over, and the switch against the fake game. No run of the app restarted with a key set before the close. You checked K1 in the dev window on December 10 and it passed. For K2 you chose the terminal, and the time the connection opened, the idle time and the reconnects beside the first five figures.
 
+#### December 10. K2, what a connection came to
+
+K2 is built on feat/connection-summary, which sits on K1, in the two commits before this record.
+
+- As a connection ends, Vosh prints two faint lines in the terminal, after the reason on a drop. `[Connected at 19:42 for 2h 14m. Round trip 48ms on average, from 31ms to 212ms.]` and `[You sent 1,204 lines, the last 31m 5s ago. The game sent 18,330 lines, 2.1 MB. Vosh reconnected 2 times.]`.
+- The times read as `#lag` writes them, a 24 hour clock, `2h 14m` and `48ms`.
+- The round trip is the mean, the least and the most of every reading the status line took, so it sends nothing to the game. A system that gives no reading leaves the sentence out, and one reading shows with no range.
+- The lines you sent are every line that left for the game, so your login and what your automation sent count. The idle time is since the last of them.
+- The reconnects are the redials that reached the game since you last connected yourself, left out at none.
+- A connection that never opened prints nothing.
+- HELP gains a paragraph where it tells what a disconnect does.
+
+Where K2 departs from what you approved. The lines print as the connection closes its log, so they show in the terminal and its scrollback and not in the saved log. The mockup said commands, and the build says lines, since Vosh counts lines.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. A test against the fake game connects, sends a line, disconnects and reads both lines on the screen. No run of the app showed them, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
