@@ -2416,6 +2416,15 @@ Where it stops. An alias of a plugin still runs no command, and its `#` lines go
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, cargo fmt, clippy and cargo test on macOS, with a fake game test where a trigger turns a group off for the session and the disconnect turns it back. No run of the app showed it, so your app check waits.
 
+#### December 10. D1, #delay
+
+You asked whether Vosh needs the alarms of CMUD. Settings timers repeat a command, and S1 switches a trigger or a group for a time, so the one gap was a command that runs once after a time, and you approved `#delay` for it. D1 is built on feat/delay-command, which sits on S1, in the two commits before this record.
+
+- `#delay <time> <command>` runs the command once after the time, in seconds or as `5m` or `2h`. The command runs as a line you type, so an alias expands and a `#` command runs, with the rights of whoever asked for the delay.
+- `#delay` lists what waits, soonest first. `#delay cancel` drops it all. A connection holds 100 at most, and what waits goes when the connection ends.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, cargo fmt, clippy and cargo test on macOS, with a fake game test where a delayed command reaches the game after its second. No run of the app showed it, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
