@@ -17,7 +17,7 @@ You connect from the session button. It sits in the middle of the title band, ov
 - To play in a second session next to this one, choose `New session…` instead. It opens a new row with a form. The form starts from the world you saved last.
 - Watch the dot change from connecting to connected.
 - At the login prompt, type your character name and press `Enter`.
-- When the server asks for a password, the command line changes to a masked field. The pill at its start reads `Password`. What you type doesn't show on screen. It doesn't echo to the terminal, go into command history, or go into the session log. Vosh sends it exactly as you type it, with no aliases, variables, or `#` commands. Press `Enter` to send it. Here `Shift+Enter` also sends it and doesn't add a line.
+- When the server asks for a password, the command line changes to a masked field. A lock shows at its start, and the field reads `Password` until you type. What you type doesn't show on screen. It doesn't echo to the terminal, go into command history, or go into the session log. Vosh sends it exactly as you type it, with no aliases, variables, or `#` commands. Press `Enter` to send it. Here `Shift+Enter` also sends it and doesn't add a line.
 
 While you're connected, the button shows your character name and the world. If a saved profile matches the host and port you dialed, Vosh changes to that profile before it connects. A profile set to log in as your character takes over right after login, when the server tells Vosh who you are.
 
@@ -230,7 +230,7 @@ The command line sends lines to the game. It sends single commands, chained comm
 - Paste text with more than one line into the command line. A single line sends at once. Two or more lines become a paste burst. By default Vosh sends one line every 500 ms. A `paste N/M esc cancels` counter shows in the command line.
 - To cancel every line of a burst that hasn't gone out yet, press `Esc`. A new paste also cancels the old burst.
 
-When `Enter` does something else, the command line names it in a pill where your mark sits. At a password prompt the pill reads `Password`. At the pager of the game it reads `More`, and `Enter` shows the next page. During a walk it reads `Walking` with the steps left, and `Esc` stops the walk. In the editor of the game it names your text, as Write your description shows.
+When `Enter` does something else, the command line shows a small icon where your mark sits, and the empty line names what happens. The icon, the edge of the line, and what you type take one color. At a password prompt the icon is a lock and the line reads `Password`. At the pager of the game the line reads `More`, and `Enter` shows the next page. During a walk the line reads `Walking` with the steps left, and `Esc` stops the walk. The number of steps stays beside the icon. In the editor of the game the icon is a pencil and the line names your text, as Write your description shows.
 
 When `Keep last command` is on in Settings under Input, then Command line, a command you send stays in the command line, fully selected. Press `Enter` again to send it again. Or start to type to replace it.
 
