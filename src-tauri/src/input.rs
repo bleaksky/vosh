@@ -6,6 +6,7 @@
 //! in it to the walker there.
 
 mod automation;
+pub(crate) mod card;
 pub(crate) mod help;
 pub(crate) mod history;
 pub(crate) mod profile;

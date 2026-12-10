@@ -124,10 +124,9 @@ pub(super) fn handle_slash(
         // `help_query`), so only the name of a command gets here.
         // The pipeline runs #delay before it gets here, with who asked.
         "delay" => slash_delay(c, args, super::LineFrom::YourLua),
-        "help" => InputResult::echo_lines(
-            super::help::lines(args)
-                .unwrap_or_else(|| HELP_TEXT.lines().map(str::to_string).collect()),
-        ),
+        "help" => {
+            InputResult::echo_lines(super::help::lines(args).unwrap_or_else(super::help::summary))
+        }
         "" => InputResult::error("missing slash command. try #help"),
         other => InputResult::error(format!("unknown slash command #{other}. try #help")),
     }

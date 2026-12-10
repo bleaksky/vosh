@@ -3,7 +3,14 @@ import { Terminal } from '@xterm/xterm';
 import fixture from '../../../fixtures/wash/fields.json';
 import { OutputShaper } from '../outputShaper';
 import { decodeOutputPayload } from '../../ipc/terminal';
-import { refillsWashes, WashPainter, washFields, WashWidth } from './xtermWash';
+import {
+  CARD_TINT,
+  cardField,
+  refillsWashes,
+  WashPainter,
+  washFields,
+  WashWidth,
+} from './xtermWash';
 
 // Washed lines on xterm paint the field the native renderer paints, in
 // the theme's colors (src-tauri/src/native/gpu/frame.rs). The lines are
@@ -47,12 +54,30 @@ describe('washFields', () => {
   it('gives the field the native renderer paints for every mark', () => {
     for (const c of fixture.cases) {
       const got = washFields(c.palette, c.ground);
-      expect([...got], c.name).toEqual(c.washes.map((w) => [w.tint, w.field]));
+      expect([...got], c.name).toEqual([
+        ...c.washes.map((w) => [w.tint, w.field]),
+        [CARD_TINT, c.card],
+      ]);
     }
+  });
+
+  it('moves a card on a light ground toward white', () => {
+    expect(cardField([0, 0, 238], [0xef, 0xe4, 0xd0])).toEqual([246, 240, 229]);
   });
 });
 
 describe('WashPainter', () => {
+  it('paints the rows of a card in the card fill, an empty row too', () => {
+    const open = '\x1b[48;2;9;19;29m';
+    const out = paint(`${open}\u00a0\x1b[0m\r\n${open} #echo\x1b[0m\r\n`);
+    // obsidian-ember's card fill is #181d25.
+    expect(out).not.toContain('48;2;9;19;29');
+    expect(out.split('\r\n').slice(0, 2)).toEqual([
+      '\x1b[48;2;24;29;37m\u00a0\x1b[0m\x1b[48;2;24;29;37m\x1b[K\x1b[49m',
+      '\x1b[48;2;24;29;37m #echo\x1b[0m\x1b[48;2;24;29;37m\x1b[K\x1b[49m',
+    ]);
+  });
+
   it('paints a washed line in the field, out to the last column', async () => {
     const out = paint(SANCTUARY);
     expect(out).not.toContain('48;2;51;51;0');

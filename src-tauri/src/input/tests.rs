@@ -2539,26 +2539,45 @@ fn help_with_a_command_tells_about_it_in_the_terminal() {
     }
     let mut p = Profile::default();
     let r = process(&mut p, "#help showme");
+    let plain: Vec<String> = r.echo.iter().map(|l| super::card::plain(l)).collect();
     assert_eq!(
-        r.echo,
+        plain,
         [
+            "",
+            "",
+            "#echo   also #showme",
+            "",
             "#echo <text>                         print text locally (also #showme)",
             "",
-            "This prints text in your terminal and sends nothing to the game. Variables fill in, so an alias or a timer can show you a value.",
-            "For example, type  #echo tank is $tank",
+            "This prints text in your terminal and sends nothing to the game. Variables",
+            "fill in, so an alias or a timer can show you a value.",
+            "",
+            "Try       #echo tank is $tank",
+            "See also  #var   #delay",
+            "",
+            "",
         ]
     );
+    // Each row of the card carries the card signal, and the lines around
+    // it are plain.
+    assert!(r.echo[0].is_empty() && r.echo.last().unwrap().is_empty());
+    for row in &r.echo[1..r.echo.len() - 1] {
+        assert!(row.starts_with("\x1b[48;2;9;19;29m"), "{row:?}");
+        assert!(row.ends_with("\x1b[0m"), "{row:?}");
+    }
     // A family prints each of its commands, and a line that carries on.
-    let r = process(&mut p, "#help unhigh").echo;
-    assert!(r[0].starts_with("#highlight [color] <words> "), "{r:?}");
-    assert!(
-        r[1].trim_start().starts_with("#highlight red Orla"),
-        "{r:?}"
-    );
+    let r: Vec<String> = process(&mut p, "#help unhigh")
+        .echo
+        .iter()
+        .map(|l| super::card::plain(l))
+        .collect();
+    assert_eq!(r[2], "#highlight   also #high, #unhigh", "{r:?}");
+    assert!(r[4].starts_with("#highlight [color] <words> "), "{r:?}");
+    assert!(r[5].starts_with("#highlight red Orla"), "{r:?}");
     assert!(r.iter().any(|l| l.starts_with("#highlights ")), "{r:?}");
     // #trigger lists its actions too.
     let r = process(&mut p, "#help trigger").echo;
-    assert!(r.iter().any(|l| l.trim() == "gag"), "{r:?}");
+    assert!(r.iter().any(|l| super::card::plain(l) == "gag"), "{r:?}");
 }
 
 #[test]
@@ -2585,7 +2604,7 @@ fn every_command_has_help_of_its_own_and_a_place_in_the_help_file() {
             topic.example
         );
         assert!(
-            !super::help::lines(topic.heads[0]).unwrap()[0].is_empty(),
+            !super::card::plain(&super::help::lines(topic.heads[0]).unwrap()[4]).is_empty(),
             "{} has no line in the summary",
             topic.heads[0]
         );
@@ -2599,7 +2618,14 @@ fn help_alone_still_prints_the_summary() {
     }
     let mut p = Profile::default();
     let r = process(&mut p, "#help");
-    assert_eq!(r.echo.first().map(String::as_str), Some("slash commands:"));
+    assert_eq!(
+        super::card::plain(&r.echo[2]),
+        "Commands   #help <command> tells you more"
+    );
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| super::card::plain(l) == "trigger actions:"));
     let leftover = &r.bytes;
     assert!(leftover.is_empty(), "{leftover:?}");
 }

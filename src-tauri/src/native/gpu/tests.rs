@@ -1977,6 +1977,50 @@ fn a_lift_draws_on_a_band_only_while_bands_are_on() {
 }
 
 #[test]
+fn a_card_draws_under_its_rows_with_a_shadow_and_a_ring() {
+    let (r, g, b) = vosh_automation::trigger::CARD_TINT;
+    let open = format!("\x1b[48;2;{r};{g};{b}m");
+    let mut grid = TermGrid::new(12, 4);
+    grid.feed(format!("plain\r\n{open}\u{a0}\x1b[0m\r\n{open} card\x1b[0m\r\nplain").as_bytes());
+    let inputs = frame_inputs(&grid);
+    let frame = lay_out(&grid, &inputs);
+    // One card over the two rows, bands off: its shadow, its fill in the
+    // card color and its ring.
+    assert_eq!(frame.bands.len(), 1);
+    let card = &frame.instances[frame.bands[0].start as usize..frame.bands[0].end as usize];
+    assert_eq!(card.len(), 3);
+    let blue = inputs.wash_palette[4];
+    let ground = inputs.wash_ground;
+    let (fr, fg, fb) = vosh_automation::trigger::card_field(
+        (blue.r, blue.g, blue.b),
+        (ground.r, ground.g, ground.b),
+    );
+    assert_eq!(
+        card[1].color,
+        rgb_to_rgba(Rgb {
+            r: fr,
+            g: fg,
+            b: fb
+        })
+    );
+    // It starts at the top of the second row and is two rows tall, a
+    // band's reach wider than the pane on each side.
+    let cell_h = card[1].size[1] / 2.0;
+    assert_eq!(card[1].offset[1], cell_h);
+    assert_eq!(card[1].offset[0], -4.0);
+    // The shadow is bigger all round and says so with a width below zero.
+    assert!(card[0].uv_min[1] < 0.0);
+    assert!(card[0].size[0] > card[1].size[0]);
+    // Its rows draw clear, the signal cells and the plain ground alike,
+    // and so do the rows around it, where its shadow falls.
+    for row in 0..4 {
+        for col in [0, 3, 11] {
+            assert_eq!(ground_at(&frame, col, row), [0.0; 4], "{col},{row}");
+        }
+    }
+}
+
+#[test]
 fn a_washed_row_carries_its_field_across_the_row() {
     let (r, g, b) = vosh_automation::trigger::NamedColor::Red.wash_tint();
     let mut grid = TermGrid::new(12, 2);

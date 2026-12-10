@@ -256,3 +256,35 @@ html[data-underlay] .terminal-pane-live .terminal-sizer {
   min-height: 0;
   display: flex;
 }
+
+/* A card in xterm, the block a command answers in. xterm paints its rows
+   in the card fill, square, across the text. cardEdges.ts lays an empty
+   box over each card, 4 px wider than the text on each side: its side
+   borders carry the fill out to round corners, and its shadows are the
+   ring and the lift. The right border reaches 3 px back over the text,
+   since xterm's DOM renderer stops its last cell that far short of the
+   screen's edge. The layer clips at the text's first and last row. */
+.card-edge-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.card-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border: 0 solid var(--card-fill);
+  border-width: 0 7px 0 4px;
+  border-radius: var(--r-key);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 7%),
+    0 4px 12px rgb(0 0 0 / 55%);
+}
+
+:root[data-appearance='light'] .card-edge {
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 4px 12px rgb(60 40 10 / 22%);
+}

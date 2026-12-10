@@ -65,12 +65,34 @@ function washField(mark: Rgb, ground: Rgb): Rgb {
  *  in ANSI order and its ground, the way the native renderer finds them. */
 export function washFields(ansi16: readonly string[], ground: string): WashFields {
   const g = parseHex(ground);
-  return new Map(
+  const fields = new Map(
     CANONICAL.map((c, i) => [
       toHex([c[0] >> 2, c[1] >> 2, c[2] >> 2]),
       toHex(washField(parseHex(ansi16[i] ?? '#000000'), g)),
     ]),
   );
+  fields.set(CARD_TINT, toHex(cardField(parseHex(ansi16[4] ?? '#000000'), g)));
+  return fields;
+}
+
+/** The background a card's rows carry, CARD_TINT in the trigger crate.
+ *  A command answers in a card (src-tauri/src/input/card.rs). */
+export const CARD_TINT = '#09131d';
+
+/** card_field in the trigger crate, in the same f32 math: a dark ground
+ *  moves toward the theme's blue, a light one toward white. */
+export function cardField(blue: Rgb, ground: Rgb): Rgb {
+  const luma = Math.fround(
+    Math.fround(Math.fround(0.2126) * ground[0]) +
+      Math.fround(Math.fround(0.7152) * ground[1]) +
+      Math.fround(Math.fround(0.0722) * ground[2]),
+  );
+  const dark = luma < 128;
+  const to: Rgb = dark ? blue : [255, 255, 255];
+  const by = Math.fround(dark ? 0.16 : 0.45);
+  const mix = (t: number, g: number) =>
+    Math.round(Math.fround(g + Math.fround(Math.fround(t - g) * by)));
+  return [mix(to[0], ground[0]), mix(to[1], ground[1]), mix(to[2], ground[2])];
 }
 
 /** Whether a pane fills anew from the scrollback when its wash fields

@@ -22,7 +22,7 @@ pub mod readable;
 pub mod store;
 
 pub use action::{HighlightStyle, TriggerAction};
-pub use color::{HexColor, NamedColor};
+pub use color::{card_field, HexColor, NamedColor, CARD_TINT};
 pub use engine::{
     matching, process_on_ground, process_pass, LineResult, MatchScope, Pass, TriggerAlert,
 };
