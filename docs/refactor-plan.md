@@ -2363,6 +2363,20 @@ Where K2 departs from what you approved. The lines print as the connection close
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. A test against the fake game connects, sends a line, disconnects and reads both lines on the screen. No run of the app showed them, so your app check waits.
 
+#### December 10. K3, an icon for the mode on the command line
+
+You said the pills that name a password prompt and the other modes sit too large, and chose the icon look from four mockups, with the icon small and centered on the line and the line's text in the icon's color. K3 is built on feat/mode-icons, which sits on K2, in the two commits before this record.
+
+- A 16 px icon takes the pill's place where your mark sits: a lock for a password, a pencil for the game's editor, two chevrons down for More, an arrow for a walk. The row centers it.
+- The placeholder names the mode. `Password`, `Description. Type @ on a blank line to finish`, `More. Press Enter for the next page`, `Walking, 12 steps left. Esc stops the walk`.
+- A short count stays beside the icon while you type, `4/30` in the editor and the steps left on a walk, so you keep the line you are on. Past the editor's limit it turns to the warn color, as the pill's count did.
+- The icon, the count and what you type take the mode color mixed toward the text color, and the placeholder a fainter mix. The 2 px edge at the row's left stays, and the wash across the row goes.
+- In the game's editor the icon is still the button that opens Open in the writing card and Finish, with a small chevron after the count. Each icon carries its full name as a tooltip and for a screen reader.
+
+Where K3 departs from the mockup. The mockup put the count in the placeholder alone, where it would go as you type, so the build keeps a short count beside the icon.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check and cargo test on macOS. The board drew the real component on a dark and a light theme, empty and while you type. No run of the app showed a mode, so your app check waits, with K2's.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
