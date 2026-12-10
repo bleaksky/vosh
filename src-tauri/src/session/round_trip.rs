@@ -210,6 +210,17 @@ pub(crate) struct RoundTrip {
     stalls: VecDeque<Stall>,
     /// Every stall since you connected, kept or not.
     stall_count: usize,
+    /// Every reading since you connected: their sum and count, the least
+    /// and the most.
+    all: Option<(Duration, u32, Duration, Duration)>,
+}
+
+/// The round trip over a whole connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Whole {
+    pub(crate) mean: Duration,
+    pub(crate) least: Duration,
+    pub(crate) most: Duration,
 }
 
 impl RoundTrip {
@@ -230,6 +241,15 @@ impl RoundTrip {
     pub(crate) fn record(&mut self, sample: Sample, now: Instant, at: NaiveTime) {
         let reading = sample.reading;
         self.latest = Some(reading);
+        self.all = Some(match self.all {
+            Some((sum, count, least, most)) => (
+                sum + reading,
+                count.saturating_add(1),
+                least.min(reading),
+                most.max(reading),
+            ),
+            None => (reading, 1, reading, reading),
+        });
         self.recent.push_back((now, reading));
         while self
             .recent
@@ -262,6 +282,20 @@ impl RoundTrip {
             }
             None => {}
         }
+    }
+
+    /// When you connected on your local clock, None while not connected.
+    pub(crate) fn connected_at(&self) -> Option<NaiveTime> {
+        self.connected_at
+    }
+
+    /// The readings since you connected, None when none came.
+    pub(crate) fn whole(&self) -> Option<Whole> {
+        self.all.map(|(sum, count, least, most)| Whole {
+            mean: sum / count.max(1),
+            least,
+            most,
+        })
     }
 
     /// The median of the readings of the last ten minutes.
@@ -328,7 +362,7 @@ pub(crate) fn shown(reading: Duration) -> String {
 
 /// How long a stall lasted, in whole seconds, then minutes and seconds,
 /// then hours and minutes.
-fn span(d: Duration) -> String {
+pub(crate) fn span(d: Duration) -> String {
     let secs = (d.as_millis() + 500) / 1000;
     match secs {
         0..60 => format!("{secs}s"),

@@ -2828,3 +2828,36 @@ async fn a_bash_with_lines_typed_ahead_and_a_trigger_line_is_no_stall() {
     h.until_shown("no stalls since you connected at ").await;
     h.finish(grid).await;
 }
+
+// A connection that ends says what it came to in the terminal: when it
+// opened and for how long, what you sent and what the game sent. The
+// guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_disconnect_says_what_the_connection_came_to() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.connect().await;
+    h.until_shown("Welcome to the fake Aabahran, Tester.").await;
+    h.type_line("look").await;
+    h.disconnect().await;
+    h.until_shown("[Connected at ").await;
+    let screen = h.screen();
+    let said = |start: &str| {
+        screen
+            .iter()
+            .find(|row| row.starts_with(start))
+            .unwrap_or_else(|| panic!("no row starts with {start}: {screen:#?}"))
+            .clone()
+    };
+    let first = said("[Connected at ");
+    assert!(first.contains(" for "), "{first}");
+    let second = said("[You sent ");
+    assert!(second.contains(" ago. The game sent "), "{second}");
+    assert!(
+        second.ends_with("bytes.]") || second.ends_with("KB.]"),
+        "{second}"
+    );
+    assert!(!second.contains("reconnected"), "{second}");
+    h.finish(grid).await;
+}

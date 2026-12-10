@@ -81,6 +81,11 @@ pub(super) struct Conn<R: tauri::Runtime> {
     pub(super) session: Arc<Session>,
     /// What the loop counts on its hot path, see [`PerfCounters`].
     pub(super) perf: PerfCounters,
+    /// When the loop began, and the bytes and lines the game sent since,
+    /// for the summary as the connection ends.
+    pub(super) began: Instant,
+    pub(super) bytes_in: u64,
+    pub(super) lines_in: u64,
     /// The session's output count after this loop last wrote. Output
     /// from elsewhere in the session moves the count, which closes the
     /// open row.
@@ -227,6 +232,9 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
         server_echo: ServerEcho::default(),
         session,
         perf: PerfCounters::default(),
+        began: Instant::now(),
+        bytes_in: 0,
+        lines_in: 0,
         seen_output,
         settle: Settle::default(),
         walker: Walker::default(),
@@ -664,10 +672,28 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
     // tail end with the connection, and so does this session's variable
     // that mirrors the target. Your quick keys outlive it, though not a
     // restart.
+    let ended;
     let (target_after, snoops) = {
         let mut p = conn.session.lock_profile().await;
         let mut c = conn.session.connection.lock();
         let had = c.clear_on_disconnect();
+        let now = Instant::now();
+        ended = c
+            .round_trip
+            .connected_at()
+            .map(|connected_at| super::summary::Ended {
+                connected_at,
+                lasted: now.duration_since(conn.began),
+                round_trip: c.round_trip.whole(),
+                lines_out: conn.stream.lines_out(),
+                idle: conn.stream.last_line().map(|at| now.duration_since(at)),
+                lines_in: conn.lines_in,
+                bytes_in: conn.bytes_in,
+                redials: conn
+                    .session
+                    .redials
+                    .load(std::sync::atomic::Ordering::Acquire),
+            });
         c.round_trip.disconnect();
         link = std::mem::take(&mut c.link);
         line_triggers = c.prompt.stage.line_trigger_notice();
@@ -711,6 +737,10 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
             reason: disconnect_reason.clone(),
         },
     );
+    // What the connection came to, after the reason the page prints.
+    if let Some(ended) = ended {
+        crate::output::echo_lines(&conn.app, &conn.session, &super::summary::lines(&ended));
+    }
     // A drop while you play may dial again, see `reconnect`.
     super::reconnect::after_drop(&conn.app, &conn.session, disconnect_reason.as_deref(), link)
         .await;

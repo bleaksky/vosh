@@ -605,6 +605,7 @@ async fn run_series<R: tauri::Runtime>(
         .await;
         match dialed {
             Ok(()) => {
+                session.redials.fetch_add(1, Ordering::AcqRel);
                 session.emit(
                     &app,
                     events::RECONNECT,
