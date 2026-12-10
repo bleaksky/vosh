@@ -91,6 +91,7 @@ describe('the outline of a topic', () => {
       '#group',
       '#tick',
       '#tick warn',
+      '#delay',
       '#lag',
       '#script',
       '#lua',
