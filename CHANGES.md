@@ -2,6 +2,22 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.98.0, December 10, 2026
+
+Your quick keys stay after a restart, and a connection tells you how it went.
+
+### New
+
+- Your profile keeps your quick keys. Set one with `#qkey`, and it is there after you restart Vosh. Each profile has its own quick keys, and the sessions on one profile share them.
+- When a connection ends, Vosh shows two faint lines in the terminal. They give the time you connected, how long the connection lasted, the round trip time, the lines you sent, how long ago you sent the last one, and what the game sent.
+- When Vosh reconnected after a drop, the second line also gives the number of times.
+
+### Changed
+
+- A small icon replaces the pill at the start of the command line at a password prompt, in the editor of the game, at the pager, and during a walk. The empty line names what happens, and the icon and what you type take one color.
+- In the editor of the game and during a walk, a short count stays beside the icon while you type.
+- When you change profiles, the session takes the quick keys of the new profile.
+
 ## 0.97.0, December 6, 2026
 
 Give a vital a color of your own, and add gauges, bars and buttons to a Lua pane.
