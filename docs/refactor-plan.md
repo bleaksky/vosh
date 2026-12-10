@@ -2361,7 +2361,7 @@ K2 is built on feat/connection-summary, which sits on K1, in the two commits bef
 
 Where K2 departs from what you approved. The lines print as the connection closes its log, so they show in the terminal and its scrollback and not in the saved log. The mockup said commands, and the build says lines, since Vosh counts lines.
 
-At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. A test against the fake game connects, sends a line, disconnects and reads both lines on the screen. No run of the app showed them, so your app check waits.
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, cargo fmt, clippy and cargo test on macOS. A test against the fake game connects, sends a line, disconnects and reads both lines on the screen. No run of the app showed them before the close. You checked K2 in the dev window on December 10 and it passed.
 
 #### December 10. K3, an icon for the mode on the command line
 
@@ -2375,7 +2375,7 @@ You said the pills that name a password prompt and the other modes sit too large
 
 Where K3 departs from the mockup. The mockup put the count in the placeholder alone, where it would go as you type, so the build keeps a short count beside the icon.
 
-At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check and cargo test on macOS. The board drew the real component on a dark and a light theme, empty and while you type. No run of the app showed a mode, so your app check waits, with K2's.
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check and cargo test on macOS. The board drew the real component on a dark and a light theme, empty and while you type. No run of the app showed a mode before the close. You checked K3 in the dev window on December 10 and it passed.
 
 ## Part 5. Decisions for you
 
