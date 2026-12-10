@@ -162,6 +162,7 @@ impl Connection {
     pub(crate) fn clear_on_disconnect(&mut self) -> bool {
         let had = self.target.name.is_some();
         self.target.name = None;
+        self.target.name_changed();
         self.target.room_idx = None;
         self.vars.remove("target");
         self.room_chars.clear();
@@ -225,6 +226,10 @@ pub(crate) struct TargetState {
     /// 1-based index into `room_chars` for the current target; `None`
     /// when the target isn't in the current room (or no target set).
     pub(crate) room_idx: Option<usize>,
+    /// The pattern that finds `name` in any line, for the triggers that
+    /// match Your target's name. None with no target, or a name too
+    /// short to look for. [`Self::name_changed`] keeps it with `name`.
+    pub(crate) mention: Option<regex::Regex>,
     /// Configurable quick-key slots. Defaults to `gg`/`xx`/`zz`/`tt`
     /// with empty verbs; users edit via `#qkey <name> <verb>`. They
     /// belong to the profile, which saves them, and this is the
@@ -242,6 +247,7 @@ impl Default for TargetState {
         Self {
             name: None,
             room_idx: None,
+            mention: None,
             quick_keys: Self::default_quick_keys(),
         }
     }
@@ -310,6 +316,14 @@ pub(crate) struct RoomChar {
 }
 
 impl TargetState {
+    /// Build the pattern of `name` again, after `name` changed.
+    pub(crate) fn name_changed(&mut self) {
+        self.mention = self
+            .name
+            .as_deref()
+            .and_then(vosh_automation::trigger::target_name_regex);
+    }
+
     /// Take the quick keys `profile` holds, when they are not the ones
     /// held here already. Returns whether they changed.
     pub(crate) fn follow(&mut self, keys: &QuickKeys) -> bool {

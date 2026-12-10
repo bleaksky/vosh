@@ -54,14 +54,17 @@ fn line_pass(
     scope: MatchScope,
     now: Instant,
 ) -> LinePass {
-    let result = vosh_automation::trigger::process_on_ground(
+    let result = vosh_automation::trigger::process_pass(
         &p.triggers,
         bytes,
         plain,
-        scope,
-        highlight_ground::get(),
-        highlight_ground::game(),
-        c.stop_key,
+        &vosh_automation::trigger::Pass {
+            scope,
+            ground: highlight_ground::get(),
+            game_ground: highlight_ground::game(),
+            key: c.stop_key,
+            target_name: c.target.mention.as_ref(),
+        },
     );
     let tick_step = tick_reset(p, c, plain, now);
     script::snapshot_vars(p, c);
@@ -365,14 +368,17 @@ pub(super) fn recolor_target(
 ) -> Option<vosh_prompt::stage::Recolored> {
     let place = c.target.room_idx?;
     let (raw, plain) = c.prompt.stage.recolorable(out, place)?;
-    let shown = vosh_automation::trigger::process_on_ground(
+    let shown = vosh_automation::trigger::process_pass(
         &p.triggers,
         raw,
         plain,
-        MatchScope::RoomTarget,
-        highlight_ground::get(),
-        highlight_ground::game(),
-        c.stop_key,
+        &vosh_automation::trigger::Pass {
+            scope: MatchScope::RoomTarget,
+            ground: highlight_ground::get(),
+            game_ground: highlight_ground::game(),
+            key: c.stop_key,
+            target_name: c.target.mention.as_ref(),
+        },
     )
     .display
     .map(String::into_bytes);

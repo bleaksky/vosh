@@ -107,6 +107,9 @@ export interface PresetSampleLine {
    *  room_target for the line of the one you target among them. A plain
    *  line leaves it out. */
   target?: Extract<TriggerTarget, 'room' | 'room_target'>;
+  /** What you gave tar, for a line that shows a trigger matching Your
+   *  target's name. */
+  named?: string;
   /** Words of the line a page draws as bars, never as text: a number or
    *  a name the line could hold, so the sample shows its shape and
    *  claims no value. */
@@ -874,7 +877,9 @@ export const PRESETS: Preset[] = [
   // the Room.Chars and Room.Items packets. The line of the one you target
   // with tar matches through the Your target match, in the theme's bright
   // red at a priority above the room yellow, so it stands out from the rest
-  // of the room. The exits and room colors are base colors, which fill only
+  // of the room. What you gave tar takes the same red in any other line
+  // that holds it, a scan or a second one of its kind in the room, as the
+  // word alone, through the Your target's name match. The exits and room colors are base colors, which fill only
   // what the game left uncolored, so an aura, a red [AFK] or a trap's red +
   // keeps its own color. WiZNET (act_wiz.c wiznet) turns its tag bold
   // magenta, where the game sends it white and grey.
@@ -890,8 +895,8 @@ export const PRESETS: Preset[] = [
     category: 'world',
     name: 'Room, time, and weather colors',
     description:
-      'Colors the exits green, what is in the room yellow, your target in the room bright ' +
-      'red, the time of day blue, a change in the weather pale blue, and the WiZNET tag ' +
+      'Colors the exits green, what is in the room yellow, your target in the room and its ' +
+      'name in any other line bright red, the time of day blue, a change in the weather pale blue, and the WiZNET tag ' +
       'magenta.',
     // The look in fixtures/room-colors/looks.json where your target, a
     // villager, fights a player who names it in their own line. Its exits
@@ -935,6 +940,10 @@ export const PRESETS: Preset[] = [
       {
         ...highlight('room.target', '^.+$', { fg: 'target', base: true }, 5),
         target: 'room_target',
+      },
+      {
+        ...highlight('target.name', '^.+$', { fg: 'target' }, 5),
+        target: 'target_name',
       },
       {
         name: 'time.of_day',

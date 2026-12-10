@@ -25,6 +25,7 @@ pub(crate) fn is_target_keyword(name: &str) -> bool {
 /// `>` marker shows on the right chip. First match wins.
 fn refresh_target_idx(c: &mut Connection) {
     c.target.room_idx = target_place(c.target.name.as_deref(), &c.room_chars);
+    c.target.name_changed();
     // Mirror the user target into the session's variables so `${target}`
     // works in alias expansions and Lua `mud.var("target")` reads it.
     // Clearing the target removes the variable rather than leaving it

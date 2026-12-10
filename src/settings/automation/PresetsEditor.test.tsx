@@ -310,7 +310,7 @@ describe('the Numpad movement card', () => {
 
   it('keeps the card of a trigger preset as it was', async () => {
     const card = await mount({ id: 'room_and_time', enabled: true });
-    expect(card.value('Adds')).toBe('6 triggers');
+    expect(card.value('Adds')).toBe('7 triggers');
     expect(card.keys()).toEqual([]);
     expect(card.value('Keys')).toBeUndefined();
     expect(card.note()).toBeUndefined();

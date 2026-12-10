@@ -86,7 +86,14 @@ export function drawSample(
   const reaches = (target: TriggerTarget = 'line') =>
     target === 'line' ||
     (target === 'room' && scope !== 'line') ||
-    (target === 'room_target' && scope === 'room_target');
+    (target === 'room_target' && scope === 'room_target') ||
+    (target === 'target_name' && line.named !== undefined);
+  // The name you gave tar where a word starts, as target_name_regex in
+  // crates/automation/src/trigger/store.rs builds it.
+  const named = new RegExp(
+    `\\b${(line.named ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*`,
+    'i',
+  );
   const triggers = presetTriggers(preset, colors)
     .map((t, n) => ({ t, n }))
     .sort((a, b) => b.t.priority - a.t.priority || a.n - b.n)
@@ -99,6 +106,7 @@ export function drawSample(
   let replaced = false;
   for (const t of triggers) {
     if (!t.enabled || !reaches(t.target)) continue;
+    if (t.target === 'target_name' && !named.test(line.text)) continue;
     for (const row of t.patterns) {
       const regex = new RegExp(row.pattern);
       if (!row.enabled || !regex.test(line.text)) continue;
@@ -116,7 +124,8 @@ export function drawSample(
         } else if (action.kind === 'highlight' && action.style.base) {
           base ??= styleColor(action.style);
         } else if (action.kind === 'highlight') {
-          spans.push([regex, styleColor(action.style)]);
+          // A Your target's name trigger colors the name, not its pattern.
+          spans.push([t.target === 'target_name' ? named : regex, styleColor(action.style)]);
         } else if (action.kind === 'route' && !routes.includes(action.pane)) {
           routes.push(action.pane);
         }
@@ -132,7 +141,7 @@ export function drawSample(
   const taken = chars.map(() => false);
   for (const [regex, color] of spans) {
     if (!color) continue;
-    for (const m of line.text.matchAll(new RegExp(regex.source, 'g'))) {
+    for (const m of line.text.matchAll(new RegExp(regex.source, `${regex.flags}g`))) {
       const start = m.index;
       const end = start + m[0].length;
       if (end === start || taken.slice(start, end).some(Boolean)) continue;

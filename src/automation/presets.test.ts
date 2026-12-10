@@ -120,7 +120,7 @@ describe('the Room, time, and weather colors preset', () => {
   it('is on from the start, under Rooms, time, and weather', () => {
     expect(preset?.name).toBe('Room, time, and weather colors');
     expect(preset?.description).toBe(
-      'Colors the exits green, what is in the room yellow, your target in the room bright red, the time of day blue, a change in the weather pale blue, and the WiZNET tag magenta.',
+      'Colors the exits green, what is in the room yellow, your target in the room and its name in any other line bright red, the time of day blue, a change in the weather pale blue, and the WiZNET tag magenta.',
     );
     expect(defaultEnabledIds()).toContain('room_and_time');
     expect(preset && PRESET_CATEGORIES[preset.category]).toBe('Rooms, time, and weather');
@@ -144,6 +144,8 @@ describe('the Room, time, and weather colors preset', () => {
       'room.exits': [{ fg: 'green', base: true }],
       'room.contents': [{ fg: 'yellow', base: true }],
       'room.target': [{ fg: 'bright_red', base: true }],
+      // The name alone, over whatever color its line has.
+      'target.name': [{ fg: 'bright_red' }],
       'time.of_day': [{ fg: 'blue' }],
       // The whole line in the true color 143 167 217, then a reset.
       'weather.change': ['\x1b[38;2;143;167;217m$0\x1b[0m'],
@@ -673,7 +675,7 @@ describe('the colors each preset names', () => {
     expect(none).toEqual(now);
   });
 
-  it('gives 24 swatches over the 74 triggers, each painting the triggers of the table', () => {
+  it('gives 24 swatches over the 75 triggers, each painting the triggers of the table', () => {
     const table = Object.fromEntries(
       PRESETS.map((p) => [
         p.id,
@@ -718,7 +720,7 @@ describe('the colors each preset names', () => {
       room_and_time: [
         ['Exits', 'green', 'highlight', 1],
         ['What is in the room', 'yellow', 'highlight', 1],
-        ['Your target', 'bright_red', 'highlight', 1],
+        ['Your target', 'bright_red', 'highlight', 2],
         ['Time of day', 'blue', 'highlight', 1],
         ['Weather change', '#8fa7d9', 'template', 1],
         ['WiZNET tag', 'magenta', 'highlight', 1],
@@ -726,7 +728,24 @@ describe('the colors each preset names', () => {
       numpad_movement: [],
     });
     expect(PRESETS.flatMap((p) => Object.keys(p.colors))).toHaveLength(24);
-    expect(PRESETS.flatMap((p) => p.triggers)).toHaveLength(74);
+    expect(PRESETS.flatMap((p) => p.triggers)).toHaveLength(75);
+  });
+
+  it('colors the name you gave tar in a line outside the room, and only where a word starts', () => {
+    const preset = PRESETS.find((p) => p.id === 'room_and_time');
+    if (!preset) throw new Error('no room preset');
+    // A villager standing in the next room, as a scan lists it.
+    const scanned = { text: 'A villager is here.', shows: 'target.name', named: 'villa' };
+    const drawn = drawSample(preset, scanned);
+    expect(drawn.fired).toEqual(['target.name']);
+    expect(drawn.runs).toEqual([
+      ['A ', null],
+      ['villager', 'bright_red'],
+      [' is here.', null],
+    ]);
+    // With no target the line stays as the game sent it.
+    expect(drawSample(preset, { text: scanned.text, shows: 'target.name' }).fired).toEqual([]);
+    expect(drawSample(preset, { ...scanned, named: 'lager' }).fired).toEqual([]);
   });
 
   it('names in each template and highlight only keys its preset has, each where it sits', () => {
