@@ -131,6 +131,34 @@ export function ChevronRightIcon(props: IconProps) {
   );
 }
 
+/** A padlock: what you type here stays hidden. */
+export function LockIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <rect x="3.5" y="7.25" width="9" height="6" rx="1.25" {...scale(props.size)} />
+      <path d="M5.5 7.25V5.5a2.5 2.5 0 0 1 5 0v1.75" {...scale(props.size)} />
+    </Glyph>
+  );
+}
+
+/** An arrow to the right: on the way. */
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M3 8h10M9.25 4.25L13 8l-3.75 3.75" {...scale(props.size)} />
+    </Glyph>
+  );
+}
+
+/** Two chevrons down: more below. */
+export function PageDownIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M4.5 4.25L8 7.75l3.5-3.5M4.5 8.5L8 12l3.5-3.5" {...scale(props.size)} />
+    </Glyph>
+  );
+}
+
 export function ChevronDownIcon(props: IconProps) {
   return (
     <Glyph {...props}>

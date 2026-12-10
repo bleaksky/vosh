@@ -1,13 +1,21 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import type { ModePill as Pill } from './modePill';
-import { ChevronDownIcon, VisuallyHidden } from '../ui';
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  LockIcon,
+  PageDownIcon,
+  PencilIcon,
+  VisuallyHidden,
+} from '../ui';
 import { MenuItem, MenuSurface, type MenuCloseReason, type MenuPlacer } from '../ui/MenuSurface';
 
-// The pill at the start of the command line: the mode's name, then its
-// count after a dot, the count in warn past the editor's limit. A screen
-// reader hears the label, which reads the count as words. In the game's
-// editor the pill is a button that opens a menu over it, with Open in
-// the writing card and Finish.
+// The icon at the start of the command line: one for the mode, in the
+// mode's color, then its short count, in warn past the editor's limit.
+// The line's placeholder names the mode in words, and a screen reader
+// hears the label, which reads the count as words. In the game's editor
+// the icon is a button that opens a menu over it, with Open in the
+// writing card and Finish.
 
 /** What the editor pill's menu does. */
 export interface EditorActions {
@@ -40,7 +48,7 @@ function menuOver(anchor: HTMLElement): MenuPlacer {
 export function LinePill({ pill, editor }: { pill: Pill; editor: EditorActions | null }) {
   if (pill.mode === 'editor' && editor) return <EditorPill pill={pill} actions={editor} />;
   return (
-    <span className="input-pill" role="status">
+    <span className="input-pill" role="status" title={pill.label}>
       <VisuallyHidden>{pill.label}</VisuallyHidden>
       <PillFace pill={pill} />
     </span>
@@ -65,6 +73,7 @@ function EditorPill({ pill, actions }: { pill: Pill; actions: EditorActions }) {
         type="button"
         className="input-pill"
         aria-label={pill.label}
+        title={pill.label}
         aria-haspopup="menu"
         aria-expanded={open}
         onMouseDown={keepCaret}
@@ -99,21 +108,22 @@ function EditorPill({ pill, actions }: { pill: Pill; actions: EditorActions }) {
   );
 }
 
+const ICONS = {
+  password: LockIcon,
+  editor: PencilIcon,
+  pager: PageDownIcon,
+  walk: ArrowRightIcon,
+} as const;
+
 function PillFace({ pill }: { pill: Pill }) {
+  const Icon = ICONS[pill.mode];
   return (
     <>
-      <span className="input-pill-name" aria-hidden="true">
-        {pill.name}
-      </span>
-      {pill.count !== null && (
-        <>
-          <span className="input-pill-dot" aria-hidden="true">
-            ·
-          </span>
-          <span className={`input-pill-count${pill.warn ? ' is-warn' : ''}`} aria-hidden="true">
-            {pill.count}
-          </span>
-        </>
+      <Icon />
+      {pill.short !== null && (
+        <span className={`input-pill-count${pill.warn ? ' is-warn' : ''}`} aria-hidden="true">
+          {pill.short}
+        </span>
       )}
     </>
   );

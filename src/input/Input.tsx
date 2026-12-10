@@ -742,6 +742,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="current-password"
+          placeholder={pill?.hint ?? undefined}
           aria-label="password input"
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}

@@ -180,7 +180,8 @@ async function mountLine(enabled = false, onOpenWriting?: (kind: string) => void
     },
     spellCheck: () =>
       findAll(host, (el) => el.tagName === 'TEXTAREA')[0]?.getAttribute('spellcheck'),
-    /** The pill as its face, with no pill as null. */
+    /** The count beside the mode's icon, empty for an icon alone, with
+     *  no icon as null. */
     pill: () => {
       const el = byClass('input-pill');
       if (!el) return null;
@@ -272,14 +273,14 @@ describe('the mode pill', () => {
     await pick({ mark: 'chevron' });
     await writingAt({ game: 'editor', editor: 'description', lines: 3 });
     expect(line.mark()).toBeNull();
-    expect(line.pill()).toBe('Description · 4 of 30');
+    expect(line.pill()).toBe('4/30');
     expect(line.pillLabel()).toBe('Description, line 4 of 30');
     expect(line.row()).toBe('input-row is-mode');
     expect(line.rowStyle()).toBe('--input-mode:var(--accent)');
-    expect(line.placeholder()).toBe('Type @ on a blank line to finish');
+    expect(line.placeholder()).toBe('Description. Type @ on a blank line to finish');
     expect(line.has('wr-cl-count')).toBe(false);
     await writingAt({ game: 'editor', editor: 'description', lines: 30 });
-    expect(line.pill()).toBe('Description · 31 of 30');
+    expect(line.pill()).toBe('31/30');
     expect(line.pillCount()).toBe('input-pill-count is-warn');
     expect(line.rowStyle()).toBe('--input-mode:var(--warn)');
     await writingAt({});
@@ -293,25 +294,27 @@ describe('the mode pill', () => {
   it('shows More at the pager and Walking while a walk runs', async () => {
     const line = await mountLine();
     await writingAt({ game: 'pager' });
-    expect(line.pill()).toBe('More');
-    expect(line.placeholder()).toBe('Press Enter for the next page');
+    expect(line.pill()).toBe('');
+    expect(line.pillLabel()).toBe('More');
+    expect(line.placeholder()).toBe('More. Press Enter for the next page');
     expect(line.rowStyle()).toBe('--input-mode:var(--secondary)');
     await writingAt({});
     await walkAt({ kind: 'walking', done: 1, total: 2, left: 'w', route: false });
-    expect(line.pill()).toBe('Walking · 1 step left');
+    expect(line.pill()).toBe('1');
     expect(line.pillLabel()).toBe('Walking, 1 step left');
-    expect(line.placeholder()).toBe('Esc stops the walk');
+    expect(line.placeholder()).toBe('Walking, 1 step left. Esc stops the walk');
     expect(line.rowStyle()).toBe('--input-mode:var(--success)');
     await walkAt({ kind: 'idle' });
     expect(line.pill()).toBeNull();
     await line.unmount();
   });
 
-  it('names a password prompt in place of the placeholder', async () => {
+  it('names a password prompt in the placeholder, beside a lock', async () => {
     const line = await mountLine();
     await passwordAt(true);
-    expect(line.pill()).toBe('Password');
-    expect(line.placeholder()).toBeNull();
+    expect(line.pill()).toBe('');
+    expect(line.pillLabel()).toBe('Password');
+    expect(line.placeholder()).toBe('Password');
     expect(line.rowStyle()).toBe('--input-mode:var(--secondary)');
     await passwordAt(false);
     expect(line.pill()).toBeNull();
@@ -370,7 +373,7 @@ describe('the editor pill’s menu', () => {
   it('sends @ from Finish', async () => {
     const line = await mountLine(false, () => {});
     await writingAt({ game: 'editor', editor: 'note', lines: 3 });
-    expect(line.pill()).toBe('Note · line 4');
+    expect(line.pill()).toBe('4');
     await act(async () => on(line.pillButton()).onClick());
     bus.calls.length = 0;
     await act(async () => {
@@ -385,7 +388,7 @@ describe('the editor pill’s menu', () => {
   it('is no button for a walk, More or a password', async () => {
     const line = await mountLine(false, () => {});
     await walkAt({ kind: 'walking', done: 1, total: 2, left: 'w', route: false });
-    expect(line.pill()).toBe('Walking · 1 step left');
+    expect(line.pill()).toBe('1');
     expect(line.pillButton()).toBeUndefined();
     await walkAt({ kind: 'idle' });
     await line.unmount();

@@ -39,8 +39,9 @@ describe('the mode pill', () => {
       mode: 'editor',
       name: 'Description',
       count: '4 of 30',
+      short: '4/30',
       warn: false,
-      hint: 'Type @ on a blank line to finish',
+      hint: 'Description. Type @ on a blank line to finish',
       label: 'Description, line 4 of 30',
     });
     expect(at({ writing: editing(29) })?.warn).toBe(false);
@@ -53,6 +54,8 @@ describe('the mode pill', () => {
     const note = at({ writing: editing(3, 'note') });
     expect(note?.name).toBe('Note');
     expect(note?.count).toBe('line 4');
+    expect(note?.short).toBe('4');
+    expect(note?.hint).toBe('Note. Type @ on a blank line to finish');
     expect(note?.warn).toBe(false);
     expect(note?.label).toBe('Note, line 4');
   });
@@ -80,8 +83,9 @@ describe('the mode pill', () => {
       mode: 'pager',
       name: 'More',
       count: null,
+      short: null,
       warn: false,
-      hint: 'Press Enter for the next page',
+      hint: 'More. Press Enter for the next page',
       label: 'More',
     });
   });
@@ -103,8 +107,11 @@ describe('the mode pill', () => {
     const one = at({ walk: walking(1, 2) });
     expect(one?.count).toBe('1 step left');
     expect(one?.label).toBe('Walking, 1 step left');
-    expect(one?.hint).toBe('Esc stops the walk');
+    expect(one?.short).toBe('1');
+    expect(one?.hint).toBe('Walking, 1 step left. Esc stops the walk');
     expect(at({ walk: walking(1, 3) })?.count).toBe('2 steps left');
-    expect(at({ password: true })?.hint).toBeNull();
+    // A password has no count, and the line names it.
+    expect(at({ password: true })?.short).toBeNull();
+    expect(at({ password: true })?.hint).toBe('Password');
   });
 });
