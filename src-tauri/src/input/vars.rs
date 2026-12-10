@@ -65,7 +65,12 @@ pub(super) fn slash_vars_list(profile: &Profile, c: &Connection) -> InputResult 
         };
         lines.push(format!("  {s:<7} {name} = {value}"));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list(
+        "Variables",
+        "",
+        &lines,
+        "#var   #unvar   #lists",
+    ))
 }
 
 /// The most bytes one list item holds, the variable limit.
@@ -293,5 +298,10 @@ pub(super) fn slash_lists(profile: &Profile, c: &Connection) -> InputResult {
         };
         lines.push(format!("  {s:<7} {name}  {}", items_phrase(len)));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list(
+        "Lists",
+        "",
+        &lines,
+        "#list   #unvar   #vars",
+    ))
 }

@@ -2437,6 +2437,12 @@ You asked for `#help` to answer in a card and not in plain text. You chose the r
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,505 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy, and every Rust test. Headless Chrome drew the real xterm code on a dark and a light theme. Nobody has looked at the card in the running app yet, on either renderer.
 
+#### December 10. C2, lists in cards
+
+You checked C1 in the app and asked for the second pass. `#aliases`, `#triggers`, `#highlights`, `#groups`, `#vars`, `#lists`, `#qkeys` and `#delay` now print their list in a card. The title names the list and counts its items, each item keeps the line it had, with what follows the arrow or the equals sign in the quiet color, and a See also line names the commands that change the list. A list with nothing in it, and every one line answer, stays plain. `#scripts` stays plain too, since it prints two lists.
+
+At the close cargo fmt, clippy and every Rust test passed. The page did not change. Nobody has looked at these cards in the running app yet.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

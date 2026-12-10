@@ -258,5 +258,5 @@ pub(super) fn slash_qkeys_list(c: &Connection) -> InputResult {
         };
         lines.push(format!("  {:>4}  ->  {verb}", qk.name));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list("Quick keys", "", &lines, "#qkey   tar"))
 }

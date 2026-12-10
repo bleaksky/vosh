@@ -1569,12 +1569,13 @@ fn a_plugin_alias_lasts_for_the_session_and_is_never_saved() {
         b"bash Orla\r\n"
     );
     assert_eq!(
-        run_line(&state, &mut p, &mut c, "#aliases").result.echo,
+        card_rows(&run_line(&state, &mut p, &mut c, "#aliases").result.echo),
         [
-            "3 alias(es):",
-            "    hl -> cast heal",
-            "    bt -> bash %1 from plugin healer",
-            "    hl -> cast cure from plugin healer",
+            "Aliases   3, * is off",
+            "hl -> cast heal",
+            "bt -> bash %1 from plugin healer",
+            "hl -> cast cure from plugin healer",
+            "See also  #alias   #unalias   #group",
         ]
     );
     // Turning the plugin off takes its aliases and gives you yours back.
@@ -1760,7 +1761,17 @@ fn slash_alias_sets_and_lists() {
     let mut p = Profile::default();
     let _ = process(&mut p, "#alias greet wave;bow");
     let r = process(&mut p, "#aliases");
-    assert!(r.echo.iter().any(|l| l.contains("greet -> wave;bow")));
+    assert!(card_rows(&r.echo)
+        .iter()
+        .any(|l| l.contains("greet -> wave;bow")));
+}
+
+/// The rows of a card that hold text, without their colors.
+fn card_rows(echo: &[String]) -> Vec<String> {
+    echo.iter()
+        .map(|l| super::card::plain(l))
+        .filter(|l| !l.is_empty())
+        .collect()
 }
 
 /// Run `line` as you type it, with your target and quick keys on `c`.
@@ -2214,7 +2225,9 @@ fn alias_again_replaces_the_one_that_fires_in_its_group() {
     );
     let r = process(&mut p, "#aliases");
     assert!(
-        r.echo.iter().any(|l| l.contains("ds in Maren -> look")),
+        card_rows(&r.echo)
+            .iter()
+            .any(|l| l.contains("ds in Maren -> look")),
         "{:?}",
         r.echo
     );
@@ -2385,12 +2398,13 @@ fn slash_triggers_lists_each_first_pattern_in_its_mode() {
     }
     let r = process(&mut p, "#triggers");
     assert_eq!(
-        r.echo,
+        card_rows(&r.echo),
         [
-            "3 trigger(s) by priority:",
-            r"    [  0] hungry /^You are hungry\.$/ -> gag",
-            "    [  0] thirsty text \"You are thirsty.\" -> gag",
-            "    [  0] tells starts with \"Tolliver tells you\" -> gag",
+            "Triggers   3, by priority, * is off",
+            r"[  0] hungry /^You are hungry\.$/ -> gag",
+            "[  0] thirsty text \"You are thirsty.\" -> gag",
+            "[  0] tells starts with \"Tolliver tells you\" -> gag",
+            "See also  #trigger   #untrigger   #highlights   #group",
         ]
     );
 }
@@ -2718,7 +2732,14 @@ fn slash_group_turns_a_timer_group_off_and_on() {
         ]
     );
     let r = process(&mut p, "#groups");
-    assert_eq!(r.echo, ["1 group(s):", "  upkeep: timers=off"]);
+    assert_eq!(
+        card_rows(&r.echo),
+        [
+            "Groups   1",
+            "upkeep: timers=off",
+            "See also  #group <name> on|off   #triggers   #aliases"
+        ]
+    );
     let r = process(&mut p, "#group upkeep on");
     assert_eq!(r.echo, ["group `upkeep` enabled for timers"]);
     assert!(p.timer_fires(&p.timers[0]));
@@ -2801,8 +2822,12 @@ fn a_list_grows_reads_and_changes_by_place() {
         Some(2)
     );
     assert_eq!(
-        process_on(&mut p, &mut c, "#lists").echo,
-        ["1 list(s):", "  profile foes  2 items"]
+        card_rows(&process_on(&mut p, &mut c, "#lists").echo),
+        [
+            "Lists   1",
+            "profile foes  2 items",
+            "See also  #list   #unvar   #vars"
+        ]
     );
     let _ = process_on(&mut p, &mut c, "#unvar foes");
     assert!(ProfileConfig::from_profile(&p).profile_lists.is_empty());
@@ -2988,8 +3013,8 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     assert!(style.underline);
     assert_eq!(style.fg, Some(NamedColor::BrightYellow));
 
-    let listed = process(&mut p, "#highlights").echo;
-    assert_eq!(listed[0], "5 highlight(s):");
+    let listed = card_rows(&process(&mut p, "#highlights").echo);
+    assert_eq!(listed[0], "Highlights   5, * is off");
     assert!(
         listed
             .iter()
@@ -3138,9 +3163,11 @@ fn delay_holds_a_command_lists_it_and_cancels_it() {
     assert_eq!(held.echo, ["stand;look runs in 1m 30s"]);
     run(&mut p, &mut c, "#delay 5m #group Fight off");
     let listed = run(&mut p, &mut c, "#delay").echo;
-    assert_eq!(listed[0], "2 delayed command(s):");
+    let listed = card_rows(&listed);
+    assert_eq!(listed[0], "Delayed commands   2");
     assert!(listed[1].ends_with("  stand;look"), "{listed:?}");
     assert!(listed[2].ends_with("  #group Fight off"), "{listed:?}");
+    assert_eq!(listed[3], "See also  #delay cancel   #tick");
 
     // Each comes due at its time, with who asked for it.
     let now = tokio::time::Instant::now();

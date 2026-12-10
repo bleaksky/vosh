@@ -106,7 +106,12 @@ pub(super) fn slash_aliases_list(profile: &Profile, c: &Connection) -> InputResu
             a.name, a.expansion
         ));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list(
+        "Aliases",
+        "* is off",
+        &lines,
+        "#alias   #unalias   #group",
+    ))
 }
 
 pub(super) fn slash_trigger(profile: &mut Profile, c: &mut Connection, args: &str) -> InputResult {
@@ -283,7 +288,12 @@ pub(super) fn slash_triggers_list(profile: &Profile) -> InputResult {
             t.label(),
         ));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list(
+        "Triggers",
+        "by priority, * is off",
+        &lines,
+        "#trigger   #untrigger   #highlights   #group",
+    ))
 }
 
 /// A pattern as `#triggers` lists it. A regex sits between slashes, and
@@ -492,7 +502,12 @@ pub(super) fn slash_highlights_list(profile: &Profile) -> InputResult {
             .join(" + ");
         lines.push(format!("  {mark} {} -> {action}", t.name));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list(
+        "Highlights",
+        "* is off",
+        &lines,
+        "#highlight   #unhighlight   #group Highlights off",
+    ))
 }
 
 fn describe_action(action: &TriggerAction) -> String {
@@ -715,7 +730,12 @@ pub(super) fn slash_groups_list(profile: &Profile) -> InputResult {
         .collect();
         lines.push(format!("  {name}: {}", parts.join(", ")));
     }
-    InputResult::echo_lines(lines)
+    InputResult::echo_lines(super::card::list(
+        "Groups",
+        "",
+        &lines,
+        "#group <name> on|off   #triggers   #aliases",
+    ))
 }
 
 pub(super) fn slash_record(c: &mut Connection, args: &str) -> InputResult {

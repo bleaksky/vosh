@@ -154,7 +154,12 @@ pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom)
                 let left = delay.at.saturating_duration_since(now).as_secs().max(1);
                 lines.push(format!("  in {left}s  {}", delay.command));
             }
-            InputResult::echo_lines(lines)
+            InputResult::echo_lines(super::card::list(
+                "Delayed commands",
+                "",
+                &lines,
+                "#delay cancel   #tick",
+            ))
         }
         "cancel" => match c.delays.clear() {
             0 => InputResult::echo_line("nothing waits"),

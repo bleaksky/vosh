@@ -111,6 +111,33 @@ impl Card {
     }
 }
 
+/// A list a command prints, as a card. `lines` holds the list as the
+/// command built it, a heading and then one indented line for each
+/// item. The card takes `title` and `note` in place of the heading, and
+/// names the commands in `see` at its foot. What follows ` -> ` or ` = `
+/// on a line goes quiet, so the names stand out.
+pub(crate) fn list(title: &str, note: &str, lines: &[String], see: &str) -> Vec<String> {
+    let rows = lines.get(1..).unwrap_or_default();
+    let note = if note.is_empty() {
+        rows.len().to_string()
+    } else {
+        format!("{}, {note}", rows.len())
+    };
+    let mut card = Card::new(title, &note);
+    for line in rows {
+        let line = line.strip_prefix("  ").unwrap_or(line);
+        let cut = [" -> ", " = "]
+            .iter()
+            .filter_map(|sep| line.find(sep))
+            .min();
+        card.rows.push(match cut {
+            Some(at) => format!("{}{DIM}{}{PLAIN}", &line[..at], &line[at..]),
+            None => line.to_string(),
+        });
+    }
+    card.gap().foot("See also", see, false).lines()
+}
+
 /// `line` without its escape sequences, for a test to read.
 #[cfg(test)]
 pub(crate) fn plain(line: &str) -> String {
