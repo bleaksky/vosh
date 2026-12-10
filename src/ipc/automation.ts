@@ -173,6 +173,12 @@ export type NamedColor =
 export interface HighlightStyle {
   fg?: NamedColor;
   bg?: NamedColor;
+  /** A text color of your own, `#rrggbb`, which wins over `fg`. The
+   *  commands and the JSON set it. Its own key keeps a file readable
+   *  by builds that know only the sixteen names. */
+  fg_hex?: string;
+  /** A background of your own, as `fg_hex` is for the text. */
+  bg_hex?: string;
   bold?: boolean;
   underline?: boolean;
   inverse?: boolean;

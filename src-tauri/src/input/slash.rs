@@ -3,8 +3,9 @@
 //! the connection for your target, your quick keys and the tick's count.
 
 use super::automation::{
-    slash_alias, slash_aliases_list, slash_endrec, slash_group, slash_groups_list, slash_record,
-    slash_trigger, slash_triggers_list, slash_unalias, slash_untrigger,
+    slash_alias, slash_aliases_list, slash_endrec, slash_group, slash_groups_list, slash_highlight,
+    slash_highlights_list, slash_record, slash_trigger, slash_triggers_list, slash_unalias,
+    slash_unhighlight, slash_untrigger,
 };
 use super::profile::{slash_import_tintin, slash_profile};
 use super::prompt::{slash_prompt, slash_unprompt};
@@ -36,6 +37,11 @@ pub(crate) const SLASH_COMMANDS: &[&str] = &[
     "trigger",
     "untrigger",
     "triggers",
+    "highlight",
+    "high",
+    "unhighlight",
+    "unhigh",
+    "highlights",
     "prompt",
     "unprompt",
     "group",
@@ -87,6 +93,9 @@ pub(super) fn handle_slash(
         "trigger" => slash_trigger(profile, args),
         "untrigger" => slash_untrigger(profile, args),
         "triggers" => slash_triggers_list(profile),
+        "highlight" | "high" => slash_highlight(profile, args),
+        "unhighlight" | "unhigh" => slash_unhighlight(profile, args),
+        "highlights" => slash_highlights_list(profile),
         "prompt" => slash_prompt(profile, c, args),
         "unprompt" => slash_unprompt(profile, c),
         "group" => slash_group(profile, args),
@@ -133,6 +142,10 @@ slash commands:
   #trigger <name> {pattern} <action>   define or replace a trigger
   #untrigger <name>                    remove a trigger
   #triggers                            list triggers
+  #highlight [color] <words>           color the words in every line, like
+                                       #highlight red Orla (also #high)
+  #unhighlight <words>                 stop coloring the words (also #unhigh)
+  #highlights                          list the words you highlight
   #prompt                              say how Vosh reads your prompt
   #prompt game {setting}               read your prompt from its PROMPT codes
   #prompt fight {setting}              read your fight prompt from its codes
@@ -197,6 +210,7 @@ slash commands:
   #help <words>                        open Help on those words
 trigger actions:
   highlight <color> [bold] [underline] [inverse] [wash] [bg:<color>]
+    a color is one of the sixteen names or #rrggbb
   gag
   replace <template>
   send <template>

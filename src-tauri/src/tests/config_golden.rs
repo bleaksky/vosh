@@ -551,6 +551,8 @@ fn full_triggers() -> Vec<Trigger> {
                     style: HighlightStyle {
                         fg: Some(NamedColor::BrightCyan),
                         bg: Some(NamedColor::Black),
+                        fg_hex: None,
+                        bg_hex: None,
                         bold: true,
                         underline: true,
                         inverse: true,

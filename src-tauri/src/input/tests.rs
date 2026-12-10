@@ -7,7 +7,7 @@ use crate::profile::file::ProfileConfig;
 use crate::prompt::take_config;
 use crate::session::connection::{Connection, RoomChar};
 use vosh_automation::alias::Alias;
-use vosh_automation::trigger::{NamedColor, TriggerAction};
+use vosh_automation::trigger::{HexColor, HighlightStyle, NamedColor, TriggerAction};
 
 fn regex_capture(c: &Connection) -> vosh_prompt::config::RegexCapture {
     match &c.prompt.config().capture {
@@ -2842,4 +2842,102 @@ fn a_list_holds_five_hundred_items_from_any_path() {
     );
     let _ = ran;
     assert!(c.vars.list("big").is_none());
+}
+
+/// The highlight style of the trigger `#highlight` made for `words`.
+fn highlighted(p: &Profile, words: &str) -> (String, HighlightStyle) {
+    let t = p
+        .triggers
+        .get_in(Some("Highlights"), words)
+        .unwrap_or_else(|| panic!("no highlight for {words}"));
+    match &t.actions[..] {
+        [TriggerAction::Highlight { style }] => (t.patterns[0].pattern.clone(), style.clone()),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
+    let mut p = Profile::default();
+    // No color is bright yellow, and #high is the short form.
+    let r = process(&mut p, "#high Orla");
+    assert_eq!(
+        r.echo,
+        ["Orla now shows in bright_yellow. #unhighlight Orla takes it away"]
+    );
+    let (pattern, style) = highlighted(&p, "orla");
+    assert_eq!(pattern, r"(?i)\bOrla\b");
+    assert_eq!(style.fg, Some(NamedColor::BrightYellow));
+    let shown = |p: &Profile, line: &str| {
+        vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
+            .display
+            .unwrap()
+    };
+    assert_eq!(
+        shown(&p, "You see orla and Orlando."),
+        "You see \x1b[93morla\x1b[0m and Orlando."
+    );
+
+    // A color, styles, and a phrase that is text and not a regex.
+    process(&mut p, "#highlight red bold bg:#102030 a (forest) nymph");
+    let (pattern, style) = highlighted(&p, "a (forest) nymph");
+    assert_eq!(pattern, r"(?i)\ba \(forest\) nymph\b");
+    assert_eq!(style.fg, Some(NamedColor::Red));
+    assert_eq!(style.bg_hex, Some(HexColor(0x10, 0x20, 0x30)));
+    assert!(style.bold);
+
+    // A color of your own, as a true color.
+    process(&mut p, "#highlight #ff8800 Maren");
+    assert_eq!(
+        shown(&p, "Maren waves."),
+        "\x1b[38;2;255;136;0mMaren\x1b[0m waves."
+    );
+    // The last word is always a word, so a color name can be marked.
+    process(&mut p, "#highlight red");
+    assert_eq!(highlighted(&p, "red").1.fg, Some(NamedColor::BrightYellow));
+    // Styles alone take the starting color.
+    process(&mut p, "#highlight underline Tolliver");
+    let (_, style) = highlighted(&p, "tolliver");
+    assert!(style.underline);
+    assert_eq!(style.fg, Some(NamedColor::BrightYellow));
+
+    let listed = process(&mut p, "#highlights").echo;
+    assert_eq!(listed[0], "5 highlight(s):");
+    assert!(
+        listed
+            .iter()
+            .any(|l| l.contains("maren -> highlight fg=#ff8800")),
+        "{listed:?}"
+    );
+
+    assert_eq!(
+        process(&mut p, "#unhigh ORLA").echo,
+        ["ORLA is no longer highlighted"]
+    );
+    assert!(p.triggers.get_in(Some("Highlights"), "orla").is_none());
+    assert!(process(&mut p, "#unhighlight orla").echo[0].contains("no highlight for orla"));
+    assert!(process(&mut p, "#highlight").echo[0].contains("usage #highlight"));
+    assert!(process(&mut p, "#highlight #ff8800 wash Orla").echo[0].contains("sixteen"));
+}
+
+#[test]
+fn a_trigger_highlight_takes_a_color_of_your_own() {
+    let mut p = Profile::default();
+    process(
+        &mut p,
+        "#trigger glow {tells you} highlight #8FA7D9 bg:#000",
+    );
+    let t = p.triggers.get("glow").unwrap();
+    let TriggerAction::Highlight { style } = &t.actions[0] else {
+        panic!("a highlight");
+    };
+    assert_eq!(style.fg_hex, Some(HexColor(0x8f, 0xa7, 0xd9)));
+    assert_eq!(style.bg_hex, Some(HexColor(0, 0, 0)));
+    // It saves under keys of its own and reads back.
+    let json = serde_json::to_string(style).unwrap();
+    assert_eq!(json, r##"{"fg_hex":"#8fa7d9","bg_hex":"#000000"}"##);
+    assert_eq!(
+        &serde_json::from_str::<HighlightStyle>(&json).unwrap(),
+        style
+    );
 }
