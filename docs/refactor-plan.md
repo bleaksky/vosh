@@ -2390,6 +2390,19 @@ At the close every gate passed. The build, the format check, lint with no errors
 
 `#highlight` and `$variable` in a pattern are proposed and not built.
 
+#### December 10. H1, #highlight, colors of your own, and help for each command
+
+You asked for `#highlight` with `#high` for short, with the color optional and hex colors allowed, for a richer `#help`, and for a fuller slash command reference, and noted that the reference left out `#echo`. H1 is built on feat/highlight-command, which sits on T1, in the four commits before this record.
+
+- `#highlight [color] [styles] <words>` colors a word or a phrase in every line, as plain text, whole words, any case. No color is bright yellow. `#unhighlight <words>` removes it and `#highlights` lists them. `#high` and `#unhigh` are the short forms. Each one is a trigger in the `Highlights` group, named for its words in lower case.
+- A highlight takes `#rrggbb` or `#rgb` for its text and its background, from `#highlight`, `#trigger` and the JSON. The file keeps them as `fg_hex` and `bg_hex`, keys that builds up to 0.98.0 skip. Settings shows such a color in `Text color` and `Background`, and a pick there replaces it. Settings has no field to type one. A wash keeps to the sixteen names, because the renderer knows a washed row by them.
+- `#help <command>` prints that command's lines from the summary, what it is for and an example, in the terminal. The word can have its `#` or not. Other words still open the Help window.
+- HELP.md 9.1 gives each command its forms and an example, and gains `#echo`, `#list` and `#highlight`. A test fails when a command has no help of its own or no place in 9.1, or when 9.1 leaves out an example.
+
+One change to what was there. `#help prompt`, the one word of a command, once opened the Help window on that word. It now prints in the terminal.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. No run of the app showed it, so your app check waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
