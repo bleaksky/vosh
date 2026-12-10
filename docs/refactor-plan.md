@@ -2377,6 +2377,19 @@ Where K3 departs from the mockup. The mockup put the count in the placeholder al
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,498 tests passed and 174 skipped, knip, the CSS class check and cargo test on macOS. The board drew the real component on a dark and a light theme, empty and while you type. No run of the app showed a mode before the close. You checked K3 in the dev window on December 10 and it passed.
 
+#### December 10. T1, the name of your target on any line
+
+Magick targeted a nymph and saw one room line turn red and nothing else, and a scan with no nymph in the room colored nothing. You approved T1 that day, with the preset trigger on from the start and a floor of three letters. T1 is built on feat/target-anywhere in the two commits before this record.
+
+- `Match` on a trigger gains `Your target’s name`. The trigger runs on each complete line that has what you gave `tar` in it and that fits the trigger's own pattern. Its actions run on the name, so a `Highlight` colors the name alone. A prompt never counts.
+- Vosh ignores case and finds the name where a word starts, with the rest of that word. `nymph` finds `nymphs`, and `orc` does not find `sorcerer`. A name under three letters matches nothing. With `tar 3` the name is the one the room gave.
+- The `Room, time, and weather colors` preset gains `target.name`, which colors the name bright red, from the `Your target` swatch. The line of your target in the room keeps its full red.
+- A profile file keeps these triggers under `name_triggers`. Builds up to 0.98.0 skip that key, where a `target_name` under `triggers` or `room_triggers` would fail their read of the file.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest with 4,499 tests passed and 174 skipped, knip, the CSS class check, cargo fmt, clippy and cargo test on macOS. No run of the app showed it, so your app check waits.
+
+`#highlight` and `$variable` in a pattern are proposed and not built.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
