@@ -2,6 +2,26 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.98.2, December 12, 2026
+
+On Windows and Linux, the scrollback split opens at the divider, and the mouse wheel moves the history three lines.
+
+### New
+
+- `Wheel speed` in Settings under Logs sets how many lines one notch of a mouse wheel moves the history, from 1 to 10. Windows and Linux show this row. A trackpad moves the history as before.
+- On Windows and Linux, the scrollbar of the history has an arrow at each end. Click an arrow to move the history one line.
+- In `Search logs…`, click the time of a match to see the lines around it. Vosh opens the log of that line and shows the line in the middle, with up to 100 lines after it and the lines before it.
+
+### Changed
+
+- On Windows and Linux, one notch of a mouse wheel moves the history three lines. Before, it moved eight lines.
+- On Windows and Linux, the scrollback split opens faster after the first time. Vosh keeps the history ready for five minutes after you close the split.
+
+### Fixed
+
+- On Windows and Linux, the scrollback split opens at the divider. The last line of the history is the line above the first line that you see in the live tail. Before, the split opened two screens back.
+- On Windows and Linux, the text does not move while you drag the divider of the split. Before, the history moved with the divider.
+
 ## 0.98.1, December 10, 2026
 
 Highlight a word with one command, run a command after a time, and read `#help` in a card.
