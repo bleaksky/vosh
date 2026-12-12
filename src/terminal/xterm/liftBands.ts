@@ -369,6 +369,11 @@ function notchedSvg(box: BandBox): string {
   );
 }
 
+/** The history pane of the open split. The pane stays mounted, hidden,
+ *  for a while after the split closes (KEEP_HISTORY_MS in
+ *  src/shell/useScrollbackSplit.ts), and covers nothing then. */
+export const OPEN_HISTORY = '.terminal-pane-history:not(.terminal-pane-history-kept)';
+
 /** How far down from its top the band layer, whose top sits at
  *  `layerTop` in the terminal area, is cut while the scrollback split
  *  lays the history pane over the live one down to `historyBottom`. The
@@ -436,6 +441,9 @@ export class BandLayer implements IDisposable {
         ? new MutationObserver(() => this.watchHistory())
         : null;
     if (well) this.wellObserver?.observe(well, { childList: true });
+    // A split that closes keeps its history pane mounted for a while, so
+    // no child comes or goes. The container's class says it closed.
+    this.wellObserver?.observe(container, { attributes: true, attributeFilter: ['class'] });
     this.watchHistory();
   }
 
@@ -461,7 +469,7 @@ export class BandLayer implements IDisposable {
 
   /** Follow the history pane of the scrollback split, when there is one. */
   private watchHistory(): void {
-    const history = this.container.querySelector('.terminal-pane-history');
+    const history = this.container.querySelector(OPEN_HISTORY);
     if (history !== this.history) {
       if (this.history) this.observer?.unobserve(this.history);
       this.history = history;

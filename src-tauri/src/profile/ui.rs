@@ -705,6 +705,15 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_scrollback_lines"
     )]
     pub scrollback_lines: u32,
+    /// Wheel speed: the lines one notch of a mouse wheel scrolls the
+    /// history on xterm. From 1 to 10, and 3, the default, is not
+    /// written. A trackpad sends pixels and follows your fingers.
+    #[serde(
+        default = "default_wheel_lines",
+        deserialize_with = "deserialize_wheel_lines",
+        skip_serializing_if = "is_default_wheel_lines"
+    )]
+    pub wheel_lines: u32,
     /// Where you dragged the writing card, its left and top edges in CSS
     /// pixels from the main window's corner. None until you move it,
     /// which keeps the place over the terminal the card works out for
@@ -1329,6 +1338,42 @@ where
     })
 }
 
+/// The lines one notch of a mouse wheel scrolls until you pick another
+/// Wheel speed.
+pub(crate) const DEFAULT_WHEEL_LINES: u32 = 3;
+
+fn default_wheel_lines() -> u32 {
+    DEFAULT_WHEEL_LINES
+}
+
+fn is_default_wheel_lines(lines: &u32) -> bool {
+    *lines == DEFAULT_WHEEL_LINES
+}
+
+/// Hold a wheel speed to 1 to 10 lines a notch.
+pub(crate) fn coerce_wheel_lines(lines: u32) -> u32 {
+    lines.clamp(1, 10)
+}
+
+/// Read the wheel speed leniently, so a hand edit never stops a profile
+/// loading. A number holds to its range, and anything else reads as the
+/// default.
+pub(crate) fn deserialize_wheel_lines<'de, D>(deser: D) -> Result<u32, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Raw {
+        Number(i64),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Raw::deserialize(deser)? {
+        Raw::Number(n) => coerce_wheel_lines(u32::try_from(n.max(0)).unwrap_or(u32::MAX)),
+        Raw::Other(_) => DEFAULT_WHEEL_LINES,
+    })
+}
+
 /// The lines in one pulse the screen reader reads one by one until you
 /// pick another burst.
 pub(crate) const DEFAULT_SCREEN_READER_BURST: u32 = 8;
@@ -1691,6 +1736,7 @@ impl Default for UiConfig {
             snoop_folded: false,
             log_sessions: None,
             scrollback_lines: DEFAULT_SCROLLBACK_LINES,
+            wheel_lines: DEFAULT_WHEEL_LINES,
             writing_card_left: None,
             writing_card_top: None,
             writing_card_rows: None,
@@ -3471,6 +3517,26 @@ name = "haste"
         assert_eq!(read("-4"), 1_000);
         assert_eq!(read("9000000000"), 100_000);
         assert_eq!(read("\"lots\""), DEFAULT_SCROLLBACK_LINES);
+    }
+
+    #[test]
+    fn wheel_speed_is_written_only_off_its_default_and_holds_to_its_range() {
+        let mut config = ProfileConfig::default();
+        assert!(!config.to_toml().unwrap().contains("wheel_lines"));
+        config.ui.wheel_lines = 5;
+        assert!(config.to_toml().unwrap().contains("wheel_lines = 5"));
+        assert_eq!(through_toml(&config.ui).wheel_lines, 5);
+        let read = |value: &str| {
+            ProfileConfig::from_toml(&format!("[ui]\nwheel_lines = {value}\n"))
+                .unwrap()
+                .ui
+                .wheel_lines
+        };
+        assert_eq!(read("1"), 1);
+        assert_eq!(read("0"), 1);
+        assert_eq!(read("-4"), 1);
+        assert_eq!(read("40"), 10);
+        assert_eq!(read("\"fast\""), DEFAULT_WHEEL_LINES);
     }
 
     #[test]

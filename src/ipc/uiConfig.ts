@@ -362,6 +362,9 @@ export interface UiConfig {
   /** Scrollback size: the lines each terminal keeps above the screen,
    *  and the scrollback file for the next launch, 1,000 to 100,000. */
   scrollback_lines: number;
+  /** Wheel speed: the lines one notch of a mouse wheel scrolls the
+   *  history on xterm, 1 to 10. */
+  wheel_lines: number;
   /** Where you dragged the writing card, its left and top edges in CSS
    *  pixels from the window's corner. Null until you move it, which
    *  keeps the place over the terminal the card works out itself. */
@@ -557,6 +560,7 @@ export interface RawUiConfig {
   snoop_folded?: boolean;
   log_sessions?: boolean | null;
   scrollback_lines?: number;
+  wheel_lines?: number;
   writing_card_left?: number | null;
   writing_card_top?: number | null;
   writing_card_rows?: number | null;
@@ -728,6 +732,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     snoop_folded: cfg.snoop_folded === true,
     log_sessions: typeof cfg.log_sessions === 'boolean' ? cfg.log_sessions : null,
     scrollback_lines: normalizeScrollbackLines(cfg.scrollback_lines),
+    wheel_lines: normalizeWheelLines(cfg.wheel_lines),
     writing_card_left: normalizeWritingCardEdge(cfg.writing_card_left),
     writing_card_top: normalizeWritingCardEdge(cfg.writing_card_top),
     writing_card_rows: normalizeWritingCardRows(cfg.writing_card_rows),
@@ -771,6 +776,18 @@ export const DEFAULT_SCREEN_READER_BURST: ScreenReaderBurst = 8;
  *  8. */
 export function normalizeScreenReaderBurst(raw: unknown): ScreenReaderBurst {
   return SCREEN_READER_BURSTS.find((burst) => burst === raw) ?? DEFAULT_SCREEN_READER_BURST;
+}
+
+/** The lines one notch of a mouse wheel scrolls until you pick another
+ *  Wheel speed. */
+export const DEFAULT_WHEEL_LINES = 3;
+
+/** Read a stored wheel speed, held to 1 to 10 as Rust holds it. Anything
+ *  that is not a number is the default. */
+export function normalizeWheelLines(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw)
+    ? Math.min(10, Math.max(1, Math.round(raw)))
+    : DEFAULT_WHEEL_LINES;
 }
 
 /** The lines a terminal keeps until you pick another Scrollback size. */

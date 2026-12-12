@@ -113,6 +113,7 @@
     "snoop_folded": true,
     "log_sessions": false,
     "scrollback_lines": 50000,
+    "wheel_lines": 5,
     "writing_card_left": 140.5,
     "writing_card_top": 96.5,
     "writing_card_rows": 14,

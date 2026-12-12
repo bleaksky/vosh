@@ -49,6 +49,12 @@ export const SCROLLBACK_SIZES: readonly { value: string; label: string }[] = [
   1_000, 5_000, 10_000, 25_000, 50_000, 100_000,
 ].map((n) => ({ value: String(n), label: `${NUMBER.format(n)} lines` }));
 
+/** The choices of Wheel speed, in lines a notch. */
+export const WHEEL_SPEEDS: readonly { value: string; label: string }[] = Array.from(
+  { length: 10 },
+  (_, i) => ({ value: String(i + 1), label: i === 0 ? '1 line' : `${i + 1} lines` }),
+);
+
 /** A count with thousands separators, like `708,350`. */
 export function formatCount(n: number): string {
   return NUMBER.format(n);

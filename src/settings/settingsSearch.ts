@@ -109,6 +109,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('logs', 'scrollback', 'scrollback-size'),
   },
   {
+    label: 'Wheel speed',
+    keywords: 'mouse wheel scroll speed lines notch click scrollback history fast slow',
+    target: at('logs', 'scrollback', 'wheel-speed'),
+    only: 'not-macos',
+  },
+  {
     label: 'Search logs',
     keywords: 'log history find copy text save file export download txt colors',
     target: at('logs', 'search'),

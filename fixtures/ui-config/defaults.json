@@ -87,6 +87,7 @@
     "snoop_folded": false,
     "log_sessions": null,
     "scrollback_lines": 10000,
+    "wheel_lines": 3,
     "writing_card_left": null,
     "writing_card_top": null,
     "writing_card_rows": null,

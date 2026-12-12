@@ -27,10 +27,15 @@ interface SplitPanes {
   terminalAreaRef: RefObject<HTMLDivElement>;
   /** Puts the caret on the command line. */
   focusInput: () => void;
+  /** Wheel speed, the lines one notch of a mouse wheel scrolls. */
+  wheelLinesRef: RefObject<number>;
 }
 
 export interface ScrollbackSplit {
   splitOpen: boolean;
+  /** The history pane is mounted: the split shows, or it closed a short
+   *  while ago and the pane waits hidden for the next open. */
+  historyMounted: boolean;
   /** The history pane has its scrollback and shows. */
   historyReady: boolean;
   /** How far back the history pane shows, for the depth chip. */
@@ -55,8 +60,71 @@ export interface ScrollbackSplit {
   clearQueuedSearch: () => void;
 }
 
+// The history pane scrolls one line for each 12 px of wheel travel.
+const PX_PER_LINE = 12;
+
+/** The parts of a wheel event the split reads. */
+export interface WheelStep {
+  deltaY: number;
+  deltaMode?: number;
+  /** The old wheel delta, 120 to a notch of a mouse wheel. */
+  wheelDeltaY?: number;
+}
+
+/** How far a wheel event scrolls the history, in px of travel. A mouse
+ *  wheel turns in notches, and each scrolls `perNotch` lines whatever
+ *  travel the system gives a notch, which on Windows is 100 px, eight
+ *  lines. A trackpad sends the travel of your fingers, which stays as it
+ *  is. A notch is a whole number of 120s in the old wheel delta, or a
+ *  delta the engine counts in lines, three to a notch. */
+export function wheelTravel(e: WheelStep, perNotch: number): number {
+  if (e.deltaMode === 1) return (e.deltaY / 3) * perNotch * PX_PER_LINE;
+  const old = e.wheelDeltaY;
+  if (e.deltaMode !== 2 && old !== undefined && old !== 0 && old % 120 === 0) {
+    return (-old / 120) * perNotch * PX_PER_LINE;
+  }
+  return e.deltaY;
+}
+
+/** The live rows that still show under the history pane: those whose top
+ *  sits at or below `edge`, the bottom of the history pane's last row.
+ *  A row the pane covers in part counts as covered, so the history shows
+ *  it whole. */
+export function rowsUnderSplit(liveTop: number, liveRows: number, cellH: number, edge: number) {
+  if (cellH <= 0) return 0;
+  const covered = Math.ceil((edge - liveTop) / cellH - 0.01);
+  return Math.max(0, Math.min(liveRows, liveRows - covered));
+}
+
+// Put the history pane where the text reads straight across the divider.
+// Its last row shows the line just above the first live row still in
+// view, so opening the split moves nothing on screen. It starts from the
+// bottom each time, so the load callback and the frame poll can both
+// call it and the pane lands in one place.
+function placeAtDivider(history: TerminalHandle, live: TerminalHandle | null) {
+  history.scrollToBottom();
+  if (!live) return;
+  const liveRows = live.getSize().rows;
+  const rows = history.contentSize().rows;
+  const from = live.grid();
+  const to = history.grid();
+  const back =
+    from && to
+      ? rowsUnderSplit(from.top, liveRows, from.cellH, to.top + rows * to.cellH)
+      : Math.max(0, liveRows - rows);
+  if (back > 0) history.scrollLines(-back);
+}
+
+// How long the history pane stays mounted, hidden, after the split
+// closes. Each mount fetches the whole scrollback, paints its washes and
+// has xterm parse it, about 0.7 s for 100,000 lines on a fast Mac and
+// 1.5 s on a reported Windows PC. A pane that stays takes the output as
+// it comes, so the next open only places and shows it. It goes after
+// this long, since it holds a second copy of the scrollback in memory.
+export const KEEP_HISTORY_MS = 5 * 60 * 1000;
+
 // Page back once more when a PageUp opened the split, after the history
-// pane sits just above the live rows. The load callback and the frame
+// pane sits at the divider. The load callback and the frame
 // poll both position the pane, and the poll comes last and positions it
 // from its bottom, so only the poll takes the page for good.
 function pageOnOpen(pending: { current: boolean }, history: TerminalHandle, take: boolean) {
@@ -71,6 +139,7 @@ export function useScrollbackSplit({
   historyTermRef,
   terminalAreaRef,
   focusInput,
+  wheelLinesRef,
 }: SplitPanes): ScrollbackSplit {
   // splitOpen state needs to be read inside the wheel handler. The
   // handler is registered once and runs many times, so we mirror the
@@ -95,20 +164,24 @@ export function useScrollbackSplit({
       return next;
     });
   }, []);
+  // The session whose history pane stays mounted after its split closed
+  // (KEEP_HISTORY_MS above). Another session showing lets it go at once,
+  // since the host keys the pane by session and would load it anew.
+  const [keptFor, setKeptFor] = useState<number | null>(null);
+  useEffect(() => {
+    if (splitOpen) {
+      setKeptFor(session);
+      return;
+    }
+    const timer = setTimeout(() => setKeptFor(null), KEEP_HISTORY_MS);
+    return () => clearTimeout(timer);
+  }, [splitOpen, session]);
+  const historyMounted = splitOpen || keptFor === session;
   // History pane readiness: flips true once the history Terminal has
   // finished loading scrollback after its mount. We queue any pending
   // mirror search through pendingFindRef until the history is ready,
   // since findNext on an empty buffer would silently return no match.
   const [historyReady, setHistoryReady] = useState(false);
-  // Live-pane row count captured at the moment the split opens, before
-  // the live pane refits to its post-split smaller height. Used by
-  // onScrollbackLoaded to position the history viewport so its bottom
-  // row is the line that was immediately above the live pane's top
-  // row — i.e. opening the split produces zero apparent motion.
-  // Reading termRef.getSize().rows inside onScrollbackLoaded was
-  // unreliable: that callback may fire before or after the live pane
-  // refits, and the answer is different in each case.
-  const preSplitLiveRowsRef = useRef(0);
   // A PageUp that opened the split also pages, once the history pane
   // sits at the live pane's top. The wheel, Mod+\ and find open it with
   // no motion and leave this false.
@@ -179,9 +252,7 @@ export function useScrollbackSplit({
         const size = h.contentSize();
         if (size.bufferLength > size.rows + 1) {
           done = true;
-          const scrollBack = preSplitLiveRowsRef.current;
-          h.scrollToBottom();
-          if (scrollBack > 0) h.scrollLines(-scrollBack);
+          placeAtDivider(h, termRef.current);
           // This positions the pane from its bottom, after any load
           // callback, so it takes the page for good.
           pageOnOpen(pendingPageRef, h, true);
@@ -205,7 +276,7 @@ export function useScrollbackSplit({
       // waiting has nothing to land in.
       pendingPageRef.current = false;
     };
-  }, [splitOpen, session, historyTermRef]);
+  }, [splitOpen, session, historyTermRef, termRef]);
 
   // Drain a queued search once the split has opened and the history
   // pane finishes loading scrollback. showHistoryMatch enqueues here
@@ -293,8 +364,9 @@ export function useScrollbackSplit({
     // preventDefault on every event we're "handling" — even when
     // the accumulator hasn't ticked over a line yet — otherwise
     // small touchpad deltas leak through to xterm and scroll the
-    // LIVE pane while the user thinks they're scrolling history.
-    const PX_PER_LINE = 12;
+    // LIVE pane while the user thinks they're scrolling history. A
+    // notch of a mouse wheel counts as the travel of your Wheel speed
+    // in lines (wheelTravel above).
     let wheelAccum = 0;
     const onWheel = (e: globalThis.WheelEvent) => {
       // Native surface: the sizer forwards the wheel to the native
@@ -322,12 +394,11 @@ export function useScrollbackSplit({
       // accumulator — gives the user a single "intent" gesture
       // before history starts moving.
       if (scrollingUp && !splitOpen) {
-        preSplitLiveRowsRef.current = termRef.current?.getSize().rows ?? 0;
         setSplitOpen(true);
         wheelAccum = 0;
         return;
       }
-      wheelAccum += e.deltaY;
+      wheelAccum += wheelTravel(e as WheelStep, wheelLinesRef.current ?? 3);
       const lines = Math.trunc(wheelAccum / PX_PER_LINE);
       if (lines === 0) return;
       wheelAccum -= lines * PX_PER_LINE;
@@ -342,7 +413,7 @@ export function useScrollbackSplit({
     };
     el.addEventListener('wheel', onWheel, { passive: false, capture: true });
     return () => el.removeEventListener('wheel', onWheel, { capture: true });
-  }, [terminalAreaRef, termRef, historyTermRef, setSplitOpen]);
+  }, [terminalAreaRef, termRef, historyTermRef, setSplitOpen, wheelLinesRef]);
 
   // Open or close the scrollback split, the keyboard twin of a middle
   // click. The native grid splits itself when it scrolls back, so it
@@ -358,8 +429,6 @@ export function useScrollbackSplit({
       termRef.current?.scrollToBottom();
       return;
     }
-    // Same pre-split row capture as the wheel and PageUp paths.
-    preSplitLiveRowsRef.current = termRef.current?.getSize().rows ?? 0;
     setSplitOpen(true);
   };
 
@@ -389,10 +458,6 @@ export function useScrollbackSplit({
     // so the page waits for its scrollback to land.
     if (pages < 0) {
       if (!splitOpen) {
-        // Same pre-split row capture as the wheel path: without it
-        // onScrollbackLoaded scrolls back zero rows and the history
-        // pane opens showing a duplicate of the live tail.
-        preSplitLiveRowsRef.current = termRef.current?.getSize().rows ?? 0;
         pendingPageRef.current = true;
         setSplitOpen(true);
         return;
@@ -422,27 +487,12 @@ export function useScrollbackSplit({
   };
 
   const onHistoryLoaded = () => {
-    // Position the history pane so its bottom row is the
-    // line immediately above the live pane's full row
-    // range. The live pane is `position: absolute` with
-    // both top and bottom pinned (overlay model), so its
-    // xterm renders the full terminal-area row count even
-    // while the history overlay covers part of it. If
-    // history's bottom landed inside live's row range the
-    // same lines would render in both panes — opaque
-    // overlay hides that visually, but the depth
-    // chip still makes more sense when the panes
-    // describe disjoint buffer regions. Pre-split live
-    // rows captured in the wheel handler because reading
-    // the live pane's size here is racey.
-    // Fast path: when the load callback fires, position and
-    // reveal immediately. The frame-polled effect above also
-    // positions / reveals / repaints, so this is idempotent and
-    // a no-op when the callback never fires.
+    // Fast path: when the load callback fires, position and reveal at
+    // once. The frame poll above does the same, and each starts from
+    // the bottom, so whichever runs last leaves the pane in one place.
     const h = historyTermRef.current;
-    const scrollBack = preSplitLiveRowsRef.current;
     if (h) {
-      if (scrollBack > 0) h.scrollLines(-scrollBack);
+      placeAtDivider(h, termRef.current);
       pageOnOpen(pendingPageRef, h, false);
     }
     setHistoryReady(true);
@@ -456,7 +506,6 @@ export function useScrollbackSplit({
   const showHistoryMatch = (query: string, opts: FindOptions, direction: 'next' | 'previous') => {
     if (!splitOpen) {
       pendingFindRef.current.set(session, { query, opts, direction });
-      preSplitLiveRowsRef.current = termRef.current?.getSize().rows ?? 0;
       setSplitOpen(true);
     } else if (historyTermRef.current && historyReady) {
       if (direction === 'next') historyTermRef.current.findNext(query, opts);
@@ -479,6 +528,7 @@ export function useScrollbackSplit({
 
   return {
     splitOpen,
+    historyMounted,
     historyReady,
     historyScrollPos,
     toggleSplit,

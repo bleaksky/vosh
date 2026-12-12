@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import { listLogSessions, logsKeepGet, logsKeepSet } from '../../ipc/logs';
-import { DEFAULT_SCROLLBACK_LINES } from '../../ipc/uiConfig';
+import { DEFAULT_SCROLLBACK_LINES, DEFAULT_WHEEL_LINES } from '../../ipc/uiConfig';
 import { settingsSubpage } from '../../lib/settingsNav';
 import { isMacPlatform } from '../../lib/shortcuts';
 import { useSessionTarget } from '../../stores/session/useConnection';
 import { Button, Row, Section, Select, Toggle } from '../../ui';
-import { isLocalHost, KEEP_LOGS, SCROLLBACK_SIZES, savedLogsText } from '../general/logView';
+import {
+  isLocalHost,
+  KEEP_LOGS,
+  SCROLLBACK_SIZES,
+  savedLogsText,
+  WHEEL_SPEEDS,
+} from '../general/logView';
 import { ScenePage } from '../general/ScenePage';
 import { SessionLogs } from '../general/SessionLogs';
 import type { SettingsPageProps } from '../pageTypes';
@@ -67,6 +73,23 @@ export function LogsPage(props: SettingsPageProps) {
             onChange={(v) => update({ scrollback_lines: Number(v) })}
           />
         </Row>
+        {/* The native grid scrolls by the travel macOS sends, which has
+            no notches, so the row shows off macOS, where xterm draws the
+            terminal. */}
+        {!isMacPlatform() && (
+          <Row
+            label="Wheel speed"
+            description="How far one click of your mouse wheel scrolls back. A trackpad still follows your fingers."
+            anchor="wheel-speed"
+          >
+            <Select
+              value={String(config?.wheel_lines ?? DEFAULT_WHEEL_LINES)}
+              disabled={config === null}
+              options={WHEEL_SPEEDS}
+              onChange={(v) => update({ wheel_lines: Number(v) })}
+            />
+          </Row>
+        )}
       </Section>
     </>
   );

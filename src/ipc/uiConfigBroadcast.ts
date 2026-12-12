@@ -11,6 +11,7 @@ import {
   BASE_ANSI_CHANGED,
   BLINK_TEXT_CHANGED,
   SCROLLBACK_LINES_CHANGED,
+  WHEEL_LINES_CHANGED,
   SCREEN_READER_CHANGED,
   BRIGHT_BOLD_CHANGED,
   CHIP_STYLE_CHANGED,
@@ -136,6 +137,7 @@ export async function broadcastUiConfigChanges(config: UiConfig, before?: UiConf
   // reduce motion setting to resolve none.
   await emitChanged(BLINK_TEXT_CHANGED, config.blink_text, before?.blink_text);
   await emitChanged(SCROLLBACK_LINES_CHANGED, config.scrollback_lines, before?.scrollback_lines);
+  await emitChanged(WHEEL_LINES_CHANGED, config.wheel_lines, before?.wheel_lines);
   await emitChanged(FIT_GAME_COLORS_CHANGED, config.fit_game_colors, before?.fit_game_colors);
   await emitChanged(COLOR_VISION_CHANGED, config.color_vision, before?.color_vision);
   await emitChanged(

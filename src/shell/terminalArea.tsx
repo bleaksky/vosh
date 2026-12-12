@@ -16,7 +16,12 @@ import type { useUiConfigFollow } from './useUiConfigFollow';
 
 type TerminalAreaArgs = Pick<
   ScrollbackSplit,
-  'splitOpen' | 'historyReady' | 'historyScrollPos' | 'onHistoryLoaded' | 'onHistoryScroll'
+  | 'splitOpen'
+  | 'historyMounted'
+  | 'historyReady'
+  | 'historyScrollPos'
+  | 'onHistoryLoaded'
+  | 'onHistoryScroll'
 > &
   Pick<
     ScrollbackFind,
@@ -55,6 +60,7 @@ type TerminalAreaArgs = Pick<
 export function terminalArea({
   terminalAreaRef,
   splitOpen,
+  historyMounted,
   handleTerminalMouseUp,
   setTerminalMenu,
   finds,
@@ -119,7 +125,7 @@ export function terminalArea({
           splits wrapper was. It never changes, so opening the split or
           toggling the panel never remounts the live Terminal. */}
       <div className="terminal-well">
-        {splitOpen && (
+        {historyMounted && (
           // History pane is a Resizable so the user can drag the
           // divider between history and live to set the split ratio.
           // anchor=top places the panel at the top with the drag
@@ -131,13 +137,16 @@ export function terminalArea({
           // onScrollbackLoaded — onReady fires before loadScrollback
           // resolves, and a scrollPages call on an empty terminal
           // is a no-op that the next write would override anyway.
+          // The pane stays mounted a while after the split closes,
+          // hidden and out of the pointer's way, so the next open has
+          // its scrollback already (KEEP_HISTORY_MS).
           <Resizable
             storageKey="vosh.layout.splitHistoryHeight"
             defaultSize={240}
             minSize={80}
             maxSize={1200}
             reservePx={120}
-            className={`terminal-pane terminal-pane-history${historyReady ? '' : ' terminal-pane-history-priming'}`}
+            className={`terminal-pane terminal-pane-history${historyReady ? '' : ' terminal-pane-history-priming'}${splitOpen ? '' : ' terminal-pane-history-kept'}`}
             handleLabel="resize scrollback split"
             snapPx={() => termRef.current?.cellHeight() ?? 0}
           >

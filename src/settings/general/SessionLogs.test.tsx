@@ -7,6 +7,7 @@ import { FakeDocument, FakeElement, FakeNode, findAll } from '../../test/fakeDom
 // fake backend. The menu draws in place, with no page to portal into.
 
 const calls: { cmd: string; args: Record<string, unknown> | undefined }[] = [];
+let found: Record<string, unknown>[] = [];
 
 vi.mock('@tauri-apps/api/event', () => ({
   listen: async () => () => undefined,
@@ -17,7 +18,11 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: async (cmd: string, args?: Record<string, unknown>) => {
     calls.push({ cmd, args });
     if (cmd === 'logs_list_sessions') return [];
-    if (cmd === 'logs_search_page') return { hits: [], total: 0 };
+    if (cmd === 'logs_search_page') {
+      // A search with a pattern finds the one line the test set.
+      const hits = args?.pattern ? found : [];
+      return { hits, total: hits.length };
+    }
     if (cmd === 'logs_save') {
       const options = args?.options as { format: string };
       const ext = { text: 'txt', ansi: 'log', html: 'html' }[options.format];
@@ -136,6 +141,17 @@ async function draw() {
       ).map((el) => (el.getAttribute('role') === 'separator' ? '—' : el.textContent)),
     checked: (text: string) => item(text).getAttribute('aria-checked'),
     pick: (text: string) => run(() => props<{ onClick: () => void }>(item(text)).onClick()),
+    type: (text: string) =>
+      run(() => {
+        const field = findAll(container, (el) => el.getAttribute('aria-label') === 'Search logs');
+        props<{ onChange: (e: unknown) => void }>(field[0]).onChange({
+          target: { value: text },
+          currentTarget: { value: text },
+        });
+      }),
+    times: () =>
+      findAll(container, (el) => !!el.getAttribute('class')?.includes('st-logs-time-pick')),
+    click: (el: FakeElement) => run(() => props<{ onClick: () => void }>(el).onClick()),
     count: () =>
       findAll(container, (el) => el.getAttribute('class') === 'st-logs-count')[0]?.textContent,
   };
@@ -188,5 +204,34 @@ describe('Save as file', () => {
     await page.pick('Plain text (.txt)');
     expect(saves().map((s) => s.options)).toEqual([{ format: 'text', times: true, palette: null }]);
     expect(page.errors).toEqual([]);
+  });
+});
+
+describe('The lines around a match', () => {
+  it('opens the log of the match from a little after its line', async () => {
+    found = [
+      {
+        session_id: 7,
+        host: 'aabahran.example',
+        port: 4000,
+        line_id: 1000,
+        ts_ms: 1_700_000_000_000,
+        text: 'A gull cries overhead.',
+        raw: null,
+      },
+    ];
+    const page = await draw();
+    // With no pattern a time is plain text.
+    expect(page.times()).toEqual([]);
+    await page.type('gull');
+    await act(async () => settle(320));
+    const [time] = page.times();
+    expect(time?.getAttribute('title')).toBe('Show the lines around this one');
+    calls.length = 0;
+    await page.click(time as FakeElement);
+    await act(async () => settle(60));
+    const search = calls.filter((c) => c.cmd === 'logs_search_page').at(-1)?.args;
+    expect(search).toMatchObject({ pattern: '', scope: { log: 7 }, beforeLineId: 1101 });
+    found = [];
   });
 });

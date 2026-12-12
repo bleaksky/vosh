@@ -2443,6 +2443,19 @@ You checked C1 in the app and asked for the second pass. `#aliases`, `#triggers`
 
 At the close cargo fmt, clippy and every Rust test passed. The page did not change. Nobody has looked at these cards in the running app yet.
 
+#### December 12. SP1, the scrollback split on xterm
+
+A player on Windows 10 with 0.98.1 reported six things about the split, and you approved a fix for each. All six are xterm only. The native grid on macOS splits its own display.
+
+- The split opened 110 lines back on a 55 row screen. The frame poll and the load callback both placed the history pane, and the callback did not start from the bottom, so the two added up. Both now call one function that starts from the bottom. It also places the pane so its last row is the line above the first live row still in view, where it used to start above all the live rows, the covered ones too. The text now reads straight across the divider.
+- The history text slid with the divider. xterm keeps the last row of a pane through a change of rows. The history pane now asks for its first row back in the same task (`holdTop` in `src/terminal/terminalRows.ts`). A probe in headless Chrome showed that `scrollToLine` lands wrong after a resize in this xterm, since its scrollbar still stands on the old row, so the pane scrolls one line away and one line back. There is no switch for the old way.
+- One notch of a mouse wheel scrolled eight lines, since Windows sends 100 px for a notch and the split scrolls a line for each 12 px. Wheel speed under Logs, the new `[ui]` key `wheel_lines`, sets the lines for a notch, 3 until you pick and 1 to 10. A notch is a whole number of 120s in the old wheel delta, or a delta counted in lines. A trackpad keeps its travel. The row shows off macOS only.
+- The history scrollbar had no arrows. xterm has an option for them, and a click on one moves the history one line. The history pane turns it on.
+- Text took about 1.5 s to show above the divider with 100,000 lines. Each open mounted a new history pane, which fetched the whole scrollback, painted its washes and had xterm parse it. On a fast Mac the JSON read took about 60 ms, the wash paint about 320 ms and the xterm parse about 215 ms. The pane now stays mounted, hidden, for five minutes after the split closes, so the next open takes one frame. The first open of a session costs what it did. Sending the scrollback as raw bytes and a faster wash paint are open.
+- In Search logs, the time of a match is now a button. It opens the log of that line with no pattern, the line in the middle and marked, with up to 100 lines after it. Lines later than that do not load.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Unit tests and the headless probes of xterm hold these fixes. Nobody has run them in the app yet, and none has run on Windows.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

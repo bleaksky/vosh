@@ -3,6 +3,7 @@ import rowCases from '../../fixtures/terminal-rows/cases.json';
 import {
   GameSizeReport,
   gameSize,
+  holdTop,
   keepTail,
   keptRows,
   nativeBottomBounds,
@@ -204,5 +205,47 @@ describe('the row cases the native grid runs too', () => {
     }
     expect(grid).toEqual(c.grid);
     expect(told).toEqual(c.told);
+  });
+});
+
+describe('holdTop', () => {
+  // xterm as it stands: a resize moves the first row, and the scrollbar
+  // every scroll is measured from stays on the row from before.
+  const xterm = (bar: number, moved: number) => {
+    const asked: number[] = [];
+    const view = {
+      buffer: { active: { viewportY: moved } },
+      scrollLines: (n: number) => {
+        asked.push(n);
+        bar = Math.max(0, bar + n);
+        view.buffer.active.viewportY = bar;
+      },
+    };
+    return { view, asked };
+  };
+
+  it('asks nothing while the pane still shows its first row', () => {
+    const { view, asked } = xterm(352, 352);
+    holdTop(view, 352);
+    expect(asked).toEqual([]);
+  });
+
+  it('brings the first row back after a resize moved it', () => {
+    const { view, asked } = xterm(352, 377);
+    holdTop(view, 352);
+    expect(view.buffer.active.viewportY).toBe(352);
+    expect(asked).toEqual([-1, 1]);
+  });
+
+  it('steps down first from the top of the buffer', () => {
+    const { view } = xterm(0, 25);
+    holdTop(view, 0);
+    expect(view.buffer.active.viewportY).toBe(0);
+  });
+
+  it('scrolls the rest of the way on an xterm whose scrollbar keeps up', () => {
+    const { view } = xterm(377, 377);
+    holdTop(view, 352);
+    expect(view.buffer.active.viewportY).toBe(352);
   });
 });

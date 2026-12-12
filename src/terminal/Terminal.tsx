@@ -19,7 +19,7 @@ import { getEchoMarkOptions, subscribeEchoMarkOptions } from '../stores/config/e
 import { nativeSurfaceEnabled } from './terminalRenderer';
 import { BandLayer, LiftTracker, markLifted } from './xterm/liftBands';
 import { CardEdges } from './xterm/cardEdges';
-import { GameSizeReport, gameSize, keepTail, type WindowSize } from './terminalRows';
+import { GameSizeReport, gameSize, holdTop, keepTail, type WindowSize } from './terminalRows';
 import { noteReader } from './readerBusy';
 import { ingestRecentNames } from '../input/recentNames';
 import { watchSelection } from './xterm/xtermSelection';
@@ -257,6 +257,10 @@ export function Terminal({
       // animations stack and the scroll stops feeling direct. The
       // useScrollbackSplit.ts accumulator steps it at once instead.
       scrollSensitivity: 0.75,
+      // The history pane of the split has an arrow at each end of its
+      // scrollbar, and a click on one moves the history one line. The
+      // live pane keeps to its newest rows and has none.
+      scrollbar: { showArrows: quietRef.current },
       theme: themeFor(getCurrentThemeId(), themeTerminalColorsRef.current, false),
     });
     washRef.current = washFieldsFor(getCurrentThemeId(), themeTerminalColorsRef.current);
@@ -334,7 +338,17 @@ export function Terminal({
       fit,
       sizer,
       host,
-      resize: (cols, rows) => writer.resize(cols, rows),
+      // The history pane keeps its first row through a change of rows,
+      // so its text holds still while the divider moves. A new width
+      // wraps the lines anew, and no row is the same one then.
+      resize: (cols, rows) => {
+        const top =
+          quietRef.current && cols === term.cols && rows !== term.rows
+            ? term.buffer.active.viewportY
+            : null;
+        writer.resize(cols, rows);
+        if (top !== null) holdTop(term, top);
+      },
       lent: () => lentRef.current,
       anchor: () => anchorRef.current,
       quiet: () => quietRef.current,

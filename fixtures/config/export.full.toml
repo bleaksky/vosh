@@ -233,6 +233,7 @@ affects_marker = "plus_minus"
 affects_tint = true
 affects_running_out_hours = 5
 affects_almost_gone_hours = 2
+wheel_lines = 5
 
 [[ui.tracked_affects]]
 name = "sanctuary"

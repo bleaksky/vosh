@@ -68,6 +68,9 @@ import { menuBelow } from '../../ui/menuPlacement';
 const LOG_PREFIX = 'log:';
 // Wait this long after your last keystroke before searching.
 const TYPE_DELAY_MS = 250;
+// The lines a match shows after it when you ask for the lines around
+// it. A page holds LOG_PAGE_SIZE lines, so the rest of it comes before.
+const AROUND_LATER = 100;
 // Load earlier lines once you scroll this close to the top.
 const LOAD_EARLIER_PX = 600;
 const COPIED_MS = 2000;
@@ -120,6 +123,9 @@ export function SessionLogs({ config, onError, onSaveScene }: Props) {
   const [shown, setShown] = useState<Query | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'searching' });
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  // The match whose surroundings show: its log with no pattern, from a
+  // little after the line and back. A new pattern or scope lets it go.
+  const [around, setAround] = useState<{ log: number; line: number } | null>(null);
   const [pinSeq, setPinSeq] = useState(0);
   const [saveMenu, setSaveMenu] = useState<{ at: MenuPlacement; anchor: HTMLElement } | null>(null);
   // Start each saved line with its time. Off each time the view opens.
@@ -158,7 +164,9 @@ export function SessionLogs({ config, onError, onSaveScene }: Props) {
           caseSensitive,
           maxResults: LOG_PAGE_SIZE,
           scope,
-          beforeLineId: null,
+          // Line ids count up as lines are saved, so this page ends a
+          // little after the match and reaches back from there.
+          beforeLineId: around && around.log === log ? around.line + AROUND_LATER + 1 : null,
           withTotal: true,
         })
           .then((page) => {
@@ -187,13 +195,30 @@ export function SessionLogs({ config, onError, onSaveScene }: Props) {
       pattern ? TYPE_DELAY_MS : 0,
     );
     return () => window.clearTimeout(timer);
-  }, [pattern, caseSensitive, pick, host, port, onError]);
+  }, [pattern, caseSensitive, pick, host, port, onError, around]);
 
-  // A new result sits scrolled to its newest line.
+  // A new result sits scrolled to its newest line, or with the match
+  // whose surroundings you asked for in the middle.
+  const aroundRef = useRef<HTMLLIElement | null>(null);
   useLayoutEffect(() => {
     const el = resultsRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    const line = aroundRef.current;
+    if (!line) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const box = el.getBoundingClientRect();
+    const row = line.getBoundingClientRect();
+    el.scrollTop += row.top - box.top - (el.clientHeight - row.height) / 2;
   }, [pinSeq]);
+
+  // Show the lines around a match: its log, with no pattern.
+  const showAround = (hit: LogSearchHit) => {
+    setAround({ log: hit.session_id, line: hit.line_id });
+    setPick(`${LOG_PREFIX}${hit.session_id}`);
+    setPattern('');
+  };
 
   // Earlier lines went in above. Keep the lines you were reading still.
   useLayoutEffect(() => {
@@ -352,7 +377,10 @@ export function SessionLogs({ config, onError, onSaveScene }: Props) {
           aria-describedby={countId}
           placeholder={logPlaceholder(range)}
           value={pattern}
-          onChange={setPattern}
+          onChange={(text) => {
+            setPattern(text);
+            if (text) setAround(null);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && pattern) {
               e.preventDefault();
@@ -426,7 +454,10 @@ export function SessionLogs({ config, onError, onSaveScene }: Props) {
           width={sessionId === null ? 160 : 196}
           value={pick}
           options={scopeOptions}
-          onChange={setPick}
+          onChange={(value) => {
+            setPick(value);
+            setAround(null);
+          }}
         />
       </div>
       {saveMenu && (
@@ -474,8 +505,24 @@ export function SessionLogs({ config, onError, onSaveScene }: Props) {
             <h2 className="st-logs-day">{group.day}</h2>
             <ul className="st-logs-lines">
               {group.lines.map((line) => (
-                <li key={line.line_id} className="st-logs-line">
-                  <span className="st-logs-time">{logTime(line.ts_ms)}</span>
+                <li
+                  key={line.line_id}
+                  ref={around?.line === line.line_id ? aroundRef : undefined}
+                  className={`st-logs-line${around?.line === line.line_id ? ' is-around' : ''}`}
+                >
+                  {shown?.pattern ? (
+                    <button
+                      type="button"
+                      className="st-logs-time st-logs-time-pick"
+                      title="Show the lines around this one"
+                      aria-label={`${logTime(line.ts_ms)}, show the lines around this one`}
+                      onClick={() => showAround(line)}
+                    >
+                      {logTime(line.ts_ms)}
+                    </button>
+                  ) : (
+                    <span className="st-logs-time">{logTime(line.ts_ms)}</span>
+                  )}
                   <span className="st-logs-text">
                     {line.pieces.map((piece, i) => {
                       const css = logSpanCss(piece, palette, brightBold);

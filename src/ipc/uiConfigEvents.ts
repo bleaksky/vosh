@@ -21,6 +21,7 @@ import {
   PASTE_LINE_DELAY_CHANGED,
   READABLE_HIGHLIGHTS_CHANGED,
   SCROLLBACK_LINES_CHANGED,
+  WHEEL_LINES_CHANGED,
   SPELLCHECK_PROMPT_CHANGED,
   SPLIT_DIVIDER_CHANGED,
   STATS_STYLE_CHANGED,
@@ -35,6 +36,7 @@ import {
   normalizeChipStyle,
   normalizeGameTime,
   normalizeScrollbackLines,
+  normalizeWheelLines,
   normalizeStatusStyle,
   normalizePanelSide,
   normalizeStatsStyle,
@@ -126,6 +128,13 @@ export async function subscribeTerminalLineHeightChanged(
 ): Promise<UnlistenFn> {
   return listen<unknown>(TERMINAL_LINE_HEIGHT_CHANGED, (event) => {
     cb(normalizeTerminalLineHeight(event.payload));
+  });
+}
+
+/** Hear Wheel speed change. */
+export async function subscribeWheelLinesChanged(cb: (lines: number) => void): Promise<UnlistenFn> {
+  return listen<number>(WHEEL_LINES_CHANGED, (event) => {
+    cb(normalizeWheelLines(event.payload));
   });
 }
 
