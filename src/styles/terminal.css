@@ -101,6 +101,19 @@
   visibility: hidden;
 }
 
+/* The history pane after the split closed. It stays mounted for a few
+   minutes so the next open has its scrollback, and it keeps the place
+   and size it had so xterm still fits it. Nothing of it shows and the
+   pointer goes through it to the live pane. */
+.terminal-pane-history-kept {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Style the resizable handle so it reads as the split divider. The
    base carved-channel handle is transparent, which would make the
    split boundary invisible inside the well; --split-divider lets

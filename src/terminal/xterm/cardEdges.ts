@@ -13,7 +13,7 @@
 // card the viewport cuts shows square at the cut.
 
 import type { IBufferCell, IDisposable, Terminal } from '@xterm/xterm';
-import { BAND_X, dividerCut } from './liftBands';
+import { BAND_X, dividerCut, OPEN_HISTORY } from './liftBands';
 
 /** A run of card rows, the first and the last, as buffer rows. */
 export interface CardRun {
@@ -138,7 +138,7 @@ export class CardEdges implements IDisposable {
     layer.style.height = `${frame.height}px`;
     layer.style.setProperty('--card-fill', fill);
     // The history pane of the scrollback split lies over the live rows.
-    const history = this.container.querySelector('.terminal-pane-history');
+    const history = this.container.querySelector(OPEN_HISTORY);
     const historyBottom = history
       ? history.getBoundingClientRect().bottom - this.container.getBoundingClientRect().top
       : null;

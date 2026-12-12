@@ -33,6 +33,9 @@ interface SplitPanes {
 
 export interface ScrollbackSplit {
   splitOpen: boolean;
+  /** The history pane is mounted: the split shows, or it closed a short
+   *  while ago and the pane waits hidden for the next open. */
+  historyMounted: boolean;
   /** The history pane has its scrollback and shows. */
   historyReady: boolean;
   /** How far back the history pane shows, for the depth chip. */
@@ -112,6 +115,14 @@ function placeAtDivider(history: TerminalHandle, live: TerminalHandle | null) {
   if (back > 0) history.scrollLines(-back);
 }
 
+// How long the history pane stays mounted, hidden, after the split
+// closes. Each mount fetches the whole scrollback, paints its washes and
+// has xterm parse it, about 0.7 s for 100,000 lines on a fast Mac and
+// 1.5 s on a reported Windows PC. A pane that stays takes the output as
+// it comes, so the next open only places and shows it. It goes after
+// this long, since it holds a second copy of the scrollback in memory.
+export const KEEP_HISTORY_MS = 5 * 60 * 1000;
+
 // Page back once more when a PageUp opened the split, after the history
 // pane sits at the divider. The load callback and the frame
 // poll both position the pane, and the poll comes last and positions it
@@ -153,6 +164,19 @@ export function useScrollbackSplit({
       return next;
     });
   }, []);
+  // The session whose history pane stays mounted after its split closed
+  // (KEEP_HISTORY_MS above). Another session showing lets it go at once,
+  // since the host keys the pane by session and would load it anew.
+  const [keptFor, setKeptFor] = useState<number | null>(null);
+  useEffect(() => {
+    if (splitOpen) {
+      setKeptFor(session);
+      return;
+    }
+    const timer = setTimeout(() => setKeptFor(null), KEEP_HISTORY_MS);
+    return () => clearTimeout(timer);
+  }, [splitOpen, session]);
+  const historyMounted = splitOpen || keptFor === session;
   // History pane readiness: flips true once the history Terminal has
   // finished loading scrollback after its mount. We queue any pending
   // mirror search through pendingFindRef until the history is ready,
@@ -504,6 +528,7 @@ export function useScrollbackSplit({
 
   return {
     splitOpen,
+    historyMounted,
     historyReady,
     historyScrollPos,
     toggleSplit,

@@ -2,7 +2,12 @@ import { act, createElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TerminalHandle } from '../terminal/terminalHandle';
 import { FakeDocument, FakeElement, FakeNode } from '../test/fakeDom';
-import { rowsUnderSplit, wheelTravel, type ScrollbackSplit } from './useScrollbackSplit';
+import {
+  KEEP_HISTORY_MS,
+  rowsUnderSplit,
+  wheelTravel,
+  type ScrollbackSplit,
+} from './useScrollbackSplit';
 
 // The scrollback split on xterm opening from the closed state. One
 // PageUp opens the split and pages once the history pane has its
@@ -61,6 +66,7 @@ function history(): TerminalHandle {
 const live = {
   ...selection,
   getSize: () => ({ cols: 80, rows: LIVE_ROWS }),
+  scrollToBottom: () => {},
   grid,
 } as unknown as TerminalHandle;
 const area = {
@@ -225,5 +231,37 @@ describe('useScrollbackSplit', () => {
     calls = [];
     for (let i = 0; i < 10; i++) await act(async () => nextFrame());
     expect(calls).toEqual([]);
+  });
+});
+
+describe('the history pane after the split closes', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('stays mounted for a while, then goes', async () => {
+    expect(split.historyMounted).toBe(false);
+    await act(async () => split.toggleSplit());
+    expect(split.historyMounted).toBe(true);
+    await act(async () => split.exitSplit());
+    expect(split.splitOpen).toBe(false);
+    expect(split.historyMounted).toBe(true);
+    await act(async () => vi.advanceTimersByTime(KEEP_HISTORY_MS - 1));
+    expect(split.historyMounted).toBe(true);
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(split.historyMounted).toBe(false);
+  });
+});
+
+describe('a kept history pane', () => {
+  it('places the kept pane on the first frame of the next open', async () => {
+    keepHistory = true;
+    await act(async () => split.toggleSplit());
+    await act(async () => split.exitSplit());
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 200 };
+    calls = [];
+    await act(async () => split.toggleSplit());
+    await act(async () => nextFrame());
+    expect(calls.slice(0, 2)).toEqual(PLACED);
+    expect(split.historyReady).toBe(true);
   });
 });

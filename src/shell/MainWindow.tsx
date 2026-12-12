@@ -236,6 +236,7 @@ function MainWindow() {
   const wheelLinesRef = useRef(DEFAULT_WHEEL_LINES);
   const {
     splitOpen,
+    historyMounted,
     historyReady,
     historyScrollPos,
     toggleSplit,
@@ -460,6 +461,7 @@ function MainWindow() {
   const terminalAreaElement = terminalArea({
     terminalAreaRef,
     splitOpen,
+    historyMounted,
     handleTerminalMouseUp,
     setTerminalMenu,
     finds,
