@@ -2456,6 +2456,21 @@ A player on Windows 10 with 0.98.1 reported six things about the split, and you 
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Unit tests and the headless probes of xterm hold these fixes. Nobody has run them in the app yet, and none has run on Windows.
 
+#### December 12. Foxberry, a built in theme
+
+You asked for Foxberry as a built in theme. It is Foxberry 2.5 by miskiewiczm under the MIT license, a light theme that darkens the hues of Nord for a pale ground. It sits in the gallery after Everforest Dark, and second in the list of light themes, after Rubric.
+
+- The palette is the one its Ghostty theme publishes, all 22 colors, in `src/theme/themes.ts`.
+- As published it passes 7 of the 46 game checks. Its bright colors are lighter than its normal ones, and bold text must be darker on a light ground. The stored fit moves 15 slots and passes all 46. Green becomes `#0c3f00`, bright green `#042300`, and the yellows turn brown. With Fit game colors off you play in the published shades, where the bright colors sit near 2.8 to 1 and bright white at 2.4 to 1.
+- The window draws in the grays of Foxberry's VS Code theme, which the theme editor cannot set. The lines are `#c8ceda` and `#d1d6e0`. Raised surfaces, fields and the picked row are `#eff2f6`, and the input band is `#dfe3ea`. The two quieter text tiers are `#4c566a` and `#6a7488`. The panel stays on the terminal ground.
+- The accent is `#5374b3`, the blue of Foxberry's buttons and links, with white text on it at 4.65 to 1. With no pin the rule picks `#6185c8`, since it turns down the pink cursor for sitting too near the danger red. The terminal cursor stays pink.
+- Each color vision has its stored rows in `VISION_FITS`.
+- `public/theme-credits.txt` names the source and keeps the MIT notice whole. It says too that the Nord notice above it covers the hues Foxberry took from Nord.
+- `fixtures/readable/grounds.json` holds its ground, so a trigger color lifts to read on it. The weather blue changes on it as on the other light grounds.
+- The room name test let a hue turn by less than 1 degree. Foxberry's yellow has a chroma of 0.077, and the rounding to 8 bit turns it 1.2 degrees. The test now allows 1.5 degrees under a chroma of 0.08 and still 1 from there up. The worst of the other themes turns 0.79.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Headless Chrome drew the Settings window, the main window and a terminal with the looks from `fixtures/room-colors` in the theme. Nobody has seen it in the app yet.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
