@@ -27,6 +27,8 @@ interface SplitPanes {
   terminalAreaRef: RefObject<HTMLDivElement>;
   /** Puts the caret on the command line. */
   focusInput: () => void;
+  /** Wheel speed, the lines one notch of a mouse wheel scrolls. */
+  wheelLinesRef: RefObject<number>;
 }
 
 export interface ScrollbackSplit {
@@ -53,6 +55,32 @@ export interface ScrollbackSplit {
   hideHistoryMatch: () => void;
   /** Drop a match still waiting for the history pane. */
   clearQueuedSearch: () => void;
+}
+
+// The history pane scrolls one line for each 12 px of wheel travel.
+const PX_PER_LINE = 12;
+
+/** The parts of a wheel event the split reads. */
+export interface WheelStep {
+  deltaY: number;
+  deltaMode?: number;
+  /** The old wheel delta, 120 to a notch of a mouse wheel. */
+  wheelDeltaY?: number;
+}
+
+/** How far a wheel event scrolls the history, in px of travel. A mouse
+ *  wheel turns in notches, and each scrolls `perNotch` lines whatever
+ *  travel the system gives a notch, which on Windows is 100 px, eight
+ *  lines. A trackpad sends the travel of your fingers, which stays as it
+ *  is. A notch is a whole number of 120s in the old wheel delta, or a
+ *  delta the engine counts in lines, three to a notch. */
+export function wheelTravel(e: WheelStep, perNotch: number): number {
+  if (e.deltaMode === 1) return (e.deltaY / 3) * perNotch * PX_PER_LINE;
+  const old = e.wheelDeltaY;
+  if (e.deltaMode !== 2 && old !== undefined && old !== 0 && old % 120 === 0) {
+    return (-old / 120) * perNotch * PX_PER_LINE;
+  }
+  return e.deltaY;
 }
 
 /** The live rows that still show under the history pane: those whose top
@@ -100,6 +128,7 @@ export function useScrollbackSplit({
   historyTermRef,
   terminalAreaRef,
   focusInput,
+  wheelLinesRef,
 }: SplitPanes): ScrollbackSplit {
   // splitOpen state needs to be read inside the wheel handler. The
   // handler is registered once and runs many times, so we mirror the
@@ -311,8 +340,9 @@ export function useScrollbackSplit({
     // preventDefault on every event we're "handling" — even when
     // the accumulator hasn't ticked over a line yet — otherwise
     // small touchpad deltas leak through to xterm and scroll the
-    // LIVE pane while the user thinks they're scrolling history.
-    const PX_PER_LINE = 12;
+    // LIVE pane while the user thinks they're scrolling history. A
+    // notch of a mouse wheel counts as the travel of your Wheel speed
+    // in lines (wheelTravel above).
     let wheelAccum = 0;
     const onWheel = (e: globalThis.WheelEvent) => {
       // Native surface: the sizer forwards the wheel to the native
@@ -344,7 +374,7 @@ export function useScrollbackSplit({
         wheelAccum = 0;
         return;
       }
-      wheelAccum += e.deltaY;
+      wheelAccum += wheelTravel(e as WheelStep, wheelLinesRef.current ?? 3);
       const lines = Math.trunc(wheelAccum / PX_PER_LINE);
       if (lines === 0) return;
       wheelAccum -= lines * PX_PER_LINE;
@@ -359,7 +389,7 @@ export function useScrollbackSplit({
     };
     el.addEventListener('wheel', onWheel, { passive: false, capture: true });
     return () => el.removeEventListener('wheel', onWheel, { capture: true });
-  }, [terminalAreaRef, termRef, historyTermRef, setSplitOpen]);
+  }, [terminalAreaRef, termRef, historyTermRef, setSplitOpen, wheelLinesRef]);
 
   // Open or close the scrollback split, the keyboard twin of a middle
   // click. The native grid splits itself when it scrolls back, so it

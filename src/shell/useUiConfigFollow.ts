@@ -16,6 +16,7 @@ import { subscribeCustomThemesChanged } from '../ipc/theme';
 import {
   getUiConfig,
   DEFAULT_SCROLLBACK_LINES,
+  DEFAULT_WHEEL_LINES,
   normalizeTerminalLineHeight,
   type TerminalLineHeight,
   type UiConfig,
@@ -24,6 +25,7 @@ import {
   subscribeBrightBoldChanged,
   subscribeBlinkTextChanged,
   subscribeScrollbackLinesChanged,
+  subscribeWheelLinesChanged,
   subscribeReadableHighlightsChanged,
   subscribeColorVisionChanged,
   subscribeFitGameColorsChanged,
@@ -95,6 +97,8 @@ interface UiConfigFollow {
   blinkText: boolean;
   /** Scrollback size, the lines xterm keeps above the screen. */
   scrollbackLines: number;
+  /** Wheel speed, the lines a wheel notch scrolls the history. */
+  wheelLines: number;
 }
 
 /** Read the UI config at launch and follow it. `onThemesChanged` runs
@@ -159,6 +163,7 @@ export function useUiConfigFollow({
   });
   const [themeTerminalColors, setThemeTerminalColors] = useState(false);
   const [scrollbackLines, setScrollbackLines] = useState(DEFAULT_SCROLLBACK_LINES);
+  const [wheelLines, setWheelLines] = useState(DEFAULT_WHEEL_LINES);
   // Bright bold, which the native grid and the pinned band over it follow.
   const [brightBold, setBrightBold] = useState(false);
   // Blinking text: your choice, undefined until the config loads, and
@@ -186,6 +191,7 @@ export function useUiConfigFollow({
     sendBrightBold(cfg.bright_bold);
     setBlinkChoice(cfg.blink_text);
     setScrollbackLines(cfg.scrollback_lines);
+    setWheelLines(cfg.wheel_lines);
     setFitGameColors(cfg.fit_game_colors);
     setColorVision(cfg.color_vision);
     fitThemesInPlay(cfg);
@@ -337,6 +343,9 @@ export function useUiConfigFollow({
   // Settings save broadcasts Scrollback size.
   useTauriEvent(subscribeScrollbackLinesChanged, setScrollbackLines);
 
+  // Settings save broadcasts Wheel speed.
+  useTauriEvent(subscribeWheelLinesChanged, setWheelLines);
+
   // Settings save broadcasts Fit game colors. The terminal, the prompt
   // band and the panes draw from it at once.
   useTauriEvent(subscribeFitGameColorsChanged, setFitGameColors);
@@ -394,5 +403,6 @@ export function useUiConfigFollow({
     brightBold,
     blinkText,
     scrollbackLines,
+    wheelLines,
   };
 }

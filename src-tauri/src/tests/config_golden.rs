@@ -476,6 +476,7 @@ fn full_ui() -> UiConfig {
         log_sessions: None,
         // The default keeps the golden's bytes. profile/ui.rs tests a size.
         scrollback_lines: 10_000,
+        wheel_lines: 5,
         // Written only once you move, size or pin the writing card, so
         // the defaults keep the golden's bytes. profile/ui.rs tests them.
         writing_card_left: None,

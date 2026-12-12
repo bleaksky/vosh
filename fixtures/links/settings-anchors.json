@@ -13,6 +13,7 @@
     "logs:session-logs#log-sessions",
     "logs:session-logs#keep-logs",
     "logs:scrollback#scrollback-size",
+    "logs:scrollback#wheel-speed",
     "logs:search",
     "logs:scene",
     "general:advanced#gpu",
@@ -369,7 +370,8 @@
       "log-sessions",
       "scrollback",
       "scrollback-size",
-      "session-logs"
+      "session-logs",
+      "wheel-speed"
     ],
     "characters": [
       "add-affect",

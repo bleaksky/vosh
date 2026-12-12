@@ -34,7 +34,7 @@ import {
 import { ArrangeCard } from '../panel/arrange/ArrangeCard';
 import { ArrangeGhost } from '../panel/arrange/ArrangeGhost';
 import { disconnectSession } from '../ipc/session';
-import { TERMINAL_LINE_HEIGHTS } from '../ipc/uiConfig';
+import { DEFAULT_WHEEL_LINES, TERMINAL_LINE_HEIGHTS } from '../ipc/uiConfig';
 import { listenForQuitFlush } from '../lib/pendingWrites';
 import { startStores } from '../stores';
 import { CommandPalette } from './overlays/CommandPalette';
@@ -232,6 +232,8 @@ function MainWindow() {
 
   // The scrollback split on xterm: the history pane, the wheel and keys
   // that open and page it, and the find match it shows from scrollback.
+  // Your Wheel speed comes with the rest of the settings, further down.
+  const wheelLinesRef = useRef(DEFAULT_WHEEL_LINES);
   const {
     splitOpen,
     historyReady,
@@ -251,6 +253,7 @@ function MainWindow() {
     historyTermRef,
     terminalAreaRef,
     focusInput,
+    wheelLinesRef,
   });
 
   // Showing, hiding, or resizing the panel or the sessions sidebar
@@ -406,7 +409,9 @@ function MainWindow() {
     brightBold,
     blinkText,
     scrollbackLines,
+    wheelLines,
   } = useUiConfigFollow({ onThemesChanged: themesChanged });
+  wheelLinesRef.current = wheelLines;
   // The terminal settings the Text style of your vitals draws with, in
   // the footer or the status line.
   const textColors = useMemo(

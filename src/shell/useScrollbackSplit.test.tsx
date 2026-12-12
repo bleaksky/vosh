@@ -2,7 +2,7 @@ import { act, createElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TerminalHandle } from '../terminal/terminalHandle';
 import { FakeDocument, FakeElement, FakeNode } from '../test/fakeDom';
-import { rowsUnderSplit, type ScrollbackSplit } from './useScrollbackSplit';
+import { rowsUnderSplit, wheelTravel, type ScrollbackSplit } from './useScrollbackSplit';
 
 // The scrollback split on xterm opening from the closed state. One
 // PageUp opens the split and pages once the history pane has its
@@ -109,6 +109,7 @@ beforeEach(async () => {
       historyTermRef,
       terminalAreaRef: { current: area as unknown as HTMLDivElement },
       focusInput: () => {},
+      wheelLinesRef: { current: 3 },
     });
     // The history pane mounts with the split, as MainWindow's does.
     if (split.splitOpen) historyTermRef.current = history();
@@ -150,6 +151,22 @@ describe('rowsUnderSplit', () => {
     expect(rowsUnderSplit(6, 55, 20, 366)).toBe(37);
     expect(rowsUnderSplit(0, 10, 20, 900)).toBe(0);
     expect(rowsUnderSplit(0, 10, 0, 100)).toBe(0);
+  });
+});
+
+describe('wheelTravel', () => {
+  it('scrolls your Wheel speed for each notch of a mouse wheel', () => {
+    // Windows sends 100 px for a notch, which was eight lines.
+    expect(wheelTravel({ deltaY: -100, deltaMode: 0, wheelDeltaY: 120 }, 3)).toBe(-36);
+    expect(wheelTravel({ deltaY: 200, deltaMode: 0, wheelDeltaY: -240 }, 3)).toBe(72);
+    expect(wheelTravel({ deltaY: 100, deltaMode: 0, wheelDeltaY: -120 }, 1)).toBe(12);
+    // An engine that counts in lines sends three for a notch.
+    expect(wheelTravel({ deltaY: -3, deltaMode: 1 }, 5)).toBe(-60);
+  });
+
+  it('leaves the travel of a trackpad as it is', () => {
+    expect(wheelTravel({ deltaY: -7, deltaMode: 0, wheelDeltaY: 21 }, 3)).toBe(-7);
+    expect(wheelTravel({ deltaY: -40 }, 3)).toBe(-40);
   });
 });
 
