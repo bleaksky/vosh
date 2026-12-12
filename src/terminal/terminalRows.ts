@@ -106,3 +106,33 @@ export function keepTail(view: TailView): void {
   const b = view.buffer.active;
   if (b.viewportY !== b.baseY) view.scrollToBottom();
 }
+
+// The history pane of the split keeps its first row instead. xterm moves
+// the first row of a pane whose buffer ends at its cursor when the rows
+// change, so the last row stays the same line and the text slides with
+// the divider. The pane asks for its first row back in the same task,
+// before a frame shows the slide.
+//
+// xterm's scrollbar still stands on the row from before the resize, and
+// it measures every scroll from there. So a scroll to a line lands as far
+// past the row as the resize moved it, in this frame and in any later
+// one. One line away and one line back, measured from where the
+// scrollbar stands, lands on the row itself. A last scroll covers an
+// xterm whose scrollbar keeps up.
+
+/** The parts of xterm the history pane's first row needs. */
+export interface TopView {
+  buffer: { active: { viewportY: number } };
+  scrollLines(lines: number): void;
+}
+
+/** Brings the history pane back to the row `top` it showed first before
+ *  a resize, and asks nothing of xterm while it still shows it. */
+export function holdTop(view: TopView, top: number): void {
+  const b = view.buffer.active;
+  if (b.viewportY === top) return;
+  const away = top > 0 ? -1 : 1;
+  view.scrollLines(away);
+  view.scrollLines(-away);
+  if (b.viewportY !== top) view.scrollLines(top - b.viewportY);
+}

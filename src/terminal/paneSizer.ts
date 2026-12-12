@@ -257,11 +257,11 @@ export class PaneSizer {
     host.style.width = `${w}px`;
     host.style.height = `${h}px`;
     this.safeFit();
-    // No refresh and no scroll here. xterm's resize adjusts the buffer
-    // and each renderer redraws once the drag settles, so both panes
-    // hold still while the divider slides between them. A refresh each
-    // frame would shift the text with every step, and scrolling to a
-    // line would make it oscillate.
+    // No refresh here. Each renderer redraws once the drag settles, and
+    // a refresh each frame would shift the text with every step. The
+    // history pane asks for its first row back inside the fit
+    // (holdTop in src/terminal/terminalRows.ts), so both panes hold
+    // still while the divider slides between them.
   };
 
   /** Follow the pane from now on: a drag on the split, the window, the
