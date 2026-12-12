@@ -1606,6 +1606,8 @@ The view shows the newest 500 matches under day headings, oldest first, so it re
 
 Each line keeps its original colors. Your matches are marked as the find bar marks them. With no pattern, the view shows the newest lines. To go back, click `Logs` in the breadcrumb.
 
+To see what came before and after a match, click the time at the start of its line. The view opens the log of that line with no pattern. It shows the line in the middle, with up to 100 lines after it and the lines before it. Earlier lines load as you scroll up.
+
 Example. The pattern `dragon|wyvern` finds lines that hold either word.
 
 To keep a copy outside Vosh, click the save button to the left of the menu. Choose `Plain text (.txt)`, `With colors (.log)`, or `Web page (.html)`. If you first turn on `Include times` in the same menu, each line starts with the time it came in, as the log view shows it. When the file covers more than one day, the date of each day is above its lines.

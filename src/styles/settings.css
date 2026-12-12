@@ -786,6 +786,33 @@
   -webkit-user-select: text;
 }
 
+/* In a search the time is a button that shows the lines around its
+   line, and that line then stands out in its log. */
+.st-logs-time-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-logs-time-pick:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.st-logs-time-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.st-logs-line.is-around {
+  background: var(--accent-soft);
+}
+
 /* A match, the way the find bar marks one: ANSI yellow at 28%, set
    inline from the theme, over the cell height. */
 .st-logs-match {
