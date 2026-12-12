@@ -329,6 +329,7 @@ describe('contrast floors', () => {
       'green-screen': '#ff55ff',
       'harbor-dark': '#2f81f7',
       'iceberg-dark': '#a093c7',
+      foxberry: '#5374b3',
     };
     for (const [id, accent] of Object.entries(accents)) {
       expect(themeTokens(findTheme(id)).accent, id).toBe(accent);
@@ -808,10 +809,11 @@ describe('fitted game colors', () => {
   it('ships Harbor Dark and Iceberg Dark as the review drew them', () => {
     const harbor = findTheme('harbor-dark');
     const iceberg = findTheme('iceberg-dark');
-    expect(BUILTIN_THEMES.slice(-3).map((t) => t.id)).toEqual([
+    expect(BUILTIN_THEMES.slice(-4).map((t) => t.id)).toEqual([
       'modus-vivendi',
       'harbor-dark',
       'iceberg-dark',
+      'foxberry',
     ]);
     expect([harbor.label, harbor.source, harbor.author]).toEqual([
       'Harbor Dark',
@@ -842,6 +844,54 @@ describe('fitted game colors', () => {
     const missed = (id: string) => misses(id).map((c) => `${c.id} ${c.value}`);
     expect(missed('harbor-dark')).toEqual(['T3 red Lc 40.8']);
     expect(missed('iceberg-dark')).toEqual(['T2 yellow Lc 58.1', 'T3 red Lc 37.8']);
+  });
+
+  // Foxberry 2.5 as its Ghostty theme publishes it. Its bright colors
+  // are lighter than its normal ones, so it passes 7 of 46 as published
+  // and the fit moves 15 slots to pass them all. The window draws in the
+  // grays and the blue of its VS Code theme.
+  it('ships Foxberry as published, with its own grays and blue in the window', () => {
+    const fox = findTheme('foxberry');
+    expect([fox.label, fox.source, fox.author, fox.license]).toEqual([
+      'Foxberry',
+      'Foxberry',
+      'miskiewiczm',
+      'MIT',
+    ]);
+    expect(Object.values(fox.xterm).join(' ')).toBe(
+      '#e5e9f0 #3b4252 #a35e75 #eceff4 #d8dee9 #2e3440 #3b4252 #be525a #4e8044 #967044 ' +
+        '#5374b3 #986393 #287f92 #6a7488 #4c566a #da656d #619756 #ad8455 #658acd #b077ab ' +
+        '#489784 #8e97a8',
+    );
+    expect(checks(fox.xterm).filter((c) => c.ok)).toHaveLength(7);
+    expect(Object.keys(fox.fitted ?? {})).toHaveLength(15);
+    expect(misses('foxberry')).toEqual([]);
+    const t = themeTokens(fox);
+    expect(t.appearance).toBe('light');
+    expect(t.panel).toBe(t.bg);
+    expect({
+      sep: t.sep,
+      divider: t.divider,
+      selrow: t.selrow,
+      inputband: t.inputband,
+      secondary: t.secondary,
+      tertiary: t.tertiary,
+      raised: t.raised,
+      accent: t.accent,
+      onAccent: t.onAccent,
+      field: t.field,
+    }).toEqual({
+      sep: '#c8ceda',
+      divider: '#d1d6e0',
+      selrow: '#eff2f6',
+      inputband: '#dfe3ea',
+      secondary: '#4c566a',
+      tertiary: '#6a7488',
+      raised: '#eff2f6',
+      accent: '#5374b3',
+      onAccent: '#ffffff',
+      field: '#eff2f6',
+    });
   });
 });
 
@@ -907,7 +957,7 @@ describe('color vision swaps', () => {
   // byte as it did.
   it('plays Typical byte for byte as before color vision', () => {
     const before = kept(BUILTIN_THEMES).filter(
-      (t) => !['harbor-dark', 'iceberg-dark'].includes(t.id),
+      (t) => !['harbor-dark', 'iceberg-dark', 'foxberry'].includes(t.id),
     );
     expect(before).toHaveLength(23);
     expect(digest(JSON.stringify(before.map((t) => [t.id, t.fitted ?? null])))).toBe('4a76b97c');
@@ -929,9 +979,10 @@ describe('color vision swaps', () => {
   // solid hover dropped and its menu highlight named hover, since the
   // two became one wash.
   it('fits and paints Typical byte for byte as at a206426c', () => {
-    const shipped = kept(BUILTIN_THEMES);
+    // Foxberry came after that commit.
+    const shipped = kept(BUILTIN_THEMES).filter((t) => t.id !== 'foxberry');
     expect(shipped).toHaveLength(25);
-    expect(BUILTIN_THEMES).toHaveLength(27);
+    expect(BUILTIN_THEMES).toHaveLength(28);
     expect(digest(JSON.stringify(shipped.map((t) => [t.id, t.fitted ?? null])))).toBe('6dc6293a');
     expect(digest(JSON.stringify(shipped.map((t) => [t.id, playPalette(t, true)])))).toBe(
       '3fcb0e5b',
@@ -1070,6 +1121,7 @@ describe('color vision swaps', () => {
     'deuteranopia iceberg-dark published': 'brightBlue',
     'protanopia iceberg-dark fitted': 'brightGreen brightBlue',
     'protanopia iceberg-dark published': 'brightGreen',
+    'protanopia foxberry published': 'red brightRed brightGreen',
   };
 
   it('turns each family into its window, or keeps its hue where KEEP_HUE names it', () => {
@@ -1426,6 +1478,8 @@ describe('color vision swaps', () => {
       'move brightGreen 0.0 of 6.0. brightGreen chroma, least brightGreen/brightCyan, text brightGreen/brightWhite',
     'tritanopia iceberg-dark published':
       'part green/blue 13.0 of 13.0. T3 blue Lc, blue hue window, move blue, text green/brightWhite, text green/foreground, text green/white',
+    'protanopia foxberry published':
+      'move brightGreen 0.0 of 6.0, part red/green 10.6 of 18.0, part brightRed/brightGreen 11.4 of 18.0. T2 brightRed Lc, T6 green pair dE, T6 red bright step dL, T6 red pair dE, T7 protan red/brightYellow, T7 protan red/yellow, T7 red/brightRed dL, brightGreen reach, channel brightGreen/brightBlue, channel brightRed/brightCyan, channel brightRed/brightYellow, channel green/brightBlue, channel green/brightGreen, channel red/brightGreen, channel red/brightRed, channel red/yellow, kept red/brightYellow, kept red/yellow, least brightGreen/brightBlue, least red/brightGreen, least red/yellow, text brightGreen/white, text green/foreground',
   };
 
   it('keeps every floor and target, or names the rule short and what stops it', () => {

@@ -2389,7 +2389,8 @@ mod tests {
                     "rubric",
                     "solarized-light",
                     "high-contrast-light",
-                    "melange-light"
+                    "melange-light",
+                    "foxberry"
                 ],
                 "{plain}"
             );

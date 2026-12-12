@@ -1605,6 +1605,77 @@ const icebergDark: AppTheme = {
   chrome: { accent: '#a093c7' },
 };
 
+// ── Foxberry ────────────────────────────────────────────────────────
+// A light Nord, as its Ghostty theme publishes it (Foxberry 2.5). The
+// Nord hues are darkened for a pale ground, and ANSI 7 and 15 are grays.
+// Its bright colors are lighter than its normal ones, which is the wrong
+// way round for bold text on paper, so it passes 7 of 46 as published
+// and the fit moves 15 slots, the greens and the yellows furthest, to
+// pass all 46. The window follows its VS Code theme: its blue, the color
+// of its buttons and links, is the accent, since its pink cursor sits too
+// near the danger red, and the lines, the surfaces and the two quiet text
+// tiers are its own grays, each within a shade of the derived one.
+const foxberry: AppTheme = {
+  id: 'foxberry',
+  label: 'Foxberry',
+  description: 'A light Nord. Slate ink on pale blue gray, with a steel blue accent.',
+  source: 'Foxberry',
+  author: 'miskiewiczm',
+  license: 'MIT',
+  xterm: {
+    background: '#e5e9f0',
+    foreground: '#3b4252',
+    cursor: '#a35e75',
+    cursorAccent: '#eceff4',
+    selectionBackground: '#d8dee9',
+    selectionForeground: '#2e3440',
+    black: '#3b4252',
+    red: '#be525a',
+    green: '#4e8044',
+    yellow: '#967044',
+    blue: '#5374b3',
+    magenta: '#986393',
+    cyan: '#287f92',
+    white: '#6a7488',
+    brightBlack: '#4c566a',
+    brightRed: '#da656d',
+    brightGreen: '#619756',
+    brightYellow: '#ad8455',
+    brightBlue: '#658acd',
+    brightMagenta: '#b077ab',
+    brightCyan: '#489784',
+    brightWhite: '#8e97a8',
+  },
+  fitted: {
+    foreground: '#3c4353',
+    red: '#cb5e65',
+    green: '#0c3f00',
+    yellow: '#765125',
+    blue: '#5475b4',
+    cyan: '#237b8e',
+    white: '#687286',
+    brightBlack: '#687388',
+    brightRed: '#ac3c47',
+    brightGreen: '#042300',
+    brightYellow: '#593500',
+    brightBlue: '#365796',
+    brightMagenta: '#7a4576',
+    brightCyan: '#096755',
+    brightWhite: '#272e3c',
+  },
+  chrome: {
+    sep: '#c8ceda',
+    divider: '#d1d6e0',
+    selrow: '#eff2f6',
+    inputband: '#dfe3ea',
+    secondary: '#4c566a',
+    tertiary: '#6a7488',
+    raised: '#eff2f6',
+    accent: '#5374b3',
+    field: '#eff2f6',
+  },
+};
+
 export const BUILTIN_THEMES: AppTheme[] = [
   obsidianEmber,
   triad,
@@ -1633,6 +1704,7 @@ export const BUILTIN_THEMES: AppTheme[] = [
   modusVivendi,
   harborDark,
   icebergDark,
+  foxberry,
 ];
 
 // ── Color vision swaps ──────────────────────────────────────────────
@@ -2118,6 +2190,24 @@ const VISION_FITS: Readonly<Record<string, Readonly<Record<OtherVision, VisionRo
       fitted:
         '#cbcdd6 #272b3c #d16869 #cfda9c #dfa175 #cc85c5 #cf8092 #8cbbc5 . #9196b0 #f99897 #f1fbbd #ffd0af #dba8f6 #f8aed7 #acdce6 #e6e9f3',
       published: '. . . #bac488 . #cb84c4 #f3a6ca . . . . #e2edaf . #c396e4 #ffbfe2 . .',
+    },
+  },
+  foxberry: {
+    deuteranopia: {
+      fitted:
+        '#3c4353 . #cb693a #023770 #765125 #706db6 . #237b8e #687286 #687388 #ac4708 #001737 #593500 #4a4b90 #7a4576 #096755 #272e3c',
+      published: '. . #883500 #0f4881 . #6b6bb3 . . . . #a64300 #2e5e9a . #7b7fc9 . . .',
+    },
+    protanopia: {
+      fitted:
+        '#3c4353 . #d37041 #003167 #765125 #7a6eb7 . #237b8e #687286 #687388 #b44f14 #001533 #593500 #52559a #7a4576 #096755 #272e3c',
+      published:
+        '. . #c0545c #00577b #977144 #736ab3 . . . . #dc676f #366a2b #af8657 #5a589e . . .',
+    },
+    tritanopia: {
+      fitted:
+        '#3c4353 . #cb5e65 #0c3f00 #744f23 #b67cc3 #a65e7b #237b8e #687286 #687388 #ac3c47 #042300 #553200 #975a9b #7d3b5d #096755 #272e3c',
+      published: '. . #a03741 . . #b674b5 #a65e7b . . . #be4c56 . . #78488e #be7391 . .',
     },
   },
 };
