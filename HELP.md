@@ -298,11 +298,13 @@ A candidate matches when it starts with the letters you typed, in any case. Vosh
 
 Scrollback opens in a split above the live terminal. You can read old output while new output continues to come in below it.
 
-- Scroll the mouse wheel up over the terminal. The first notch opens the split, with history above and the live tail below. When you scroll more, the history moves line by line.
+- Scroll the mouse wheel up over the terminal. The first notch opens the split, with history above and the live tail below. When you scroll more, the history moves line by line. On Windows and Linux, one notch of a mouse wheel moves the history three lines. To change this, open Settings and choose Logs. Then choose 1 to 10 lines in `Wheel speed`.
 - Or press `PageUp` to open the split and go up a page. Press `PageDown` to go down a page. On a Mac keyboard these keys are `Fn+Up` and `Fn+Down`.
 - Or press `Cmd+\` on macOS or `Ctrl+\` on Windows and Linux to open the split. Press it again to close the split. The View menu and the command palette call it `Split terminal`.
+- The split opens at the divider. The last line of the history is the line above the first line that you see in the live tail.
 - To see how far back you are, read the count at the top right of the terminal, such as `54 / 78`.
-- To change the size of the split, drag the divider between the history and the live tail. To set its color, go to Settings under Layout, then Split terminal.
+- On Windows and Linux, the scrollbar of the history has an arrow at each end. Click an arrow to move the history one line.
+- To change the size of the split, drag the divider between the history and the live tail. The text above and below the divider does not move while you drag. To set its color, go to Settings under Layout, then Split terminal.
 - There are three ways back to live. Scroll or page down to the bottom of the history, and the split closes on its own. Or press `Esc`. Or middle click the terminal.
 
 While the split is open, the live tail never scrolls away. New output continues to come in there. The history also shows the commands that you send, in the place where they showed in the terminal. When you open Vosh again, the scrollback that it restores shows them too. Scrollback leaves out the same commands as command history, such as a command that gives the game a password.
