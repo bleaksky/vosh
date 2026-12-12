@@ -2,7 +2,7 @@ import { act, createElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TerminalHandle } from '../terminal/terminalHandle';
 import { FakeDocument, FakeElement, FakeNode } from '../test/fakeDom';
-import type { ScrollbackSplit } from './useScrollbackSplit';
+import { rowsUnderSplit, type ScrollbackSplit } from './useScrollbackSplit';
 
 // The scrollback split on xterm opening from the closed state. One
 // PageUp opens the split and pages once the history pane has its
@@ -20,6 +20,10 @@ vi.mock('../terminal/splitDrag', () => ({
 }));
 
 const LIVE_ROWS = 24;
+// The history pane covers 10 of them, so 14 still show under it.
+const HISTORY_ROWS = 10;
+const PLACED = ['scrollToBottom', `scrollLines(-${LIVE_ROWS - HISTORY_ROWS})`];
+const grid = () => ({ left: 0, top: 0, cellW: 10, cellH: 20 });
 const doc = new FakeDocument();
 let createRoot: typeof import('react-dom/client').createRoot;
 let unmount: (() => Promise<void>) | null = null;
@@ -50,12 +54,14 @@ function history(): TerminalHandle {
     contentSize: () => historyContent,
     isAtBottom: () => historyAtBottom,
     refresh: () => calls.push('refresh'),
+    grid,
   } as unknown as TerminalHandle;
 }
 
 const live = {
   ...selection,
   getSize: () => ({ cols: 80, rows: LIVE_ROWS }),
+  grid,
 } as unknown as TerminalHandle;
 const area = {
   addEventListener: (_: string, cb: (e: unknown) => void) => {
@@ -92,13 +98,14 @@ beforeEach(async () => {
   wheel = null;
   historyAtBottom = false;
   keepHistory = false;
-  historyContent = { rows: 0, bufferLength: 0 };
+  historyContent = { rows: HISTORY_ROWS, bufferLength: 0 };
   const { useScrollbackSplit } = await import('./useScrollbackSplit');
   const historyTermRef = { current: null as TerminalHandle | null };
+  const termRef = { current: live };
   function Probe() {
     split = useScrollbackSplit({
       session: 1,
-      termRef: { current: live },
+      termRef,
       historyTermRef,
       terminalAreaRef: { current: area as unknown as HTMLDivElement },
       focusInput: () => {},
@@ -134,48 +141,61 @@ const wheelBy = (deltaY: number) =>
   act(async () => wheel?.({ deltaY, preventDefault: () => {}, stopPropagation: () => {} }));
 const wheelUp = () => wheelBy(-40);
 
+describe('rowsUnderSplit', () => {
+  it('counts the live rows the history pane leaves in view', () => {
+    expect(rowsUnderSplit(0, 55, 20, 360)).toBe(37);
+    // A row the pane covers in part counts as covered.
+    expect(rowsUnderSplit(0, 55, 20, 365)).toBe(36);
+    // The live grid can sit a few pixels down its pane.
+    expect(rowsUnderSplit(6, 55, 20, 366)).toBe(37);
+    expect(rowsUnderSplit(0, 10, 20, 900)).toBe(0);
+    expect(rowsUnderSplit(0, 10, 0, 100)).toBe(0);
+  });
+});
+
 describe('useScrollbackSplit', () => {
   it('opens the split on one PageUp and pages once its history loads', async () => {
     await act(async () => split.pageSplit(-1));
     expect(split.splitOpen).toBe(true);
     expect(calls).toEqual([]);
     await act(async () => split.onHistoryLoaded());
-    expect(calls).toEqual([`scrollLines(-${LIVE_ROWS})`, 'scrollPages(-1)']);
+    expect(calls).toEqual([...PLACED, 'scrollPages(-1)']);
     // The frame poll then positions the pane from its bottom and takes
-    // the page for good, so a later load pages no further.
+    // the page for good, so a later load pages no further and lands the
+    // pane where the poll left it.
     calls = [];
-    historyContent = { rows: 10, bufferLength: 200 };
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 200 };
     await act(async () => nextFrame());
-    expect(calls).toEqual(['scrollToBottom', `scrollLines(-${LIVE_ROWS})`, 'scrollPages(-1)']);
+    expect(calls).toEqual([...PLACED, 'scrollPages(-1)']);
     calls = [];
     await act(async () => split.onHistoryLoaded());
-    expect(calls).toEqual([`scrollLines(-${LIVE_ROWS})`]);
+    expect(calls).toEqual(PLACED);
   });
 
   it('pages from the frame polled reveal when the load callback never fires', async () => {
     await act(async () => split.pageSplit(-1));
-    historyContent = { rows: 10, bufferLength: 200 };
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 200 };
     await act(async () => nextFrame());
-    expect(calls).toEqual(['scrollToBottom', `scrollLines(-${LIVE_ROWS})`, 'scrollPages(-1)']);
+    expect(calls).toEqual([...PLACED, 'scrollPages(-1)']);
   });
 
   it('opens the split on the wheel without paging', async () => {
     await wheelUp();
     expect(split.splitOpen).toBe(true);
     await act(async () => split.onHistoryLoaded());
-    expect(calls).toEqual([`scrollLines(-${LIVE_ROWS})`]);
+    expect(calls).toEqual(PLACED);
   });
 
   it('opens the split on Mod+\\ without paging', async () => {
     await act(async () => split.toggleSplit());
     await act(async () => split.onHistoryLoaded());
-    expect(calls).toEqual([`scrollLines(-${LIVE_ROWS})`]);
+    expect(calls).toEqual(PLACED);
   });
 
   it('stops repainting the history pane once a wheel closes the split', async () => {
     keepHistory = true;
     await wheelUp();
-    historyContent = { rows: 10, bufferLength: 200 };
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 200 };
     // The frame poll reveals the pane and repaints it for a few frames.
     await act(async () => nextFrame());
     await act(async () => nextFrame());
