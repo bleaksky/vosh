@@ -26,7 +26,7 @@ What changed in each version of Vosh, with the newest version first.
 
 - The `Room, time, and weather colors` preset colors the time of day, sky and weather lines that the game changed on November 3.
 - `#trigger ... replace` saves the colors of tokens such as `{red}`, as the trigger form in Settings does. Before, it saved them as text.
-- An alias made with `#alias kb {kick;bash}` sends `kick` and `bash`. Before, it sent `{kick` and `bash}` to the game.
+- An alias made with `#alias kb {kick;bash}` sends `kick` and then `bash`. Before, the alias kept the braces and sent them to the game with the commands.
 - Help shows the subheadings of a topic. Before, they showed as `####`.
 
 ## 0.98.2, December 12, 2026
