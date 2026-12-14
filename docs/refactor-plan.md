@@ -2539,6 +2539,17 @@ You asked for Foxberry Night as a built in dark theme, next to Foxberry. You mad
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Nobody has seen it in the app or in a render yet.
 
+#### December 14. L1, hide or change a line from Lua, and `#gag`
+
+You asked whether Lua could replace a line from a trigger, an alias or a plugin. Only a trigger you kept, with `Hide` and a Lua script that echoed, could do it, and no plugin could. You approved L1 that day, two calls for the Lua of a trigger, and asked for `#gag` with it.
+
+- `mud.gag()` hides the line the trigger matched. `mud.replace(text)` shows the text in its place, with the color tokens `Replace with` takes. Both work in a `mud.trigger` callback and in the Lua script of a trigger you keep. Anywhere else, a `#lua` line, an alias, a timer or a GMCP handler, they stop with an error that says they work only in a trigger, since no line waits for them there.
+- The engine marks the Lua that runs for a line (`ScriptEngine::run_trigger_body` and `match_line`), and the two calls queue `Action::Gag` and `Action::Replace`. `change_line` in `src-tauri/src/session/steps.rs` applies them on each path a line takes, a plain line, the last line of your prompt and a partial, so everything after it sees the line as Lua left it. A line a trigger or Lua hides stays hidden, and the last replace wins.
+- The replace takes the place of the whole line, so the colors the game sent on it go, as with a `Replace with` template.
+- `#gag <words>` hides each line that has the words, matched as `#highlight` matches them, through a trigger in the `Gags` group. `#ungag <words>` takes it away and `#gags` lists them in a card. A trigger's send and an alias can run `#gag`, as they run any command of yours. A plugin runs it through `mud.gag` instead.
+- HELP covers `#gag` in 3.3 and 9.1, `mud.gag` and `mud.replace` in 3.8, and `#help gag` answers. `docs/architecture.md` counts 27 `mud` functions, which said 23 when there were 25.
+- Tests cover both calls in the engine and away from a line, a plugin and a trigger you keep through the session's line step, the last replace and a gag that wins, and the three commands.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
