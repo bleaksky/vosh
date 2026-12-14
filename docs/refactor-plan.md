@@ -2456,6 +2456,17 @@ A player on Windows 10 with 0.98.1 reported six things about the split, and you 
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Unit tests and the headless probes of xterm hold these fixes. Nobody has run them in the app yet, and none has run on Windows.
 
+#### December 13. The game's new time of day and weather lines
+
+On November 3 the game reworded every time of day line, sky change and room weather line (forsaken_lands `2b097dbc`). A fix for the preset was built November 4 on `fix/weather-echoes` and never reached main, so 0.98.2 colors 4 of the 40 lines the game sends. You asked for it in main on December 13. The branch went onto 0.98.2 with no conflict, and the game has not changed these lines since.
+
+- The Room, time, and weather colors preset matches the 11 time of day lines, the 14 sky changes and the 10 room weather changes as `update.c` on the game's master sends them.
+- The five lines that say what a blizzard, sandstorm, ice, mud or fog does to you turn the weather blue too. The game sends each the first time you meet that weather after you log in.
+- The room color fixtures, the preset golden, the samples on the preset cards and HELP quote the new lines. The game tells the time of day only to a player outside, so the looks in the bank no longer end with one, and the moves to the crossroads do.
+- The daylight comments in `src-tauri/src/tick.rs` and `src/shell/daylight.ts` name the new hour 6 and hour 19 lines. The hours stay the same.
+
+A script checked all 40 lines in `update.c` against the rebased preset, and each matches. At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
