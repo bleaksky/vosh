@@ -94,6 +94,17 @@ describe('paletteSections', () => {
     expect(rows.filter((r) => r.destructive).map((r) => r.id)).toEqual(['disconnect']);
   });
 
+  it('finds a row with or without a, an and the in what you type', () => {
+    const ids = (query: string) =>
+      flat(paletteSections(buildPaletteEntries(deps()), query, [])).map((r) => r.id);
+    expect(ids('show panel')[0]).toBe('panel');
+    expect(ids('show the panel')[0]).toBe('panel');
+    expect(ids('split terminal')[0]).toBe('split');
+    expect(ids('choose theme')[0]).toBe('theme');
+    expect(ids('a').length).toBeGreaterThan(0);
+    expect(ids('the').length).toBeGreaterThan(0);
+  });
+
   it('checks the toggles that are on', () => {
     const rows = buildPaletteEntries(deps());
     const checked = rows.filter((r) => r.checked).map((r) => r.id);

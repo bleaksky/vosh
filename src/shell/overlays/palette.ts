@@ -771,19 +771,32 @@ export async function buildAliasEntries(deps: PaletteDeps): Promise<PaletteEntry
   }
 }
 
+/** Text to search, in lower case, without the words a, an and the, so
+ *  reset panel still finds Reset the panel layout. */
+function searchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\b(a|an|the)\b\s*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Rank entries for a query: title prefix beats title substring beats
- *  keyword substring. Empty query keeps registry order. */
+ *  keyword substring. Empty query keeps registry order. Titles match with
+ *  and without a, an and the, on either side. */
 export function filterEntries(entries: PaletteEntry[], query: string): PaletteEntry[] {
-  const q = query.trim().toLowerCase();
-  if (q.length === 0) return entries;
+  const raw = query.trim().toLowerCase();
+  if (raw.length === 0) return entries;
+  const q = searchText(raw) || raw;
   const scored: { score: number; entry: PaletteEntry }[] = [];
   for (const entry of entries) {
     const title = entry.title.toLowerCase();
+    const plain = searchText(title);
     const extra = `${entry.keywords ?? ''} ${entry.meta ?? ''}`.toLowerCase();
     let score = -1;
-    if (title.startsWith(q)) score = 0;
-    else if (title.includes(q)) score = 1;
-    else if (extra.includes(q)) score = 2;
+    if (title.startsWith(raw) || plain.startsWith(q)) score = 0;
+    else if (title.includes(raw) || plain.includes(q)) score = 1;
+    else if (extra.includes(raw)) score = 2;
     if (score >= 0) scored.push({ score, entry });
   }
   scored.sort((a, b) => a.score - b.score);
