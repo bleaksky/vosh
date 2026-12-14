@@ -411,7 +411,7 @@ export function useScrollbackSplit({
           baseY: () => h.bufferView().baseY,
           cellH: () => h.grid()?.cellH ?? 0,
           scrollLines: (n) => h.scrollLines(n),
-          shift: (px) => h.shiftScreen(px),
+          slide: (at) => h.slideScreen(at),
           mark: (row) => h.markLine(row),
         };
       },

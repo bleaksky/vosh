@@ -55,10 +55,10 @@ function history(): TerminalHandle {
     ...selection,
     scrollToBottom: () => calls.push('scrollToBottom'),
     scrollLines: (n: number) => calls.push(`scrollLines(${n})`),
-    // The history slides by shifting its screen, and a shift back to 0
+    // The history slides by shifting its screen, and an end to the slide
     // at rest is no call worth noting.
-    shiftScreen: (px: number) => {
-      if (px !== 0) calls.push(`shiftScreen(${px})`);
+    slideScreen: (slide: { pos: number } | null) => {
+      if (slide) calls.push(`slideScreen(${slide.pos})`);
     },
     bufferView: () => ({ viewportY: historyAtBottom ? 200 : 100, baseY: 200 }),
     markLine: () => null,

@@ -12,6 +12,7 @@ import { solidFindMarks } from '../theme/findMarks';
 import { getCurrentThemeId } from '../theme/theme';
 import { findTheme } from '../theme/themes';
 import type { PaneSizer } from './paneSizer';
+import { screenShift, type Slide } from './smoothScroll';
 import type { BufferView, LineMark } from './splitDrag';
 import type { RegionWriter } from './terminalRegion';
 import { nativeSurfaceEnabled } from './terminalRenderer';
@@ -39,10 +40,11 @@ export interface TerminalHandle {
   scrollPages: (n: number) => void;
   /** Scroll the xterm scrollback by N lines. Negative N scrolls up. */
   scrollLines: (n: number) => void;
-  /** Shift the pane's screen down by `px`, up when negative, and back
-   *  with 0. The history pane slides its text between two rows with it
+  /** Show the history at a position between two rows, shifting the
+   *  screen from the rows xterm drew last, again each time it draws. Null
+   *  puts the screen back. The history pane slides its text with it
    *  (src/terminal/smoothScroll.ts). */
-  shiftScreen: (px: number) => void;
+  slideScreen: (slide: Slide | null) => void;
   /** Jump the viewport to the live tail. */
   scrollToBottom: () => void;
   /** True when the viewport is anchored at the live tail (no scrollback offset). */
@@ -205,6 +207,27 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     gone,
     loading,
   } = parts;
+  // The slide the screen shows (slideScreen) and the buffer row at the
+  // top of what xterm drew last. xterm draws a scroll on the next frame,
+  // so the shift counts from the rows it drew and comes again each time
+  // it draws, in the frame it draws in. Once the rows drawn sit on the
+  // slide, it ends, so a later scroll or trimmed history starts unshifted.
+  let slide: Slide | null = null;
+  let drawnTop = term.buffer.active.viewportY;
+  const placeScreen = () => {
+    const screen = host?.querySelector<HTMLElement>('.xterm-screen');
+    if (!screen) return null;
+    const px = slide ? screenShift(drawnTop, slide) : 0;
+    // Whole device pixels, so the text keeps its edges.
+    const dpr = window.devicePixelRatio || 1;
+    const at = Math.round(px * dpr) / dpr;
+    screen.style.transform = at === 0 ? '' : `translateY(${at}px)`;
+    return at;
+  };
+  term.onRender(() => {
+    drawnTop = term.buffer.active.viewportY;
+    if (slide && placeScreen() === 0) slide = null;
+  });
   // A host can hold the handle of a pane that already went, as the split
   // holds its history pane's for a frame or a promise past its close.
   // xterm's renderer is gone then, and a refresh or a scroll asked of it
@@ -255,13 +278,9 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     clear: live(() => term.clear(), undefined),
     scrollPages: live((n: number) => term.scrollPages(n), undefined),
     scrollLines: live((n: number) => term.scrollLines(n), undefined),
-    shiftScreen: live((px: number) => {
-      const screen = host?.querySelector<HTMLElement>('.xterm-screen');
-      if (!screen) return;
-      // Whole device pixels, so the text keeps its edges.
-      const dpr = window.devicePixelRatio || 1;
-      const at = Math.round(px * dpr) / dpr;
-      screen.style.transform = at === 0 ? '' : `translateY(${at}px)`;
+    slideScreen: live((next: Slide | null) => {
+      slide = next;
+      placeScreen();
     }, undefined),
     scrollToBottom: live(() => term.scrollToBottom(), undefined),
     refresh: live(() => {

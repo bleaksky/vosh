@@ -8,6 +8,11 @@
 // the ground at one edge, up to a row high. The scroller puts the strip at
 // the edge the lines leave from, so the lines that come in slide in. At
 // rest the screen sits on whole rows and shifts nothing.
+//
+// xterm draws the rows of a scroll on the next frame, not at once. The
+// shift counts from the rows xterm drew, and the pane sets it again each
+// time xterm draws (screenShift), so the text never jumps back a row
+// while xterm catches up.
 
 /** A line xterm keeps track of through trimmed history. */
 export interface SmoothMark {
@@ -25,10 +30,31 @@ export interface SmoothView {
   /** The height of a row in CSS px. */
   cellH(): number;
   scrollLines(lines: number): void;
-  /** Shift the pane's screen down by `px`, up when negative. */
-  shift(px: number): void;
+  /** Show the history at `slide.pos`, shifting the pane's screen from the
+   *  rows xterm drew last, now and each time it draws (screenShift). Null
+   *  puts the screen back. */
+  slide(slide: Slide | null): void;
   /** Keep track of buffer row `row`, or null when the pane cannot. */
   mark(row: number): SmoothMark | null;
+}
+
+/** Where the history is, in px from the top of its buffer, at a row
+ *  height, and the way it moves. */
+export interface Slide {
+  pos: number;
+  cellH: number;
+  down: boolean;
+}
+
+/** The shift of the pane's screen that shows the history at `slide.pos`
+ *  while xterm shows the rows from `drawnTop`. For the frame xterm has
+ *  yet to draw a scroll in, the rows it drew last show, shifted to where
+ *  they belong. A shift of more than a row would leave a strip taller
+ *  than a row, so it stops at one, and the text lags a little that frame
+ *  rather than jump. */
+export function screenShift(drawnTop: number, slide: Slide): number {
+  const { pos, cellH } = slide;
+  return Math.min(cellH, Math.max(-cellH, drawnTop * cellH - pos));
 }
 
 /** How quickly the history eases toward its target, the time it takes to
@@ -115,7 +141,7 @@ export class SmoothScroll {
     if (this.raf !== 0) this.frames.cancel(this.raf);
     this.raf = 0;
     const v = this.view();
-    if (v) v.shift(0);
+    if (v) v.slide(null);
     this.row = null;
     this.anchor?.dispose();
     this.anchor = null;
@@ -149,7 +175,7 @@ export class SmoothScroll {
     this.anchor?.dispose();
     this.anchor = v.mark(top);
     this.anchorAt = this.anchor?.line ?? 0;
-    v.shift(0);
+    v.slide(null);
   }
 
   private readonly step = (time: number): void => {
@@ -168,11 +194,13 @@ export class SmoothScroll {
     this.last = time;
     this.pos += (this.target - this.pos) * (1 - Math.exp(-dt / EASE_MS));
     if (Math.abs(this.target - this.pos) < 0.5) this.pos = this.target;
-    const { row, shift } = placement(this.pos, cellH, this.down);
+    const { row } = placement(this.pos, cellH, this.down);
     const top = v.viewportY();
     if (row !== top) v.scrollLines(row - top);
     this.row = v.viewportY();
-    v.shift(this.row === row ? shift : 0);
+    // At rest too, the slide stays until xterm has drawn the last row,
+    // and the pane lets it go then.
+    v.slide(this.row === row ? { pos: this.pos, cellH, down: this.down } : null);
     if (this.pos !== this.target) {
       this.raf = this.frames.request(this.step);
       return;

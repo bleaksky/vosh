@@ -97,6 +97,7 @@ vi.mock('@xterm/xterm', () => {
     }
     onScroll = none;
     onSelectionChange = none;
+    onRender = none;
     getSelectionPosition() {
       return undefined;
     }

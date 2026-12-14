@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placement, SmoothScroll, type SmoothView } from './smoothScroll';
+import { placement, screenShift, SmoothScroll, type Slide, type SmoothView } from './smoothScroll';
 
 describe('placement', () => {
   it('shows the row a whole position falls on, unshifted', () => {
@@ -20,9 +20,51 @@ describe('placement', () => {
   });
 });
 
+describe('screenShift', () => {
+  it('shifts the rows drawn to where the history is', () => {
+    expect(screenShift(21, { pos: 405, cellH: 20, down: true })).toBe(15);
+    expect(screenShift(20, { pos: 405, cellH: 20, down: false })).toBe(-5);
+  });
+
+  it('holds the rows drawn last in place while xterm has yet to draw a scroll', () => {
+    // The scroller asked for row 21, and xterm still shows row 20.
+    expect(screenShift(20, { pos: 405, cellH: 20, down: true })).toBe(-5);
+  });
+
+  it('shifts no more than a row', () => {
+    expect(screenShift(20, { pos: 470, cellH: 20, down: true })).toBe(-20);
+    expect(screenShift(30, { pos: 470, cellH: 20, down: false })).toBe(20);
+  });
+});
+
 // A pane of 1,000 rows of history, 20 px a row, and frames the test runs.
+// As in xterm, a scroll shows on the next frame, when the pane draws it,
+// and the pane shifts its screen from the rows it drew.
 function pane(top = 500) {
-  const state = { top, base: 1000, cellH: 20, shift: 0, shifts: [] as number[], scrolls: 0 };
+  const state = {
+    top,
+    drawn: top,
+    base: 1000,
+    cellH: 20,
+    shift: 0,
+    shifts: [] as number[],
+    scrolls: 0,
+    // Where the history showed, in px from its top, at each frame.
+    painted: [] as number[],
+  };
+  let slide: Slide | null = null;
+  let toDraw = false;
+  const place = () => {
+    state.shift = slide ? screenShift(state.drawn, slide) : 0;
+    if (state.shift !== 0) state.shifts.push(state.shift);
+  };
+  const draw = () => {
+    if (!toDraw) return;
+    toDraw = false;
+    state.drawn = state.top;
+    place();
+    if (state.shift === 0) slide = null;
+  };
   // Lines the pane keeps track of, which a trim moves up.
   const marks: { line: number; isDisposed: boolean; dispose: () => void }[] = [];
   const view: SmoothView = {
@@ -43,10 +85,11 @@ function pane(top = 500) {
     scrollLines: (n) => {
       state.top = Math.min(state.base, Math.max(0, state.top + n));
       state.scrolls += 1;
+      toDraw = true;
     },
-    shift: (px) => {
-      state.shift = px;
-      if (px !== 0) state.shifts.push(px);
+    slide: (next) => {
+      slide = next;
+      place();
     },
   };
   const queue: FrameRequestCallback[] = [];
@@ -63,16 +106,23 @@ function pane(top = 500) {
     (atBottom) => rests.push(atBottom),
     frames,
   );
+  // Each frame the pane draws the scroll of the frame before, then the
+  // scroller steps, then the frame paints. The pane draws the last scroll
+  // on the frame after the scroller stops.
   const run = (most = 200) => {
     for (let i = 0; i < most && queue.length > 0; i++) {
       time += 16;
+      draw();
       queue.shift()!(time);
+      state.painted.push(state.drawn * state.cellH - state.shift);
     }
+    draw();
   };
   // A full buffer drops its oldest `n` lines, and xterm moves the pane up
   // as many rows so its text holds still.
   const trim = (n: number) => {
     state.top = Math.max(0, state.top - n);
+    state.drawn = Math.max(0, state.drawn - n);
     for (const m of marks) m.line -= n;
   };
   return { state, scroll, run, rests, queue, trim };
@@ -92,7 +142,36 @@ describe('SmoothScroll', () => {
     expect(rests).toEqual([false]);
     // Several frames on the way, each shifted by less than a row.
     expect(state.shifts.length).toBeGreaterThan(3);
-    expect(state.shifts.every((s) => s > 0 && s < 20)).toBe(true);
+    expect(state.shifts.every((s) => s > -20 && s < 20)).toBe(true);
+  });
+
+  it('never moves the text back while xterm draws a frame late', () => {
+    const { state, scroll, run } = pane();
+    scroll.by(200);
+    run();
+    const down = state.painted;
+    expect(down.at(-1)).toBe(510 * 20);
+    expect(down.every((p, i) => i === 0 || p >= down[i - 1])).toBe(true);
+    state.painted = [];
+    scroll.by(-200);
+    run();
+    const up = state.painted;
+    expect(up.at(-1)).toBe(500 * 20);
+    expect(up.every((p, i) => i === 0 || p <= up[i - 1])).toBe(true);
+  });
+
+  it('shows the history where it is at every frame of a slow slide', () => {
+    // A slow trackpad, a few px a frame, crosses rows now and then.
+    const { state, scroll, run } = pane();
+    const wanted: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      scroll.by(3);
+      run(1);
+      wanted.push(state.painted.at(-1)!);
+    }
+    expect(wanted.every((p, i) => i === 0 || p >= wanted[i - 1])).toBe(true);
+    // No frame jumps more than the travel of a few frames.
+    expect(Math.max(...wanted.slice(1).map((p, i) => p - wanted[i]))).toBeLessThan(10);
   });
 
   it('shifts up on the way back, so the rows above slide in', () => {
@@ -100,7 +179,8 @@ describe('SmoothScroll', () => {
     scroll.by(-60);
     run();
     expect(state.top).toBe(497);
-    expect(state.shifts.every((s) => s < 0 && s > -20)).toBe(true);
+    expect(state.shifts.every((s) => s > -20 && s < 20)).toBe(true);
+    expect(state.shifts.some((s) => s < 0)).toBe(true);
   });
 
   it('takes a second notch from where the first is going', () => {
