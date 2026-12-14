@@ -2577,6 +2577,17 @@ You asked that the menu items keep to STE100 as HELP does, the new ones of C3 an
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test.
 
+#### December 14. W2, the chapters of HELP in STE100
+
+You found that the chapters of HELP read oddly, such as `Make it yours`, `Shape the window` and `Fix it`, and approved new names that day.
+
+- The chapters were taglines from before the STE100 pass, and W1 covered only menus and buttons. They now name what is in them, with the names of the Settings pages where one fits. `Get connected` is `Connections`, `Automate` is `Automation`, `Shape the window` is `Layout`, `Make it yours` is `Appearance and accessibility`, `Characters and data` is `Profiles and logs`, and `Fix it` is `Problems`. `Play`, `Tick and target` and `Reference` stay.
+- Four topic titles lose vague verbs. 4.4 is `Set up the vitals`, 5.1 is `Set the tick timer`, 7.1 is `Make and change profiles`, and 8.2 is `Repair a connection`. The topic ids stay, so no link moves.
+- The Help sidebar finds the icon of a chapter by its name, so `sectionIcons.tsx` takes the new names. Renders of the sidebar at 820 and 1100 wide show every chapter name whole and no page error.
+- A read of the whole of HELP found twenty lines that read oddly. Each now says what it means in plain words. `The own port of the world` is `the main port of the world`. `F2 stays yours` says that `F2` does not rename a session from the command line, so a macro can use it. The reconnect line names all eight waits, as `reconnect.rs` has them. The `#highlight` line says that `#highlight red` marks the word red, as the Rust test of it does. The writing card line quotes the footer, `If your check is still waiting`. The prompt line says that a color of your own replaces the green or red.
+
+At the close every page test passed, and the format check passed. The Rust test that reads HELP reads only 9.1, which did not change.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
