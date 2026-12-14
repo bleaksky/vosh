@@ -399,8 +399,8 @@ fn is_style_token(token: &str) -> bool {
 }
 
 /// The pattern that finds `words` in a line: as text and not a regex,
-/// whatever its case, and as whole words where it starts or ends on a
-/// letter or a digit.
+/// in the case you typed, and as whole words where it starts or ends on
+/// a letter or a digit.
 fn words_pattern(words: &str) -> String {
     let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
     let open = if word(words.chars().next()) {
@@ -413,7 +413,7 @@ fn words_pattern(words: &str) -> String {
     } else {
         ""
     };
-    format!("(?i){open}{}{close}", regex::escape(words))
+    format!("{open}{}{close}", regex::escape(words))
 }
 
 /// `#highlight [color] [styles] <words>`, or `#high`. It colors the
@@ -454,7 +454,7 @@ pub(super) fn slash_highlight(profile: &mut Profile, args: &str) -> InputResult 
             said = format!("bright_yellow {said}");
         }
     }
-    let mut trigger = Trigger::new(words.to_lowercase(), words_pattern(&words), action);
+    let mut trigger = Trigger::new(words.clone(), words_pattern(&words), action);
     trigger.group = Some(HIGHLIGHT_GROUP.to_string());
     match profile.triggers.set(trigger) {
         Ok(()) => InputResult::echo_line(format!(
@@ -470,10 +470,13 @@ pub(super) fn slash_unhighlight(profile: &mut Profile, args: &str) -> InputResul
     if words.is_empty() {
         return InputResult::error("usage #unhighlight <words>");
     }
-    if profile
-        .triggers
-        .remove(Some(HIGHLIGHT_GROUP), &words.to_lowercase())
-    {
+    // A highlight made while highlights ignored case has its words in
+    // lower case as its name.
+    let removed = profile.triggers.remove(Some(HIGHLIGHT_GROUP), &words)
+        || profile
+            .triggers
+            .remove(Some(HIGHLIGHT_GROUP), &words.to_lowercase());
+    if removed {
         InputResult::echo_line(format!("{words} is no longer highlighted"))
     } else {
         InputResult::error(format!("no highlight for {words}. #highlights lists them"))
@@ -518,17 +521,13 @@ pub(super) const GAG_GROUP: &str = "Gags";
 /// `#gag <words>`. It hides each line that holds the words, through a
 /// trigger named for the words in the Gags group, so it stays in the
 /// profile and shows in Settings. The words match as `#highlight`
-/// matches them, as text in any case and as whole words.
+/// matches them, as text in the case you typed and as whole words.
 pub(super) fn slash_gag(profile: &mut Profile, args: &str) -> InputResult {
     let words = args.split_whitespace().collect::<Vec<_>>().join(" ");
     if words.is_empty() {
         return InputResult::error("usage #gag <words>, like #gag You are hungry");
     }
-    let mut trigger = Trigger::new(
-        words.to_lowercase(),
-        words_pattern(&words),
-        TriggerAction::Gag,
-    );
+    let mut trigger = Trigger::new(words.clone(), words_pattern(&words), TriggerAction::Gag);
     trigger.group = Some(GAG_GROUP.to_string());
     match profile.triggers.set(trigger) {
         Ok(()) => InputResult::echo_line(format!(
@@ -544,10 +543,7 @@ pub(super) fn slash_ungag(profile: &mut Profile, args: &str) -> InputResult {
     if words.is_empty() {
         return InputResult::error("usage #ungag <words>");
     }
-    if profile
-        .triggers
-        .remove(Some(GAG_GROUP), &words.to_lowercase())
-    {
+    if profile.triggers.remove(Some(GAG_GROUP), &words) {
         InputResult::echo_line(format!("lines with {words} show again"))
     } else {
         InputResult::error(format!("no gag for {words}. #gags lists them"))

@@ -3004,23 +3004,24 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
         r.echo,
         ["Orla now shows in bright_yellow. #unhighlight Orla takes it away"]
     );
-    let (pattern, style) = highlighted(&p, "orla");
-    assert_eq!(pattern, r"(?i)\bOrla\b");
+    let (pattern, style) = highlighted(&p, "Orla");
+    assert_eq!(pattern, r"\bOrla\b");
     assert_eq!(style.fg, Some(NamedColor::BrightYellow));
     let shown = |p: &Profile, line: &str| {
         vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
             .display
             .unwrap()
     };
+    // Only in the case you typed, and only as a whole word.
     assert_eq!(
-        shown(&p, "You see orla and Orlando."),
-        "You see \x1b[93morla\x1b[0m and Orlando."
+        shown(&p, "Orla sees orla and Orlando."),
+        "\x1b[93mOrla\x1b[0m sees orla and Orlando."
     );
 
     // A color, styles, and a phrase that is text and not a regex.
     process(&mut p, "#highlight red bold bg:#102030 a (forest) nymph");
     let (pattern, style) = highlighted(&p, "a (forest) nymph");
-    assert_eq!(pattern, r"(?i)\ba \(forest\) nymph\b");
+    assert_eq!(pattern, r"\ba \(forest\) nymph\b");
     assert_eq!(style.fg, Some(NamedColor::Red));
     assert_eq!(style.bg_hex, Some(HexColor(0x10, 0x20, 0x30)));
     assert!(style.bold);
@@ -3036,7 +3037,7 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     assert_eq!(highlighted(&p, "red").1.fg, Some(NamedColor::BrightYellow));
     // Styles alone take the starting color.
     process(&mut p, "#highlight underline Tolliver");
-    let (_, style) = highlighted(&p, "tolliver");
+    let (_, style) = highlighted(&p, "Tolliver");
     assert!(style.underline);
     assert_eq!(style.fg, Some(NamedColor::BrightYellow));
 
@@ -3045,16 +3046,35 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     assert!(
         listed
             .iter()
-            .any(|l| l.contains("maren -> highlight fg=#ff8800")),
+            .any(|l| l.contains("Maren -> highlight fg=#ff8800")),
         "{listed:?}"
     );
 
+    assert!(process(&mut p, "#unhigh ORLA").echo[0].contains("no highlight for ORLA"));
     assert_eq!(
-        process(&mut p, "#unhigh ORLA").echo,
-        ["ORLA is no longer highlighted"]
+        process(&mut p, "#unhigh Orla").echo,
+        ["Orla is no longer highlighted"]
+    );
+    assert!(p.triggers.get_in(Some("Highlights"), "Orla").is_none());
+    assert!(process(&mut p, "#unhighlight Orla").echo[0].contains("no highlight for Orla"));
+    // A highlight made while highlights ignored case has its words in
+    // lower case as its name, and #unhighlight still finds it.
+    let mut old = vosh_automation::trigger::Trigger::new(
+        "orla",
+        r"(?i)\bOrla\b",
+        TriggerAction::Highlight {
+            style: HighlightStyle::default(),
+        },
+    );
+    old.group = Some("Highlights".into());
+    p.triggers.set(old).expect("the old highlight compiles");
+    assert_eq!(
+        process(&mut p, "#unhighlight Orla").echo,
+        ["Orla is no longer highlighted"]
     );
     assert!(p.triggers.get_in(Some("Highlights"), "orla").is_none());
-    assert!(process(&mut p, "#unhighlight orla").echo[0].contains("no highlight for orla"));
+    // The highlights of other words stay.
+    assert!(p.triggers.get_in(Some("Highlights"), "Maren").is_some());
     assert!(process(&mut p, "#highlight").echo[0].contains("usage #highlight"));
     assert!(process(&mut p, "#highlight #ff8800 wash Orla").echo[0].contains("sixteen"));
 }
@@ -3069,16 +3089,20 @@ fn gag_hides_each_line_with_the_words_and_keeps_them_in_a_group() {
     );
     let t = p
         .triggers
-        .get_in(Some("Gags"), "you are hungry")
+        .get_in(Some("Gags"), "You are hungry")
         .expect("a gag for the words");
-    assert_eq!(t.patterns[0].pattern, r"(?i)\bYou are hungry\b");
+    assert_eq!(t.patterns[0].pattern, r"\bYou are hungry\b");
     assert!(matches!(&t.actions[..], [TriggerAction::Gag]));
     let shown = |p: &Profile, line: &str| {
         vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
             .display
     };
     assert_eq!(shown(&p, "You are hungry."), None);
-    assert_eq!(shown(&p, "you are HUNGRY."), None);
+    // Only in the case you typed.
+    assert_eq!(
+        shown(&p, "you are HUNGRY.").as_deref(),
+        Some("you are HUNGRY.")
+    );
     assert_eq!(
         shown(&p, "You are thirsty.").as_deref(),
         Some("You are thirsty.")
@@ -3087,19 +3111,19 @@ fn gag_hides_each_line_with_the_words_and_keeps_them_in_a_group() {
     let listed = card_rows(&process(&mut p, "#gags").echo);
     assert_eq!(listed[0], "Gags   1, * is off");
     assert!(
-        listed.iter().any(|l| l.contains("you are hungry")),
+        listed.iter().any(|l| l.contains("You are hungry")),
         "{listed:?}"
     );
 
+    assert!(process(&mut p, "#ungag you are hungry").echo[0].contains("no gag for you are hungry"));
     assert_eq!(
-        process(&mut p, "#ungag YOU ARE HUNGRY").echo,
-        ["lines with YOU ARE HUNGRY show again"]
+        process(&mut p, "#ungag You are hungry").echo,
+        ["lines with You are hungry show again"]
     );
     assert_eq!(
         shown(&p, "You are hungry.").as_deref(),
         Some("You are hungry.")
     );
-    assert!(process(&mut p, "#ungag you are hungry").echo[0].contains("no gag for you are hungry"));
     assert!(process(&mut p, "#gag").echo[0].contains("usage #gag"));
     assert!(process(&mut p, "#gags").echo[0].contains("no gags yet"));
 }
@@ -3122,7 +3146,7 @@ fn a_trigger_send_or_an_alias_can_gag_lines_from_then_on() {
         "{:?}",
         ran.result.echo
     );
-    assert!(p.triggers.get_in(Some("Gags"), "you are hungry").is_some());
+    assert!(p.triggers.get_in(Some("Gags"), "You are hungry").is_some());
 }
 
 #[test]
@@ -3172,11 +3196,11 @@ fn a_trigger_and_a_group_turn_on_and_off_for_good_or_for_a_time() {
     );
     // A trigger in a group, by its name and its group.
     assert_eq!(
-        run(&mut p, &mut c, "#trigger orla Highlights off"),
-        ["trigger orla in Highlights is off"]
+        run(&mut p, &mut c, "#trigger Orla Highlights off"),
+        ["trigger Orla in Highlights is off"]
     );
-    assert!(!on(&p, Some("Highlights"), "orla"));
-    run(&mut p, &mut c, "#trigger orla on");
+    assert!(!on(&p, Some("Highlights"), "Orla"));
+    run(&mut p, &mut c, "#trigger Orla on");
     assert!(run(&mut p, &mut c, "#trigger nobody off")[0].contains("not found"));
 
     // For a time, with the command that puts it back kept.
@@ -3240,7 +3264,7 @@ fn a_plugin_alias_runs_no_command_of_vosh() {
     let ran = run_line(&state, &mut p, &mut c, "sneak").result;
     // It goes to the game as text, as it always did.
     assert_eq!(ran.bytes, b"#group Highlights off\r\n");
-    assert!(p.triggers.get_in(Some("Highlights"), "orla").is_some());
+    assert!(p.triggers.get_in(Some("Highlights"), "Orla").is_some());
     assert_eq!(ran.echo, Vec::<String>::new());
 }
 
