@@ -2467,6 +2467,15 @@ On November 3 the game reworded every time of day line, sky change and room weat
 
 A script checked all 40 lines in `update.c` against the rebased preset, and each matches. At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test.
 
+#### December 14. Color tokens in a replace from the command line
+
+A player asked how to color one word of a line. The answer is `#highlight` for a word in every line, or a trigger whose `Replace with` holds color tokens such as `{red}$1{reset}`. Checking that showed `#trigger ... replace` saved `{red}` as plain text, while the Settings form saved the color, and you asked for the fix.
+
+- `crates/automation/src/trigger/tokens.rs` turns the tokens into colors and back, the same as `src/automation/colorTokens.ts`. Both test against `fixtures/color-tokens/cases.json`, so the two agree.
+- `#trigger ... replace` saves the colors its tokens name, as the form does. A `send` keeps its text as typed, so no color code goes to the game.
+- `#triggers` and `#highlights` show a template's colors as the tokens you write, and any other code as `^[`, so a code in a template no longer colors the list or ends the card's ground early. Preset templates hold such codes too.
+- HELP names the tokens under the trigger form and under `#trigger`, with the example from the question.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
