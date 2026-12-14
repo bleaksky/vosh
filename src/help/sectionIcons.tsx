@@ -13,14 +13,14 @@ import {
 
 /** Each section's icon, in the stroke style every glyph shares. */
 export const HELP_SECTION_ICONS: Record<string, () => ReactNode> = {
-  'Get connected': () => <PlugIcon />,
+  Connections: () => <PlugIcon />,
   Play: () => <TerminalIcon />,
-  Automate: () => <BoltIcon />,
-  'Shape the window': () => <LayoutIcon />,
+  Automation: () => <BoltIcon />,
+  Layout: () => <LayoutIcon />,
   'Tick and target': () => <TickIcon />,
-  'Make it yours': () => <AppearanceIcon />,
-  'Characters and data': () => <UserIcon />,
-  'Fix it': () => <LifebuoyIcon />,
+  'Appearance and accessibility': () => <AppearanceIcon />,
+  'Profiles and logs': () => <UserIcon />,
+  Problems: () => <LifebuoyIcon />,
   Reference: () => <BookIcon />,
 };
 

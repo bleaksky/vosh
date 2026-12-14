@@ -350,11 +350,11 @@ export function MaximizeIcon(props: IconProps) {
   );
 }
 
-// The Help section icons. Automate, Shape the window, Make it yours,
-// and Characters and data reuse BoltIcon, LayoutIcon, AppearanceIcon,
-// and UserIcon.
+// The Help section icons. Automation, Layout, Appearance and
+// accessibility, and Profiles and logs reuse BoltIcon, LayoutIcon,
+// AppearanceIcon, and UserIcon.
 
-/** A plug: Get connected. */
+/** A plug: Connections. */
 export function PlugIcon(props: IconProps) {
   return (
     <Glyph {...props}>
@@ -385,7 +385,7 @@ export function TickIcon(props: IconProps) {
   );
 }
 
-/** A lifebuoy: Fix it. */
+/** A lifebuoy: Problems. */
 export function LifebuoyIcon(props: IconProps) {
   return (
     <Glyph {...props}>

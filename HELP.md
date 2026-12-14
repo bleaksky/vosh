@@ -4,7 +4,7 @@ This file is the help. The Help window reads it when Vosh is built, so the windo
 
 ---
 
-## Get connected
+## Connections
 
 ### 1.1 Connect to a world
 
@@ -482,7 +482,7 @@ The card doesn't take tomes, cabal votes, paper, or the description of your pet 
 | `#walk 3x`   | Nothing. Vosh says it cannot read `x`.                            |
 | `#walk`      | Nothing. Vosh says how many steps are left, and the walk goes on. |
 
-## Automate
+## Automation
 
 ### 3.1 Create an alias
 
@@ -1052,7 +1052,7 @@ A rename doesn't change text that names the old group, such as `#group Maren off
 
 The menu of a heading also has `Select all in` and the name of the group, which selects all the items in the group. `Move all out of` and the name of the group takes all the items out of the group. `Save` keeps that change, as it keeps other edits.
 
-## Shape the window
+## Layout
 
 ### 4.1 Arrange the panels
 
@@ -1144,7 +1144,7 @@ The buffer holds the last 500 lines. It stays when you close and open the pane a
 
 Every chat pane reads the same buffer. The pane stays at its newest line. To read back, scroll up. When you scroll to within 24px of the bottom, it stays at the newest line again.
 
-### 4.4 Configure the vitals readout
+### 4.4 Set up the vitals
 
 <!-- id: shape.read-vitals -->
 
@@ -1302,7 +1302,7 @@ The numbers come from `Char.Stats`. The game sends it when you log in. Each time
 
 ## Tick and target
 
-### 5.1 Configure the tick timer
+### 5.1 Set the tick timer
 
 <!-- id: tick.tick-timer -->
 
@@ -1350,7 +1350,7 @@ Set a target with `tar`, and Vosh keeps it in the status line. A quick key pairs
 
 When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $target` aims at your current target. Each session keeps its own target. Your profile keeps the quick keys, so they are there after you restart Vosh, and each profile has its own. The sessions on one profile share them. A new profile starts with the `gg`, `xx`, `zz`, and `tt` slots, which have no verbs.
 
-## Make it yours
+## Appearance and accessibility
 
 ### 6.1 Switch themes
 
@@ -1481,13 +1481,13 @@ Each change applies at once and saves with your profile.
 
 When a screen reader runs as Vosh starts and `Read new game lines` is off, the terminal tells you one time where to find it. On macOS, Vosh asks the system if VoiceOver is on. On Windows, it looks for the sign that Narrator, NVDA, JAWS, and other screen readers give the system. Linux gets no line, because no sign of a running screen reader works on all its desktops.
 
-## Characters and data
+## Profiles and logs
 
-### 7.1 Manage profiles
+### 7.1 Make and change profiles
 
 <!-- id: characters-and-data.profiles -->
 
-A profile has its own aliases, triggers, macros, and variables, its tracked affects, and its panes. Vosh chooses the correct profile when you connect, and again when you log in. Manage profiles in Settings under Characters.
+A profile has its own aliases, triggers, macros, and variables, its tracked affects, and its panes. Vosh chooses the correct profile when you connect, and again when you log in. You make and change profiles in Settings under Characters.
 
 - Open Settings and choose Characters. Your profiles are listed on the left. Each profile that a session plays has a dot, and each profile shows its world beside it. A profile on a port that isn't the own port of the world also shows the port, as The Forsaken Lands 1825.
 - Click `New profile` under the list, type a name, and press `Enter`. Names take letters, numbers, spaces, hyphens, and underscores.
@@ -1668,7 +1668,7 @@ Updates download from the GitHub releases of the project. Vosh checks the signat
 
 `Check for updates` is one of the four switches under Keep the same for every character, also in General. It is on by default, so one setting covers every character. Turn it off when you want one character to check at launch and the others to stay quiet.
 
-## Fix it
+## Problems
 
 ### 8.1 Switch terminal renderers
 
@@ -1693,7 +1693,7 @@ When the panes or the status line show the wrong typeface or size, check `Font` 
 
 Under General, `Font and size` in Keep the same for every character decides one thing. It decides whether every character shares one terminal font and size, and one panel font and size. Turn it off to let each character keep its own.
 
-### 8.2 Recover a bad connection
+### 8.2 Repair a connection
 
 <!-- id: fix-it.reconnect -->
 
