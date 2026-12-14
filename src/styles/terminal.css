@@ -89,6 +89,14 @@
   background-color: var(--xterm-bg);
 }
 
+/* The history pane's screen shifts by part of a row while the history
+   slides (src/terminal/smoothScroll.ts). Its rows stay inside the box
+   xterm gives them, and never reach the divider or the live pane. */
+.terminal-pane-history .xterm-scrollable-element {
+  overflow: hidden;
+  overflow: clip;
+}
+
 /* Hide the history pane content while it primes (mounts, loads
    scrollback, snaps to its target position). Without this the user
    sees the just-loaded live tail for one frame before

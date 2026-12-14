@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { nativeSurfaceScroll } from '../ipc/nativeSurface';
 import { noteReader } from '../terminal/readerBusy';
+import { SmoothScroll } from '../terminal/smoothScroll';
 import { listenSplitDrag, SplitDrag } from '../terminal/splitDrag';
 import type { FindOptions, TerminalHandle } from '../terminal/terminalHandle';
 import { nativeSurfaceEnabled } from '../terminal/terminalRenderer';
@@ -62,6 +63,11 @@ export interface ScrollbackSplit {
 
 // The history pane scrolls one line for each 12 px of wheel travel.
 const PX_PER_LINE = 12;
+
+// Your system asks for less motion, so the history steps by lines.
+function lessMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 /** The parts of a wheel event the split reads. */
 export interface WheelStep {
@@ -360,6 +366,7 @@ export function useScrollbackSplit({
     historyReadyRef.current = historyReady;
   }, [historyReady]);
   const splitDragRef = useRef<SplitDrag | null>(null);
+  const smoothRef = useRef<SmoothScroll | null>(null);
   useEffect(() => {
     const drag = new SplitDrag({
       history: () =>
@@ -385,17 +392,35 @@ export function useScrollbackSplit({
   useEffect(() => {
     const el = terminalAreaRef.current;
     if (!el) return;
-    // Accumulate raw deltaY so high-frequency touchpad events
-    // (~60 small deltas/sec on macOS) don't compound into a runaway
-    // scroll. Each PX_PER_LINE pixels of accumulated delta = one
-    // line scrolled in the history pane; CRITICAL: we
-    // preventDefault on every event we're "handling" — even when
-    // the accumulator hasn't ticked over a line yet — otherwise
-    // small touchpad deltas leak through to xterm and scroll the
-    // LIVE pane while the user thinks they're scrolling history. A
-    // notch of a mouse wheel counts as the travel of your Wheel speed
-    // in lines (wheelTravel above).
+    // Each PX_PER_LINE pixels of wheel travel move the history pane a
+    // row. A notch of a mouse wheel counts as the travel of your Wheel
+    // speed in lines (wheelTravel above). We preventDefault on every
+    // event we handle, even one that moves the history less than a row,
+    // since small touchpad deltas would otherwise leak through to xterm
+    // and scroll the live pane while you scroll the history. Stepping by
+    // lines, the travel adds up here until it makes a whole line.
     let wheelAccum = 0;
+    // The history slides by the pixel (src/terminal/smoothScroll.ts),
+    // and comes to rest closing the split at its bottom.
+    const smooth = new SmoothScroll(
+      () => {
+        const h = historyTermRef.current;
+        if (!h) return null;
+        return {
+          viewportY: () => h.bufferView().viewportY,
+          baseY: () => h.bufferView().baseY,
+          cellH: () => h.grid()?.cellH ?? 0,
+          scrollLines: (n) => h.scrollLines(n),
+          shift: (px) => h.shiftScreen(px),
+        };
+      },
+      (atBottom) => {
+        if (!atBottom) return;
+        splitDragRef.current?.historyBottomed();
+        setSplitOpen(false);
+      },
+    );
+    smoothRef.current = smooth;
     const onWheel = (e: globalThis.WheelEvent) => {
       // Native surface: the sizer forwards the wheel to the native
       // grid, which scrolls and splits its own display. Opening the
@@ -426,7 +451,15 @@ export function useScrollbackSplit({
         wheelAccum = 0;
         return;
       }
-      wheelAccum += wheelTravel(e as WheelStep, wheelLinesRef.current ?? 3);
+      const travel = wheelTravel(e as WheelStep, wheelLinesRef.current ?? 3);
+      // Each PX_PER_LINE of travel moves the history a row, by the pixel
+      // unless your system asks for less motion. Then it steps by lines.
+      const cellH = historyTermRef.current?.grid()?.cellH ?? 0;
+      if (cellH > 0 && !lessMotion()) {
+        smooth.by((travel / PX_PER_LINE) * cellH);
+        return;
+      }
+      wheelAccum += travel;
       const lines = Math.trunc(wheelAccum / PX_PER_LINE);
       if (lines === 0) return;
       wheelAccum -= lines * PX_PER_LINE;
@@ -440,8 +473,18 @@ export function useScrollbackSplit({
       }
     };
     el.addEventListener('wheel', onWheel, { passive: false, capture: true });
-    return () => el.removeEventListener('wheel', onWheel, { capture: true });
+    return () => {
+      el.removeEventListener('wheel', onWheel, { capture: true });
+      smooth.stop();
+      smoothRef.current = null;
+    };
   }, [terminalAreaRef, termRef, historyTermRef, setSplitOpen, wheelLinesRef]);
+
+  // A split that closes or another session's showing ends the slide on a
+  // whole row, so a kept pane waits unshifted.
+  useEffect(() => {
+    if (!splitOpen) smoothRef.current?.stop();
+  }, [splitOpen, session]);
 
   // Open or close the scrollback split, the keyboard twin of a middle
   // click. The native grid splits itself when it scrolls back, so it

@@ -39,6 +39,10 @@ export interface TerminalHandle {
   scrollPages: (n: number) => void;
   /** Scroll the xterm scrollback by N lines. Negative N scrolls up. */
   scrollLines: (n: number) => void;
+  /** Shift the pane's screen down by `px`, up when negative, and back
+   *  with 0. The history pane slides its text between two rows with it
+   *  (src/terminal/smoothScroll.ts). */
+  shiftScreen: (px: number) => void;
   /** Jump the viewport to the live tail. */
   scrollToBottom: () => void;
   /** True when the viewport is anchored at the live tail (no scrollback offset). */
@@ -251,6 +255,14 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     clear: live(() => term.clear(), undefined),
     scrollPages: live((n: number) => term.scrollPages(n), undefined),
     scrollLines: live((n: number) => term.scrollLines(n), undefined),
+    shiftScreen: live((px: number) => {
+      const screen = host?.querySelector<HTMLElement>('.xterm-screen');
+      if (!screen) return;
+      // Whole device pixels, so the text keeps its edges.
+      const dpr = window.devicePixelRatio || 1;
+      const at = Math.round(px * dpr) / dpr;
+      screen.style.transform = at === 0 ? '' : `translateY(${at}px)`;
+    }, undefined),
     scrollToBottom: live(() => term.scrollToBottom(), undefined),
     refresh: live(() => {
       if (term.rows > 0) term.refresh(0, term.rows - 1);
