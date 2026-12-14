@@ -7,7 +7,7 @@ import { Row, Segmented, type SegmentedOption } from '../../ui';
 // bridge, which repaints the prompt on screen and tells every window.
 // Nothing can be lifted or pinned while the profile reads no prompt, so
 // the row turns off then, with the sentence the Draw row uses in that
-// state. The button beside Draw your prompt in Customize prompt offers
+// state. The button beside Draw your prompt in Edit the prompt offers
 // the same places under the same rule.
 
 const OPTIONS: readonly SegmentedOption<PromptShow>[] = PROMPT_SHOWS.map((value) => ({

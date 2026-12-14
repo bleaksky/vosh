@@ -1,4 +1,4 @@
-// Find in scrollback, from the toolbar that Mod+F, the palette and the
+// Find in the scrollback, from the toolbar that Mod+F, the palette and the
 // terminal menu open. On the native surface the grid finds, scrolls to
 // and highlights each match itself.
 //

@@ -254,7 +254,7 @@ describe('picking several aliases', () => {
 
   it('starts with Select and ends with Done', async () => {
     const page = await mount();
-    await page.press('Select several aliases');
+    await page.press('Select more than one aliases');
     expect(page.title()).toBe('1 alias selected');
     await page.click('Done');
     expect(page.title()).toBeNull();
@@ -306,7 +306,7 @@ describe('picking several aliases', () => {
     const page = await mount();
     await page.pick('', 'heal');
     await page.pick('Maren', 'ds', { ctrlKey: true });
-    await page.click('Duplicate 2 aliases');
+    await page.click('Make a copy of each');
     expect(page.rows()).toEqual([
       '/heal',
       '/heal-copy+',
@@ -355,10 +355,25 @@ describe('picking several aliases', () => {
     await page.pick('Tolliver', 'res');
     await page.pick('', 'heal', { ctrlKey: true });
     await page.fill('Group')('');
-    await page.click('Move to no group');
+    await page.click('Move out of the groups');
     await page.click('Save');
     expect(storedAliases().map((a) => `${a.group ?? ''}/${a.name}`)).toEqual([
       'Tolliver/ds',
+      '/res',
+      'Maren/ds',
+      '/heal',
+    ]);
+  });
+
+  it('moves rows of one group out of it', async () => {
+    const page = await mount();
+    await page.pick('Tolliver', 'ds');
+    await page.pick('Tolliver', 'res', { ctrlKey: true });
+    await page.fill('Group')('');
+    await page.click('Move out of the group');
+    await page.click('Save');
+    expect(storedAliases().map((a) => `${a.group ?? ''}/${a.name}`)).toEqual([
+      '/ds',
       '/res',
       'Maren/ds',
       '/heal',

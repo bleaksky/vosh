@@ -56,7 +56,7 @@ export function GeneralPage({ target, navSeq, config, setConfig, onError }: Sett
 // ── Connection ─────────────────────────────────────────────────────
 
 /** Where Connect and Cmd+R dial the selected session, the same target
- *  the session popover's Edit connection… edits, which each session
+ *  the session popover's Edit the connection… edits, which each session
  *  keeps for itself. The World select picks a known world or Other…,
  *  which clears host and port for you to type. Host and port save when
  *  you leave them or press Enter, and go back to the target when they

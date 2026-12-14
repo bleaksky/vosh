@@ -12,7 +12,7 @@ import {
 } from '../../stores/gmcp/vitalsStore';
 
 // What the Style gallery under Settings, Layout, Vitals and the
-// Customize vitals section under it work out, kept apart from their
+// Edit the vitals section under it work out, kept apart from their
 // components for their tests: the numbers the tiles draw, what a pick
 // saves, where the arrow keys move it, the width and scale of a tile,
 // the caption under the tiles, and when Reset to default wakes.
@@ -85,7 +85,7 @@ const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
     "Vials. Each vital fills a small vial beside its figure, the way a flask shows what's left.",
   orbs: 'Orbs. Each vital fills a round orb from the bottom up, the way old action games show health.',
   candles: 'Candles. Each vital burns down like a candle, and the flame dims when you run low.',
-  text: 'Text. You write your vitals with the codes your prompt uses, in the card you know from Customize prompt.',
+  text: 'Text. You write your vitals with the codes your prompt uses, in a card like the Edit the prompt card.',
 };
 
 /** The caption under the tiles: what `style` does, then the width the
@@ -106,10 +106,10 @@ export function tileFit(panel: number, tile: number): { width: number; scale: nu
   return { width, scale: Math.min(1, tile / width) };
 }
 
-/** The Customize vitals fields Reset to default puts back. */
+/** The Edit the vitals fields Reset to default puts back. */
 type CustomFields = keyof typeof DEFAULT_VITALS_CUSTOM;
 
-/** Whether anything under Customize vitals differs from what Reset to
+/** Whether anything under Edit the vitals differs from what Reset to
  *  default puts back, every vital on in today's order on Default, your
  *  opponent on top, Current and max, Line, and the warning and Show
  *  each hit off. */

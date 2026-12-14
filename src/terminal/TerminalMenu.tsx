@@ -51,7 +51,7 @@ const LIST_ID: Record<Sub, string> = {
 };
 
 // Right-click menu for the terminal, drawn by the one menu surface with
-// shortcuts on the right in the platform's glyphs. Customize prompt…
+// shortcuts on the right in the platform's glyphs. Edit the prompt…
 // comes first on every row, since Vosh may not know yet which row is
 // your prompt, and opens the prompt card over it. Write under it opens
 // the kinds of text the writing card takes. Settings opens a list beside the menu, built
@@ -141,7 +141,7 @@ export function TerminalMenu({
       .catch(() => {});
   };
 
-  // Clear scrollback empties what you can scroll back through on either
+  // Clear the scrollback empties what you can scroll back through on either
   // renderer, and the lines Vosh keeps for the next launch. xterm clears
   // its own buffer, and the backend clears the native grid.
   const runClear = () => {
@@ -251,7 +251,7 @@ export function TerminalMenu({
     <>
       <MenuSurface label="Terminal" at={{ x, y }} focus="surface" onClose={onClose}>
         <MenuItem {...plain} onSelect={pick(onCustomizePrompt)}>
-          Customize prompt…
+          Edit the prompt…
         </MenuItem>
         {subRow('write', 'Write')}
         <MenuSeparator />
@@ -266,7 +266,7 @@ export function TerminalMenu({
         </MenuItem>
         <MenuSeparator />
         <MenuItem {...plain} keys={APP_SHORTCUTS.find} onSelect={pick(onOpenFind)}>
-          Find in scrollback…
+          Find in the scrollback…
         </MenuItem>
         <MenuItem
           {...plain}
@@ -279,7 +279,7 @@ export function TerminalMenu({
         {subRow('settings', 'Settings')}
         <MenuSeparator />
         <MenuItem {...plain} danger onSelect={pick(runClear)}>
-          Clear scrollback
+          Clear the scrollback
         </MenuItem>
       </MenuSurface>
       {list}

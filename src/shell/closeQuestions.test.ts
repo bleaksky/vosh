@@ -6,7 +6,7 @@ import {
   type CloseRow,
 } from './closeQuestions';
 
-// The questions Vosh asks before it closes. Close session asks while
+// The questions Vosh asks before it closes. Close the session asks while
 // its session is connected and names it as its row does, Close window
 // asks while any session is connected, and Quit while two or more are.
 
@@ -24,7 +24,7 @@ describe('closeSessionQuestion', () => {
     expect(closeSessionQuestion(2, [tolliver, orla])).toEqual({
       title: "Close Orla's session?",
       body: 'Orla is connected to The Forsaken Lands 1825. Closing this session disconnects Orla and removes the row.',
-      confirm: 'Close session',
+      confirm: 'Close the session',
     });
   });
 
@@ -46,7 +46,7 @@ describe('closeSessionQuestion', () => {
     expect(closeSessionQuestion(3, [tolliver, login])).toEqual({
       title: 'Close this session?',
       body: 'This session is connected to The Forsaken Lands 1825. Closing it ends the connection and removes the row.',
-      confirm: 'Close session',
+      confirm: 'Close the session',
     });
   });
 });

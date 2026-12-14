@@ -164,7 +164,7 @@ describe('the More menu', () => {
       'Change codes…',
       'Point at the line instead…',
       '-',
-      "Forget your game's prompt",
+      "Remove your game's prompt",
     ]);
     const other = moreItems({ step: 'point', forsaken: false, gameSent: false, capture: none });
     expect(other).toEqual([{ id: 'use-codes', label: 'Use Forsaken Lands prompt codes…' }]);
@@ -883,7 +883,7 @@ describe('a request to open the card', () => {
     expect(first).toEqual({ view: 'design', at: 1 });
     const text = nextCardRequest(first, 'text');
     expect(text).toEqual({ view: 'text', at: 2 });
-    // Edit prompt as text… again, after you went back to the parts.
+    // Edit the prompt as text… again, after you went back to the parts.
     expect(nextCardRequest(text, 'text')).toEqual({ view: 'text', at: 3 });
   });
 });

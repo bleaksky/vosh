@@ -2,7 +2,7 @@ import { acceptPaneLayout, flushPaneLayout, resetPaneLayout } from './paneLayout
 import { pushToast } from '../stores/toasts';
 import { getPanelLayout } from './panelLayoutStore';
 
-// Reset panel layout, from the command palette. The active profile's
+// Reset the panel layout, from the command palette. The active profile's
 // panes go back to the stock map over affects tree through the same
 // backend command as Reset to default in Settings > Characters, so both
 // resets agree. The panel keeps its width and whether it shows.

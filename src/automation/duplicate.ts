@@ -1,7 +1,7 @@
 import type { TriggerRecord } from '../ipc/automation';
 import type { AliasRecord, MacroRecord } from './automationRecords';
 
-// The copies Duplicate makes in Settings. Each one saves beside its
+// The copies Make a copy makes in Settings. Each one saves beside its
 // original untouched: a trigger or alias takes "copy" on the end of its
 // name, and a number after that when the name is taken. A copy is
 // always yours, even of a preset's item.

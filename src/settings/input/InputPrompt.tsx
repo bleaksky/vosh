@@ -316,9 +316,9 @@ export function PromptSection({
       )}
       {confirmForget && (
         <ConfirmDialog
-          title="Forget your game's prompt?"
+          title="Remove your game's prompt?"
           body={`Vosh stops reading your prompt for ${owner.replace(/^Saved for /, '')}, and the game's own prompt shows again. Your design stays saved.`}
-          confirmLabel="Forget"
+          confirmLabel="Remove"
           onConfirm={forget}
           onCancel={() => setConfirmForget(false)}
         />
@@ -336,7 +336,7 @@ interface DrawRowProps {
   capture: boolean;
   draw: boolean;
   description: string;
-  /** Customize…, which takes focus after Forget your game's prompt. */
+  /** Customize…, which takes focus after Remove your game's prompt. */
   customizeRef?: Ref<HTMLButtonElement>;
   onCustomize: () => void;
   onDraw: (on: boolean) => void;

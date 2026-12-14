@@ -35,7 +35,7 @@ const MACROS_SPEC: KindSpec<MacroRecord> = {
   filterLabel: 'Filter macros',
   newLabel: 'New macro',
   deleteLabel: 'Delete macro',
-  duplicateLabel: 'Duplicate macro',
+  duplicateLabel: 'Make a copy',
   duplicate: duplicateMacro,
   // Presets put their macros back at launch. Turn the preset off.
   canDelete: (m) => !m.preset,

@@ -55,7 +55,7 @@ import { measurable, useGalleryVitals, usePanelText } from './usePanelVitals';
 // The Style gallery under Settings, Layout, Vitals. Six tiles, two a
 // row, as the theme gallery lays its tiles. Each tile draws the real
 // footer of its style at your panel's width, in your panel font and
-// size, with your Customize vitals choices, and scales it to the tile,
+// size, with your Edit the vitals choices, and scales it to the tile,
 // down to three quarters. A panel too wide for that draws at the widest
 // width that allows. The tiles leave your opponent out and keep their
 // height, so the gallery never jumps in a fight.

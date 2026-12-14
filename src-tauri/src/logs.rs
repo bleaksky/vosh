@@ -109,7 +109,7 @@ impl Scrollback {
         }
     }
 
-    /// Forget every line, for Clear scrollback. The next launch restores
+    /// Forget every line, for Clear the scrollback. The next launch restores
     /// nothing from before it.
     pub(crate) fn clear(&mut self) {
         self.lines.clear();

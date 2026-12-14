@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultLayout, type PaneLayout, type PaneSplit } from './paneLayout';
 
-// The palette's Reset panel layout row and what it runs. The store and
+// The palette's Reset the panel layout row and what it runs. The store and
 // the pane layout module are real. The backend is a fake that keeps one
 // saved tree and the pane generation, refuses a write made against an
 // older generation, and resets the way pane_layout_reset does.
@@ -127,7 +127,7 @@ describe('resetPanelLayout', () => {
   });
 });
 
-describe('Reset panel layout in the palette', () => {
+describe('Reset the panel layout in the palette', () => {
   const entries = () =>
     buildPaletteEntries({
       connected: true,
@@ -143,7 +143,7 @@ describe('Reset panel layout in the palette', () => {
     });
 
   it('sits in View and runs the reset', () => {
-    const row = entries().find((e) => e.title === 'Reset panel layout');
+    const row = entries().find((e) => e.title === 'Reset the panel layout');
     expect(row).toMatchObject({ section: 'view', destructive: true, searchOnly: true });
     expect(row?.run).toBe(resetPanelLayout);
   });

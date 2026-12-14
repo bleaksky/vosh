@@ -309,7 +309,7 @@ export function SettingsWindow() {
     };
   }, []);
 
-  // Another window can change the theme (the palette's Choose theme).
+  // Another window can change the theme (the palette's Choose a theme).
   // subscribeThemeChanges repaints this window. While Switch themes is
   // off the id is your manual pick, so the config copy takes it and
   // Appearance shows it. While it follows the system or the game the id
@@ -363,7 +363,7 @@ export function SettingsWindow() {
   });
 
   // The vitals text card saves your text in the main window. The config
-  // copy takes it, so Customize vitals previews it, and keeps yours
+  // copy takes it, so Edit the vitals previews it, and keeps yours
   // while this window's own save holds it.
   useTauriEvent(subscribeVitalsTextChanged, (change) => {
     if (settingsSaveHolds(VITALS_TEXT_FIELDS)) return;

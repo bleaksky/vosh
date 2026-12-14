@@ -54,7 +54,7 @@ describe('VitalsSection', () => {
     expect(html).toContain(
       'While your prompt is pinned, the panes take their room, and your opponent keeps its row in a fight. Turn it off if your prompt leaves your vitals out.',
     );
-    // Values, Meter and the warning sit under Customize vitals.
+    // Values, Meter and the warning sit under Edit the vitals.
     expect(html).not.toContain('Current drops the maximum.');
   });
 
@@ -92,7 +92,7 @@ describe('VitalsSection', () => {
     expect(update).toHaveBeenLastCalledWith({ vitals_hide_when_pinned: false });
   });
 
-  it('renders every search anchor the Vitals tab lists outside Customize vitals', () => {
+  it('renders every search anchor the Vitals tab lists outside Edit the vitals', () => {
     const html = draw();
     const anchors = SETTINGS_ROWS.filter(
       (r) => r.target.group === 'vitals' && r.target.section === undefined,

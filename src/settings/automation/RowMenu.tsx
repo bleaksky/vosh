@@ -22,7 +22,7 @@ export interface RowMenuProps {
   canDuplicate: boolean;
   /** How many of the rows you can delete. */
   deletable: number;
-  /** Picking is on already, so Select several has nothing to start. */
+  /** Picking is on already, so Select more than one has nothing to start. */
   picking: boolean;
   onMove: (group: string) => void;
   /** Put you in the Group field, to type a new group. */
@@ -37,7 +37,7 @@ export interface RowMenuProps {
 }
 
 /** A row's menu in an Automation list, from a right click, the menu key
- *  or Shift F10. Move to group lists your groups in a submenu, with No
+ *  or Shift F10. Move to a group lists your groups in a submenu, with No
  *  group and New group after them. What it does goes into the draft, as
  *  the card's buttons do. */
 export function RowMenu(props: RowMenuProps) {
@@ -69,7 +69,7 @@ export function RowMenu(props: RowMenuProps) {
     submenu = (
       <MenuSurface
         id={subId}
-        label="Move to group"
+        label="Move to a group"
         nested
         autoFocus={sub.focus}
         className="menu-sub"
@@ -112,7 +112,7 @@ export function RowMenu(props: RowMenuProps) {
           }}
           trailing={<ChevronRightIcon size={12} className="menu-chevron" />}
         >
-          Move to group
+          Move to a group
         </MenuItem>
         {props.canTurnOn && (
           <MenuItem onHover={() => setSub(null)} onSelect={pick(() => props.onTurn(true))}>
@@ -126,7 +126,7 @@ export function RowMenu(props: RowMenuProps) {
         )}
         {props.canDuplicate && (
           <MenuItem onHover={() => setSub(null)} onSelect={pick(props.onDuplicate)}>
-            Duplicate{many}
+            {many ? 'Make a copy of each' : 'Make a copy'}
           </MenuItem>
         )}
         <MenuSeparator />
@@ -137,7 +137,7 @@ export function RowMenu(props: RowMenuProps) {
         )}
         {!picking && (
           <MenuItem onHover={() => setSub(null)} onSelect={pick(props.onSelectSeveral)}>
-            Select several
+            Select more than one
           </MenuItem>
         )}
         {deletable > 0 && (

@@ -63,17 +63,17 @@ function px(css: string, selector: string, property: string, index = 0): number 
 
 describe('the sessions toggle', () => {
   it('says what a press does, with its key, as the panel toggle does', () => {
-    expect(attr(toggle('macos', true), 'aria-label')).toBe('Hide sessions');
-    expect(attr(toggle('macos', true), 'title')).toBe('Hide sessions (⌃⌘S)');
-    expect(attr(toggle('macos', false), 'aria-label')).toBe('Show sessions');
-    expect(attr(toggle('macos', false), 'title')).toBe('Show sessions (⌃⌘S)');
-    expect(attr(toggle('windows', true), 'title')).toBe('Hide sessions (Ctrl+Shift+S)');
-    expect(attr(toggle('linux', false), 'title')).toBe('Show sessions (Ctrl+Shift+S)');
+    expect(attr(toggle('macos', true), 'aria-label')).toBe('Hide the sessions');
+    expect(attr(toggle('macos', true), 'title')).toBe('Hide the sessions (⌃⌘S)');
+    expect(attr(toggle('macos', false), 'aria-label')).toBe('Show the sessions');
+    expect(attr(toggle('macos', false), 'title')).toBe('Show the sessions (⌃⌘S)');
+    expect(attr(toggle('windows', true), 'title')).toBe('Hide the sessions (Ctrl+Shift+S)');
+    expect(attr(toggle('linux', false), 'title')).toBe('Show the sessions (Ctrl+Shift+S)');
   });
 
   it('names the sidebar while it holds a pane', () => {
-    expect(attr(toggle('macos', true, true), 'aria-label')).toBe('Hide sidebar');
-    expect(attr(toggle('macos', false, true), 'title')).toBe('Show sidebar (⌃⌘S)');
+    expect(attr(toggle('macos', true, true), 'aria-label')).toBe('Hide the sidebar');
+    expect(attr(toggle('macos', false, true), 'title')).toBe('Show the sidebar (⌃⌘S)');
   });
 
   it('reads in the secondary tone while the sidebar shows and the tertiary one while it hides', () => {

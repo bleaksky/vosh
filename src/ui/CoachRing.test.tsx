@@ -135,7 +135,7 @@ describe('the coach ring', () => {
 
   it('waits for a menu that opens a frame later', async () => {
     let rows: Row[] = [];
-    const m = await mount({ find: () => rows as never, line: 'Pick Customize prompt…' });
+    const m = await mount({ find: () => rows as never, line: 'Pick Edit the prompt…' });
     await paint(3);
     expect(m.ringEl()).toBeUndefined();
     rows = [row(30, 458, 220, 30)];
@@ -152,7 +152,7 @@ describe('the coach ring', () => {
   });
 
   it('clears on Esc', async () => {
-    const m = await mount({ find: () => [row(30, 458)] as never, line: 'Pick Customize prompt…' });
+    const m = await mount({ find: () => [row(30, 458)] as never, line: 'Pick Edit the prompt…' });
     await paint();
     await m.fire('keydown', { key: 'ArrowDown' });
     expect(m.ringEl()).toBeDefined();
@@ -161,7 +161,7 @@ describe('the coach ring', () => {
   });
 
   it('clears at the pick, or a press anywhere else', async () => {
-    const m = await mount({ find: () => [row(30, 458)] as never, line: 'Pick Customize prompt…' });
+    const m = await mount({ find: () => [row(30, 458)] as never, line: 'Pick Edit the prompt…' });
     await paint();
     await m.fire('pointerdown', {});
     expect(m.ringEl()).toBeUndefined();
@@ -169,7 +169,7 @@ describe('the coach ring', () => {
 
   it('clears when the menu it rings closes, as a pick from the keyboard does', async () => {
     const target = row(30, 458);
-    const m = await mount({ find: () => [target] as never, line: 'Pick Customize prompt…' });
+    const m = await mount({ find: () => [target] as never, line: 'Pick Edit the prompt…' });
     await paint();
     target.isConnected = false;
     await paint();

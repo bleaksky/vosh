@@ -352,11 +352,11 @@ describe('renaming a group', () => {
     const page = await mount();
     await page.headingMenu('Maren');
     expect(page.menuRows()).toEqual([
-      'Rename group…',
+      'Rename the group…',
       'Select all in Maren',
-      'Move all to no group',
+      'Move all out of Maren',
     ]);
-    await page.choose('Rename group…');
+    await page.choose('Rename the group…');
     await page.rename('Maren', 'Healer');
     expect(storedAliases().map((a) => `${a.group ?? ''}/${a.name}`)).toEqual([
       'Tolliver/ds',
@@ -376,7 +376,7 @@ describe('renaming a group', () => {
   it('asks before it merges into a group you have, and shows a refusal', async () => {
     const page = await mount();
     await page.headingMenu('Maren');
-    await page.choose('Rename group…');
+    await page.choose('Rename the group…');
     await page.rename('Maren', 'Tolliver');
     expect(page.dialog()).toContain('Merge Maren into Tolliver?');
     await page.answer('Merge');
@@ -394,13 +394,13 @@ describe('renaming a group', () => {
     await page.pick('Tolliver', 'res', { ctrlKey: true });
     await page.click('Turn off');
     await page.headingMenu('Maren');
-    expect(page.menuRows()[0]).toBe('Rename group… (off)');
+    expect(page.menuRows()[0]).toBe('Rename the group… (off)');
   });
 
   it('moves a whole group out of its group from the menu', async () => {
     const page = await mount();
     await page.headingMenu('Maren');
-    await page.choose('Move all to no group');
+    await page.choose('Move all out of Maren');
     expect(page.rows().map((r) => r.replace(/[!*+x]/g, ''))).toEqual([
       '/ds',
       '/heal',

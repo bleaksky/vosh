@@ -35,9 +35,9 @@ import { statsStyleChoices } from './stats/statsView';
 import { paneLabel } from './paneTypes';
 import { enterArrangeMode } from './arrange/arrangeActions';
 
-// The more menu on every pane header: Fold pane or Unfold pane, then
+// The more menu on every pane header: Fold the pane or Unfold the pane, then
 // Arrange panes, which turns on arrange mode to move, add and put away
-// panes, then what the pane itself offers, and Close pane, which a
+// panes, then what the pane itself offers, and Close the pane, which a
 // toast can undo.
 // The Affects pane adds Style and Marker, each a submenu with a check
 // on the current pick, Change when affects warn, which opens Settings
@@ -269,7 +269,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
         onClose={close}
       >
         <MenuItem onHover={closeSub} onFocus={closeSub} onSelect={run(() => toggleFold(leaf.id))}>
-          {leaf.folded ? 'Unfold pane' : 'Fold pane'}
+          {leaf.folded ? 'Unfold the pane' : 'Fold the pane'}
         </MenuItem>
         <MenuItem
           onHover={closeSub}
@@ -352,7 +352,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
           onFocus={closeSub}
           onSelect={run(() => closeWithUndo(leaf.id, paneLabel(leaf)))}
         >
-          Close pane
+          Close the pane
         </MenuItem>
       </MenuSurface>
       {sub}

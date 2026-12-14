@@ -246,7 +246,7 @@ const PROMPT_NONE: &str = "Vosh does not read your prompt in this profile. Type 
 /// What `#prompt draw on` says while drawing is on and the profile reads
 /// your prompt but has no design to draw in its place.
 const DRAW_NO_DESIGN: &str =
-    "You have no design yet, so you see the game's own prompt. Pick one in Customize prompt.";
+    "You have no design yet, so you see the game's own prompt. Pick one in the Edit the prompt card.";
 /// What `#prompt` says while you have prompts off in the game.
 const PROMPTS_OFF: &str =
     "You turned prompts off in the game. Type prompt in the game to turn them back on.";

@@ -244,7 +244,7 @@ describe('searchSettingsRows', () => {
     }
   });
 
-  it('finds Show each hit under Customize vitals', () => {
+  it('finds Show each hit under Edit the vitals', () => {
     expect(labels('trail')).toEqual(['Show each hit']);
     expect(labels('hit')).toContain('Show each hit');
   });
@@ -328,7 +328,7 @@ describe('searchSettingsRows', () => {
     ]);
   });
 
-  it('finds Customize vitals by its list, its colors and your opponent', () => {
+  it('finds Edit the vitals by its list, its colors and your opponent', () => {
     expect(labels('order')[0]).toBe('Vitals and their order');
     expect(labels('vitals color')[0]).toBe('Vitals and their order');
     expect(labels('opponent')).toContain('Your opponent');

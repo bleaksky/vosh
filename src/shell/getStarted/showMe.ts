@@ -37,8 +37,8 @@ export function showMe(step: StepId, shell: ShowMeShell): void {
   } else if (step === 'prompt') {
     shell.openTerminalMenu();
     showCoach({
-      find: () => menuRows('Terminal', ['Customize prompt…']),
-      line: 'Pick Customize prompt…',
+      find: () => menuRows('Terminal', ['Edit the prompt…']),
+      line: 'Pick Edit the prompt…',
     });
   }
 }

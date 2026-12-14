@@ -84,14 +84,25 @@ describe('paletteSections', () => {
     const sections = paletteSections(buildPaletteEntries(deps()), '', []);
     expect(sections.map((s) => s.label)).toEqual(['View', 'Session']);
     expect(sections[0].rows.map((r) => r.title)).toEqual([
-      'Show panel',
-      'Split terminal',
-      'Choose theme',
+      'Show the panel',
+      'Split the terminal',
+      'Choose a theme',
     ]);
     expect(sections[0].rows[1].keys).toBe('Mod+\\');
     const rows = flat(sections);
     expect(rows[rows.length - 1].id).toBe('disconnect');
     expect(rows.filter((r) => r.destructive).map((r) => r.id)).toEqual(['disconnect']);
+  });
+
+  it('finds a row with or without a, an and the in what you type', () => {
+    const ids = (query: string) =>
+      flat(paletteSections(buildPaletteEntries(deps()), query, [])).map((r) => r.id);
+    expect(ids('show panel')[0]).toBe('panel');
+    expect(ids('show the panel')[0]).toBe('panel');
+    expect(ids('split terminal')[0]).toBe('split');
+    expect(ids('choose theme')[0]).toBe('theme');
+    expect(ids('a').length).toBeGreaterThan(0);
+    expect(ids('the').length).toBeGreaterThan(0);
   });
 
   it('checks the toggles that are on', () => {
@@ -164,17 +175,17 @@ describe('paletteSections', () => {
     );
     const input = entries.filter((r) => r.section === 'input');
     expect(input.map((r) => [r.title, r.checked ?? null])).toEqual([
-      ['Customize prompt…', null],
+      ['Edit the prompt…', null],
       ['Draw your prompt', true],
-      ['Edit prompt as text…', null],
+      ['Edit the prompt as text…', null],
     ]);
     expect(input.every((r) => r.searchOnly)).toBe(true);
     const typed = paletteSections(entries, 'prompt', []);
     expect(typed[0].label).toBe('Input');
     expect(typed[0].rows.map((r) => r.title)).toEqual([
-      'Customize prompt…',
+      'Edit the prompt…',
       'Draw your prompt',
-      'Edit prompt as text…',
+      'Edit the prompt as text…',
     ]);
     // The list you open on stays as it was.
     expect(paletteSections(entries, '', []).map((s) => s.label)).toEqual(['View', 'Session']);
@@ -188,8 +199,8 @@ describe('paletteSections', () => {
   it('leaves Draw your prompt out while the profile reads no prompt', () => {
     const entries = buildPaletteEntries(deps({ openPromptCard: () => {}, promptDraw: null }));
     expect(entries.filter((r) => r.section === 'input').map((r) => r.title)).toEqual([
-      'Customize prompt…',
-      'Edit prompt as text…',
+      'Edit the prompt…',
+      'Edit the prompt as text…',
     ]);
     expect(buildPaletteEntries(deps()).some((r) => r.section === 'input')).toBe(false);
   });
@@ -235,7 +246,7 @@ describe('paletteSections', () => {
     expect(buildPaletteEntries(deps()).some((r) => r.id === 'session-new')).toBe(false);
   });
 
-  it('lists Close session with its key once you type, after New session…', () => {
+  it('lists Close the session with its key once you type, after New session…', () => {
     const closeSession = vi.fn();
     const entries = buildPaletteEntries(deps({ newSession: vi.fn(), closeSession }));
     expect(flat(paletteSections(entries, '', [])).map((r) => r.id)).not.toContain('session-close');
@@ -243,7 +254,7 @@ describe('paletteSections', () => {
     const ids = session?.rows.map((r) => r.id) ?? [];
     expect(ids.indexOf('session-close')).toBe(ids.indexOf('session-new') + 1);
     const row = session?.rows.find((r) => r.id === 'session-close');
-    expect(row).toMatchObject({ title: 'Close session', keys: 'Mod+W' });
+    expect(row).toMatchObject({ title: 'Close the session', keys: 'Mod+W' });
     expect(row?.destructive).toBeUndefined();
     void row?.run();
     expect(closeSession).toHaveBeenCalled();
@@ -269,9 +280,9 @@ describe('paletteSections', () => {
       ['New session…', 'Mod+T'],
       ['Next session', 'Mod+Shift+]'],
       ['Previous session', 'Mod+Shift+['],
-      ['Rename session…', undefined],
-      ['Close session', 'Mod+W'],
-      ['Hide sessions', appShortcut('sessions-sidebar')],
+      ['Rename the session…', undefined],
+      ['Close the session', 'Mod+W'],
+      ['Hide the sessions', appShortcut('sessions-sidebar')],
       ['Disconnect', undefined],
     ]);
     expect(goTo.rows.map((r) => [r.title, r.meta, r.keys, r.checked])).toEqual([
@@ -292,7 +303,7 @@ describe('paletteSections', () => {
     run('sessions-sidebar');
     expect(two.toggleShown).toHaveBeenCalled();
     const hidden = buildPaletteEntries(deps({ sessions: { ...two, shown: false } }));
-    expect(hidden.find((e) => e.id === 'sessions-sidebar')?.title).toBe('Show sessions');
+    expect(hidden.find((e) => e.id === 'sessions-sidebar')?.title).toBe('Show the sessions');
     // The keycap reads the platform key, Ctrl Cmd S on macOS.
     expect(appShortcut('sessions-sidebar', true)).toBe('Ctrl+Mod+S');
     expect(appShortcut('sessions-sidebar', false)).toBe('Mod+Shift+S');
@@ -308,14 +319,14 @@ describe('paletteSections', () => {
     expect(titles('1825')).toEqual(['Orla']);
   });
 
-  it('lists Rename session… once you type, and runs it through the shell', () => {
+  it('lists Rename the session… once you type, and runs it through the shell', () => {
     const renameSession = vi.fn();
     const entries = buildPaletteEntries(deps({ renameSession }));
     expect(flat(paletteSections(entries, '', [])).map((r) => r.id)).not.toContain('session-rename');
     const row = paletteSections(entries, 'rename', [])
       .find((s) => s.label === 'Session')
       ?.rows.find((r) => r.id === 'session-rename');
-    expect(row).toMatchObject({ title: 'Rename session…' });
+    expect(row).toMatchObject({ title: 'Rename the session…' });
     expect(row?.keys).toBeUndefined();
     void row?.run();
     expect(renameSession).toHaveBeenCalled();
@@ -329,7 +340,7 @@ describe('paletteSections', () => {
     );
     const ids = entries.map((e) => e.id);
     expect(ids).toContain('session-new');
-    // Rename session… shows whenever the shell passes it.
+    // Rename the session… shows whenever the shell passes it.
     expect(ids).toContain('session-rename');
     expect(ids).toContain('session-close');
     for (const id of ['session-next', 'session-previous', 'sessions-sidebar', 'session-goto-1']) {
@@ -337,19 +348,19 @@ describe('paletteSections', () => {
     }
   });
 
-  it('lists Hide sidebar with one session while the sidebar holds a pane', () => {
+  it('lists Hide the sidebar with one session while the sidebar holds a pane', () => {
     const one = { ...sessions(), rows: [sessionRow(1, 'Tolliver', 1848)] };
     const aside = { ...one, sidebar: true, toggleable: true };
     const entries = buildPaletteEntries(deps({ sessions: aside }));
     const ids = entries.map((e) => e.id);
-    expect(entries.find((e) => e.id === 'sessions-sidebar')?.title).toBe('Hide sidebar');
+    expect(entries.find((e) => e.id === 'sessions-sidebar')?.title).toBe('Hide the sidebar');
     for (const id of ['session-next', 'session-previous', 'session-goto-1']) {
       expect(ids).not.toContain(id);
     }
     const two = buildPaletteEntries(
       deps({ sessions: { ...sessions(), sidebar: true, shown: false } }),
     );
-    expect(two.find((e) => e.id === 'sessions-sidebar')?.title).toBe('Show sidebar');
+    expect(two.find((e) => e.id === 'sessions-sidebar')?.title).toBe('Show the sidebar');
   });
 
   it('keys the first nine sessions and names one before its login by its world', () => {
@@ -430,9 +441,9 @@ describe('snoop rows (SN8)', () => {
     expect(titles({ snoops: all })).toEqual([
       'Go to snoop',
       'Next snoop',
-      'Stop snooping Tolliver',
-      'Stop snooping Maren',
-      'Stop every snoop',
+      'Stop the snoop of Tolliver',
+      'Stop the snoop of Maren',
+      'Stop all snoops',
       'Open snoop in a window',
       'Close ended snoops',
     ]);
@@ -446,8 +457,8 @@ describe('snoop rows (SN8)', () => {
   it('offers each row only where it acts', () => {
     expect(titles({ snoops: snoops([tab('Tolliver', true)]) })).toEqual([
       'Go to snoop',
-      'Stop snooping Tolliver',
-      'Stop every snoop',
+      'Stop the snoop of Tolliver',
+      'Stop all snoops',
       'Open snoop in a window',
     ]);
     expect(titles({ snoops: snoops([tab('Orla', false)]) })).toEqual([
@@ -735,7 +746,7 @@ describe('theme order', () => {
     ]);
     const rest = ordered.slice(7, -3).map((t) => t.theme.label);
     expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
-    // The menu bar's Choose theme lists the same order.
+    // The menu bar's Choose a theme lists the same order.
     expect(rest).toEqual([
       'Catppuccin',
       'Classic Vivid',

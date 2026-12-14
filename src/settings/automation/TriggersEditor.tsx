@@ -135,7 +135,7 @@ function triggersSpec(): KindSpec<TriggerCard> {
     filterLabel: 'Filter triggers',
     newLabel: 'New trigger',
     deleteLabel: 'Delete trigger',
-    duplicateLabel: 'Duplicate trigger',
+    duplicateLabel: 'Make a copy',
     duplicate: duplicateTrigger,
     // Presets put their triggers back at launch. Turn the preset off.
     canDelete: (t) => !t.preset,
@@ -241,7 +241,7 @@ export function TriggersEditor({
  *  while the profile reads no prompt, so Vosh drew nothing in its
  *  place. */
 export const HIDES_PROMPT_NOTE =
-  "This trigger hides your prompt, and this profile draws nothing in its place. Turn it off, or tell Vosh your game's prompt in Customize prompt.";
+  "This trigger hides your prompt, and this profile draws nothing in its place. Turn it off, or tell Vosh your game's prompt in the Edit the prompt card.";
 
 /** Each row of a trigger's card by the key its edits keep, as a fix
  *  note names it. */

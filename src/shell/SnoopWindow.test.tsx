@@ -215,8 +215,8 @@ describe('the snoop window (board 06)', () => {
     snoops([live('Tolliver'), live('Maren')], 'Maren');
     const win = await mount();
     win.more();
-    expect(win.items()).toEqual(['Stop snooping Maren', 'Stop every snoop', find()]);
-    await win.press('Stop every snoop');
+    expect(win.items()).toEqual(['Stop the snoop of Maren', 'Stop all snoops', find()]);
+    await win.press('Stop all snoops');
     expect(fake.stops).toEqual([[STAFF, undefined]]);
     expect(fake.windows).toEqual([]);
     win.unmount();

@@ -126,7 +126,7 @@ fn sent(h: &Harness) -> String {
     String::from_utf8_lossy(&received).into_owned()
 }
 
-/// Press Stop on the snoop of `name`, or Stop every snoop with none.
+/// Press Stop on the snoop of `name`, or Stop all snoops with none.
 async fn stop(h: &Harness, name: Option<&str>) {
     crate::ipc::snoop::snoop_stop(
         h.app.handle().clone(),
@@ -245,7 +245,7 @@ async fn stop_asks_the_game_and_an_end_you_did_not_ask_for_keeps_the_tab() {
     assert_eq!(tabs(&h), []);
     assert_eq!(got(&h).await, json!([]));
 
-    // Stop every snoop sends a bare `snoop stop`, and the game ends each.
+    // Stop all snoops sends a bare `snoop stop`, and the game ends each.
     h.servers[0].push(&state(true, "Tolliver"));
     h.servers[0].push(&state(true, "Orla"));
     h.until("two tabs", |h| tabs(h).len() == 2).await;

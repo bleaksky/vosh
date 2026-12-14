@@ -396,7 +396,7 @@ export function DrawOff({ name, other, confirming, onForget }: DrawOffProps) {
           aria-expanded={confirming}
           onClick={onForget}
         >
-          Forget your game&apos;s prompt
+          Remove your game&apos;s prompt
         </Button>
       </div>
     </div>

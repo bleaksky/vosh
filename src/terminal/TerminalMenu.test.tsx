@@ -35,7 +35,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 // The menu asks storage which renderer draws the terminal, and Settings
 // links leave their target there for a cold open. The xterm renderer
-// draws here, so Clear scrollback shows.
+// draws here, so Clear the scrollback shows.
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', {
   getItem: (key: string) => store.get(key) ?? null,
@@ -72,28 +72,28 @@ describe('the terminal menu', () => {
   const labels = (html: string) =>
     [...html.matchAll(/class="menu-label">([^<]*)</g)].map((m) => m[1]);
 
-  it('offers Customize prompt… and Write first, apart from the rest, on any row (P1, Note Editor Q2)', () => {
+  it('offers Edit the prompt… and Write first, apart from the rest, on any row (P1, Note Editor Q2)', () => {
     const html = drawn();
-    expect(labels(html).slice(0, 3)).toEqual(['Customize prompt…', 'Write', 'Copy']);
+    expect(labels(html).slice(0, 3)).toEqual(['Edit the prompt…', 'Write', 'Copy']);
     // A separator stands between it and Copy.
-    const first = html.indexOf('Customize prompt…');
+    const first = html.indexOf('Edit the prompt…');
     const sep = html.indexOf('role="separator"');
     expect(sep).toBeGreaterThan(first);
     expect(sep).toBeLessThan(html.indexOf('>Copy<'));
   });
 
-  it('offers Settings apart after Find, with Clear scrollback still last', () => {
+  it('offers Settings apart after Find, with Clear the scrollback still last', () => {
     const html = drawn();
     expect(labels(html)).toEqual([
-      'Customize prompt…',
+      'Edit the prompt…',
       'Write',
       'Copy',
       'Paste',
       'Select all',
-      'Find in scrollback…',
+      'Find in the scrollback…',
       'Save a scene…',
       'Settings',
-      'Clear scrollback',
+      'Clear the scrollback',
     ]);
     // Settings sits in a group of its own, says it opens a menu, and
     // shows a chevron where the other rows show a shortcut.
@@ -104,7 +104,7 @@ describe('the terminal menu', () => {
     expect(settings).toContain('aria-expanded="false"');
     expect(settings).toContain('menu-chevron');
     expect(settings).not.toContain('menu-keys');
-    // Clear scrollback, last, is drawn in the danger tone.
+    // Clear the scrollback, last, is drawn in the danger tone.
     expect(groups.at(-1)).toContain('class="menu-item is-danger"');
   });
 
@@ -409,9 +409,9 @@ describe('the Settings list in the terminal menu', () => {
     expect(m.onClose).not.toHaveBeenCalled();
   });
 
-  it('lights a row that takes focus, as Show me gives Customize prompt…, so Enter picks it', async () => {
+  it('lights a row that takes focus, as Show me gives Edit the prompt…, so Enter picks it', async () => {
     const m = await mount();
-    const row = m.row('Customize prompt…');
+    const row = m.row('Edit the prompt…');
     await act(async () => row.focus());
     expect(lit(row)).toBe(true);
     // In the page, Enter on the row under focus clicks it.
@@ -481,17 +481,17 @@ describe('the Settings list in the terminal menu', () => {
     await m.key('ArrowRight');
     expect(doc.activeElement).toBe(m.listRow('Triggers'));
     // Pointing at another row shuts it and lights that row.
-    await act(async () => point(m.row('Find in scrollback…')));
+    await act(async () => point(m.row('Find in the scrollback…')));
     expect(m.list()).toBeNull();
-    expect(lit(m.row('Find in scrollback…'))).toBe(true);
+    expect(lit(m.row('Find in the scrollback…'))).toBe(true);
     // So do the arrow keys leaving Settings.
     await act(async () => point(m.row('Settings')));
     await m.key('ArrowDown');
     expect(m.list()).toBeNull();
-    expect(lit(m.row('Clear scrollback'))).toBe(true);
+    expect(lit(m.row('Clear the scrollback'))).toBe(true);
   });
 
-  it('stays open while the pointer crosses Clear scrollback on its way into the list', async () => {
+  it('stays open while the pointer crosses Clear the scrollback on its way into the list', async () => {
     vi.useFakeTimers();
     try {
       const m = await mount();
@@ -505,13 +505,13 @@ describe('the Settings list in the terminal menu', () => {
       };
       move(200, 250);
       move(216, 262);
-      await act(async () => point(m.row('Clear scrollback')));
+      await act(async () => point(m.row('Clear the scrollback')));
       expect(m.list()).not.toBeNull();
       expect(lit(m.row('Settings'))).toBe(true);
-      // The pointer rests on Clear scrollback, which then takes over.
+      // The pointer rests on Clear the scrollback, which then takes over.
       await act(async () => void vi.advanceTimersByTime(300));
       expect(m.list()).toBeNull();
-      expect(lit(m.row('Clear scrollback'))).toBe(true);
+      expect(lit(m.row('Clear the scrollback'))).toBe(true);
     } finally {
       vi.useRealTimers();
     }
@@ -543,7 +543,7 @@ describe('the Settings list in the terminal menu', () => {
     await pointAt();
     await m.key('ArrowDown');
     expect(m.list()).toBeNull();
-    expect(lit(m.row('Clear scrollback'))).toBe(true);
+    expect(lit(m.row('Clear the scrollback'))).toBe(true);
     expect(lit(m.row('Settings'))).toBe(false);
   });
 
@@ -616,11 +616,11 @@ describe('the Settings list in the terminal menu', () => {
   it('clears the scrollback through the backend, and xterm clears its own buffer', async () => {
     const m = await mount();
     calls.log.length = 0;
-    await act(async () => on(m.row('Clear scrollback')).onClick());
+    await act(async () => on(m.row('Clear the scrollback')).onClick());
     expect(calls.log).toEqual(['close', 'invoke scrollback_clear']);
   });
 
-  it('opens Save a scene in Settings, under Find in scrollback', async () => {
+  it('opens Save a scene in Settings, under Find in the scrollback', async () => {
     const m = await mount();
     store.delete(SETTINGS_PENDING_KEY);
     calls.log.length = 0;

@@ -20,7 +20,7 @@ import { Button, Row, Segmented } from '../../ui';
 import { useShown } from '../shownProfile';
 import { useGalleryVitals, usePanelText } from './usePanelVitals';
 
-// Customize vitals under Text: your text decides which vitals show,
+// Edit the vitals under Text: your text decides which vitals show,
 // their order, their colors and how values read, so the section holds
 // Your vitals text and the preview of Settings, Input, Prompt, with
 // Now, Low health, Fight and Lament, drawn on the panel ground at your

@@ -290,9 +290,9 @@ export function PluginList({ plugins, onPlugins, onError, onChanged, onNew, onOp
 
       {removing && (
         <ConfirmDialog
-          title={`Remove ${removing}?`}
+          title={`Delete ${removing}?`}
           body={`Vosh deletes the ${removing} folder and turns the plugin off in every profile. You cannot undo this.`}
-          confirmLabel="Remove"
+          confirmLabel="Delete"
           onConfirm={() => remove(removing)}
           onCancel={() => setRemoving(null)}
         />

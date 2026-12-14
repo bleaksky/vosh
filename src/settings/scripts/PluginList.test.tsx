@@ -516,19 +516,19 @@ describe('the more menu and Install', () => {
     await m.unmount();
   });
 
-  it('asks before Remove, then removes the plugin from every profile', async () => {
+  it('asks before Delete, then removes the plugin from every profile', async () => {
     const after = BOARD.filter((p) => p.name !== 'weather_pane');
     calls.answer = () => Promise.resolve(after);
     const m = await mount();
     await m.openMenu('weather_pane');
-    await m.press(m.button('Remove…'));
+    await m.press(m.button('Delete…'));
     expect(calls.invoked).toEqual([]);
     expect(m.dialog()).toEqual({
-      title: 'Remove weather_pane?',
+      title: 'Delete weather_pane?',
       tone: 'danger',
       body: 'Vosh deletes the weather_pane folder and turns the plugin off in every profile. You cannot undo this.',
     });
-    await m.press(m.button('Remove'));
+    await m.press(m.button('Delete'));
     expect(calls.invoked).toEqual([{ cmd: 'plugin_remove', args: { name: 'weather_pane' } }]);
     expect(m.shown).toEqual([after]);
     expect(m.dialog()).toBeUndefined();

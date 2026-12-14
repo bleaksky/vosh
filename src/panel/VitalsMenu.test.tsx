@@ -84,24 +84,24 @@ const styleRows = (options: VitalsOptions, done = () => {}) =>
   );
 
 describe('vitals menu', () => {
-  it('offers Style, Values and Customize vitals', () => {
+  it('offers Style, Values and Edit the vitals', () => {
     expect(labels(menuRows(DEFAULT_VITALS_OPTIONS))).toEqual([
       'Style',
       'Values',
-      'Customize vitals…',
+      'Edit the vitals…',
     ]);
   });
 
-  it('opens Customize vitals in Settings', () => {
+  it('opens Edit the vitals in Settings', () => {
     menuRows(DEFAULT_VITALS_OPTIONS)
-      .find((row) => row.children === 'Customize vitals…')
+      .find((row) => row.children === 'Edit the vitals…')
       ?.onSelect?.();
     expect(openSettingsTab).toHaveBeenCalledWith('vitals:customize-vitals');
   });
 
   it('adds Edit your text under Text, and Values goes quiet', () => {
     const rows = menuRows({ ...DEFAULT_VITALS_OPTIONS, style: 'text' });
-    expect(labels(rows)).toEqual(['Style', 'Values (off)', 'Edit your text…', 'Customize vitals…']);
+    expect(labels(rows)).toEqual(['Style', 'Values (off)', 'Edit your text…', 'Edit the vitals…']);
     rows.find((row) => row.children === 'Edit your text…')?.onSelect?.();
     // It opens the card for your text over the terminal, not Settings.
     expect(emit).toHaveBeenCalledWith('vosh://prompt-card-open', { view: null, vitals: true });

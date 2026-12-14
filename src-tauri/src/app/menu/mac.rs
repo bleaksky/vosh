@@ -136,21 +136,21 @@ pub(crate) fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::paste(app, Some("Paste"))?,
             &PredefinedMenuItem::select_all(app, Some("Select all"))?,
             &sep()?,
-            &item("find", "Find in scrollback…")?,
+            &item("find", "Find in the scrollback…")?,
         ],
     )?;
 
-    let sessions = check("sessions-sidebar", "Show sessions")?;
+    let sessions = check("sessions-sidebar", "Show the sessions")?;
     sessions.set_enabled(false)?;
-    let panel = check("panel", "Show panel")?;
-    let split = check("split", "Split terminal")?;
+    let panel = check("panel", "Show the panel")?;
+    let split = check("split", "Split the terminal")?;
     // Go to snoop joins after Split terminal once a snoop opens.
     let snoop = item("snoop", "Go to snoop")?;
     let mut panes = Vec::with_capacity(PANE_ROWS.len());
     for (pane, title) in PANE_ROWS {
         panes.push((pane, check(&format!("pane-{pane}"), title)?));
     }
-    let themes = Submenu::with_id(app, "theme", "Choose theme", true)?;
+    let themes = Submenu::with_id(app, "theme", "Choose a theme", true)?;
     let mut view_items: Vec<&dyn IsMenuItem<Wry>> = Vec::new();
     let search = item("palette", "Search commands…")?;
     let sep_a = sep()?;
@@ -158,7 +158,7 @@ pub(crate) fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let sep_c = sep()?;
     let sep_d = sep()?;
     let arrange = item("panel-arrange", "Arrange panes")?;
-    let reset = item("panel-reset", "Reset panel layout")?;
+    let reset = item("panel-reset", "Reset the panel layout")?;
     // AppKit words this row itself, Enter Full Screen or Exit Full
     // Screen, and runs it.
     let fullscreen = PredefinedMenuItem::fullscreen(app, Some("Enter Full Screen"))?;
@@ -224,7 +224,7 @@ pub(crate) fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         applied: Mutex::new(Applied {
             disconnect: false,
             connect_label: connect_label(None),
-            sidebar_label: "Show sessions",
+            sidebar_label: "Show the sessions",
             staff_listed: false,
             snoop_listed: false,
             themes: Vec::new(),
@@ -420,7 +420,7 @@ pub(crate) fn apply_state(app: &AppHandle, state: &MenuState) {
     }
 }
 
-/// Replace Choose theme's rows. Runs only when the list changed.
+/// Replace Choose a theme's rows. Runs only when the list changed.
 fn rebuild_themes(
     app: &AppHandle,
     submenu: &Submenu<Wry>,

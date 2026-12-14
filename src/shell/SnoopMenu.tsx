@@ -53,10 +53,10 @@ export function SnoopMenu({ anchor, front, folded, onPick, onClose }: Props) {
     >
       {front && (
         <MenuItem onSelect={pick('stop')}>
-          {front.live ? `Stop snooping ${front.name}` : `Close ${front.name}`}
+          {front.live ? `Stop the snoop of ${front.name}` : `Close ${front.name}`}
         </MenuItem>
       )}
-      <MenuItem onSelect={pick('stop-all')}>Stop every snoop</MenuItem>
+      <MenuItem onSelect={pick('stop-all')}>Stop all snoops</MenuItem>
       <MenuSeparator />
       <MenuItem onSelect={pick('find')} keys={APP_SHORTCUTS.find}>
         Find
