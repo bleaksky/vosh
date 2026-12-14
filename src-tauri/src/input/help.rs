@@ -176,6 +176,13 @@ pub(crate) const TOPICS: &[Topic] = &[
         see: &["#trigger", "#group", "#tick"],
     },
     Topic {
+        heads: &["#loop"],
+        also: &[],
+        about: "This runs a command a number of times, one after another. #5 kick does the same as #loop 5 kick. Put braces around commands with ; between them, and each time runs all of them. Each time runs as a line you type, so it can be an alias or a # command.",
+        example: "#loop 3 {kick;look}",
+        see: &["#delay", "#alias"],
+    },
+    Topic {
         heads: &["#help"],
         also: &[],
         about: "With a command after it, #help tells you about that command here. With other words, it opens the Help window on them.",

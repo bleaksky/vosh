@@ -18,6 +18,7 @@ mod groups;
 mod revision;
 mod script_call;
 mod split;
+pub use split::split_typed;
 mod stops;
 pub mod trigger;
 pub mod vars;

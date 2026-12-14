@@ -224,7 +224,7 @@ On macOS, choose Get started in the Help menu. On any system, press `Cmd+K` on m
 The command line sends lines to the game. It sends single commands, chained commands, blocks of more than one line, and pastes.
 
 - Type a command and press `Enter` to send it.
-- To chain commands on one line, put `;` between them. Each part goes out as its own command. Type `\;` for a literal semicolon.
+- To chain commands on one line, put `;` between them. Each part goes out as its own command. Type `\;` for a literal semicolon. In a slash command, braces keep the commands in them together. So `look;#loop 3 {kick;bash}` looks one time, then kicks and bashes three times.
 - To add a line without sending, press `Shift+Enter`. The command line gets taller. When it holds two or more lines, a gutter with line numbers shows. Press `Enter` to send every line separately, in order. Vosh drops blank lines.
 - Press `Enter` on an empty command line to send a bare line. Many MUD prompts go on when they get one. It echoes as your mark on its own line, or as a blank line when the mark is Off. So you see each one go out. After a prompt that ends in `>`, it ends that row and adds nothing.
 - Paste text with more than one line into the command line. A single line sends at once. Two or more lines become a paste burst. By default Vosh sends one line every 500 ms. A `paste N/M esc cancels` counter shows in the command line.
@@ -723,6 +723,7 @@ Slash commands control Vosh from the command line, without Settings. Vosh handle
 - Turn whole groups on and off with `#group <name> on|off`, and see them with `#groups`.
 - Tune the tick with `#tick`, `#tick interval <secs>`, `#tick warn at <secs>`, and the other commands that `#help` lists.
 - To check how long the game takes to answer, use `#lag`. It also lists each stall since you connected.
+- To run a command more than one time, use `#loop <count> <command>`, or `#<count> <command>` such as `#5 kick`. Put braces around two or more commands, such as `#loop 3 {kick;look}`.
 - Record a sequence of commands with `#record <name>`. Finish with `#endrec`, or stop with `#record cancel`.
 - Set quick keys with `#qkey <name> <verb>`, and list them with `#qkeys`.
 - Control Lua with `#script load <name>`, `#script reload`, `#scripts`, and `#lua <code>`.
@@ -1758,7 +1759,7 @@ A `profile.toml` that is still at the root is the single profile file of the bui
 These are all the slash commands that Vosh knows today. Each entry gives the forms of the command, what it does, and an example to type. `#help <command>` shows the same in the terminal, such as `#help trigger`. The answer shows in a card, and its See also line names related commands.
 
 - `#help` prints the summary of every command. `#help <command>` tells you about one command and gives an example. The command can have its `#` or not. `#help <words>` with other words opens Help on those words.
-- `#alias <name> <expansion>` makes an alias, or replaces it. An alias is a short word that sends a longer command. In the expansion, `%1` to `%9` are the words you type after the alias, and `%0` is all of them. A part of the expansion that starts with `#` is a slash command, and Vosh runs it where it is in the line. So `#alias quiet #group Highlights off;look` turns the group off and then looks. Example. `#alias gs get %1 from sack`
+- `#alias <name> <expansion>` makes an alias, or replaces it. An alias is a short word that sends a longer command. In the expansion, `%1` to `%9` are the words you type after the alias, and `%0` is all of them. A part of the expansion that starts with `#` is a slash command, and Vosh runs it where it is in the line. So `#alias quiet #group Highlights off;look` turns the group off and then looks. Put braces around the expansion to keep it as you type it. So `#alias kb {kick;bash}` makes an alias that sends both. Example. `#alias gs get %1 from sack`
 - `#unalias <name> [group]` removes an alias. Add the group when two groups have an alias with that name.
 - `#aliases` lists the aliases.
 - `#var <name> <value>` sets a variable of this session. `#var <name>` shows it. Write `$name` in an alias or in `#echo` to use the value. Example. `#var tank Maren`
@@ -1778,6 +1779,7 @@ These are all the slash commands that Vosh knows today. Each entry gives the for
 - `#tick`, `#tick interval <secs>`, `#tick reset`, `#tick on {pattern}`, `#tick off`, `#tick fire <command>`, `#tick nofire`, `#tick sound on|off`, `#tick disable`, and `#tick enable` control the tick timer. `#tick reset` starts the count of this session again.
 - `#tick warn`, `#tick warn at <secs>`, `#tick warn message <text>`, `#tick warn color <name>`, and `#tick warn off` set the tick warning. Example. `#tick warn at 5`
 - `#delay <time> <command>` runs a command one time, after the time. The time is in seconds, or as `5m` or `2h`. The command runs as a line that you type, so it can be an alias or a slash command. `#delay` lists the commands that wait. `#delay cancel` removes them all. The commands that wait go away when the connection ends. Example. `#delay 30 stand`
+- `#loop <count> <command>` runs a command that number of times, one after another. `#<count> <command>` does the same, such as `#5 kick`. To run two or more commands each time, put them in braces with `;` between them. Each time, the commands run as a line that you type, so they can be aliases or slash commands. Vosh sends all the commands at one time and does not wait for the game. So a slash command in the loop, such as `#showme`, shows its text before the game answers. A count can be up to 10000. Example. `#loop 3 {kick;look}`
 - `#lag` prints the round trip to the game now, and how it usually runs over the last 10 minutes. Then it prints each stall since you connected, with its time, its worst reading, and how long it lasted. Example. `#lag`
 - `#script load <name>` loads a Lua file from your scripts folder and runs it. `#script reload` reads every loaded script again and runs it. `#scripts` lists the scripts. Example. `#script load healer`
 - `#lua <code>` runs one line of Lua. Example. `#lua mud.echo("hello")`

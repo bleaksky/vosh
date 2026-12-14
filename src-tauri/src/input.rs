@@ -605,6 +605,10 @@ fn process_line(
         if let ("delay", args) = split_first_word(rest) {
             return slash::slash_delay(c, args, from);
         }
+        // So does #loop, so each run has the rights this line has.
+        if let Some(ran) = run_repeat(state, profile, c, rest, from, replaced, lua) {
+            return ran;
+        }
         return handle_slash(state, profile, c, rest, replaced, lua);
     }
 
@@ -675,6 +679,41 @@ fn process_line(
     run_expanded(profile, c, steps, lua, &mut |profile, c, command, lua| {
         process_line(state, profile, c, command, from, replaced, lua)
     })
+}
+
+/// Run `#loop <count> <command>` or `#<count> <command>`, where `rest` is
+/// the line after its `#`: the command runs that many times, one after
+/// another. Each time, each part of it between `;` runs as a line `from`
+/// asks for runs, so an alias expands and a `#` command runs, as in
+/// `TinTin`. A `#walk` in it ends the repeat, since the walk takes the
+/// commands that come after it. None when `rest` is another command.
+fn run_repeat(
+    state: &AppState,
+    profile: &mut Profile,
+    c: &mut Connection,
+    rest: &str,
+    from: LineFrom,
+    replaced: &mut bool,
+    lua: &mut ApplyResult,
+) -> Option<InputResult> {
+    let (count, command) = match slash::repeat_args(rest)? {
+        Ok(args) => args,
+        Err(answer) => return Some(answer),
+    };
+    let lines = vosh_automation::split_typed(command);
+    let mut out = InputResult::empty();
+    for _ in 0..count {
+        for line in lines.iter().filter(|line| !line.trim().is_empty()) {
+            let mut ran = process_line(state, profile, c, line, from, replaced, lua);
+            out.bytes.append(&mut ran.bytes);
+            out.echo.append(&mut ran.echo);
+            if ran.walk.is_some() {
+                out.walk = ran.walk;
+                return Some(out);
+            }
+        }
+    }
+    Some(out)
 }
 
 /// What [`run_expanded`] calls to run a `#` command a line holds.
