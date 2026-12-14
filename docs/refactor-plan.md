@@ -2471,6 +2471,21 @@ You asked for Foxberry as a built in theme. It is Foxberry 2.5 by miskiewiczm un
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Headless Chrome drew the Settings window, the main window and a terminal with the looks from `fixtures/room-colors` in the theme. Nobody has seen it in the app yet.
 
+#### December 14. Foxberry Night, a built in theme
+
+You asked for Foxberry Night as a built in dark theme, next to Foxberry. You made it from Foxberry by miskiewiczm and Nord by Sven Greb, both under the MIT license, and it is not published. Its ground, surfaces and text are colors of Nord. Each other color keeps the hue of a Foxberry color and grows as light as it must to read on `#2e3440` as well as Foxberry reads on `#e5e9f0`, by APCA. It sits in the gallery after Foxberry, and in the list of dark themes after Everforest Dark.
+
+- The palette is the one your Ghostty theme `foxberry-night` holds, all 22 colors, in `src/theme/themes.ts`.
+- As published it passes 21 of the 46 game checks. Its bright colors sit near its normal ones, and its red, yellow and green sit near one another for a color blind player. The stored fit moves 14 slots and passes 44. It darkens red to `#cb7073` to part it from yellow and bright red, so red cues read at Lc 34 where the check asks 45, and yellow sentences read at Lc 55.3 where it asks 60. With Fit game colors off you play in the published shades.
+- The window draws in the role colors of your own ports. The line is `#4c566a`, your border gray. Raised surfaces, the divider and the input band are `#3b4252`, and the picked row is `#434c5e`. The two quieter text tiers are `#b1bbd1` and `#929db2`, your muted and dim grays. Each sits within dE 4 of the color the rule derives. The panel stays on the terminal ground.
+- The field keeps the white wash of the rule. In `#3b4252` it would vanish on the prompt card, which is raised. In `#434c5e` it would hide the pressed segment of a segmented control, which draws in the picked row color.
+- The accent is `#86cfe1`, your ACC, with `#1a1f2a` text on it at 9.44 to 1. It reads at 7.15 to 1 on the ground. It stands 10.5 dE from the success green, under the 12 the rule asks of an accent it picks, and a pinned accent skips that rule. With no pin the rule picks `#9abbf8`. The terminal cursor stays pink.
+- Each color vision has its stored rows in `VISION_FITS`. Under tritanopia the window moves danger and warn apart, from 3.2 to 7.5 as a tritanope sees them.
+- `public/theme-credits.txt` gives it a section. It names you as the source, says what it comes from, keeps the Foxberry MIT notice whole and points to the Nord notice above.
+- `fixtures/readable/grounds.json` holds its ground. The weather blue stays as it is there, as on Nord, which has the same ground.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Nobody has seen it in the app or in a render yet.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
