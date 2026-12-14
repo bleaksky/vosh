@@ -2486,6 +2486,20 @@ The player who reported on 0.98.1 tried 0.98.2 on Windows. The divider and the w
 
 In headless Chrome a line tracked through three notches down and two up moved one way only on every frame, rested on whole rows, and left the screen unshifted. Captures mid slide showed the rows clipped at the pane's edges and the strip in the ground's own color. At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. On macOS you can try both with `#nativesurface off` and a restart. Nobody has run them in the app yet, and none has run on Windows.
 
+#### December 14. SP4, the history slides on the native renderer too
+
+You tried SP2 in the dev window and found the native Mac renderer less smooth than xterm, since it still moved the history a row at a time. You approved SP4 that day, a slide on the native renderer that works the way it does on xterm. You chose that Rust eases the slide, so Rust keeps the scroll position and nothing else can fight it. It is built on `feat/native-slide`, from `feat/history-split`.
+
+- The grid holds the history at a pixel. Its display offset is the next whole row back, and `TermGrid::slide` lifts the history by the rest. Any travel back opens the split, and only the tail closes it.
+- A frame lifts the rows read at the offset by the slide and draws one more row under them. Vosh draws this surface itself, so no strip of ground shows at either edge, as it does on xterm. The live rows hold still. The scrollbar thumb moves by the pixel too.
+- `src-tauri/src/native/surface/slide.rs` eases the wheel's travel a step a frame on a timer at 60 Hz, as fast as the xterm slide, and rests on a whole row the way it went. The timer is not locked to the display, as you accepted.
+- A page key, the scrollbar, find, a drag, a resize or Clear scrollback ends a slide where it leaves the history. New output holds the history still and the slide goes on.
+- The pointer maps through the lift, so a click or a drag in the history lands on the row drawn under it.
+- With reduce motion on in your system, the wheel moves the history a line at a time as before.
+- HELP says the text slides between lines, now on both renderers, and `docs/renderer.md` names the new module.
+- You ran it in the dev window that day and found it smooth. Tests cover the easing, the grid's position, the lifted regions and the pointer mapping.
+- A review before the commit found four faults, and the commit fixes each. A slide could come to rest a millionth of a row off a whole row, which kept the spare row drawn and could hide the last history row under the divider, so a slide that ends on a whole row now lifts nothing. With no split, the spare row drew below the grid's last row, where the pane keeps a sliver and the rows it lends the pinned prompt, so a frame now clips the grid at its last row. A switch of session during a trackpad's glide left the grid you left between two rows, so it now rests on a whole row. A move to a display of another scale changed the row height under a running slide, so the slide now stops there. The native renderer's lock order in `src-tauri/src/native.rs` and `docs/architecture.md` names the slide's state.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
