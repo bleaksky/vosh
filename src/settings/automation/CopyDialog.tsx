@@ -5,7 +5,7 @@ import { profileDisplayName } from '../../lib/characterProfiles';
 import { CheckIcon, cx, Segmented } from '../../ui';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 
-// Copy to profile…: the confirm recipe in the primary tone, with a row
+// Copy to other profiles…: the confirm recipe in the primary tone, with a row
 // for each other profile, all off, its check column first as Restore
 // from a backup… draws it. A profile that has an item of the same name
 // in the same group says so under its name, and once you pick one of
@@ -41,7 +41,7 @@ export function CopyDialog({ noun, labels, targets, onCopy, onCancel }: Props) {
   return (
     <ConfirmDialog
       title={`Copy ${what} to other profiles?`}
-      body={`The ${count === 1 ? 'copy goes' : 'copies go'} in the same group, just as you see ${count === 1 ? 'it' : 'them'} here.`}
+      body={`The ${count === 1 ? 'copy goes' : 'copies go'} in the same group, as you see ${count === 1 ? 'it' : 'them'} here.`}
       confirmLabel={picked.length > 1 ? `Copy to ${picked.length}` : 'Copy'}
       tone="primary"
       confirmDisabled={picked.length === 0}
@@ -85,8 +85,8 @@ export function CopyDialog({ noun, labels, targets, onCopy, onCancel }: Props) {
             value={taken}
             onChange={setTaken}
             options={[
-              { value: 'keep', label: 'Keep theirs' },
-              { value: 'replace', label: 'Replace it' },
+              { value: 'keep', label: 'Keep the one it has' },
+              { value: 'replace', label: 'Use the copy' },
             ]}
           />
         </div>

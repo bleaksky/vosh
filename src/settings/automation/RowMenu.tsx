@@ -134,7 +134,7 @@ export function RowMenu(props: RowMenuProps) {
         )}
         {props.canCopy && (
           <MenuItem onHover={() => setSub(null)} onSelect={pick(props.onCopy)}>
-            Copy to profile…
+            Copy to other profiles…
           </MenuItem>
         )}
         <MenuSeparator />

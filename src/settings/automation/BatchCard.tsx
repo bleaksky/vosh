@@ -168,7 +168,7 @@ export function BatchCard({
             {count === 1 ? 'Make a copy' : 'Make a copy of each'}
           </Button>
         )}
-        {onCopy && <Button onClick={onCopy}>Copy to profile…</Button>}
+        {onCopy && <Button onClick={onCopy}>Copy to other profiles…</Button>}
         {deletable > 0 && (
           <Button variant="danger" onClick={onDelete}>
             Delete {countPhrase(deletable, noun)}

@@ -190,7 +190,7 @@ export function DraftEditor<T>({
   const [pick, setPick] = useState<ListPick>(NO_PICK);
   /** A row's menu, on the row it opened on. */
   const [menu, setMenu] = useState<{ uid: string; at: MenuPlacement } | null>(null);
-  /** The items Copy to profile… asks about, as the JSON view writes
+  /** The items Copy to other profiles… asks about, as the JSON view writes
    *  them, and the profiles that can take them. */
   const [copying, setCopying] = useState<{
     uids: readonly string[];
@@ -1014,7 +1014,7 @@ export function DraftEditor<T>({
             {canDuplicate && (
               <Button onClick={() => onDuplicate(uid)}>{spec.duplicateLabel}</Button>
             )}
-            {copyText && <Button onClick={() => copyItems([uid])}>Copy to profile…</Button>}
+            {copyText && <Button onClick={() => copyItems([uid])}>Copy to other profiles…</Button>}
             {canDelete && (
               <Button variant="danger" onClick={() => onDelete(uid)}>
                 {spec.deleteLabel}
