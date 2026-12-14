@@ -5,6 +5,8 @@
 // Bodies use the lightweight format the Help window parses:
 //   - Paragraphs separated by a blank line (\n\n).
 //   - Lines starting with "- " render as bullet list items.
+//   - A block of one line that starts with "#### " renders as a
+//     subheading under the topic title.
 //   - A block whose lines all start with "|" renders as a table, its
 //     first row the head and its row of dashes left out.
 //   - A block of one line like `[Open Get started](vosh:get-started)`
@@ -29,6 +31,7 @@ const HELP_ACTIONS: readonly HelpAction[] = ['get-started'];
 /** One block of a help body. */
 export type HelpBlock =
   | { kind: 'paragraph'; text: string }
+  | { kind: 'subheading'; text: string }
   | { kind: 'list'; items: string[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'code'; lang: string; text: string }
@@ -77,6 +80,9 @@ function proseBlocks(body: string): HelpBlock[] {
       const action = actionBlock(block);
       if (action) return action;
       const lines = block.split('\n');
+      if (lines.length === 1 && block.startsWith('#### ')) {
+        return { kind: 'subheading', text: block.slice(5).trim() };
+      }
       if (lines.every((l) => l.startsWith('- '))) {
         return { kind: 'list', items: lines.map((l) => l.slice(2)) };
       }

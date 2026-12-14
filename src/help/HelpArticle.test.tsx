@@ -36,6 +36,19 @@ const luaTopic: HelpTopic = {
 };
 
 describe('a help topic', () => {
+  it('draws a #### line as a subheading, and search marks it', () => {
+    const shown: HelpTopic = {
+      ...luaTopic,
+      body: 'Read the weather.\n\n#### Add buttons\n\nClick one.',
+    };
+    expect(draw(shown)).toContain('<h2 class="hp-subhead">Add buttons</h2>');
+    expect(draw(shown)).not.toContain('####');
+    expect(draw(shown, 'buttons')).toMatch(
+      /<h2 class="hp-subhead">Add <mark[^>]*>buttons<\/mark><\/h2>/,
+    );
+    expect(countMatches(shown, 'buttons')).toBe(1);
+  });
+
   it('draws the prompt codes as a card with a head and a row per code', () => {
     const html = draw(topic('reference.prompt-codes'));
     expect(html).toContain('<h1 id="hp-title" class="hp-title">Prompt design codes</h1>');
