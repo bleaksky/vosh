@@ -112,6 +112,11 @@ pub(super) struct Region {
 /// mid-cell against the divider with a scissor rect. Find matches
 /// (`finding`) suppress the split so the match shows in a single full
 /// view.
+///
+/// While the wheel slides the history (`TermGrid::slide`), the rows read
+/// at the display offset lift by the slide's pixels, with one more row
+/// under them, so the history moves by the pixel and no gap shows at an
+/// edge. The live rows hold still.
 pub(super) fn split_regions(
     grid: &TermGrid,
     finding: bool,
@@ -121,6 +126,8 @@ pub(super) fn split_regions(
 ) -> (Vec<Region>, Option<f32>) {
     let rows = grid.screen_lines();
     let offset = grid.display_offset() as i32;
+    let lift = if offset > 0 { grid.slide() } else { 0.0 };
+    let spare = usize::from(lift > 0.0);
     let split = offset > 0 && rows >= SPLIT_MIN_ROWS && !finding;
     let divider_px = if split {
         let raw = split_ratio * surface_h as f32;
@@ -131,9 +138,9 @@ pub(super) fn split_regions(
 
     let regions: Vec<Region> = match divider_px {
         Some(divider_px) => {
-            // History on top, anchored to the top edge; its last row can
-            // hang past the divider and gets scissored.
-            let top_vis = (divider_px / cell_h).ceil() as usize;
+            // History on top, anchored to the top edge less its lift; its
+            // last row can hang past the divider and gets scissored.
+            let top_vis = ((divider_px + lift) / cell_h).ceil() as usize;
             // The live rows below keep their absolute top-aligned
             // positions, IDENTICAL to the non-split view: the divider
             // only reveals or covers them. Re-anchoring them (to the
@@ -143,7 +150,7 @@ pub(super) fn split_regions(
             let row_start = ((divider_px / cell_h).floor() as usize).min(rows - 1);
             vec![
                 Region {
-                    y0: 0.0,
+                    y0: -lift,
                     vis: top_vis,
                     line0: -offset,
                 },
@@ -155,8 +162,8 @@ pub(super) fn split_regions(
             ]
         }
         None => vec![Region {
-            y0: 0.0,
-            vis: rows,
+            y0: -lift,
+            vis: rows + spare,
             line0: -offset,
         }],
     };
@@ -550,7 +557,8 @@ pub(super) fn build_frame(
             uv_max: solid_uv.1,
         });
         let thumb_h = (h * rows as f32 / total).max(24.0);
-        let scroll_top = (scrollback - offset as usize) as f32;
+        // The thumb moves by the pixel with a slide too.
+        let scroll_top = (scrollback - offset as usize) as f32 + grid.slide() / cell_h;
         let thumb_y = ((h - thumb_h) * scroll_top / scrollback as f32).clamp(0.0, h - thumb_h);
         instances.push(CellInstance {
             offset: [x0, thumb_y],

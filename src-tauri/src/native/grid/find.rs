@@ -154,6 +154,7 @@ fn scroll_to_grid_line(grid: &mut TermGrid, line: i32) {
     let target = (screen as i32 / 2 - line).max(0) as usize;
     let target = target.min(history);
     let delta = target as i32 - g.display_offset() as i32;
+    grid.end_slide();
     if delta != 0 {
         grid.term.scroll_display(Scroll::Delta(delta));
     }

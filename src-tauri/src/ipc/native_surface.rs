@@ -78,18 +78,21 @@ pub(crate) fn native_surface_ready() -> bool {
 }
 
 /// Native renderer, underlay mode (macOS): a wheel delta forwarded
-/// from the page. Positive reveals older lines. A no-op elsewhere.
+/// from the page. Positive reveals older lines. With `smooth` the history
+/// slides by the pixel, and without it, as when your system asks for less
+/// motion, it moves by whole lines. A no-op elsewhere.
 #[tauri::command]
-pub(crate) fn native_surface_wheel(app: AppHandle, delta_y: f64) {
+pub(crate) fn native_surface_wheel(app: AppHandle, delta_y: f64, smooth: Option<bool>) {
+    let smooth = smooth.unwrap_or(false);
     #[cfg(native_surface)]
     {
         let _ = app.run_on_main_thread(move || {
-            crate::native::surface::pointer::forward_wheel(delta_y);
+            crate::native::surface::pointer::forward_wheel(delta_y, smooth);
         });
     }
     #[cfg(not(native_surface))]
     {
-        let _ = (&app, delta_y);
+        let _ = (&app, delta_y, smooth);
     }
 }
 

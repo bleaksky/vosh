@@ -39,6 +39,7 @@ mod platform;
 pub(crate) mod device;
 pub(crate) mod pointer;
 mod report;
+mod slide;
 mod split_drag;
 
 use device::GpuState;

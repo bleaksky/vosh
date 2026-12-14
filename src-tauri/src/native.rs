@@ -15,7 +15,10 @@
 //! at a time. Under the surface slot it also finds the selected session
 //! for the size it reports. Selecting a session shows its grid, so it
 //! takes the grid map and then the pointer's state under the session
-//! map. The order runs surface slot, session map, grid map, then the
+//! map. A step of the wheel's slide (`surface::slide`) holds the slide's
+//! state while it moves a grid, so that state comes before the grid map,
+//! and nothing that holds the grid map or the surface slot takes it. The
+//! order runs surface slot, session map, slide state, grid map, then the
 //! pointer's state and the style statics. Nothing that holds a lock
 //! later in that order takes an earlier one, so no two threads can each
 //! wait for the other. docs/architecture.md gives the same order beside

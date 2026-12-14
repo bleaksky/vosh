@@ -1810,6 +1810,33 @@ fn the_split_opens_two_regions_at_the_drawn_divider_and_find_closes_it() {
 }
 
 #[test]
+fn a_slide_lifts_the_history_with_a_spare_row_and_holds_the_live_tail() {
+    // Ten rows of 20 px, the history 87 px back of the tail: five rows
+    // back, lifted 13 px.
+    let mut grid = scrolled_grid(4, 10, 30, 0);
+    grid.slide_to(87.0, 20.0);
+    assert_eq!(grid.display_offset(), 5);
+    let mut inputs = frame_inputs(&grid);
+    let frame = lay_out(&grid, &inputs);
+    assert_eq!(frame.regions.len(), 2);
+    // From 13 px above the top to the divider at 132 px takes eight rows,
+    // one more than with no lift.
+    let history = quads_in(&frame, &frame.regions[0], GROUND_QUAD);
+    assert_eq!(history.len(), 8 * 4);
+    assert_eq!(history[0].offset, [0.0, -13.0]);
+    // The live rows hold still.
+    let live = quads_in(&frame, &frame.regions[1], GROUND_QUAD);
+    assert_eq!(live.len(), 4 * 4);
+    assert_eq!(live[0].offset, [0.0, 120.0]);
+    // A whole view lifts the same way, with its spare row under it.
+    inputs.find = vec![(0, 0, 1)];
+    let found = lay_out(&grid, &inputs);
+    let whole = quads_in(&found, &found.regions[0], GROUND_QUAD);
+    assert_eq!(whole.len(), 11 * 4);
+    assert_eq!(whole[0].offset, [0.0, -13.0]);
+}
+
+#[test]
 fn find_matches_take_the_match_color_and_the_one_find_is_on_takes_its_own() {
     let mut grid = TermGrid::new(10, 1);
     grid.feed(b"alpha beta");
