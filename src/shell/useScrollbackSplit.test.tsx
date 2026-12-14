@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { TerminalHandle } from '../terminal/terminalHandle';
 import { FakeDocument, FakeElement, FakeNode } from '../test/fakeDom';
 import {
-  KEEP_HISTORY_MS,
+  PREWARM_MS,
   rowsUnderSplit,
   wheelTravel,
   type ScrollbackSplit,
@@ -41,7 +41,7 @@ let historyAtBottom: boolean;
 // MainWindow's ref did before the pane let it go.
 let keepHistory: boolean;
 let wheel: ((e: unknown) => void) | null;
-let historyContent: { rows: number; bufferLength: number };
+let historyContent: { rows: number; bufferLength: number; loading?: boolean };
 
 // The selection sync both panes take once the history is ready.
 const selection = {
@@ -55,6 +55,13 @@ function history(): TerminalHandle {
     ...selection,
     scrollToBottom: () => calls.push('scrollToBottom'),
     scrollLines: (n: number) => calls.push(`scrollLines(${n})`),
+    // The history slides by shifting its screen, and an end to the slide
+    // at rest is no call worth noting.
+    slideScreen: (slide: { pos: number } | null) => {
+      if (slide) calls.push(`slideScreen(${slide.pos})`);
+    },
+    bufferView: () => ({ viewportY: historyAtBottom ? 200 : 100, baseY: 200 }),
+    markLine: () => null,
     scrollPages: (n: number) => calls.push(`scrollPages(${n})`),
     contentSize: () => historyContent,
     isAtBottom: () => historyAtBottom,
@@ -105,6 +112,11 @@ beforeEach(async () => {
   historyAtBottom = false;
   keepHistory = false;
   historyContent = { rows: HISTORY_ROWS, bufferLength: 0 };
+  await mount();
+});
+
+// Render the hook in a probe, as MainWindow does.
+async function mount(): Promise<void> {
   const { useScrollbackSplit } = await import('./useScrollbackSplit');
   const historyTermRef = { current: null as TerminalHandle | null };
   const termRef = { current: live };
@@ -125,7 +137,7 @@ beforeEach(async () => {
   const root = createRoot(doc.createElement('div') as unknown as HTMLElement);
   await act(async () => root.render(createElement(Probe)));
   unmount = () => act(async () => root.unmount());
-});
+}
 
 afterEach(async () => {
   await unmount?.();
@@ -234,21 +246,52 @@ describe('useScrollbackSplit', () => {
   });
 });
 
-describe('the history pane after the split closes', () => {
+describe('the history pane while the split is closed', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('stays mounted for a while, then goes', async () => {
+  it('mounts hidden a while after the session shows', async () => {
+    // Mount again, so the hook's timer is one the test moves.
+    await unmount?.();
+    await mount();
     expect(split.historyMounted).toBe(false);
+    await act(async () => vi.advanceTimersByTime(PREWARM_MS - 1));
+    expect(split.historyMounted).toBe(false);
+    // The pane mounts at the next idle moment, within 2 s.
+    await act(async () => vi.advanceTimersByTime(1));
+    await act(async () => vi.advanceTimersByTime(2000));
+    expect(split.historyMounted).toBe(true);
+    expect(split.splitOpen).toBe(false);
+  });
+
+  it('stays mounted after the split closes', async () => {
     await act(async () => split.toggleSplit());
     expect(split.historyMounted).toBe(true);
     await act(async () => split.exitSplit());
     expect(split.splitOpen).toBe(false);
+    await act(async () => vi.advanceTimersByTime(60 * 60 * 1000));
     expect(split.historyMounted).toBe(true);
-    await act(async () => vi.advanceTimersByTime(KEEP_HISTORY_MS - 1));
-    expect(split.historyMounted).toBe(true);
-    await act(async () => vi.advanceTimersByTime(1));
-    expect(split.historyMounted).toBe(false);
+  });
+
+  it('leaves a pane that loaded ahead where it is until the split opens', async () => {
+    keepHistory = true;
+    await act(async () => split.onHistoryLoaded());
+    expect(calls).toEqual([]);
+    expect(split.historyReady).toBe(false);
+  });
+});
+
+describe('a history pane that loads in slices', () => {
+  it('shows only once it holds all of its scrollback', async () => {
+    await act(async () => split.toggleSplit());
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 200, loading: true };
+    for (let i = 0; i < 120; i++) await act(async () => nextFrame());
+    expect(calls).toEqual([]);
+    expect(split.historyReady).toBe(false);
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 900, loading: false };
+    await act(async () => nextFrame());
+    expect(calls.slice(0, 2)).toEqual(PLACED);
+    expect(split.historyReady).toBe(true);
   });
 });
 

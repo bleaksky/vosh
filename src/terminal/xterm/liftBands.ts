@@ -370,7 +370,7 @@ function notchedSvg(box: BandBox): string {
 }
 
 /** The history pane of the open split. The pane stays mounted, hidden,
- *  for a while after the split closes (KEEP_HISTORY_MS in
+ *  while the split is closed (PREWARM_MS in
  *  src/shell/useScrollbackSplit.ts), and covers nothing then. */
 export const OPEN_HISTORY = '.terminal-pane-history:not(.terminal-pane-history-kept)';
 

@@ -292,13 +292,18 @@ export class WashPainter {
   /** Paint a whole stream, with nothing kept back at its end. */
   static whole(text: string, fields: WashFields, onWash?: () => void): string {
     const painter = new WashPainter(() => fields, onWash);
-    let out = painter.paint(text);
-    if (painter.pending.length > 0) {
-      painter.out = '';
-      painter.resolve(false);
-      out += painter.out;
-    }
-    return out + painter.carry;
+    return painter.paint(text) + painter.finish();
+  }
+
+  /** End a stream painted in parts: what the painter kept back, with
+   *  nothing kept back after it, as `whole` ends its stream. */
+  finish(): string {
+    this.out = '';
+    if (this.pending.length > 0) this.resolve(false);
+    const rest = this.out + this.carry;
+    this.out = '';
+    this.carry = '';
+    return rest;
   }
 
   /** Drop what was kept back, for a region written over whole. */
