@@ -43,9 +43,11 @@ export function nativeSurfaceReady(): Promise<boolean> {
   return invoke('native_surface_ready');
 }
 
-/** A wheel delta in AppKit's sign. Positive reveals older lines. */
-export function nativeSurfaceWheel(deltaY: number): Promise<void> {
-  return invoke('native_surface_wheel', { deltaY });
+/** A wheel delta in AppKit's sign. Positive reveals older lines. With
+ *  `smooth` the history slides by the pixel, and without it, it moves by
+ *  whole lines. */
+export function nativeSurfaceWheel(deltaY: number, smooth: boolean): Promise<void> {
+  return invoke('native_surface_wheel', { deltaY, smooth });
 }
 
 /** Copy the selection in a session's grid to the clipboard, the

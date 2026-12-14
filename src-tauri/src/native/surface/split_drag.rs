@@ -61,6 +61,9 @@ pub(crate) struct View {
     frame: Frame,
     offset: usize,
     divider_px: Option<f64>,
+    /// How far the rows read at the offset show lifted while the wheel
+    /// slides the history, in physical pixels (`TermGrid::slide`).
+    lift: f64,
 }
 
 /// Where a drag reaches in the grid: a cell's left edge, or through the
@@ -96,11 +99,24 @@ impl Frame {
             frame: *self,
             offset,
             divider_px,
+            lift: 0.0,
         })
     }
 }
 
 impl View {
+    /// The view with the rows read at the offset lifted by `lift`
+    /// physical pixels, as the renderer draws a slide. At the tail nothing
+    /// lifts.
+    pub(crate) fn lifted(self, lift: f32) -> Self {
+        let lift = if self.offset > 0 {
+            f64::from(lift.max(0.0))
+        } else {
+            0.0
+        };
+        Self { lift, ..self }
+    }
+
     /// The grid cell `(line, col)` under a physical-pixel point, as the
     /// renderer lays the grid out: above the divider is history at the
     /// display offset, below it live rows at their places in the full
@@ -108,10 +124,10 @@ impl View {
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     pub(crate) fn cell_at(&self, x: f64, y: f64) -> (i32, usize) {
         let col = (x / self.frame.cell_w).floor().max(0.0) as usize;
-        let row = (y / self.frame.cell_h).floor().max(0.0) as i32;
+        let row = |y: f64| (y / self.frame.cell_h).floor().max(0.0) as i32;
         match self.divider_px {
-            Some(divider) if y >= divider => (row, col),
-            _ => (row - self.offset_lines(), col),
+            Some(divider) if y >= divider => (row(y), col),
+            _ => (row(y + self.lift) - self.offset_lines(), col),
         }
     }
 
@@ -127,7 +143,7 @@ impl View {
     #[allow(clippy::cast_possible_truncation)]
     pub(crate) fn history_last_line(&self) -> Option<i32> {
         let divider = self.divider_px?;
-        let rows = (divider / self.frame.cell_h).ceil() as i32;
+        let rows = ((divider + self.lift) / self.frame.cell_h).ceil() as i32;
         Some(rows - 1 - self.offset_lines())
     }
 
@@ -168,6 +184,7 @@ pub(crate) fn drag(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> u32 {
     let Some(view) = frame.view(grid.display_offset()) else {
         return 0;
     };
+    let view = view.lifted(grid.slide());
     let reach = view.history_reach(x, y);
     grid.extend_selection(reach.line, reach.col, reach.through_end);
     reach.scroll
@@ -182,7 +199,7 @@ pub(crate) fn tick(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> bool {
     let Some(view) = frame.view(grid.display_offset()) else {
         return false;
     };
-    let lines = view.history_reach(x, y).scroll;
+    let lines = view.lifted(grid.slide()).history_reach(x, y).scroll;
     if lines == 0 {
         return false;
     }
@@ -243,6 +260,21 @@ mod tests {
             assert!(lines >= last, "slower at {px} px");
             last = lines;
         }
+    }
+
+    #[test]
+    fn a_lifted_history_maps_the_pointer_to_the_rows_it_draws() {
+        // Lifted 4 px, the first history row ends at 6 px.
+        let view = frame().view(8).expect("a view").lifted(4.0);
+        assert_eq!(view.cell_at(0.0, 5.0).0, -8);
+        assert_eq!(view.cell_at(0.0, 6.0).0, -7);
+        // The live rows under the divider hold still.
+        assert_eq!(view.cell_at(0.0, 85.0).0, 8);
+        // The lift brings one more history row up to the divider.
+        assert_eq!(view.history_last_line(), Some(0));
+        // At the tail nothing lifts.
+        let tail = frame().view(0).expect("a view").lifted(4.0);
+        assert_eq!(tail.cell_at(0.0, 5.0).0, 0);
     }
 
     #[test]

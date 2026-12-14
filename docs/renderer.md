@@ -60,8 +60,9 @@ docs/architecture.md maps each file and gives the lock order.
    creates the view, places the grid in the pane, writes the clipboard
    and opens links. `device` holds the GPU device and loads fonts off the
    main thread. `pointer` takes the pointer input the page forwards,
-   `split_drag` maps a selection drag across the scrollback split, and
-   `report` tells the page and the game what a frame changed.
+   `slide` eases the wheel's travel a frame at a time, `split_drag` maps
+   a selection drag across the scrollback split, and `report` tells the
+   page and the game what a frame changed.
 
 ## How output reaches it
 
@@ -88,8 +89,9 @@ draws. It stays at the grid's size, so both hold the same lines.
   drops the glyph, the underline and the strike. SGR 6 draws steady, as
   in xterm. With Blinking text off, or reduce motion on, it draws steady.
 - The cell spacing xterm reports, so both renderers line up to the pixel.
-- The wheel and the keyboard scroll the history. Scrolled back, the pane
-  splits into history above a draggable divider and the live tail below.
+- The wheel slides the history by the pixel, and the keyboard scrolls it
+  by lines. Scrolled back, the pane splits into history above a draggable
+  divider and the live tail below.
 - A scrollbar thumb you can drag, and the scroll depth the page shows.
 - Drag to select, copy on release and on Cmd+C, and Select all.
 - Find, with every match marked and the current one stepped to.

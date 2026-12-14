@@ -144,6 +144,13 @@ pub(crate) struct TermGrid {
     /// empty while it is off, which the grid leaves out after a prompt
     /// that ends in `>`.
     echo_mark: Vec<u8>,
+    /// How far the history shows lifted past its display offset, in
+    /// physical pixels and under a row, while the wheel slides it
+    /// (`crate::native::surface::slide`). 0 at rest.
+    slide: f32,
+    /// Counts the scrolls that come from anything but a slide, so a slide
+    /// in flight hears that you scrolled some other way.
+    moves: u64,
 }
 
 impl TermGrid {
@@ -166,6 +173,8 @@ impl TermGrid {
             taken: 0,
             echo_mark: crate::input::echo_mark(&crate::profile::ui::UiConfig::default())
                 .into_bytes(),
+            slide: 0.0,
+            moves: 0,
         }
     }
 
@@ -344,15 +353,87 @@ impl TermGrid {
     /// terminal menu. The screen keeps what it shows, the view goes back
     /// to the live tail, and a selection goes with the lines it held.
     pub(crate) fn clear_history(&mut self) {
+        self.end_slide();
         self.term.scroll_display(Scroll::Bottom);
         self.term.grid_mut().clear_history();
         self.term.selection = None;
     }
 
     /// Scroll the display by `delta` lines (positive scrolls up into
-    /// scrollback, clamped to history).
+    /// scrollback, clamped to history). A slide in flight ends, on the
+    /// whole row its display offset shows.
     pub(crate) fn scroll(&mut self, delta: i32) {
+        self.end_slide();
         self.term.scroll_display(Scroll::Delta(delta));
+    }
+
+    /// Back to the live tail, ending any slide.
+    pub(crate) fn scroll_to_bottom(&mut self) {
+        self.end_slide();
+        self.term.scroll_display(Scroll::Bottom);
+    }
+
+    /// The pixels the history shows lifted past its display offset.
+    pub(crate) fn slide(&self) -> f32 {
+        self.slide
+    }
+
+    /// How many times something other than a slide scrolled the grid.
+    pub(crate) fn moves(&self) -> u64 {
+        self.moves
+    }
+
+    /// Where the history shows, in physical pixels back from the live
+    /// tail, with rows `cell_h` pixels tall.
+    // Display offsets are far inside f64's exact-integer range.
+    #[allow(clippy::cast_precision_loss)]
+    pub(crate) fn slide_back(&self, cell_h: f64) -> f64 {
+        self.display_offset() as f64 * cell_h - f64::from(self.slide)
+    }
+
+    /// Show the history `back` physical pixels back from the live tail,
+    /// with rows `cell_h` pixels tall. The display offset is the next
+    /// whole row back, and the history lifts by the rest, so any travel
+    /// back opens the split and only the tail itself closes it.
+    // Display offsets are far inside f64's exact-integer range, and the
+    // lift is under a row.
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    pub(crate) fn slide_to(&mut self, back: f64, cell_h: f64) {
+        if cell_h <= 0.0 || !back.is_finite() {
+            return;
+        }
+        let max = self.scrollback_len();
+        let back = back.clamp(0.0, max as f64 * cell_h);
+        let rows = back / cell_h;
+        // A position a hair off a whole row counts as on it.
+        let near = rows.round();
+        let whole = (rows - near).abs() < 1e-6;
+        let offset = if whole { near } else { rows.ceil() };
+        let offset = (offset as usize).min(max);
+        let current = self.display_offset();
+        if offset != current {
+            let delta = offset as i64 - current as i64;
+            self.term
+                .scroll_display(Scroll::Delta(i32::try_from(delta).unwrap_or(0)));
+        }
+        // On a whole row the history lifts nothing at all, so the rounding
+        // a slide gathers never leaves a hair of a lift, and a spare row,
+        // at rest.
+        self.slide = if whole {
+            0.0
+        } else {
+            (offset as f64 * cell_h - back).clamp(0.0, cell_h) as f32
+        };
+    }
+
+    /// A scroll by whole lines: the history drops its lift.
+    pub(crate) fn end_slide(&mut self) {
+        self.slide = 0.0;
+        self.moves = self.moves.wrapping_add(1);
     }
 
     /// Resize the grid to fit the surface; reflows existing content.
@@ -369,6 +450,7 @@ impl TermGrid {
         if columns == self.size.columns && screen_lines == self.size.screen_lines {
             return;
         }
+        self.end_slide();
         if columns < self.size.columns {
             if let Some(used) = self.rows_to_cursor() {
                 self.term.resize(GridSize {
@@ -673,13 +755,19 @@ pub(crate) fn scroll_page(session: SessionId, up: bool, split_ratio: f32) {
 
 /// Snap the grid of `session` to the live tail (collapses the split).
 pub(crate) fn scroll_to_bottom(session: SessionId) {
-    with_grid_mut(session, |grid| grid.term.scroll_display(Scroll::Bottom));
+    with_grid_mut(session, TermGrid::scroll_to_bottom);
 }
 
 /// Current scrollback offset of the grid of `session` (0 = live tail, no
 /// split).
 pub(crate) fn current_display_offset(session: SessionId) -> usize {
     with_grid_mut(session, |grid| grid.display_offset()).unwrap_or(0)
+}
+
+/// The display offset of the grid of `session` and the pixels its
+/// history shows lifted past it while a slide runs.
+pub(crate) fn scroll_position(session: SessionId) -> (usize, f32) {
+    with_grid_mut(session, |grid| (grid.display_offset(), grid.slide())).unwrap_or((0, 0.0))
 }
 
 /// You are selecting text in the grid of `session` or reading back in

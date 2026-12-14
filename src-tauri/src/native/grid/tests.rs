@@ -2017,3 +2017,56 @@ fn a_byte_that_is_not_utf8_keeps_the_text_after_it() {
     assert_eq!(g.decode(second), "本");
     assert_eq!(g.decode(b"\xe9ab"), "\u{FFFD}ab");
 }
+
+/// A grid ten rows tall holding thirty numbered lines.
+fn sliding_grid() -> TermGrid {
+    let mut grid = TermGrid::new(4, 10);
+    let text: Vec<String> = (0..30).map(|n| n.to_string()).collect();
+    grid.feed(text.join("\r\n").as_bytes());
+    grid
+}
+
+#[test]
+fn a_slide_shows_the_next_row_back_lifted_by_the_rest() {
+    let mut grid = sliding_grid();
+    grid.slide_to(87.0, 20.0);
+    assert_eq!(grid.display_offset(), 5);
+    assert!((grid.slide() - 13.0).abs() < 1e-4);
+    assert!((grid.slide_back(20.0) - 87.0).abs() < 1e-4);
+    // On a whole row nothing lifts.
+    grid.slide_to(100.0, 20.0);
+    assert_eq!((grid.display_offset(), grid.slide()), (5, 0.0));
+    // Nor a hair off one, as the rounding of a long slide leaves it.
+    grid.slide_to(100.0 - 1.0e-6, 20.0);
+    assert_eq!((grid.display_offset(), grid.slide()), (5, 0.0));
+    grid.slide_to(100.0 + 1.0e-6, 20.0);
+    assert_eq!((grid.display_offset(), grid.slide()), (5, 0.0));
+    // Any travel back opens the split, and only the tail closes it.
+    grid.slide_to(0.5, 20.0);
+    assert_eq!(grid.display_offset(), 1);
+    grid.slide_to(0.0, 20.0);
+    assert_eq!((grid.display_offset(), grid.slide()), (0, 0.0));
+    // No further back than the history goes.
+    grid.slide_to(1.0e9, 20.0);
+    assert_eq!(grid.display_offset(), grid.scrollback_len());
+    assert_eq!(grid.slide(), 0.0);
+}
+
+#[test]
+fn new_output_holds_a_slide_still_and_a_whole_line_scroll_ends_it() {
+    let mut grid = sliding_grid();
+    grid.slide_to(87.0, 20.0);
+    let moves = grid.moves();
+    // A new line moves the history a row further back, so it holds still.
+    grid.feed(b"\r\n30");
+    assert_eq!(grid.display_offset(), 6);
+    assert!((grid.slide() - 13.0).abs() < 1e-4);
+    assert_eq!(grid.moves(), moves);
+    // A page key or the scrollbar scrolls by whole lines, and the lift goes.
+    grid.scroll(1);
+    assert_eq!(grid.slide(), 0.0);
+    assert_ne!(grid.moves(), moves);
+    grid.slide_to(87.0, 20.0);
+    grid.scroll_to_bottom();
+    assert_eq!((grid.display_offset(), grid.slide()), (0, 0.0));
+}

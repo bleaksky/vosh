@@ -435,6 +435,11 @@ impl CellRenderer {
             surface_h,
             self.atlas.cell_h() as f32,
         );
+        // The grid's rows and whether a slide lifts them, for the clip of a
+        // frame with no split.
+        let rows = grid.screen_lines();
+        let cell_h = self.atlas.cell_h() as f32;
+        let lifted = grid.display_offset() > 0 && grid.slide() > 0.0;
 
         // Dynamic atlas: rasterize any visible glyph not yet cached, then
         // re-upload the atlas texture if it grew. Steady state (every glyph
@@ -613,8 +618,19 @@ impl CellRenderer {
                 if let Some((range, clip)) = band_clip(0, by, by + bh) {
                     draw_bands(&mut rpass, bands, cells, clip, range);
                 }
+                // A slide draws a spare row under the grid. It stops at
+                // the grid's last row, so it never shows in the pixels the
+                // pane has under its rows or the rows it lends the pinned
+                // prompt.
+                let grid_h = if lifted {
+                    ((rows as f32 * cell_h).round() as u32).clamp(1, surface_h.max(1))
+                } else {
+                    surface_h
+                };
+                rpass.set_scissor_rect(ox, oy, surface_w, grid_h);
+                rpass.draw(0..6, frame.regions[0].clone());
                 rpass.set_scissor_rect(ox, oy, surface_w, surface_h);
-                rpass.draw(0..6, frame.regions[0].start..frame.overlay.end);
+                rpass.draw(0..6, frame.overlay.clone());
             }
         }
         drop(rpass);

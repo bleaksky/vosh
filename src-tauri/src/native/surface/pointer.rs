@@ -158,8 +158,8 @@ fn surface_frame(height_px: f64) -> split_drag::Frame {
 /// open split reads at offset 0, the top (history) region at the scroll
 /// offset.
 fn phys_point_to_cell(ev: &PointerEvent) -> Option<(i32, usize)> {
-    let offset = grid::current_display_offset(ev.session);
-    let view = surface_frame(ev.height).view(offset)?;
+    let (offset, lift) = grid::scroll_position(ev.session);
+    let view = surface_frame(ev.height).view(offset)?.lifted(lift);
     Some(view.cell_at(ev.x, ev.y))
 }
 
@@ -225,15 +225,25 @@ fn middle_click(session: SessionId) {
     }
 }
 
+/// The lines one pixel of `AppKit` wheel travel moves the history.
+const WHEEL_LINES_PER_PX: f64 = 0.12;
+
 /// A wheel delta forwarded from the page. Positive reveals older lines.
-/// The shown grid scrolls by whole lines and the accumulator keeps the
-/// rest. Main thread only.
-pub(crate) fn forward_wheel(delta_y: f64) {
+/// With `smooth`, the history slides by the pixel (`super::slide`).
+/// Without it, as when your system asks for less motion, the shown grid
+/// scrolls by whole lines and the accumulator keeps the rest. Main thread
+/// only.
+pub(crate) fn forward_wheel(delta_y: f64, smooth: bool) {
+    if smooth {
+        let cell_h = f64::from(load_f32(&CELLS.cell_h, 0.0));
+        super::slide::wheel(grid::shown(), delta_y * WHEEL_LINES_PER_PX * cell_h);
+        return;
+    }
     let Ok(mut acc) = POINTER.scroll_accum.lock() else {
         return;
     };
     // Positive deltaY pulls content down = reveal older lines = scroll up.
-    *acc += delta_y * 0.12;
+    *acc += delta_y * WHEEL_LINES_PER_PX;
     let lines = acc.trunc() as i32;
     *acc -= f64::from(lines);
     drop(acc);

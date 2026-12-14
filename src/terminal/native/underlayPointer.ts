@@ -1,4 +1,5 @@
 import { nativeSurfacePointer, nativeSurfaceWheel } from '../../ipc/nativeSurface';
+import { systemReducesMotion } from '../../lib/blink';
 import { nativeSurfaceEnabled } from '../terminalRenderer';
 
 // Underlay input. The webview sits above the surface and receives every
@@ -108,7 +109,9 @@ export function forwardUnderlayPointer(
     const scale = e.deltaMode === 1 ? 8.5 : e.deltaMode === 2 ? 200 : 1;
     const delta = -e.deltaY * scale;
     if (delta === 0) return;
-    void nativeSurfaceWheel(delta).catch(() => {});
+    // The history slides by the pixel unless your system asks for less
+    // motion.
+    void nativeSurfaceWheel(delta, !systemReducesMotion()).catch(() => {});
   };
   sizer.addEventListener('pointerdown', onDown);
   sizer.addEventListener('pointermove', onMove);
