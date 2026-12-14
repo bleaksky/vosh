@@ -518,7 +518,7 @@ A new group that no active loadout lists goes off when you next launch Vosh, cha
 
 Example. An alias named `kk` with the expansion `kick %1; backstab %1` changes `kk dragon` into `kick dragon` and then `backstab dragon`.
 
-You can also make aliases in the command line. `#alias gc get all corpse` sets one and echoes `alias gc set`. `#aliases` lists every alias, and `#unalias gc` removes one. When two groups have an alias with that name, add the group, as in `#unalias ds Tolliver`. When you set an alias again with `#alias`, `#endrec`, or `mud.alias` in Lua, Vosh changes the alias with that name that runs now. It stays in its group. A new alias goes in no group.
+You can also make aliases in the command line. `#alias gc get all corpse` sets one and echoes `[alias gc set]`. `#aliases` lists every alias, and `#unalias gc` removes one. When two groups have an alias with that name, add the group, as in `#unalias ds Tolliver`. When you set an alias again with `#alias`, `#endrec`, or `mud.alias` in Lua, Vosh changes the alias with that name that runs now. It stays in its group. A new alias goes in no group.
 
 ### 3.2 Create a trigger
 
@@ -651,7 +651,7 @@ In the command line, type `#trigger chat-feed {tells you '} route chat`. This ma
 
 A variable stores a value that you use in commands as `$name`. Set variables in the command line with `#var`. Vosh expands them in the lines you type, before the lines go out.
 
-- To set a variable, type `#var <name> <value>`. Vosh echoes `var <name> set`.
+- To set a variable, type `#var <name> <value>`. Vosh echoes `[var <name> set]`.
 - To use it in any command, type `$name`. The line expands before it goes out, so the server gets the value.
 - To check a value, type `#var <name>`. To list all variables, type `#vars`. To remove one, type `#unvar <name>`.
 
@@ -710,7 +710,7 @@ Example. Bind `F1` to `stand; flee`. When you press `F1` in the command line, Vo
 
 <!-- id: automate.slash-commands -->
 
-Slash commands control Vosh from the command line, without Settings. Vosh handles every line that starts with `#` itself, and the line never goes to the MUD.
+Slash commands control Vosh from the command line, without Settings. Vosh handles every line that starts with `#` itself, and the line never goes to the MUD. Vosh answers a command on a dim line in brackets, such as `[alias gc set]`. So you can tell its answer from a line of the game. A list shows in a card.
 
 - Type `#help` at any time for the full list. Type `#help <command>`, such as `#help trigger`, to see what one command does, with an example. Type `#help <words>` with other words to open Help on those words.
 - Manage aliases with `#alias <name> <expansion>`, `#unalias <name> [group]`, and `#aliases`.
@@ -1588,7 +1588,7 @@ Each profile then comes back as it was before the move, with every setting. It l
 The `#import-tintin` command reads aliases and variables from a TinTin++ `.tin` file. It loads them into the live profile. You run it from the command line.
 
 - Type `#import-tintin <path>` with the path of the `.tin` file. `~` expands in the path.
-- Read the echo. It prints `imported <path>` and a count line such as `12 aliases, 4 vars`.
+- Read the echo. It prints `[imported <path>]` and a count line such as `[12 aliases, 4 vars]`.
 - Check the `skipped (unsupported)` line. It counts by name the directives that Vosh doesn't support, so you can move them by hand.
 - Check the `unparsed` count. It shows the alias or variable lines that the parser couldn't read.
 
@@ -1680,7 +1680,7 @@ Vosh ships two terminal renderers. On macOS the native GPU surface draws the ter
 - To go back to the macOS default, the native surface, type `#nativesurface default`.
 - Restart Vosh. The switch applies only when you restart. The echo reminds you with `restart Vosh to apply`.
 
-The command runs fully in the frontend. It stores your choice locally under the key `vosh.nativesurface`. A bad argument echoes `usage #nativesurface on | off | default (takes effect on restart)`.
+The command runs fully in the frontend. It stores your choice locally under the key `vosh.nativesurface`. A bad argument echoes `[usage #nativesurface on | off | default]`.
 
 On Windows and Linux, Settings under General, then Advanced, holds `GPU rendering`. It draws the xterm renderer with your graphics card. When the terminal draws incorrectly, turn it off, then restart Vosh.
 

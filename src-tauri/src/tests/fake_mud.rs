@@ -2775,7 +2775,7 @@ async fn a_disconnect_clears_your_target_the_room_list_and_both_prompt_feeds() {
     h.until("tar to list no one in the room", |h| {
         h.screen()
             .windows(2)
-            .any(|w| w[0] == "current target: orc" && w[1] == "(no Room.Chars data yet)")
+            .any(|w| w[0] == "[current target: orc]" && w[1] == "[no Room.Chars data yet]")
     })
     .await;
     h.finish(grid).await;

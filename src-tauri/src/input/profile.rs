@@ -297,7 +297,9 @@ mod tests {
         let refused = run(&state, &mut p, "reset");
         assert_eq!(
             refused.echo,
-            ["[profile reset does not apply in loadout mode. delete items from settings instead]"]
+            [crate::input::said(
+                "profile reset does not apply in loadout mode. delete items from settings instead"
+            )]
         );
         assert_eq!(p.preset_edits, lilac_line());
     }

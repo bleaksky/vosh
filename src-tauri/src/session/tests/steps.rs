@@ -2050,8 +2050,10 @@ fn the_prompts_off_wire_counts_no_miss_while_the_packages_keep_coming() {
         .result
         .echo;
     assert_eq!(
-        echo.last().map(String::as_str),
-        Some("You turned prompts off in the game. Type prompt in the game to turn them back on.")
+        echo.last(),
+        Some(&crate::input::said(
+            "You turned prompts off in the game. Type prompt in the game to turn them back on."
+        ))
     );
 }
 

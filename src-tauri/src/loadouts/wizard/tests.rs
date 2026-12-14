@@ -1265,11 +1265,14 @@ async fn group_turns_a_folder_on_and_off_as_before_after_the_wizard() {
     let mut p = state.selected_profile().await;
     assert_eq!(items_on(&p), ["trigger bash", "trigger flee"]);
     let r = crate::input::process(&mut p, "#group combat off");
-    assert_eq!(r.echo, ["group `combat` disabled for triggers"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("group `combat` disabled for triggers")]
+    );
     let leftover = &items_on(&p);
     assert!(leftover.is_empty(), "{leftover:?}");
     let r = crate::input::process(&mut p, "#group combat");
-    assert_eq!(r.echo[1], "  triggers: off");
+    assert_eq!(r.echo[1], crate::input::said("  triggers: off"));
     crate::input::process(&mut p, "#group combat on");
     assert_eq!(items_on(&p), ["trigger bash", "trigger flee"]);
     drop(p);
@@ -1291,7 +1294,9 @@ async fn group_turns_a_folder_on_and_off_as_before_after_the_wizard() {
     let r = crate::input::process(&mut p, "#group combat on");
     assert_eq!(
         r.echo,
-        ["[group `combat` not found in triggers, aliases, macros, or timers]"]
+        [crate::input::said(
+            "group `combat` not found in triggers, aliases, macros, or timers"
+        )]
     );
     let leftover = &items_on(&p);
     assert!(leftover.is_empty(), "{leftover:?}");
