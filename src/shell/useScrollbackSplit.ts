@@ -33,8 +33,8 @@ interface SplitPanes {
 
 export interface ScrollbackSplit {
   splitOpen: boolean;
-  /** The history pane is mounted: the split shows, or it closed a short
-   *  while ago and the pane waits hidden for the next open. */
+  /** The history pane is mounted: the split shows, or the pane waits
+   *  hidden for the next open, loaded ahead or kept from the last. */
   historyMounted: boolean;
   /** The history pane has its scrollback and shows. */
   historyReady: boolean;
@@ -115,13 +115,29 @@ function placeAtDivider(history: TerminalHandle, live: TerminalHandle | null) {
   if (back > 0) history.scrollLines(-back);
 }
 
-// How long the history pane stays mounted, hidden, after the split
-// closes. Each mount fetches the whole scrollback, paints its washes and
-// has xterm parse it, about 0.7 s for 100,000 lines on a fast Mac and
-// 1.5 s on a reported Windows PC. A pane that stays takes the output as
-// it comes, so the next open only places and shows it. It goes after
-// this long, since it holds a second copy of the scrollback in memory.
-export const KEEP_HISTORY_MS = 5 * 60 * 1000;
+// The history pane mounts hidden this long after a session shows, at the
+// next idle moment, and stays while the session shows. Loading it takes the
+// whole scrollback: about 0.7 s for 100,000 lines on a fast Mac and longer on
+// a Windows PC. It loads in slices then, out of sight, so every open of the
+// split, the first too, only places and shows it. A pane that stays takes
+// the output as it comes. It holds a second copy of the scrollback in
+// memory while it stays.
+export const PREWARM_MS = 3000;
+
+// Runs `task` when the page is idle, or within 2 s. A web view with no
+// idle callback runs it in the next task.
+function whenIdle(task: () => void): () => void {
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(task, { timeout: 2000 });
+    return () => cancelIdleCallback(id);
+  }
+  const timer = setTimeout(task, 0);
+  return () => clearTimeout(timer);
+}
+
+// The frame poll waits this many frames, about 10 s, for a pane that still
+// loads its scrollback in slices before it shows the pane anyway.
+const LOADING_FRAMES = 600;
 
 // Page back once more when a PageUp opened the split, after the history
 // pane sits at the divider. The load callback and the frame
@@ -164,18 +180,28 @@ export function useScrollbackSplit({
       return next;
     });
   }, []);
-  // The session whose history pane stays mounted after its split closed
-  // (KEEP_HISTORY_MS above). Another session showing lets it go at once,
-  // since the host keys the pane by session and would load it anew.
+  // The session whose history pane is mounted while its split is closed
+  // (PREWARM_MS above). It mounts a while after the session shows, and an
+  // open split mounts it at once. Another session showing lets it go,
+  // since the host keys the pane by session and loads it anew. The native
+  // grid splits its own display and needs none.
   const [keptFor, setKeptFor] = useState<number | null>(null);
   useEffect(() => {
     if (splitOpen) {
       setKeptFor(session);
       return;
     }
-    const timer = setTimeout(() => setKeptFor(null), KEEP_HISTORY_MS);
-    return () => clearTimeout(timer);
-  }, [splitOpen, session]);
+    if (keptFor === session) return;
+    let cancelIdle = () => {};
+    const timer = setTimeout(() => {
+      if (nativeSurfaceEnabled()) return;
+      cancelIdle = whenIdle(() => setKeptFor(session));
+    }, PREWARM_MS);
+    return () => {
+      clearTimeout(timer);
+      cancelIdle();
+    };
+  }, [splitOpen, session, keptFor]);
   const historyMounted = splitOpen || keptFor === session;
   // History pane readiness: flips true once the history Terminal has
   // finished loading scrollback after its mount. We queue any pending
@@ -248,9 +274,11 @@ export function useScrollbackSplit({
     };
     const tick = () => {
       const h = historyTermRef.current;
-      if (h && !done) {
-        const size = h.contentSize();
-        if (size.bufferLength > size.rows + 1) {
+      const size = h?.contentSize();
+      if (h && size && !done) {
+        // A pane that still writes its scrollback in slices shows once it
+        // holds all of it, so the first rows you see are the newest.
+        if (!size.loading && size.bufferLength > size.rows + 1) {
           done = true;
           placeAtDivider(h, termRef.current);
           // This positions the pane from its bottom, after any load
@@ -261,7 +289,7 @@ export function useScrollbackSplit({
           return;
         }
       }
-      if (++tries < 90) {
+      if (++tries < (size?.loading ? LOADING_FRAMES : 90)) {
         raf = requestAnimationFrame(tick);
       } else {
         setHistoryReady(true);
@@ -487,6 +515,9 @@ export function useScrollbackSplit({
   };
 
   const onHistoryLoaded = () => {
+    // A pane that loaded ahead of the split waits for it. The frame poll
+    // places and shows it as the split opens.
+    if (!splitOpenRef.current) return;
     // Fast path: when the load callback fires, position and reveal at
     // once. The frame poll above does the same, and each starts from
     // the bottom, so whichever runs last leaves the pane in one place.

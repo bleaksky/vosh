@@ -101,10 +101,11 @@
   visibility: hidden;
 }
 
-/* The history pane after the split closed. It stays mounted for a few
-   minutes so the next open has its scrollback, and it keeps the place
-   and size it had so xterm still fits it. Nothing of it shows and the
-   pointer goes through it to the live pane. */
+/* The history pane while the split is closed. It loads ahead and stays
+   mounted so every open has its scrollback, and it keeps the size it had
+   so xterm still fits it. Nothing of it shows and the pointer goes
+   through it to the live pane. It sits above the window, so xterm sees
+   its screen leave the view and stops drawing the output it takes. */
 .terminal-pane-history-kept {
   position: absolute;
   top: 0;
@@ -112,6 +113,7 @@
   right: 0;
   visibility: hidden;
   pointer-events: none;
+  transform: translateY(calc(-100% - 100vh));
 }
 
 /* Style the resizable handle so it reads as the split divider. The

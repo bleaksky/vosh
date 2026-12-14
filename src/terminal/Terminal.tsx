@@ -9,7 +9,8 @@ import '@xterm/xterm/css/xterm.css';
 import { onNativeGridSize } from '../ipc/nativeSurface';
 import { setWindowSize } from '../ipc/session';
 import { othersOnProfile } from '../stores/session/sessionsStore';
-import { loadScrollback, onOutput, terminalLocalWrite } from '../ipc/terminal';
+import { loadScrollback, onOutput, terminalLocalWrite, type SessionOutput } from '../ipc/terminal';
+import { inSlices } from './inSlices';
 import { themeFor, washFieldsFor } from './paneTheme';
 import { getCurrentThemeId } from '../theme/theme';
 import { OutputShaper } from './outputShaper';
@@ -460,6 +461,48 @@ export function Terminal({
     // shaper of its own.
     let shaper = new OutputShaper(term.cols, fields, washed);
 
+    // The history pane loads its scrollback a slice at a time
+    // (src/terminal/inSlices.ts), since it loads hidden ahead of the split
+    // while you play. Output that comes meanwhile waits and follows the
+    // scrollback in order, and the split shows the pane only once xterm has
+    // parsed it all (contentSize). It holds output from its mount, so
+    // nothing lands above the scrollback it has yet to write. The live pane
+    // loads at once.
+    let held: SessionOutput[] | null = quietRef.current ? [] : null;
+    let loading = quietRef.current;
+    let stopSlices: (() => void) | null = null;
+    const release = () => {
+      const waiting = held;
+      held = null;
+      waiting?.forEach((out) => takeOutput(out));
+    };
+    // The pane is out of sight: kept after the split closed, or still
+    // priming. A refill then goes in slices too, and one you can see goes
+    // at once, so the history never fills before your eyes.
+    const outOfSight = () =>
+      term.element !== undefined && getComputedStyle(term.element).visibility === 'hidden';
+    // Paint `text` a part at a time, write each part, and run `done` once
+    // xterm has parsed the last.
+    const writeInSlices = (
+      text: string,
+      paint: (part: string) => string,
+      finish: () => string,
+      done: () => void,
+    ) => {
+      loading = true;
+      held ??= [];
+      stopSlices = inSlices(
+        text,
+        (part) => writer.local(paint(part)),
+        () => {
+          stopSlices = null;
+          writer.local(finish());
+          release();
+          writer.whenParsed(done);
+        },
+      );
+    };
+
     // Fill the copy anew from the session's scrollback, word wrapped as
     // live output is and in the wash fields in force, and keep the live
     // pane at its tail. The history pane keeps
@@ -474,6 +517,14 @@ export function Terminal({
     const fill = (banner: boolean, done: () => void) => {
       const gen = ++fills;
       const top = term.buffer.active.viewportY;
+      // A fill in slices that this one overtook writes no more.
+      stopSlices?.();
+      stopSlices = null;
+      const sliced = quietRef.current && outOfSight();
+      if (sliced) {
+        loading = true;
+        held ??= [];
+      }
       writer.dispose();
       writer = new RegionWriter(term);
       writer.setEchoMark(echoMarkNow());
@@ -489,13 +540,21 @@ export function Terminal({
           padToBottom();
           keepTail(term);
         }
+        loading = false;
+        release();
         done();
       };
       loadScrollback(false, session)
         .then(({ bytes }) => {
           if (gone || gen !== fills) return;
           if (bytes.length === 0) return settle();
-          writer.local(shaper.whole(localDecoder.decode(bytes)));
+          const text = localDecoder.decode(bytes);
+          if (sliced) {
+            const parts = shaper.wholeInParts();
+            writeInSlices(text, parts.paint, parts.finish, settle);
+            return;
+          }
+          writer.local(shaper.whole(text));
           if (banner) writer.local('\r\n\x1b[38;5;244m[scrollback restored]\x1b[0m\r\n');
           // The pad reads where the cursor sits once xterm parsed it all.
           writer.whenParsed(settle);
@@ -532,6 +591,34 @@ export function Terminal({
         // A copy the native grid hides takes none of it, and neither does
         // a copy that began filling anew, since the fill writes it all.
         const toXterm = mirror.mirrors() && fills === 0;
+        // xterm.write batches into an internal queue; flush before
+        // notifying so any onScrollbackLoaded handler that adjusts
+        // the viewport sees the final row count, not the count
+        // before the buffered bytes were rendered. The flush also
+        // matters for padToBottom: cursorY only reflects the
+        // post-restore position after the queued bytes are drained.
+        // A fill that began meanwhile lets the held output go as it
+        // settles, after the scrollback it writes.
+        const notify = () => {
+          if (gone) return;
+          if (fills === 0) {
+            loading = false;
+            release();
+          }
+          if (!quietRef.current) mirror.write(padToBottom);
+          notifyPosition();
+          onScrollbackLoadedRef.current?.();
+        };
+        if (bytes.length > 0 && toXterm && quietRef.current) {
+          const painter = new WashPainter(() => washRef.current, washed);
+          writeInSlices(
+            localDecoder.decode(bytes),
+            (part) => painter.paint(part),
+            () => painter.finish(),
+            notify,
+          );
+          return;
+        }
         if (bytes.length > 0) {
           if (toXterm) {
             writer.local(WashPainter.whole(localDecoder.decode(bytes), washRef.current, washed));
@@ -551,18 +638,6 @@ export function Terminal({
             }
           }
         }
-        // xterm.write batches into an internal queue; flush before
-        // notifying so any onScrollbackLoaded handler that adjusts
-        // the viewport sees the final row count, not the count
-        // before the buffered bytes were rendered. The flush also
-        // matters for padToBottom: cursorY only reflects the
-        // post-restore position after the queued bytes are drained.
-        const notify = () => {
-          if (gone) return;
-          if (!quietRef.current) mirror.write(padToBottom);
-          notifyPosition();
-          onScrollbackLoadedRef.current?.();
-        };
         if (bytes.length > 0 && toXterm) {
           writer.whenParsed(notify);
         } else {
@@ -574,6 +649,10 @@ export function Terminal({
         // the host can apply its initial scroll gesture (no-op on
         // an empty terminal, but does not lose the user intent).
         if (gone) return;
+        if (fills === 0) {
+          loading = false;
+          release();
+        }
         if (!quietRef.current) mirror.write(padToBottom);
         notifyPosition();
         onScrollbackLoadedRef.current?.();
@@ -631,50 +710,56 @@ export function Terminal({
     });
     // Each pane writes its own session's output only, and a write to
     // another session's terminal decodes nothing here.
+    // What the pane makes of one output, at once, or after the
+    // scrollback it still writes (release above).
+    const takeOutput = (out: SessionOutput) => {
+      if (out.id !== undefined && out.id > outputTaken) outputTaken = out.id;
+      // A copy the native grid hides writes nothing. It only decodes
+      // the text for the recent names cache below.
+      if (!mirror.mirrors()) {
+        if (!quietRef.current) {
+          const { text, replace } = shaper.text(out);
+          ingestRecentNames(text, session);
+          if (replace !== null) ingestRecentNames(replace, session);
+        }
+        return;
+      }
+      const { output, text } = shaper.shape(out);
+      if (output) {
+        mirror.write(() => writer.output(output));
+        // Live pane is a strict tail of server output. Without this
+        // snap, dragging the split-scrollback divider can leave the
+        // live pane's viewport above its baseY — xterm preserves
+        // absolute viewportY across the resize, but baseY shifts as
+        // rows are added/removed, so the viewport ends up "stuck"
+        // showing the line you were on when the drag started. xterm's
+        // default auto-scroll-on-write only kicks in if viewport ==
+        // baseY pre-write, so subsequent server lines pile up below
+        // the visible region instead of advancing the tail. Forcing a
+        // snap on every write makes the live pane behave like a true
+        // live tail. The history pane (quiet=true) opts out so users
+        // can read past output in the split. A pane on its tail asks
+        // nothing, since a resize may have left xterm's scrollbar a
+        // frame behind (src/terminal/terminalRows.ts).
+        if (!quietRef.current) {
+          mirror.write(() => keepTail(term));
+        }
+      }
+      // Feed the decoded text into the recent-names cache so Tab
+      // completion can complete people the user has seen in
+      // who-lists, comm-channel chatter, considers, etc. — not just
+      // names they have typed before or chars currently in the room.
+      // Cost is one regex pass per output chunk; sub-millisecond.
+      if (!quietRef.current) {
+        ingestRecentNames(text, session);
+        if (output?.replace) ingestRecentNames(output.replace.text, session);
+      }
+    };
     onOutput(
       (from) => from === session,
       (out) => {
-        if (out.id !== undefined && out.id > outputTaken) outputTaken = out.id;
-        // A copy the native grid hides writes nothing. It only decodes
-        // the text for the recent names cache below.
-        if (!mirror.mirrors()) {
-          if (!quietRef.current) {
-            const { text, replace } = shaper.text(out);
-            ingestRecentNames(text, session);
-            if (replace !== null) ingestRecentNames(replace, session);
-          }
-          return;
-        }
-        const { output, text } = shaper.shape(out);
-        if (output) {
-          mirror.write(() => writer.output(output));
-          // Live pane is a strict tail of server output. Without this
-          // snap, dragging the split-scrollback divider can leave the
-          // live pane's viewport above its baseY — xterm preserves
-          // absolute viewportY across the resize, but baseY shifts as
-          // rows are added/removed, so the viewport ends up "stuck"
-          // showing the line you were on when the drag started. xterm's
-          // default auto-scroll-on-write only kicks in if viewport ==
-          // baseY pre-write, so subsequent server lines pile up below
-          // the visible region instead of advancing the tail. Forcing a
-          // snap on every write makes the live pane behave like a true
-          // live tail. The history pane (quiet=true) opts out so users
-          // can read past output in the split. A pane on its tail asks
-          // nothing, since a resize may have left xterm's scrollbar a
-          // frame behind (src/terminal/terminalRows.ts).
-          if (!quietRef.current) {
-            mirror.write(() => keepTail(term));
-          }
-        }
-        // Feed the decoded text into the recent-names cache so Tab
-        // completion can complete people the user has seen in
-        // who-lists, comm-channel chatter, considers, etc. — not just
-        // names they have typed before or chars currently in the room.
-        // Cost is one regex pass per output chunk; sub-millisecond.
-        if (!quietRef.current) {
-          ingestRecentNames(text, session);
-          if (output?.replace) ingestRecentNames(output.replace.text, session);
-        }
+        if (held) held.push(out);
+        else takeOutput(out);
       },
     ).then((unlisten) => {
       unsubOutput = unlisten;
@@ -728,6 +813,7 @@ export function Terminal({
       lent: () => lentRef.current,
       session,
       gone: () => gone,
+      loading: () => loading,
     });
     onReadyRef.current?.(handle);
 
@@ -756,6 +842,7 @@ export function Terminal({
 
     return () => {
       gone = true;
+      stopSlices?.();
       onGoneRef.current?.(handle);
       cancelAnimationFrame(firstFit);
       for (const timer of timers) clearTimeout(timer);

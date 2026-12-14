@@ -54,9 +54,10 @@ export interface TerminalHandle {
    *  DOM renderer leaves it blank until the next scroll triggers a draw;
    *  calling this after it settles paints it immediately. */
   refresh: () => void;
-  /** The rows the pane shows and the lines its buffer holds. The history
-   *  split reads them to know when its pane holds real content. */
-  contentSize: () => { rows: number; bufferLength: number };
+  /** The rows the pane shows and the lines its buffer holds, and whether
+   *  the pane still writes its scrollback in slices. The history split
+   *  reads them to know when its pane holds all of its content. */
+  contentSize: () => { rows: number; bufferLength: number; loading?: boolean };
   /** Height of one terminal cell in CSS pixels, derived from the
    *  host's pixel height divided by the current row count. Used
    *  by the split-scrollback Resizable to snap the divider to
@@ -146,6 +147,8 @@ export interface HandleParts {
   session: number;
   /** True once the pane unmounted and xterm let its renderer go. */
   gone(): boolean;
+  /** True while the pane still writes its scrollback in slices. */
+  loading(): boolean;
 }
 
 // The ground under the text as #rrggbb. While the pane lifts your prompt
@@ -196,6 +199,7 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     lent,
     session,
     gone,
+    loading,
   } = parts;
   // A host can hold the handle of a pane that already went, as the split
   // holds its history pane's for a frame or a promise past its close.
@@ -254,6 +258,7 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     contentSize: () => ({
       rows: term.rows,
       bufferLength: term.buffer.active.length,
+      loading: loading(),
     }),
     // viewportY tracks the top of the viewport in scrollback coords;
     // baseY tracks the top of the bottom page. Equal means the

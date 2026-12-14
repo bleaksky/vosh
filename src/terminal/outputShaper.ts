@@ -51,6 +51,17 @@ export class OutputShaper {
     return WashPainter.whole(this.wrapChunk(text), this.fields(), this.onWash);
   }
 
+  /** `whole` for a long text taken a part at a time: each part wraps and
+   *  paints as it comes, and `finish` gives what the last part held back.
+   *  The parts together come out as `whole` makes the text they make. */
+  wholeInParts(): { paint: (part: string) => string; finish: () => string } {
+    const painter = new WashPainter(this.fields, this.onWash);
+    return {
+      paint: (part) => painter.paint(this.wrapper.process(part)),
+      finish: () => painter.paint(this.wrapper.flush()) + painter.finish(),
+    };
+  }
+
   /** Wrap and paint the next part of the stream. */
   private streamChunk(text: string): string {
     return this.painter.paint(this.wrapChunk(text));

@@ -137,9 +137,9 @@ export function terminalArea({
           // onScrollbackLoaded — onReady fires before loadScrollback
           // resolves, and a scrollPages call on an empty terminal
           // is a no-op that the next write would override anyway.
-          // The pane stays mounted a while after the split closes,
-          // hidden and out of the pointer's way, so the next open has
-          // its scrollback already (KEEP_HISTORY_MS).
+          // The pane mounts hidden a while after the session shows and
+          // stays, out of the pointer's way, so every open has its
+          // scrollback already (PREWARM_MS).
           <Resizable
             storageKey="vosh.layout.splitHistoryHeight"
             defaultSize={240}
