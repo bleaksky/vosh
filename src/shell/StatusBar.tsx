@@ -40,7 +40,7 @@ import { partsGone, tickShare, BAR_GIVE_WAY, type BarStyle } from './statusBarFi
 // value, with a 2 px edge along the bottom. The room takes the zones
 // while the bar leaves your vitals to the panel.
 //
-// Each vital takes the color you picked under Customize vitals, or the
+// Each vital takes the color you picked under Edit the vitals, or the
 // play palette's red, blue and green, lifted on the ground as the panel
 // lifts them. Low Health reads in the danger tone and your opponent in
 // the warn tone. The tick turns the warn tone in its last seconds. Each

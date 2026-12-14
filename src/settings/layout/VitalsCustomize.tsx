@@ -35,7 +35,7 @@ import { VitalSwatch } from './VitalSwatch';
 import { VitalsTextRows } from './VitalsTextRows';
 import { customDiffers, movedTo, movedWords, textDiffers } from './vitalsStyles';
 
-// Customize vitals under Settings, Layout. One set of choices every
+// Edit the vitals under Settings, Layout. One set of choices every
 // drawn style shares: which vitals show and their order, a color for
 // each, where your opponent sits, Values, Meter and the warning. Each
 // pick saves alone, and Reset to default puts the set back and leaves
@@ -123,7 +123,7 @@ export function CustomizeVitalsSection({
   return (
     <Section
       id="customize-vitals"
-      title="Customize vitals"
+      title="Edit the vitals"
       actions={
         <Button disabled={!differs} onClick={reset}>
           Reset to default

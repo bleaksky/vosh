@@ -146,8 +146,10 @@ describe('MenuItem rows', () => {
   });
 
   it('draws a danger row in its own tone', () => {
-    expect(button({ children: 'Close pane', danger: true }).className).toBe('menu-item is-danger');
-    expect(button({ children: 'Close pane' }).className).toBe('menu-item');
+    expect(button({ children: 'Close the pane', danger: true }).className).toBe(
+      'menu-item is-danger',
+    );
+    expect(button({ children: 'Close the pane' }).className).toBe('menu-item');
   });
 
   it('reads out a radio row as picked or not, and a check row as checked', () => {
@@ -170,7 +172,7 @@ describe('MenuItem on the way into a submenu', () => {
   function sibling() {
     const onHover = vi.fn();
     const onOpen = vi.fn();
-    const plain = MenuItem({ children: 'Close pane', onHover }) as ReactElement<{
+    const plain = MenuItem({ children: 'Close the pane', onHover }) as ReactElement<{
       children: ReactElement<ButtonProps>;
     }>;
     const opener = MenuItem({
@@ -365,7 +367,7 @@ async function mount(options: MountOptions = {}) {
         ...rest,
         children: children ?? [
           createElement(MenuItem, { key: 'a', children: 'Copy' }),
-          createElement(MenuItem, { key: 'b', children: 'Close pane' }),
+          createElement(MenuItem, { key: 'b', children: 'Close the pane' }),
         ],
       }),
     );

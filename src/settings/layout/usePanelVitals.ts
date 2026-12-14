@@ -11,7 +11,7 @@ import { nativeSurfaceEnabled } from '../../terminal/terminalRenderer';
 import { resolveThemeTerminalColors } from '../../theme/themes';
 import { galleryVitals, OFFLINE, type GalleryVitals } from './vitalsStyles';
 
-// What the Style gallery and Customize vitals both read to draw your
+// What the Style gallery and Edit the vitals both read to draw your
 // vitals as the panel does: your numbers, and the cells and colors a
 // vitals text takes at a width.
 

@@ -20,7 +20,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn(() => Promise.resolve(() => undefined)),
 }));
 
-// The foot under your design in Customize prompt, and the Preview menu
+// The foot under your design in Edit the prompt, and the Preview menu
 // button on its right, before Done.
 
 const reads: PromptShowState = {

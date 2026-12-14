@@ -120,7 +120,7 @@ describe('the warn ring in the Automation list', () => {
   it('says why a trigger carries it in plain sentences', () => {
     expect(HIDES_PROMPT_NOTE).toMatch(/^This trigger hides your prompt/);
     expect(HIDES_PROMPT_NOTE).not.toMatch(/[;:–—]| - /);
-    expect(HIDES_PROMPT_NOTE).toMatch(/in Customize prompt\.$/);
+    expect(HIDES_PROMPT_NOTE).toMatch(/in the Edit the prompt card\.$/);
   });
 });
 

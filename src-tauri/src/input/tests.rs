@@ -535,7 +535,7 @@ fn prompt_draw_turns_drawing_on_and_off() {
         ran.result.echo,
         [
             crate::input::said("Drawing is on. Vosh draws your design in place of your prompt."),
-            crate::input::said("You have no design yet, so you see the game's own prompt. Pick one in Customize prompt."),
+            crate::input::said("You have no design yet, so you see the game's own prompt. Pick one in the Edit the prompt card."),
         ]
     );
     assert!(c.prompt.config().draw);
@@ -559,7 +559,7 @@ fn prompt_draw_turns_drawing_on_and_off() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt draw on");
     assert_eq!(
         ran.result.echo[1],
-        crate::input::said("You have no design yet, so you see the game's own prompt. Pick one in Customize prompt.")
+        crate::input::said("You have no design yet, so you see the game's own prompt. Pick one in the Edit the prompt card.")
     );
     assert!(!c.prompt.draws());
 }

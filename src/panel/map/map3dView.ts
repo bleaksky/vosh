@@ -108,7 +108,7 @@ export function isNorthUp(view: Map3dView): boolean {
   return Math.min(view.turn, 360 - view.turn) < 0.5;
 }
 
-/** Whether Reset view would change nothing. */
+/** Whether Reset the view would change nothing. */
 export function isResetView(view: Map3dView): boolean {
   return isNorthUp(view) && Math.abs(view.tilt - DEFAULT_TILT) < 0.5;
 }

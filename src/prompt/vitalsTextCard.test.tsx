@@ -46,7 +46,7 @@ describe('the vitals text card', () => {
       options: 'Vitals text options',
     });
     // Your prompt's card keeps its own.
-    expect(cardNames('prompt').title).toBe('Customize prompt');
+    expect(cardNames('prompt').title).toBe('Edit the prompt');
   });
 
   it('leaves out Draw your prompt and where your prompt shows, and says where it draws', () => {
@@ -91,8 +91,8 @@ describe('the vitals text card', () => {
     expect(html).not.toContain('prompts off');
   });
 
-  it('offers Customize vitals in More, and nothing about a game prompt', () => {
-    expect(VITALS_MORE).toEqual([{ id: 'customize-vitals', label: 'Customize vitals…' }]);
+  it('offers Edit the vitals in More, and nothing about a game prompt', () => {
+    expect(VITALS_MORE).toEqual([{ id: 'customize-vitals', label: 'Edit the vitals…' }]);
   });
 });
 
@@ -159,7 +159,7 @@ describe('what the vitals text card saves', () => {
       ],
       profile: null,
     });
-    // And tells every window, so Customize vitals shows it.
+    // And tells every window, so Edit the vitals shows it.
     expect(emit).toHaveBeenCalledWith('vosh://vitals-text-changed', {
       vitals_text: `${MINE} %move`,
       vitals_text_previous: [MINE, BEFORE],

@@ -33,7 +33,7 @@ interface PromptTextProps {
   /** Where the caret is, which the card keeps while Insert value…
    *  replaces the field, so the value goes in there. */
   caretRef: { current: { start: number; end: number } | null };
-  /** Above 0 while Edit prompt as text… asks for the field, so what you
+  /** Above 0 while Edit the prompt as text… asks for the field, so what you
    *  type goes to your design. The field takes focus with the caret where
    *  it was, then calls `onFocusTaken`. */
   focusRequest?: number;
@@ -155,7 +155,7 @@ export function PromptText({
     if (document.activeElement === el) placeCaret(el, caret.current.start, caret.current.end);
   }, [html]);
 
-  // Edit prompt as text… puts you in the field.
+  // Edit the prompt as text… puts you in the field.
   const focusTaken = useRef(onFocusTaken);
   focusTaken.current = onFocusTaken;
   useEffect(() => {

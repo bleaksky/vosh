@@ -85,7 +85,7 @@ export function vitalsTextSave(table: PromptConfig, legacy: string | null): Vita
 /** Your vitals text, for the selected session's profile. Opening puts
  *  the text you open with first among the earlier ones, and Reset to
  *  default in Settings or another profile changes it. Each save tells
- *  every window, so Customize vitals shows it. */
+ *  every window, so Edit the vitals shows it. */
 export const VITALS_TEXT_BINDING: CardBinding = {
   kind: 'vitals',
   open: async () => {

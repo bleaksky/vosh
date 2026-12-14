@@ -61,14 +61,14 @@ describe('Show me', () => {
     expect(ringLine()).toBe('Drag Chat or Group onto the panel, then press Done.');
   });
 
-  it('opens the terminal menu on Customize your prompt, and rings Customize prompt…', () => {
+  it('opens the terminal menu on Customize your prompt, and rings Edit the prompt…', () => {
     const s = shell();
     showMe('prompt', s);
     expect(spy.fold).toHaveBeenCalledTimes(1);
     expect(s.openTerminalMenu).toHaveBeenCalledTimes(1);
     expect(s.arrange).not.toHaveBeenCalled();
     expect(dispatched).toEqual([]);
-    expect(ringLine()).toBe('Pick Customize prompt…');
+    expect(ringLine()).toBe('Pick Edit the prompt…');
   });
 
   it('opens Add affect for the profile in front on the affects step', () => {

@@ -126,12 +126,12 @@ describe('the sessions sidebar', () => {
     row(3, { port: 1825 }),
   ];
 
-  it('holds New session over SESSIONS and its count, and no Hide sessions of its own', () => {
+  it('holds New session over SESSIONS and its count, and no Hide the sessions of its own', () => {
     const html = draw(rows, 1);
     expect(html).toContain('<aside class="shell-sessions st-controls" aria-label="Sessions">');
     expect(html).toContain('<div class="shell-sessions-top" data-tauri-drag-region="true">');
     expect(html).toMatch(/aria-label="New session" aria-keyshortcuts="(Meta|Control)\+T"/);
-    expect(html).not.toContain('Hide sessions');
+    expect(html).not.toContain('Hide the sessions');
     expect(html).toContain(
       '<h2 class="shell-sessions-head">Sessions<span class="visually-hidden">, </span><span class="shell-sessions-total">3</span></h2>',
     );
@@ -175,7 +175,7 @@ describe('the sessions sidebar', () => {
     expect(slots).toHaveLength(3);
     for (const slot of slots) {
       expect(slot).toMatch(
-        /<\/button><button type="button" class="shell-sessions-close" aria-label="Close session" tabindex="-1"><svg[^]*<\/button><span id="shell-sessions-card-\d" hidden="">[^<]*<\/span><\/li>$/,
+        /<\/button><button type="button" class="shell-sessions-close" aria-label="Close the session" tabindex="-1"><svg[^]*<\/button><span id="shell-sessions-card-\d" hidden="">[^<]*<\/span><\/li>$/,
       );
     }
   });
@@ -664,7 +664,7 @@ describe('renaming and moving a session in its row', () => {
     expect(findAll(slot, hasClass('shell-sessions-count'))).toHaveLength(0);
   });
 
-  it('shows F2 beside Rename session… only when the row had the keyboard', async () => {
+  it('shows F2 beside Rename the session… only when the row had the keyboard', async () => {
     const m = await mount();
     const second = findAll(m.container, hasClass('shell-sessions-row'))[1];
     const open = () =>
@@ -679,17 +679,17 @@ describe('renaming and moving a session in its row', () => {
     const rename = () =>
       only(
         doc.body,
-        'Rename session…',
+        'Rename the session…',
         (el) =>
           el.getAttribute('role') === 'menuitem' &&
-          (el.textContent ?? '').startsWith('Rename session…'),
+          (el.textContent ?? '').startsWith('Rename the session…'),
       );
     await open();
-    expect(rename().textContent).toBe('Rename session…');
+    expect(rename().textContent).toBe('Rename the session…');
     await m.escape();
     await m.run(() => second.focus());
     await open();
-    expect(rename().textContent).toBe('Rename session…F2');
+    expect(rename().textContent).toBe('Rename the session…F2');
     expect(findAll(rename(), hasClass('menu-keys'))[0]?.textContent).toBe('F2');
   });
 
@@ -711,14 +711,14 @@ describe('renaming and moving a session in its row', () => {
     expect([menu.style.left, menu.style.top]).toEqual(['146px', '120px']);
     const items = findAll(menu, (el) => el.getAttribute('role') === 'menuitem');
     expect(items.map((el) => el.textContent)).toEqual([
-      'Rename session…',
-      'Edit connection…',
+      'Rename the session…',
+      'Edit the connection…',
       'Disconnect',
-      'Close session',
+      'Close the session',
     ]);
     expect(findAll(menu, hasClass('menu-sep'))).toHaveLength(1);
 
-    // Rename session… closes the menu, brings the row to the front and
+    // Rename the session… closes the menu, brings the row to the front and
     // turns its name into a field.
     await m.run(() => on(items[0]).onClick());
     expect(findAll(doc.body, (el) => el.getAttribute('role') === 'menu')).toHaveLength(0);
@@ -744,14 +744,14 @@ describe('renaming and moving a session in its row', () => {
         (el) => el.getAttribute('role') === 'menuitem' && el.textContent === label,
       );
     await open();
-    await m.run(() => on(item('Edit connection…')).onClick());
+    await m.run(() => on(item('Edit the connection…')).onClick());
     expect(m.calls.onSelect).toHaveBeenCalledWith(2);
     expect(m.calls.onEditConnection).toHaveBeenCalledTimes(1);
     await open();
     await m.run(() => on(item('Disconnect')).onClick());
     expect(m.calls.onDisconnect).toHaveBeenCalledWith(2);
     await open();
-    await m.run(() => on(item('Close session')).onClick());
+    await m.run(() => on(item('Close the session')).onClick());
     expect(m.calls.onClose).toHaveBeenCalledWith(2);
   });
 
@@ -767,9 +767,9 @@ describe('renaming and moving a session in its row', () => {
     );
     const items = findAll(doc.body, (el) => el.getAttribute('role') === 'menuitem');
     expect(items.map((el) => el.textContent)).toEqual([
-      'Rename session…',
-      'Edit connection…',
-      'Close session',
+      'Rename the session…',
+      'Edit the connection…',
+      'Close the session',
     ]);
   });
 

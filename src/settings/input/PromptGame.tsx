@@ -288,7 +288,7 @@ interface LineRowProps {
 
 /** The line you pointed at, for a pattern: the line in the terminal face
  *  at meta size with each value Vosh reads in the selection token, then
- *  when Vosh last read it, and More with Point at it again… and Forget
+ *  when Vosh last read it, and More with Point at your prompt again… and Forget
  *  your game's prompt. Once no prompt has matched, the not matching
  *  sentence in warn takes the place of when Vosh last read it, and Point
  *  at it again… leaves More for a button of its own before it. */
@@ -327,7 +327,7 @@ export function LineRow({
         )}
       </div>
       <div className="st-row-control">
-        {notMatching && <Button onClick={onPoint}>Point at it again…</Button>}
+        {notMatching && <Button onClick={onPoint}>Point at your prompt again…</Button>}
         <IconButton
           label="Prompt options"
           icon={<MoreIcon />}
@@ -365,7 +365,7 @@ export function LineRow({
                   onPoint();
                 }}
               >
-                Point at it again…
+                Point at your prompt again…
               </MenuItem>
               <MenuSeparator />
             </>
@@ -379,7 +379,7 @@ export function LineRow({
               onForget();
             }}
           >
-            <span className="st-menu-danger">Forget your game&apos;s prompt</span>
+            <span className="st-menu-danger">Remove your game&apos;s prompt</span>
           </MenuItem>
         </MenuSurface>
       )}

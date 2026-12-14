@@ -8,7 +8,7 @@ import type {
   VitalsList as VitalsListType,
 } from './VitalsCustomize';
 
-// Customize vitals under Settings, Layout. The section draws from the
+// Edit the vitals under Settings, Layout. The section draws from the
 // config it is handed. The list mounts for real into the stand in for
 // the DOM in src/test/fakeDom.ts, so its grips take the keys a test
 // presses.
@@ -120,7 +120,7 @@ const resting = (html: string) => /<button[^>]*disabled=""[^>]*>Reset to default
 describe('CustomizeVitalsSection', () => {
   it('draws the list, then your opponent, Values, Meter, the warning and Show each hit, as board 3 At rest', () => {
     const html = draw();
-    expect(html).toContain('>Customize vitals</h2>');
+    expect(html).toContain('>Edit the vitals</h2>');
     expect(html).toContain('Vitals and their order');
     expect(html).toContain('Drag a vital to move it. Turn one off to drop it from the panel.');
     expect(vitals(html)).toEqual(['Health on', 'Mana on', 'Moves on']);

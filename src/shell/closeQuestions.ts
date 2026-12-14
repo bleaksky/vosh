@@ -4,7 +4,7 @@ import { sessionLabel, type LabelSource } from '../lib/sessionLabel';
 import { countWord, listJoin, possessive } from '../lib/text';
 
 // The words Vosh asks with before it closes a session, the main window
-// or the app, so a live session never ends by a slip. Close session
+// or the app, so a live session never ends by a slip. Close the session
 // asks while its session is connected, Close window while any session
 // is, and Quit while two or more are. A session goes by its label, the
 // name you gave it or else its character, with the world and the port
@@ -49,7 +49,7 @@ function connectedSentence(live: readonly CloseRow[], rows: readonly CloseRow[])
   return `${countWord(live.length)} sessions are connected, ${list}.`;
 }
 
-/** What Close session asks before it closes `session` among the open
+/** What Close the session asks before it closes `session` among the open
  *  `rows`, or null while the session is not connected, which closes at
  *  once. A session at the login, with no name or character yet, goes by
  *  the world it plays. */
@@ -61,7 +61,7 @@ export function closeSessionQuestion(
   if (!row?.connected) return null;
   const { who, place } = sessionLabel(row, rows);
   const to = toPlace(place);
-  const confirm = 'Close session';
+  const confirm = 'Close the session';
   if (!who) {
     return {
       title: 'Close this session?',

@@ -142,14 +142,14 @@ fn the_session_menu_follows_board_4() {
     assert_eq!(
         rows,
         [
-            "Edit connection…",
+            "Edit the connection…",
             "-",
             "New session… Cmd+T",
             "Next session Cmd+Shift+]",
             "Previous session Cmd+Shift+[",
             "-",
-            "Rename session…",
-            "Close session Cmd+W",
+            "Rename the session…",
+            "Close the session Cmd+W",
             "Close window Cmd+Shift+W",
             "Save profile",
         ]
@@ -169,13 +169,13 @@ fn the_session_rows_dim_with_one_session() {
 fn the_sidebar_row_names_the_sidebar_and_takes_a_click_for_its_panes() {
     let mut state = menu_state();
     assert!(!sidebar_toggles(&state));
-    assert_eq!(sidebar_label(&state), "Show sessions");
+    assert_eq!(sidebar_label(&state), "Show the sessions");
     // One session and a sidebar that holds a pane in a window with room.
     state.sidebar_holds_panes = true;
     state.sidebar_toggleable = true;
     assert!(sidebar_toggles(&state));
     assert!(!between_sessions(&state));
-    assert_eq!(sidebar_label(&state), "Show sidebar");
+    assert_eq!(sidebar_label(&state), "Show the sidebar");
     state.sidebar_toggleable = false;
     state.sessions = 2;
     assert!(sidebar_toggles(&state));
@@ -215,7 +215,7 @@ fn routes_follow_the_board() {
     // Get started opens in the main window, so it comes forward first.
     assert_eq!(route("get-started"), Route::Main { raise: true });
     assert_eq!(route("close-window"), Route::CloseFront);
-    // Close session closes Settings or Help in front, as Close window
+    // Close the session closes Settings or Help in front, as Close window
     // does, and never a game behind them.
     assert_eq!(route("session-close"), Route::CloseFront);
     assert_eq!(route("copy"), Route::Copy);

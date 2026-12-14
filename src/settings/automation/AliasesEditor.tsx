@@ -30,7 +30,7 @@ const ALIASES_SPEC: KindSpec<AliasRecord> = {
   filterLabel: 'Filter aliases',
   newLabel: 'New alias',
   deleteLabel: 'Delete alias',
-  duplicateLabel: 'Duplicate alias',
+  duplicateLabel: 'Make a copy',
   duplicate: duplicateAlias,
   emptyDetail: 'Choose an alias to edit it.',
   emptyList: 'You have no aliases yet.',

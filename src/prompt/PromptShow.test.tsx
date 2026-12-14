@@ -11,7 +11,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn(() => Promise.resolve(() => undefined)),
 }));
 
-// The button beside Draw your prompt at the foot of Customize prompt,
+// The button beside Draw your prompt at the foot of Edit the prompt,
 // and the menu it opens.
 
 const reads: PromptShowState = {

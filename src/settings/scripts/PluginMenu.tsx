@@ -41,7 +41,7 @@ export function PluginMenu({
       <MenuItem onSelect={onReveal}>{revealLabel(platform)}</MenuItem>
       <MenuItem onSelect={onExport}>Export to Downloads</MenuItem>
       <MenuSeparator />
-      <MenuItem onSelect={onRemove}>Remove…</MenuItem>
+      <MenuItem onSelect={onRemove}>Delete…</MenuItem>
     </MenuSurface>
   );
 }

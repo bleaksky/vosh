@@ -31,7 +31,7 @@ import { ShellMenu } from './ShellMenu';
 // tries.
 //
 // While the sidebar is folded with two or more sessions open, in a
-// narrow window or after Hide sessions, the popover lists every session
+// narrow window or after Hide the sessions, the popover lists every session
 // at its top under SESSIONS, in the sidebar's two line rows. The
 // selected one wears the check in the right column, a session behind
 // the count of what waits there, and any other one the key that brings
@@ -48,7 +48,7 @@ interface Props {
   anchor: HTMLElement | null;
   /** What the popover opens on. The macOS menu bar's Edit connection
    *  opens it on its form, and Cancel there closes it instead of
-   *  stepping back to a list you never saw. Rename session… from the
+   *  stepping back to a list you never saw. Rename the session… from the
    *  menu bar or the palette with no sidebar does the same with its
    *  form. New session… opens it on the form of the session it
    *  opened. */
@@ -182,9 +182,9 @@ export function SessionMenu({
           Connect to {worldName(target.host)}
         </MenuItem>
       )}
-      <MenuItem onSelect={() => setMode('edit')}>Edit connection…</MenuItem>
+      <MenuItem onSelect={() => setMode('edit')}>Edit the connection…</MenuItem>
       <MenuItem onSelect={() => (renameInRow ? run(renameInRow) : setMode('rename'))}>
-        Rename session…
+        Rename the session…
       </MenuItem>
       {/* No line here while the list sits above, so
         five rows fit whole at 720 by 450. */}
@@ -267,7 +267,7 @@ function SessionItem({ row, rows, place, current, onSelect, onCloseSession }: It
       <button
         type="button"
         className="shell-menu-session-close"
-        aria-label="Close session"
+        aria-label="Close the session"
         tabIndex={-1}
         onPointerEnter={focusRow}
         onClick={onCloseSession}

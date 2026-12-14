@@ -169,7 +169,7 @@ pub(crate) async fn scrollback_load(
     })
 }
 
-/// Clear scrollback in the terminal menu. Vosh forgets the lines it keeps
+/// Clear the scrollback in the terminal menu. Vosh forgets the lines it keeps
 /// for the next launch, and on the native renderer the grid drops its
 /// history too. The xterm renderer clears its own buffer. The session log
 /// keeps every line.

@@ -25,7 +25,7 @@ vi.mock('../stores/toasts', () => ({
   pushToast: (input: ToastInput) => state.toasts.push(input),
 }));
 vi.mock('../stores/gmcp/immStore', () => ({ getImmState: () => ({ received: false }) }));
-// The profile in front, which Close pane's Undo checks.
+// The profile in front, which Close the pane's Undo checks.
 const front = vi.hoisted(() => ({ profile: 'Tolliver' as string | null }));
 vi.mock('../stores/session/sessionsStore', async (actual) => ({
   ...(await actual<typeof import('../stores/session/sessionsStore')>()),
@@ -192,7 +192,7 @@ describe('a Chat pane joining another', () => {
   });
 });
 
-describe('Close pane', () => {
+describe('Close the pane', () => {
   it('closes the pane and offers it back where it was', () => {
     state.toasts = [];
     layBoth(['map', 'affects'], ['stats']);

@@ -45,11 +45,11 @@ import { partShift, useRowDrag } from '../lib/useRowDrag';
 // beside it with the rest of the session, which a screen reader hears
 // as the row's description. A click selects.
 //
-// A right click opens the row's menu at the pointer: Rename session…,
-// Edit connection…, Disconnect while the session is connected, and
-// Close session. Rename session… shows F2 beside it when the row had
+// A right click opens the row's menu at the pointer: Rename the session…,
+// Edit the connection…, Disconnect while the session is connected, and
+// Close the session. Rename the session… shows F2 beside it when the row had
 // the keyboard as the menu opened. A double click on the name, Return
-// or F2 on a row that has the keyboard, or Rename session… from the row
+// or F2 on a row that has the keyboard, or Rename the session… from the row
 // menu or anywhere else while the sidebar shows, brings the session to
 // the front and turns its name into a field in place. Up and Down move
 // the keyboard between rows and stop at either end, so Return or F2
@@ -150,7 +150,7 @@ export const SessionSidebar = forwardRef<SessionSidebarHandle, Props>(function S
   } | null>(null);
   const menuRow = menu && rows.find((row) => row.id === menu.session);
 
-  // Every Rename session… acts on the session in front, so a row behind
+  // Every Rename the session… acts on the session in front, so a row behind
   // comes to the front first.
   const startRename = (session: number) => {
     if (session !== selected) onSelect(session);
@@ -275,7 +275,7 @@ export const SessionSidebar = forwardRef<SessionSidebarHandle, Props>(function S
             {...(menu.keyed && { keys: 'F2' })}
             onSelect={() => fromMenu(() => startRename(menuRow.id))}
           >
-            Rename session…
+            Rename the session…
           </MenuItem>
           <MenuItem
             onSelect={() =>
@@ -285,7 +285,7 @@ export const SessionSidebar = forwardRef<SessionSidebarHandle, Props>(function S
               })
             }
           >
-            Edit connection…
+            Edit the connection…
           </MenuItem>
           <MenuSeparator />
           {(menuRow.connected || sessionLive(menuRow.id)) && (
@@ -293,7 +293,9 @@ export const SessionSidebar = forwardRef<SessionSidebarHandle, Props>(function S
               Disconnect
             </MenuItem>
           )}
-          <MenuItem onSelect={() => fromMenu(() => onClose(menuRow.id))}>Close session</MenuItem>
+          <MenuItem onSelect={() => fromMenu(() => onClose(menuRow.id))}>
+            Close the session
+          </MenuItem>
         </ShellMenu>
       )}
     </aside>
@@ -451,7 +453,7 @@ function SessionSlot({
       <button
         type="button"
         className="shell-sessions-close"
-        aria-label="Close session"
+        aria-label="Close the session"
         tabIndex={-1}
         onClick={(e) => {
           if (held(e)) onCaret();

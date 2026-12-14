@@ -305,15 +305,15 @@ export interface MenuState {
   themes: MenuThemeState[];
   theme: string;
   /** How many sessions are open. Next session, Previous session and
-   *  Show sessions show dimmed with one. */
+   *  Show the sessions show dimmed with one. */
   sessions: number;
   /** You keep the sessions sidebar showing, checked in View, though a
    *  narrow window can fold it. */
   sessionsShown: boolean;
-  /** The sidebar holds a pane, so View names it Show sidebar. */
+  /** The sidebar holds a pane, so View names it Show the sidebar. */
   sidebarHoldsPanes: boolean;
   /** The sidebar toggle shows though one session is open, as it does
-   *  for a sidebar that holds a pane, so Show sidebar takes a click. */
+   *  for a sidebar that holds a pane, so Show the sidebar takes a click. */
   sidebarToggleable: boolean;
   /** How many snoop tabs the selected session has, live or ended. View
    *  lists Go to snoop while there is one. */

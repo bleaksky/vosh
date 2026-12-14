@@ -71,7 +71,7 @@ export function TitleBand({
   const mac = isMacPlatform();
   const [menu, setMenu] = useState<'session' | null>(null);
   // What the session popover opens on. The menu bar's Edit connection
-  // opens it straight on its form, Rename session… with no sidebar on
+  // opens it straight on its form, Rename the session… with no sidebar on
   // its own, New session… on the form of the session it opened, and the
   // key remounts it so a second request starts fresh.
   const [session, setSession] = useState<{ request: SessionMenuRequest; key: number }>({
@@ -99,7 +99,7 @@ export function TitleBand({
       window.removeEventListener(SESSION_MENU_EVENT, onRequest);
     };
   }, []);
-  const panelLabel = panelOpen ? 'Hide panel' : 'Show panel';
+  const panelLabel = panelOpen ? 'Hide the panel' : 'Show the panel';
 
   return (
     <div className="shell-band" data-tauri-drag-region>
@@ -140,7 +140,7 @@ export function TitleBand({
           type="button"
           className={`shell-icon-button is-side${panelOpen ? '' : ' is-quiet'}`}
           // The label says what a press does, so no pressed state on top
-          // of it ("Hide panel, pressed" reads backward).
+          // of it ("Hide the panel, pressed" reads backward).
           aria-label={panelLabel}
           title={`${panelLabel} (${shortcutLabel(APP_SHORTCUTS.panel)})`}
           aria-keyshortcuts={ariaKeyshortcuts(APP_SHORTCUTS.panel, mac)}

@@ -46,7 +46,7 @@ describe('the plugin menu', () => {
   it('reloads, shows, exports and, under a separator, removes the plugin', () => {
     expect(rows('macos')).toEqual({
       label: 'vitals_alert options',
-      rows: ['Reload', 'Show in Finder', 'Export to Downloads', '—', 'Remove…'],
+      rows: ['Reload', 'Show in Finder', 'Export to Downloads', '—', 'Delete…'],
     });
   });
 

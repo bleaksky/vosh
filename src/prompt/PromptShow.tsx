@@ -2,7 +2,7 @@ import { PROMPT_SHOW_LABELS, promptShowLock } from './showState';
 import { PROMPT_SHOWS, type PromptShow, type PromptShowState } from '../ipc/prompt';
 import { MenuButton, type MenuChoice } from './MenuButton';
 
-// Where your prompt shows, at the foot of Customize prompt beside Draw
+// Where your prompt shows, at the foot of Edit the prompt beside Draw
 // your prompt. A compact menu button (MenuButton) reads the place your
 // prompt shows now and opens a menu of the three places. A pick saves to
 // the profile's [prompt] show, the field the Settings row writes, and

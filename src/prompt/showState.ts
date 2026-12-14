@@ -73,7 +73,7 @@ export function usePromptShow(): PromptShowState | null {
 }
 
 /** What each place reads as, in the Settings row and in the menu of
- *  Customize prompt. */
+ *  Edit the prompt. */
 export const PROMPT_SHOW_LABELS: Record<PromptShow, string> = {
   text: 'In the text',
   lifted: 'Lifted',

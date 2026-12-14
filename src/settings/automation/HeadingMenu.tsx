@@ -43,7 +43,7 @@ export function HeadingMenu({
   return (
     <MenuSurface label={`${group} group options`} at={at} onClose={onClose}>
       <MenuItem disabled={dirty} onSelect={pick(onRename)}>
-        Rename group…
+        Rename the group…
       </MenuItem>
       {dirty && (
         <li role="none" className="menu-note">
@@ -52,7 +52,7 @@ export function HeadingMenu({
       )}
       <MenuItem onSelect={pick(onSelectAll)}>Select all in {group}</MenuItem>
       <MenuSeparator />
-      <MenuItem onSelect={pick(onUngroup)}>Move all to no group</MenuItem>
+      <MenuItem onSelect={pick(onUngroup)}>Move all out of {group}</MenuItem>
     </MenuSurface>
   );
 }

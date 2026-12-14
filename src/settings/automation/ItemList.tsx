@@ -427,7 +427,7 @@ export function ItemList({
         {picking && (
           <IconButton
             className="st-auto-select"
-            label={`Select several ${noun.many}`}
+            label={`Select more than one ${noun.many}`}
             aria-pressed={picking.on}
             icon={<CheckboxIcon />}
             onClick={() => (picking.on ? picking.end() : picking.start())}

@@ -6,7 +6,7 @@ import type { Closing } from './useClosing';
 
 // Closing a session, the main window and the app. The red light and the
 // close button reach the window's close request, which asks as Close
-// window does. Close session on the selected row brings the next row
+// window does. Close the session on the selected row brings the next row
 // down to the front first, or the one before it when it is last, and
 // with one session it closes the window. closeQuestions.test.ts holds
 // the words.
@@ -164,7 +164,7 @@ describe('the red light and the close button', () => {
   });
 });
 
-describe('Close session', () => {
+describe('Close the session', () => {
   it('brings the next row down to the front before it closes the selected session', async () => {
     sessions.selected = 2;
     sessions.rows = [row(1, 'Tolliver', false), row(2, 'Orla', false), row(3, 'Maren', false)];

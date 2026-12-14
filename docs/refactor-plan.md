@@ -2563,6 +2563,20 @@ A player asked for the `#loop 5 {...}` and `#5 {...}` of CMUD. You approved R1 t
 - `#alias`, `#trigger ... send` and `#delay` take the braces off a body they wrap, so `#alias kb {kick;bash}` saves `kick;bash`. Before, the alias kept the braces and sent `{kick` and `b}` to the game. A `replace` keeps its `{red}` tokens, since only a pair that wraps the whole body comes off.
 - HELP covers `#loop` and braces in 2.1, 3.7 and 9.1, where `#alias` shows an expansion in braces, `#help loop` answers, and Help lists `#loop` after `#delay`. Tests cover the splits, the loop typed, chained, nested, in an alias and from Lua and a plugin, the counts it refuses, the three bodies in braces and a walk in a loop.
 
+#### December 14. W1, menu items in STE100
+
+You asked that the menu items keep to STE100 as HELP does, the new ones of C3 and those already there. You approved the list of new labels the same day.
+
+- The rules are the ones HELP follows. Articles stay, so `Close pane` is `Close the pane`, `Find in scrollback…` is `Find in the scrollback…` and `Split terminal` is `Split the terminal`. One word names one thing, so `Duplicate` is `Make a copy`, or `Make a copy of each` for more than one, and the plugin menu says `Delete…`, as profiles do, for what deletes the plugin folder. Plain verbs and no vague words, so `Select several` is `Select more than one`, `Switch to this profile` is `Use this profile`, `Customize prompt…` and `Customize vitals…` are `Edit the prompt…` and `Edit the vitals…`, and `Forget your game's prompt` is `Remove your game's prompt`.
+- The menu bar items of Vosh changed with them, such as `Show the panel`, `Choose a theme` and `Reset the panel layout`. The items macOS gives every app, such as `Hide Vosh` and `Quit Vosh`, keep the words of Apple.
+- The command palette matches a title with and without a, an and the, so `reset panel` and `show panel` still find their rows. A query of only an article matches titles as typed. `customize` still finds `Edit the prompt…`.
+- The button that takes items out of their groups says `Move out of the group`, or `Move out of the groups` for items in more than one. It named the group at first, and a long name squeezed the Group field to nothing, so the name went. The button wraps under the field when both do not fit. The menu of a heading says `Move all out of` and the name of the group, and ends a long name with an ellipsis, as `Select all in` does.
+- HELP quotes every new label, and its prose names the cards and sections by them, such as the `Edit the prompt` card.
+- C3 takes the same words when it is built, `Copy to other profiles…`, `Keep the one it has` and `Use the copy`, and its dialog loses the word just.
+- Renders of the card and its menus at 820, 880 and 1200 wide showed nothing past an edge and no page error. A new test covers the move out of one group and one the palette search.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
