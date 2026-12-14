@@ -13,7 +13,7 @@ This file is the help. The Help window reads it when Vosh is built, so the windo
 You connect from the session button. It sits in the middle of the title band, over the terminal. While you aren't connected, it reads `Not connected` beside a status dot.
 
 - Click the session button and choose the `Connect to` row. You can also press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux. Vosh dials the world this session keeps. Until you save another world, that is `play.theforsakenlands.com` on port `1848`.
-- To play on another world in this session, first choose `Edit connection…`. Type the `Host` and the `Port`. Turn on `Use TLS` when your server offers TLS. Click `Save`. From then on, the session dials that world.
+- To play on another world in this session, first choose `Edit the connection…`. Type the `Host` and the `Port`. Turn on `Use TLS` when your server offers TLS. Click `Save`. From then on, the session dials that world.
 - To play in a second session next to this one, choose `New session…` instead. It opens a new row with a form. The form starts from the world you saved last.
 - Watch the dot change from connecting to connected.
 - At the login prompt, type your character name and press `Enter`.
@@ -32,7 +32,7 @@ To disconnect, click the session button and choose `Disconnect`.
 The status dot on the session button shows the state of the connection. When the connection fails, the dot changes to its error state. The reason shows in the terminal in square brackets, and also when you point at the button. When the session closes cleanly, the dot goes back to idle.
 
 - To dial the same world again, click the session button and choose the `Connect to` row. You can also press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux.
-- To read the output from before the drop, scroll up or press `PageUp`. The terminal scrollback stays after a disconnect. Only `Clear scrollback` clears it, and only when you choose it.
+- To read the output from before the drop, scroll up or press `PageUp`. The terminal scrollback stays after a disconnect. Only `Clear the scrollback` clears it, and only when you choose it.
 - To prepare commands while you're offline, type the first command. Press `Shift+Enter` to add more lines under it. Leave the block in the command line. After you reconnect, press `Enter` once. Vosh sends each line separately, in order.
 
 When the connection drops while you play, Vosh dials the same world again on its own. The first try comes 3 seconds after the drop. The next tries come 6, 12, 24, 48, and 60 seconds after the try before. That makes 8 tries in about five minutes.
@@ -81,8 +81,8 @@ Each row has two lines. The first line starts with a mark that shows the state o
 - Press `Cmd+1` to `Cmd+9` to bring the first nine rows to the front. Press `Cmd+Shift+]` for the next row and `Cmd+Shift+[` for the row before. After the last row, they go round to the first. Hold `Cmd` for a moment and each row shows its key. On macOS the Session menu also has `Next session` and `Previous session`.
 - The sessions behind keep playing. Their triggers, timers, and Lua run as usual. Only the drawing waits until you look.
 - To hide the sidebar in this window, click the sidebar button at the top left of the window. On macOS it sits just after the window buttons. Click it again to show the sidebar. The button never moves, and it is brighter while the sidebar shows. The sidebar stays hidden when you open another session.
-- On macOS `Ctrl+Cmd+S` also hides and shows the sidebar. On Windows and Linux the key is `Ctrl+Shift+S`. `Hide sessions` and `Show sessions` in the command palette (`Cmd+K`) do the same. On macOS they are also in the View menu. While the sidebar holds a pane, they say `Hide sidebar` and `Show sidebar`.
-- Right click a row to open its menu. It has `Rename session…`, `Edit connection…`, `Disconnect` while the session is connected, and `Close session`. Each item acts on the session of that row. `Rename session…` and `Edit connection…` first bring that session to the front.
+- On macOS `Ctrl+Cmd+S` also hides and shows the sidebar. On Windows and Linux the key is `Ctrl+Shift+S`. `Hide the sessions` and `Show the sessions` in the command palette (`Cmd+K`) do the same. On macOS they are also in the View menu. While the sidebar holds a pane, they say `Hide the sidebar` and `Show the sidebar`.
+- Right click a row to open its menu. It has `Rename the session…`, `Edit the connection…`, `Disconnect` while the session is connected, and `Close the session`. Each item acts on the session of that row. `Rename the session…` and `Edit the connection…` first bring that session to the front.
 
 `Sessions` is the heading of the list. It shows how many sessions are open, such as `Sessions 3`. When there are more rows than fit, they scroll under the heading. A thin line shows under the heading when a row has scrolled under it.
 
@@ -136,13 +136,13 @@ A session that isn't connected shows when it last played. When you point at the 
 
 To name a session, double click its name in the row. When a row has the keyboard focus, `Enter` or `F2` also does this. A row gets the focus when `Tab` or the arrow keys bring you into the sidebar. On the command line, `F2` stays yours.
 
-You can also right click the row and choose `Rename session…`. It shows `F2` beside it when the row has the focus. The session button, the command palette (`Cmd+K`), and the Session menu on macOS have `Rename session…` for the session in front.
+You can also right click the row and choose `Rename the session…`. It shows `F2` beside it when the row has the focus. The session button, the command palette (`Cmd+K`), and the Session menu on macOS have `Rename the session…` for the session in front.
 
 The name then changes to a field with its text selected. The mark stays, and the second line reads `Return saves, Esc cancels`. To keep what you typed, press `Enter` or click somewhere else. To leave the row as it was, press `Escape`.
 
 If you clear the field, the row shows the character again. A name helps you tell apart two rows that play one character. An example is `Tolliver` on the play port and `Builder` for Tolliver on the build port.
 
-With one session there is no sidebar. So `Rename session…` opens a form under the title with one `Name` field. Click `Save` to keep what you typed.
+With one session there is no sidebar. So `Rename the session…` opens a form under the title with one `Name` field. Click `Save` to keep what you typed.
 
 The name shows in place of the character in the row, the title band, the window title, and the command palette. It also shows in the questions before a close. The card beside the row still names the character with the world, such as `Tolliver on The Forsaken Lands 1825, profile Build`. The name stays with the session through a reconnect, another character, and your next launch.
 
@@ -186,7 +186,7 @@ Sometimes a list under Automation has unsaved changes when you bring a session o
 
 In Settings under General, then Connection, you edit where the session in front connects. Use its `World`, `Host and port`, and `Use TLS` rows. Each session keeps its own values. The `Reconnect when the link drops` row belongs to the profile, so it reaches every session on the profile. A session on a port that isn't the own port of the world shows in `World` as its row reads, such as `The Forsaken Lands 1825`. When you choose `The Forsaken Lands`, the port changes to `1848`.
 
-To close a session, point at its row and click the cross that shows in place of the count. You can also press `Cmd+W`. Or choose `Close session` from the right click menu of the row, the Session menu on macOS, or the command palette (`Cmd+K`).
+To close a session, point at its row and click the cross that shows in place of the count. You can also press `Cmd+W`. Or choose `Close the session` from the right click menu of the row, the Session menu on macOS, or the command palette (`Cmd+K`).
 
 While the session is connected, Vosh asks first, such as `Close Orla's session?`. `Cancel` keeps the session. A session that isn't connected closes at once. Its row goes away, and the next row down comes to the front. When you close your last session, the window closes.
 
@@ -300,7 +300,7 @@ Scrollback opens in a split above the live terminal. You can read old output whi
 
 - Scroll the mouse wheel up over the terminal. The first notch opens the split, with history above and the live tail below. When you scroll more, the history moves. The text slides smoothly between lines. If your system is set to reduce motion, the history moves one line at a time. On Windows and Linux, one notch of a mouse wheel moves the history three lines. To change this, open Settings and choose Logs. Then choose 1 to 10 lines in `Wheel speed`.
 - Or press `PageUp` to open the split and go up a page. Press `PageDown` to go down a page. On a Mac keyboard these keys are `Fn+Up` and `Fn+Down`.
-- Or press `Cmd+\` on macOS or `Ctrl+\` on Windows and Linux to open the split. Press it again to close the split. The View menu and the command palette call it `Split terminal`.
+- Or press `Cmd+\` on macOS or `Ctrl+\` on Windows and Linux to open the split. Press it again to close the split. The View menu and the command palette call it `Split the terminal`.
 - The split opens at the divider. The last line of the history is the line above the first line that you see in the live tail.
 - To see how far back you are, read the count at the top right of the terminal, such as `54 / 78`.
 - On Windows and Linux, the scrollbar of the history has an arrow at each end. Click an arrow to move the history one line.
@@ -334,7 +334,7 @@ With the xterm renderer, the divider snaps to whole terminal rows. You can also 
 The find bar searches all of the session scrollback. It floats over the top right of the terminal.
 
 - Press `Cmd+F` on macOS or `Ctrl+F` on Windows and Linux. The find bar opens even while you type in the command line. When you press the key again, the caret goes back to its field.
-- Type your query in the `Find in scrollback` field.
+- Type your query in the `Find in the scrollback` field.
 - Press `Enter` for the next match and `Shift+Enter` for the previous match. The up and down arrow buttons do the same.
 - Read the count beside the field. It shows `2 of 6` while you go through the matches. It shows `No matches` when the query finds nothing.
 - To make the query narrower, use the three toggles. `Match case` makes it case sensitive. `Whole word` matches only whole words. `Regular expression` reads the query as a regular expression.
@@ -342,7 +342,7 @@ The find bar searches all of the session scrollback. It floats over the top righ
 
 With the xterm renderer, a match above the visible screen opens the scrollback split. The match shows near the top of the history. A match that is already on screen closes an open split instead. The native renderer scrolls its own grid to each match.
 
-You can also open the find bar from `Find in scrollback…` in the right click menu, the Edit menu, and the command palette (`Cmd+K`).
+You can also open the find bar from `Find in the scrollback…` in the right click menu, the Edit menu, and the command palette (`Cmd+K`).
 
 ### 2.6 Copy terminal text
 
@@ -359,7 +359,7 @@ One rule decides what copies. When the command line itself holds a selection, `C
 
 `Paste` in the right click menu puts the clipboard in the command line and sends nothing. Edit the line if you need to, then press `Enter` yourself.
 
-The right click menu also has `Clear scrollback`. It empties what you can scroll back through, now and at your next launch. Your session log keeps every line.
+The right click menu also has `Clear the scrollback`. It empties what you can scroll back through, now and at your next launch. Your session log keeps every line.
 
 ### 2.7 Use the command palette
 
@@ -370,15 +370,15 @@ The command palette runs Vosh commands from the keyboard. It has the View and Se
 - Press `Cmd+K` on macOS or `Ctrl+K` on Windows and Linux. You can also click the search button at the right end of the title band. The same shortcut closes the command palette again.
 - With nothing typed, it lists the last few commands you ran under Recent. Then it lists View and Session.
 - Type a few letters to search every command. Entries with a title that starts with your text come first. Then come titles that hold your text anywhere. Then come the other words each entry answers to.
-- Move the selection with the arrow keys. Press `Enter` to run the highlighted entry. Some rows have a list behind them, such as `Choose theme`. `Enter` or `ArrowRight` opens the list. `ArrowLeft` or `Backspace` goes back out.
+- Move the selection with the arrow keys. Press `Enter` to run the highlighted entry. Some rows have a list behind them, such as `Choose a theme`. `Enter` or `ArrowRight` opens the list. `ArrowLeft` or `Backspace` goes back out.
 - Press `Esc` to go out of a list, or to close the command palette and run nothing.
 
 The palette sorts what it finds into five sections.
 
-- Input. `Customize prompt…`, `Draw your prompt`, and `Edit prompt as text…`. Also a row for each text that the writing card takes, such as `Write a note…`, `Report a bug…`, and `Edit your description…`.
-- View. `Show panel`, `Split terminal`, `Choose theme`, and a row for each pane, such as `Show map`. Also the rows that choose where your prompt shows, `Reset panel layout`, `Find in scrollback…`, `Open help`, `Get started`, and `Open settings`. Also a row for each Settings page, such as `Open trigger settings`.
+- Input. `Edit the prompt…`, `Draw your prompt`, and `Edit the prompt as text…`. Also a row for each text that the writing card takes, such as `Write a note…`, `Report a bug…`, and `Edit your description…`.
+- View. `Show the panel`, `Split the terminal`, `Choose a theme`, and a row for each pane, such as `Show map`. Also the rows that choose where your prompt shows, `Reset the panel layout`, `Find in the scrollback…`, `Open help`, `Get started`, and `Open settings`. Also a row for each Settings page, such as `Open trigger settings`.
 - Aliases. Every alias that is on. An alias that takes no arguments runs as soon as you choose it. An alias that takes arguments puts its name in the command line instead. You then finish the line and press `Enter`.
-- Session. `New session…`, then `Next session` and `Previous session` while two or more sessions are open. Also `Close session`, and `Hide sessions` or `Show sessions` with two or more sessions. Also `Save profile`, and the `Connect to` row or `Disconnect`. Disconnect is always last, and the command palette never opens with it selected.
+- Session. `New session…`, then `Next session` and `Previous session` while two or more sessions are open. Also `Close the session`, and `Hide the sessions` or `Show the sessions` with two or more sessions. Also `Save profile`, and the `Connect to` row or `Disconnect`. Disconnect is always last, and the command palette never opens with it selected.
 - Go to. Every open session by the name its row shows, while two or more are open. A character shows with the world beside it. The session in front has a check, and the first nine show their keys, `Cmd+1` to `Cmd+9`. Choose a session to bring it to the front. Or type a name or a port to find it.
 
 ### 2.8 Use the right click menu
@@ -388,14 +388,14 @@ The palette sorts what it finds into five sections.
 The right click menu of the terminal holds the everyday actions of the terminal in one place.
 
 - Right click anywhere on the terminal to open it.
-- `Customize prompt…` opens Customize prompt over your prompt. There you design how Vosh draws your prompt.
+- `Edit the prompt…` opens the `Edit the prompt` card over your prompt. There you design how Vosh draws your prompt.
 - `Write` opens a list of the things you can write. They are a note, a journal entry, an application, an idea, a bug or typo report, your description, and your history. Each one opens the writing card, as Write your description at 2.9 and Write in the game at 2.10 show.
 - `Copy` copies the current selection. `Paste` puts the clipboard in the command line. Nothing goes out until you press `Enter` yourself.
 - `Select all` selects the whole terminal, scrollback included.
-- `Find in scrollback…` opens the find bar.
+- `Find in the scrollback…` opens the find bar.
 - `Save a scene…` opens Save a scene in Settings on the newest log of the session in front, with its last 15 minutes. It does nothing while `Log sessions` is off for the profile, because that profile saves nothing to share.
 - `Settings` opens a list beside the menu. `Triggers`, `Aliases`, `Macros`, and `Timers` open Settings under Automation on that list. `General`, `Appearance`, `Accessibility`, `Layout`, `Vitals`, `Prompt`, `Input`, `Automation`, `Scripts`, `Logs`, and `Characters` open that page of Settings. `Help` opens the Help window.
-- `Clear scrollback` empties what you can scroll back through. Vosh restores none of it at your next launch. Your session log keeps every line.
+- `Clear the scrollback` empties what you can scroll back through. Vosh restores none of it at your next launch. Your session log keeps every line.
 
 Items with a shortcut show it on the right, and `Settings` shows an arrow. The arrow keys move through the menu, and `Enter` chooses an item. `ArrowRight` or `Enter` on `Settings` opens its list on the first row. `ArrowLeft` goes back out. When you point at `Settings`, the list also opens. `Esc` closes the list first, then the menu.
 
@@ -498,7 +498,7 @@ An alias expands a short name into one or more commands. Aliases are in Settings
 
 When Vosh can't save the list, it tells you why beside `Save`. It puts a red ring on each item to fix and selects the first one. The message goes away when you fix the items.
 
-To make an item like one you have, select it and click `Duplicate alias`, `Duplicate trigger`, or `Duplicate macro` under its card. The copy goes below the original, and Vosh selects it. The copy of an alias gets `-copy` at the end of its name, and the copy of a trigger gets ` copy`. So the copy saves without a clash, also when you change nothing. The copy of a macro has no key, because one key runs one macro. Press a key for it before you save. The copy of an item from a preset is yours, and you can change all of it.
+To make an item like one you have, select it and click `Make a copy` under its card. The copy goes below the original, and Vosh selects it. The copy of an alias gets `-copy` at the end of its name, and the copy of a trigger gets ` copy`. So the copy saves without a clash, also when you change nothing. The copy of a macro has no key, because one key runs one macro. Press a key for it before you save. The copy of an item from a preset is yours, and you can change all of it.
 
 Captures take words from the line you typed. `%1` through `%9` take the first through ninth word after the alias name. `%0` takes all the words after the name. `%1-` takes word one through the end, with the spaces kept. A missing word expands to nothing. `%%` gives a literal percent.
 
@@ -782,7 +782,7 @@ Vosh asks before you leave the page or close Settings with changes you haven't s
 
 Each plugin row has a menu of its own. `Reload` reads the plugin from its folder again. It loads the plugin in every session whose profile turns it on. So edits you make in another editor take effect. It also ends a stop.
 
-`Show in Finder` opens its folder. `Export to Downloads` saves the plugin as a `.zip` in your Downloads folder, so you can share it. The line under the list names the file. `Remove…` asks first. Then it deletes the plugin folder and turns the plugin off in every profile.
+`Show in Finder` opens its folder. `Export to Downloads` saves the plugin as a `.zip` in your Downloads folder, so you can share it. The line under the list names the file. `Delete…` asks first. Then it deletes the plugin folder and turns the plugin off in every profile.
 
 `Install…` takes a `.zip` that a friend shared. You can also drop a plugin folder or a `.zip` on the Scripts list. Vosh names the plugin, its version, and its author, and asks one time before it installs. A plugin can send commands to the game and read everything the game sends. So install plugins only from people you trust.
 
@@ -1023,16 +1023,16 @@ Click an item to select it or to clear it. Hold `Shift` and click to select all 
 
 The card on the right tells how many items you selected. It changes all of them together. When the filter or a folded group hides some of them, the card tells you how many. The changes apply to those items too.
 
-- `Group` and `Move` put the items in a group. Choose a group from the list, or type a new name. To take the items out of their groups, clear the field and click `Move to no group`.
+- `Group` and `Move` put the items in a group. Choose a group from the list, or type a new name. To take the items out of their groups, clear the field and click `Move out of the group`. When the items are in more than one group, the button says `Move out of the groups`.
 - `Turn on` and `Turn off` set `Enabled` for each item. A macro from a preset keeps its state.
-- `Duplicate` puts a copy of each item below it. Then the copies are selected.
+- `Make a copy of each` puts a copy of each item below it. Then the copies are selected.
 - `Delete` deletes the items. Items from a preset stay. To remove them, turn their preset off under Presets.
 
 These changes are edits, as on the card of one item. `Save` keeps them, and `Discard` undoes them. One group can have only one alias or trigger with a given name. If a move puts two items with the same name in one group, the card tells you before you move. A group that you choose from the list then waits in the field until you click `Move`. Rename one of the items before you save.
 
 To stop, click `Done`, click the select button again, or press `Escape`.
 
-Right click an item for its menu. `Move to group` lists your groups, then `No group` and `New group…`. The menu also turns the items on or off, duplicates them, deletes them, and selects all the items in their group. If you right click an item that you selected, the menu changes all the selected items. On another item, it changes only that item. With the keyboard, press the menu key or `Shift+F10`.
+Right click an item for its menu. `Move to a group` lists your groups, then `No group` and `New group…`. The menu also turns the items on or off, duplicates them, deletes them, and selects all the items in their group. If you right click an item that you selected, the menu changes all the selected items. On another item, it changes only that item. With the keyboard, press the menu key or `Shift+F10`.
 
 ### 3.13 Rename a group
 
@@ -1040,7 +1040,7 @@ Right click an item for its menu. `Move to group` lists your groups, then `No gr
 
 A group has one name in Triggers, Aliases, Macros, and Timers. When you rename a group, Vosh renames it in all four lists.
 
-To rename a group, right click its heading, or click the button that shows when you point at the heading. Then choose `Rename group…`. The heading becomes a field. Type the new name and press `Return`. `Escape` keeps the old name. With the keyboard, go to the heading and press the menu key or `Shift+F10`.
+To rename a group, right click its heading, or click the button that shows when you point at the heading. Then choose `Rename the group…`. The heading becomes a field. Type the new name and press `Return`. `Escape` keeps the old name. With the keyboard, go to the heading and press the menu key or `Shift+F10`.
 
 The rename takes effect at once, as the switch on a heading does. You don't save it. Before you rename a group, save or discard the changes that you made to the list.
 
@@ -1050,7 +1050,7 @@ If you type the name of a group that you have, Vosh asks you before it merges th
 
 A rename doesn't change text that names the old group, such as `#group Maren off` in an alias or `mud.set_group_enabled` in a script. A note under the renamed heading tells you how many items in that list still name the old group. Click `Show them` to find them.
 
-The menu of a heading also has `Select all in` and the name of the group, which selects all the items in the group. `Move all to no group` takes all the items out of the group. `Save` keeps that change, as it keeps other edits.
+The menu of a heading also has `Select all in` and the name of the group, which selects all the items in the group. `Move all out of` and the name of the group takes all the items out of the group. `Save` keeps that change, as it keeps other edits.
 
 ## Shape the window
 
@@ -1060,12 +1060,12 @@ The menu of a heading also has `Select all in` and the name of the group, which 
 
 The panel holds your panes. At first it is on the right side of the window. At first it shows the map over your affects. Your vitals are pinned at its foot. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
 
-- To show or hide the panel, click the panel button at the right end of the title band. You can also press `Cmd+Shift+L` on macOS or `Ctrl+Shift+L` on Windows and Linux. Or choose `Show panel` in the View menu or the command palette. While the panel is hidden, your vitals move to the status line.
+- To show or hide the panel, click the panel button at the right end of the title band. You can also press `Cmd+Shift+L` on macOS or `Ctrl+Shift+L` on Windows and Linux. Or choose `Show the panel` in the View menu or the command palette. While the panel is hidden, your vitals move to the status line.
 - To share the space between two panes, drag the line between them. You can also press `Tab` to get to a line. The arrow keys then move it 8 points, or 32 points with `Shift`.
 - To change the width of the panel, drag its inner edge, the edge next to the terminal. The width goes from 200 to 800 points. Double click the edge to go back to 300. You can also press `Tab` to get to the edge. The arrow keys then move it 8 points. Settings has the same `Width` under Layout, then Panel.
 - To show or hide one pane, use its row in the View menu or the command palette, such as `Show map`. When that pane is in the sidebar and the sidebar is hidden, the sidebar shows again.
-- To fold a pane, click its header. The pane gets as small as its header, and the other panes get its space. The header keeps its counts, such as the number of affects. Click the header again to open the pane. `Fold pane` and `Unfold pane` in the menu of the pane do the same.
-- To remove a pane, choose `Close pane` in the menu of the pane. A message then shows with `Undo`, which puts the pane back.
+- To fold a pane, click its header. The pane gets as small as its header, and the other panes get its space. The header keeps its counts, such as the number of affects. Click the header again to open the pane. `Fold the pane` and `Unfold the pane` in the menu of the pane do the same.
+- To remove a pane, choose `Close the pane` in the menu of the pane. A message then shows with `Undo`, which puts the pane back.
 - To put the panel on the left side, go to Settings under Layout, then Panel, and set `Side` to `Left`. The sessions sidebar moves to the right side. The panel buttons in the title band move to the left end with the panel, and the sessions button moves to the right end. On macOS the window buttons stay at the top left. On Windows and Linux, minimize, maximize, and close stay at the top right. Each profile keeps its own side.
 
 To add, move, or remove panes, use arrange mode.
@@ -1081,7 +1081,7 @@ To add, move, or remove panes, use arrange mode.
 - Click `Done` to keep the layout. Vosh saves it for the character and tells you. Click `Cancel` or press `Escape` to go back to the layout that you had. When you go to a different session, arrange mode stops and does not save.
 - Each pane shows one time across the panel and the sidebar. Up to four Chat panes show in the two together. The writing card and your vitals stay in the panel.
 
-- The sidebar button at the top left hides and shows the full sidebar. While the sidebar holds a pane, the button, the View menu, and the command palette say `Hide sidebar` and `Show sidebar`.
+- The sidebar button at the top left hides and shows the full sidebar. While the sidebar holds a pane, the button, the View menu, and the command palette say `Hide the sidebar` and `Show the sidebar`.
 - When the window is too narrow for the sidebar, its panes hide until the window gets wider. With two or more sessions, the sidebar button then slides in the list of sessions alone. In arrange mode, the card then tells you to make the window wider.
 
 Vosh keeps the panes of the sidebar for each character. The width of the sidebar is the same for all characters.
@@ -1090,7 +1090,7 @@ Vosh also keeps the layouts that each character had before, up to 20 of them. Wh
 
 - To put an earlier layout back, click `Earlier layouts` in arrange mode, or in Settings under Characters, then Panel layout. Each row tells until when you had that layout. A row marked `Before 0.95.6` is the layout that you had before that update.
 
-To start again, choose `Reset panel layout` in the View menu or the command palette. Or choose `Reset to default` in Settings under Characters, then Panel layout. The panes go back to the map over your affects, and the sidebar loses its panes. The panel keeps its width, and it stays shown or hidden.
+To start again, choose `Reset the panel layout` in the View menu or the command palette. Or choose `Reset to default` in Settings under Characters, then Panel layout. The panes go back to the map over your affects, and the sidebar loses its panes. The panel keeps its width, and it stays shown or hidden.
 
 Settings under Characters draws the sidebar and the panel of each character under Panel layout, on the sides the window shows them. You can arrange a character there without playing it.
 
@@ -1114,8 +1114,8 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - To open the map menu, point at the drawing and click the sliders button in its bottom right corner.
 - To change how the map draws, choose `Squares`, `Glyphs`, `Tileset`, or `3D`. In Squares and 3D, a short tick out of a room marks an exit that goes past the room beside it.
 - To zoom, scroll or pinch over the map, in any style. Or choose `Zoom in` or `Zoom out`. `Actual size` shows the zoom and goes back to 100%.
-- In Tileset, choose `Load tileset…` to use your own tile art. Choose `Clear tileset` to remove it.
-- In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
+- In Tileset, choose `Load a tileset…` to use your own tile art. Choose `Remove the tileset` to remove it.
+- In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset the view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
 - In 3D, choose the floors it draws with `Your floor`, `One floor up and down`, or `Every floor`. The floors above you draw as outlines, and the floors below fade. `Every floor` numbers each floor by its steps from yours. Turn on `Terrain sprites` to paint the terrain of each room on its roof.
 
 Vosh remembers the style, the zoom, the 3D view, and the tileset. Until the game sends `Map.Tiles`, the pane says that the map shows when your MUD sends it. `Room.Info` names the room, its exits, its terrain, its region, and the area. `Room.Chars` lists the people.
@@ -1158,7 +1158,7 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 - To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel.
 - Leave `Hide vitals while your prompt is pinned` on, and the panel removes its vitals while `Where your prompt shows` is `Pinned`. The panes then take their space. In a fight, your opponent keeps its row at the foot of the panel.
 - To keep the vitals, turn it off, or choose another place for your prompt. They then come back at once. They also come back while prompts are off in the game, because the band then has no prompt to show.
-- To change the order in which every style draws your vitals, drag a vital by its grip under `Customize vitals`. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
+- To change the order in which every style draws your vitals, drag a vital by its grip under `Edit the vitals`. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
 - To give a vital one of the sixteen colors of your theme, or `Default`, click its swatch. The color tints the label of the vital and its mark, never its number.
 - To give a vital a color of your own, click its swatch and choose `Custom…`. A field shows beside the swatch. Type a hex color such as `#d63b8f` in the field, or click the small swatch in the field to choose a color. This color stays the same in all themes, and Vosh shows it as you set it.
 - To keep your vitals to the colors of your theme, turn on `Theme colors only`. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
@@ -1170,13 +1170,13 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 - Turn on `Show each hit` to keep the part that a hit takes pale for a moment before it drains away. A heal first shows the part it gains as pale, and then the fill follows. `Ladders` also keeps the segment you were at before the hit lit for a moment.
 - `Show each hit` works in every style with a fill, and for your opponent too. `Traces` already draws each hit in its line. The status line and `Text` don't show it. When Reduce motion is on in your system settings, the pale part goes away after it holds.
 - `Reset to default` puts every vital back on in the usual order, with your opponent on top. It sets `Current and max` and `Line`, and turns the warning and `Show each hit` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
-- With `Text`, your text decides all of this. So `Customize vitals` holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
-- `Edit…` beside your text opens `Your vitals text` over the terminal, beside the panel. It works like `Customize prompt`. To change a part of your text, click it in the footer. Or use `Insert value…` and `Edit as text`. Command Z takes a change back. Every change saves when you make it.
+- With `Text`, your text decides all of this. So the `Edit the vitals` section holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
+- `Edit…` beside your text opens `Your vitals text` over the terminal, beside the panel. It works like the `Edit the prompt` card. To change a part of your text, click it in the footer. Or use `Insert value…` and `Edit as text`. Command Z takes a change back. Every change saves when you make it.
 - `Presets` holds the text of Vosh and the text you opened the card with. It also holds the text before that, and your 0.7 text if you had one.
 
-To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Customize vitals…` opens Settings at `Customize vitals`.
+To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Edit the vitals…` opens Settings at `Edit the vitals`.
 
-With `Text`, `Edit your text…` opens `Your vitals text` over the terminal. `Values` stays dim, because your text writes its own values. The keyboard can't open this menu. But each choice in it is also in Settings, under Vitals, then Style and `Customize vitals`.
+With `Text`, `Edit your text…` opens `Your vitals text` over the terminal. `Values` stays dim, because your text writes its own values. The keyboard can't open this menu. But each choice in it is also in Settings, under Vitals, then Style and `Edit the vitals`.
 
 Each default draws the panel you already know, so nothing changes until you choose something. One line drops the Health, Mana, and Moves labels only when they don't fit beside the values. This happens under about 360 pt with health of four digits. It keeps the values and meters. `Current` and `Percent` keep the labels, even on a narrow panel. A panel too narrow for even the values puts them in rows.
 
@@ -1187,7 +1187,7 @@ When you turn off `Show the panel` under Layout, your vitals move to the status 
 - `Strip` puts a small gauge beside each vital and a bar beside the tick, on a raised background.
 - `Dashboard` makes the line taller. It puts a small caption over each value and a thin bar under each vital.
 
-Every style follows `Values` and `Warn before you run low`. Meters, Strip, and Dashboard draw each vital in the color you pick under `Customize vitals`. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, Meters, Strip, and Dashboard show the room you are in. Strip and Dashboard also show your character.
+Every style follows `Values` and `Warn before you run low`. Meters, Strip, and Dashboard draw each vital in the color you pick under `Edit the vitals`. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, Meters, Strip, and Dashboard show the room you are in. Strip and Dashboard also show your character.
 
 When the line is too short, things give way. In `Compact`, the name of your opponent goes first, then the labels. Then each value falls back to the current number. Then the moons, a round trip under 300 ms, and the game time go. The other styles remove one thing at a time, and each thing goes fully. First they remove your character, the area, the moons, and your target. Then they remove the labels, a round trip under 300 ms, and the game time. Then each vital shows only its current number, and a slower round trip shows only its colored dot. Put the pointer on the dot to read the time. Only after all of this can a long room name or the name of your opponent end in `…`. If the line is still too short, the name of your opponent goes, and its health stays in yellow. The tick always stays.
 
@@ -1249,7 +1249,7 @@ When Vosh reads your prompt, you choose where it shows. Open Settings, choose Pr
 - When a fight adds a row to a pinned prompt, the text above gives up its top line to make room. It gets the line back when the fight ends. So one blank line always stays between your newest line and the band, as the game leaves one before each prompt.
 - Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` under Vitals, then Style.
 
-At the foot of Customize prompt, the button beside `Draw your prompt` names where your prompt shows now. Click it and choose another place. Customize prompt moves with your prompt.
+At the foot of the `Edit the prompt` card, the button beside `Draw your prompt` names where your prompt shows now. Click it and choose another place. The card moves with your prompt.
 
 In the command line, `#prompt show lifted` chooses the same place. Use `text` or `pinned` in its place to choose the others. `#prompt` alone also tells you where your prompt shows.
 
@@ -1266,7 +1266,7 @@ The choice saves in the `[prompt]` table of your profile as `show`. An older ver
 When you snoop a player in the game, a split opens at the top of the terminal column. It shows what the screen of that player shows, in the colors of the game. Your own terminal stays under it, next to your command line, and your caret stays where it was. Vosh asks the game for snoop on every connection, so you have nothing to turn on. A character who never snoops sees no change.
 
 - There is one tab for each player you snoop. A green dot marks a snoop that runs, and a ring marks a snoop that ended. A tab behind the front tab gets brighter and gets a dot when new lines come in. Point at a tab to see how long that player has been quiet.
-- To stop the snoop of the player in front, click `Stop`. It sends `snoop stop Tolliver`. The tab goes away when the game says that the snoop ended, or that you are not snooping anyone by that name. With your prompt on, the next prompt also removes it. A game reboot can stop your snoops without a message, and a player who leaves can end a snoop under a name the game no longer knows. Click `Stop` on such a tab and it goes. `Stop every snoop` in the more menu sends `snoop stop`, which ends all of them.
+- To stop the snoop of the player in front, click `Stop`. It sends `snoop stop Tolliver`. The tab goes away when the game says that the snoop ended, or that you are not snooping anyone by that name. With your prompt on, the next prompt also removes it. A game reboot can stop your snoops without a message, and a player who leaves can end a snoop under a name the game no longer knows. Click `Stop` on such a tab and it goes. `Stop all snoops` in the more menu sends `snoop stop`, which ends all of them.
 - A snoop can end in other ways, such as when you type the command, when Tolliver quits, or when your connection drops. Then the tab stays with the last thing it showed and tells when it ended. To remove it, click `Close`. When you snoop Tolliver again, the same tab continues.
 - Each tab keeps 5,000 lines in the font and size of your terminal, wrapped at words like your own terminal. `Find` in the more menu searches the tab in front. So does `Cmd+F` while you're in the snoop. `Cmd+C` copies what you select there.
 - Your triggers, highlights, gags, and sounds never act on snoop text, because you wrote them for your own screen. Your Lua still gets `Snoop.Start`, `Snoop.Stop`, and `Snoop.Output` like any other GMCP.
@@ -1279,7 +1279,7 @@ Each session keeps its own snoops. Its row in the sessions sidebar shows an eye 
 
 The session log keeps each line of a snoop. The line starts with the name of the player, such as `Tolliver|`. To read it again after the tab is gone, search your logs for `^Tolliver\|`.
 
-While a snoop is open, type `snoop` in the command palette. You then get `Go to snoop`, `Next snoop`, `Stop snooping Tolliver`, `Stop every snoop`, `Open snoop in a window`, and `Close ended snoops`. Snoop has no row in Settings.
+While a snoop is open, type `snoop` in the command palette. You then get `Go to snoop`, `Next snoop`, `Stop the snoop of Tolliver`, `Stop all snoops`, `Open snoop in a window`, and `Close ended snoops`. Snoop has no row in Settings.
 
 ### 4.9 Read your stats
 
@@ -1370,7 +1370,7 @@ A theme sets the colors of the whole window, the terminal included. Themes are i
 - Choose a pair with a similar tone, such as Obsidian Ember by night and Gruvbox by day. Two dark themes feel like evening coming on. A dark theme and a light theme flash at every change.
 - When you go offline, the window keeps the theme it showed last, also through a relaunch. It keeps it until the game gives the time again.
 - To read a Ghostty, iTerm2, Kitty, or Alacritty theme file, click `Import…`. Vosh adds it to your own themes and changes to it.
-- Or choose `Choose theme` in the View menu or the command palette. It lists every theme.
+- Or choose `Choose a theme` in the View menu or the command palette. It lists every theme.
 
 A theme sets both layers of the window. The window layer covers the backgrounds, the text, the separators, and the accent. It also covers the warn, danger, and success colors. The terminal layer covers the background, the text, the cursor, the selection, and all sixteen ANSI colors. MUD text takes the sixteen colors of the theme while `Use the theme's colors for MUD text` is on under Terminal text. It is on for every theme until you turn it off.
 
@@ -1494,10 +1494,10 @@ A profile has its own aliases, triggers, macros, and variables, its tracked affe
 - To edit a profile, select it. When you select a profile, the session you play doesn't change.
 - Choose its `World`, then turn on `Use this profile when you log in`. The row names your character after Vosh has seen you log in. When you turn it on, it takes that character from any other profile on the same world. Vosh tells you so under the list.
 - On a port that isn't the own port of the world, such as 1825, something different happens. A profile that claims the character on the whole world keeps it on the own port of the world. The line under the list names each claim that moved.
-- Open the more menu of a profile to choose `Switch to this profile`, `Rename…`, `Duplicate…`, `Export to Downloads`, `Show in Finder`, `Restore from a backup…`, or `Delete…`. `Switch to this profile` moves the session in front to that profile.
+- Open the more menu of a profile to choose `Use this profile`, `Rename…`, `Make a copy…`, `Export to Downloads`, `Show in Finder`, `Restore from a backup…`, or `Delete…`. `Use this profile` moves the session in front to that profile.
 - With two or more sessions open, the line under the list names the sessions on each profile, such as `Default plays in Tolliver's session, Build in Orla's.`
 
-`Duplicate…` copies all of the setup of a profile, but not its world and login. You can't delete a profile that a session plays. So first change that session to another profile, or close it.
+`Make a copy…` copies all of the setup of a profile, but not its world and login. You can't delete a profile that a session plays. So first change that session to another profile, or close it.
 
 Settings edits the profile of the session in front, and follows you to the profile of another session. Unsaved changes to a list under Automation keep Settings on their profile until you save or discard them.
 
@@ -1700,7 +1700,7 @@ Under General, `Font and size` in Keep the same for every character decides one 
 The session button in the title band holds the connection controls. Its dot shows idle, connecting, connected, or an error. After a connection fails, the button reads `Not connected`. Point at it to see why.
 
 - Click the session button and choose `Disconnect`. Wait for the dot to go idle.
-- To check the address of this session, choose `Edit connection…`. The form holds `Host`, `Port`, and `Use TLS`. The defaults are `play.theforsakenlands.com` on port `1848` with TLS off. Click `Save`.
+- To check the address of this session, choose `Edit the connection…`. The form holds `Host`, `Port`, and `Use TLS`. The defaults are `play.theforsakenlands.com` on port `1848` with TLS off. Click `Save`.
 - Choose the `Connect to` row, or press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux.
 
 `Use TLS` puts the connection in TLS. Set it to match what the server offers on that port. The default port `1848` needs it off. Settings under General, then Connection, edits the same address for the session in front. It has the `World`, `Host and port`, and `Use TLS` rows. Its `Reconnect when the link drops` row turns the reconnect after a drop on or off for the profile of that session.
@@ -1711,7 +1711,7 @@ When a connection ends, Vosh shows two faint lines in the terminal. The first li
 
 The chat pane empties when you choose `Disconnect` or connect to another world. It keeps its lines through a drop and the reconnect after it. When you reconnect, Vosh compares the host and port with your profiles and changes to the best match automatically. After login, it changes to the profile set to log in as your character.
 
-Two other places have the same controls. On macOS the Session menu in the menu bar has the `Connect to` row, `Edit connection…`, `New session…`, and `Disconnect`. The command palette (`Cmd+K`) runs the `Connect to` row or `Disconnect`.
+Two other places have the same controls. On macOS the Session menu in the menu bar has the `Connect to` row, `Edit the connection…`, `New session…`, and `Disconnect`. The command palette (`Cmd+K`) runs the `Connect to` row or `Disconnect`.
 
 The status line shows how long the game takes to answer you, just before the tick, such as `38ms`. Your computer measures it on the connection, so nothing more goes to the game. It stays dim while you can't feel the delay. From 300 ms, it turns the warn color, because then your commands start to come a pulse late. From one second, it shows seconds in red, such as `1.4s`.
 
@@ -1844,7 +1844,7 @@ In the find bar. `Enter` finds the next match, and `Shift+Enter` finds the previ
 
 In a snoop. `Cmd+F` opens Find on the tab in front. `Cmd+C` copies what you select. `Escape`, or any key that types, puts you back on the command line.
 
-In the command palette. `ArrowUp` and `ArrowDown` move the selection, and `Enter` runs the entry. `ArrowRight` opens a list such as Choose theme. `ArrowLeft` or `Backspace` goes back out of it. `Escape` goes back or closes the command palette.
+In the command palette. `ArrowUp` and `ArrowDown` move the selection, and `Enter` runs the entry. `ArrowRight` opens a list such as Choose a theme. `ArrowLeft` or `Backspace` goes back out of it. `Escape` goes back or closes the command palette.
 
 In the right click menu. `ArrowUp` and `ArrowDown` move through the items, and `Enter` chooses one. `ArrowRight` opens the Settings list, and `ArrowLeft` goes back out of it. `Escape` closes the list, then the menu.
 
@@ -1860,7 +1860,7 @@ To bind your own keys as macros, go to Settings under Automation, then Macros. C
 
 <!-- id: reference.prompt-codes -->
 
-Your own prompt is a design of text and codes. Customize prompt writes the codes for you when you click the parts of your prompt and choose values. To read the codes or type your own, choose `Edit as text` there.
+Your own prompt is a design of text and codes. The `Edit the prompt` card writes the codes for you when you click the parts of your prompt and choose values. To read the codes or type your own, choose `Edit as text` there.
 
 Until you change it, your design follows the game. Vosh writes it from your PROMPT and fight prompt, so it draws as the game does. It writes it again each time you change them in the game. Your first change makes the design yours. `Same as the game` among the starts follows the game again.
 

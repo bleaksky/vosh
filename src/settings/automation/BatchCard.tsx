@@ -132,7 +132,11 @@ export function BatchCard({
               }}
             />
             <Button disabled={!canMove} onClick={move}>
-              {target === '' && canMove ? 'Move to no group' : 'Move'}
+              {target === '' && canMove
+                ? shared === null
+                  ? 'Move out of the groups'
+                  : 'Move out of the group'
+                : 'Move'}
             </Button>
           </span>
         </Row>
@@ -153,7 +157,11 @@ export function BatchCard({
         </Row>
       </Card>
       <div className="st-auto-detail-actions">
-        {onDuplicate && <Button onClick={onDuplicate}>Duplicate {countPhrase(count, noun)}</Button>}
+        {onDuplicate && (
+          <Button onClick={onDuplicate}>
+            {count === 1 ? 'Make a copy' : 'Make a copy of each'}
+          </Button>
+        )}
         {deletable > 0 && (
           <Button variant="danger" onClick={onDelete}>
             Delete {countPhrase(deletable, noun)}

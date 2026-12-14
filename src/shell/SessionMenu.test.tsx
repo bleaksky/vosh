@@ -182,12 +182,12 @@ describe('the session popover with the sidebar folded', () => {
       'TolliverThickening WoodsHealth 100%',
       'Orla18252Fighting a Blackwatch guardHealth 18%',
       'The Forsaken Lands1825⌘3The Forsaken Lands',
-      'Edit connection…',
-      'Rename session…',
+      'Edit the connection…',
+      'Rename the session…',
       'New session…⌘T',
       'Disconnect',
     ]);
-    // No line between Rename session… and New session… while the list shows,
+    // No line between Rename the session… and New session… while the list shows,
     // so five rows fit whole at 720 by 450.
     const actions = findAll(
       menu,
@@ -195,8 +195,8 @@ describe('the session popover with the sidebar folded', () => {
     ).map((el) => (hasClass('menu-sep')(el) ? '|' : el.textContent));
     expect(actions).toEqual([
       '|',
-      'Edit connection…',
-      'Rename session…',
+      'Edit the connection…',
+      'Rename the session…',
       'New session…⌘T',
       '|',
       'Disconnect',
@@ -234,9 +234,9 @@ describe('the session popover with the sidebar folded', () => {
     const { menu, onClose, onCloseSession } = await mount(true);
     const closers = findAll(menu, hasClass('shell-menu-session-close'));
     expect(closers.map((el) => el.getAttribute('aria-label'))).toEqual([
-      'Close session',
-      'Close session',
-      'Close session',
+      'Close the session',
+      'Close the session',
+      'Close the session',
     ]);
     await act(async () => on(closers[2]).onClick());
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -271,7 +271,7 @@ describe('the session popover with the sidebar folded', () => {
   it('lists no session while the sidebar shows', async () => {
     const { menu, items } = await mount(false);
     expect(findAll(menu, hasClass('menu-head'))).toHaveLength(0);
-    expect(items[0].textContent).toBe('Edit connection…');
+    expect(items[0].textContent).toBe('Edit the connection…');
   });
 });
 
@@ -280,8 +280,8 @@ describe('the session popover while a redial waits', () => {
     const { items } = await mount(false, { live: false, redialing: true });
     expect(items.map((el) => el.textContent)).toEqual([
       'Connect to The Forsaken Lands⌘R',
-      'Edit connection…',
-      'Rename session…',
+      'Edit the connection…',
+      'Rename the session…',
       'New session…⌘T',
       'Disconnect',
     ]);

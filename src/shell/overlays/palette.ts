@@ -126,7 +126,7 @@ export interface PaletteDeps {
   host?: string | null;
   /** Display name of the world the connect row targets. */
   worldName?: string | null;
-  /** Panel visibility. The Show panel row appears when the shell
+  /** Panel visibility. The Show the panel row appears when the shell
    *  passes togglePanel. */
   panelOpen?: boolean;
   togglePanel?: () => void;
@@ -157,7 +157,7 @@ export interface PaletteDeps {
    *  The row appears when the shell passes it. */
   closeSession?: () => void;
   /** The open sessions. With two or more, Next session, Previous session,
-   *  Hide sessions and a Go to row for each appear. */
+   *  Hide the sessions and a Go to row for each appear. */
   sessions?: PaletteSessions;
   /** The selected session's snoops. The snoop rows appear while it has
    *  one, the way Show staff queues waits for Imm.Queues. */
@@ -300,8 +300,8 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'prompt-customize',
       section: 'input',
-      title: 'Customize prompt…',
-      keywords: 'prompt design codes capture template',
+      title: 'Edit the prompt…',
+      keywords: 'prompt design codes capture template customize',
       searchOnly: true,
       run: () => open(),
     });
@@ -321,7 +321,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'prompt-text',
       section: 'input',
-      title: 'Edit prompt as text…',
+      title: 'Edit the prompt as text…',
       keywords: 'prompt design template codes',
       searchOnly: true,
       run: () => open('text'),
@@ -351,7 +351,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'panel',
       section: 'view',
-      title: 'Show panel',
+      title: 'Show the panel',
       keywords: 'hide sidebar',
       keys: APP_SHORTCUTS.panel,
       checked: deps.panelOpen ?? false,
@@ -362,7 +362,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'split',
       section: 'view',
-      title: 'Split terminal',
+      title: 'Split the terminal',
       keywords: 'scrollback history scroll back',
       keys: APP_SHORTCUTS.split,
       checked: deps.splitOpen ?? false,
@@ -373,7 +373,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
   entries.push({
     id: 'theme',
     section: 'view',
-    title: 'Choose theme',
+    title: 'Choose a theme',
     keywords: 'colors appearance dark light',
     ...(currentTheme ? { meta: currentTheme.label } : {}),
     children: themeEntries,
@@ -429,7 +429,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
   entries.push({
     id: 'panel-reset',
     section: 'view',
-    title: 'Reset panel layout',
+    title: 'Reset the panel layout',
     keywords: 'panes default restore arrangement',
     destructive: true,
     searchOnly: true,
@@ -438,7 +438,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
   entries.push({
     id: 'find',
     section: 'view',
-    title: 'Find in scrollback…',
+    title: 'Find in the scrollback…',
     keywords: 'search',
     keys: APP_SHORTCUTS.find,
     searchOnly: true,
@@ -525,7 +525,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'session-rename',
       section: 'session',
-      title: 'Rename session…',
+      title: 'Rename the session…',
       keywords: 'name label tab',
       searchOnly: true,
       run: deps.renameSession,
@@ -535,7 +535,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'session-close',
       section: 'session',
-      title: 'Close session',
+      title: 'Close the session',
       keywords: 'end remove tab',
       keys: APP_SHORTCUTS['session-close'],
       searchOnly: true,
@@ -546,7 +546,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
     entries.push({
       id: 'sessions-sidebar',
       section: 'session',
-      title: `${sidebar.shown ? 'Hide' : 'Show'} ${sidebar.sidebar ? 'sidebar' : 'sessions'}`,
+      title: `${sidebar.shown ? 'Hide' : 'Show'} ${sidebar.sidebar ? 'the sidebar' : 'the sessions'}`,
       keywords: 'sidebar list tabs panes',
       keys: appShortcut('sessions-sidebar'),
       searchOnly: true,
@@ -601,7 +601,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
       entries.push({
         id: `snoop-stop-${tab.name}`,
         section: 'session',
-        title: `Stop snooping ${tab.name}`,
+        title: `Stop the snoop of ${tab.name}`,
         keywords: 'snoop stop end watch player',
         searchOnly: true,
         run: () => snoops.stop(tab.name),
@@ -611,7 +611,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
       entries.push({
         id: 'snoop-stop-all',
         section: 'session',
-        title: 'Stop every snoop',
+        title: 'Stop all snoops',
         keywords: 'snoop stop end all watch',
         searchOnly: true,
         run: () => snoops.stop(),
@@ -672,7 +672,7 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
 }
 
 /** Every theme in the gallery's order (Appearance and the menu bar's
- *  Choose theme list them the same way): the gallery's lead, the other
+ *  Choose a theme list them the same way): the gallery's lead, the other
  *  built in themes by name, then your own themes as you added them. */
 export function themesInGalleryOrder(): { theme: AppTheme; custom: boolean }[] {
   const custom = THEMES.filter((t) => !BUILTIN_THEMES.includes(t));

@@ -9,7 +9,7 @@ import { SidebarIcon } from './icons';
 // toggle's recipe: the band's 28 by 24 icon button, the secondary tone
 // while the sidebar shows and the quieter tertiary tone while it hides,
 // and no fill. Its label and tooltip say what a press does, so it has
-// no pressed state on top of them ("Hide sessions, pressed" reads
+// no pressed state on top of them ("Hide the sessions, pressed" reads
 // backward). MainWindow shows it while two or more sessions are open,
 // or while the sidebar holds a pane, when it says Sidebar.
 
@@ -23,7 +23,7 @@ interface Props {
 }
 
 export function SessionsToggle({ pressed, onToggle, sidebar = false }: Props) {
-  const what = sidebar ? 'sidebar' : 'sessions';
+  const what = sidebar ? 'the sidebar' : 'the sessions';
   const label = pressed ? `Hide ${what}` : `Show ${what}`;
   const spec = appShortcut('sessions-sidebar');
   return (

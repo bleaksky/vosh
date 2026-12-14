@@ -349,7 +349,7 @@ impl TermGrid {
         self.term.selection_to_string()
     }
 
-    /// Drop every line above the screen, for Clear scrollback in the
+    /// Drop every line above the screen, for Clear the scrollback in the
     /// terminal menu. The screen keeps what it shows, the view goes back
     /// to the live tail, and a selection goes with the lines it held.
     pub(crate) fn clear_history(&mut self) {
@@ -795,7 +795,7 @@ pub(crate) fn update_selection(session: SessionId, line: i32, col: usize) {
     with_grid_mut(session, |grid| grid.extend_selection(line, col, false));
 }
 
-/// Drop the history of the grid of `session`, for Clear scrollback.
+/// Drop the history of the grid of `session`, for Clear the scrollback.
 pub(crate) fn clear_history(session: SessionId) {
     with_grid_mut(session, TermGrid::clear_history);
 }

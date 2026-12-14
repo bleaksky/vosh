@@ -91,7 +91,8 @@ export function gameDescription(world: string | null): string {
 
 /** The sentence under "Your game's prompt" on another game before you
  *  point at its line. */
-export const POINT_DESCRIPTION = 'Point at it in Customize prompt and Vosh reads its numbers.';
+export const POINT_DESCRIPTION =
+  'Point at your prompt in the Edit the prompt card, and Vosh reads its numbers.';
 
 /** The sentence while you have prompts off in the game. */
 export const PROMPTS_OFF =
@@ -199,7 +200,7 @@ export function previewHeight(rows: number): number {
   return 28 + 17.5 * Math.max(0, rows - 1);
 }
 
-/** The previews Settings and the foot of Customize prompt offer. Lament
+/** The previews Settings and the foot of Edit the prompt offer. Lament
  *  only under the Forsaken Lands rules, where the game hides your values
  *  under lamented tears. */
 export function previewOptions(forsaken: boolean): { value: PromptPreviewName; label: string }[] {
@@ -212,7 +213,7 @@ export function previewOptions(forsaken: boolean): { value: PromptPreviewName; l
   return options;
 }
 
-/** The preview Settings and the foot of Customize prompt draw for the
+/** The preview Settings and the foot of Edit the prompt draw for the
  *  one you picked: Now while Lament is your pick and the Forsaken Lands
  *  rules are away. Your pick stays, so Lament comes back with them. */
 export function shownPreview(preview: PromptPreviewName, forsaken: boolean): PromptPreviewName {

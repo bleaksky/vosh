@@ -330,7 +330,7 @@ impl Snoops {
         self.list_changed |= changed;
     }
 
-    /// You pressed Stop on the snoop of `name`, or Stop every snoop with
+    /// You pressed Stop on the snoop of `name`, or Stop all snoops with
     /// no name. Each live one it names waits for the game to end it.
     pub(crate) fn stopping(&mut self, name: Option<&str>) {
         for tab in &mut self.tabs {
@@ -634,7 +634,7 @@ mod tests {
         output(&mut s, "Tolliver", "late\n\r", 3);
         assert_eq!(tabs(&s), Vec::new());
 
-        // Stop every snoop, and the bare answer closes them all.
+        // Stop all snoops, and the bare answer closes them all.
         start(&mut s, "Orla");
         start(&mut s, "Maren");
         s.stopping(None);

@@ -4,7 +4,7 @@ import { parseTarget } from '../stores/session/useConnection';
 import { Button } from '../ui';
 
 // The host, port and TLS form the session popover swaps in for its list,
-// for Edit connection… and New session…. Rows a form adds sit between
+// for Edit the connection… and New session…. Rows a form adds sit between
 // the address and the buttons.
 
 interface Props {

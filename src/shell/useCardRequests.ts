@@ -32,7 +32,7 @@ export function useCardRequests({
   shownPanes,
   panelLoaded,
 }: CardRequestsArgs) {
-  // The prompt card (Customize prompt…), open over your prompt, and the
+  // The prompt card (Edit the prompt…), open over your prompt, and the
   // view it opens on, or `point` to open on pointing at your game's line.
   const [promptCard, setPromptCard] = useState<CardRequest | null>(null);
   // What the card edits: your prompt, or your vitals text.

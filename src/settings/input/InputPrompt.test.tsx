@@ -137,7 +137,7 @@ describe('the game prompt block', () => {
     expect(html).toContain('aria-haspopup="menu"');
   });
 
-  it('says no prompt matched in warn, with Point at it again… beside More (P14)', () => {
+  it('says no prompt matched in warn, with Point at your prompt again… beside More (P14)', () => {
     const read: PromptCheckRead = {
       id: 3,
       raw: '<1020/1020hp 800/800m>',
@@ -162,7 +162,7 @@ describe('the game prompt block', () => {
       `<span class="st-prompt-line-meta is-warn" role="status"><span class="st-warn-dot dot is-warn" aria-hidden="true"></span><span>${line}</span></span>`,
     );
     expect(html).not.toContain('Last read at');
-    expect(text(html)).toContain(`${line}Point at it again…`);
+    expect(text(html)).toContain(`${line}Point at your prompt again…`);
     expect(html).toContain('aria-label="Prompt options"');
     // Matching, the row keeps Last read at and no button.
     const matching = renderToStaticMarkup(
@@ -196,7 +196,7 @@ describe('the game prompt block', () => {
   it('tells you where to point on another game', () => {
     const html = renderToStaticMarkup(<PointRow />);
     expect(text(html)).toContain(
-      "Your game's promptPoint at it in Customize prompt and Vosh reads its numbers.",
+      "Your game's promptPoint at your prompt in the Edit the prompt card, and Vosh reads its numbers.",
     );
     expect(html).toContain('data-st-anchor="prompt-game"');
   });

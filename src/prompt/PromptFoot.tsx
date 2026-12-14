@@ -6,7 +6,7 @@ import { Button, Toggle } from '../ui';
 import { MenuButton } from './MenuButton';
 import { ShowButton } from './PromptShow';
 
-// The foot under your design in Customize prompt, on one row 52 tall:
+// The foot under your design in Edit the prompt, on one row 52 tall:
 // Draw your prompt and where your prompt shows on the left, the preview
 // and Done on the right. The preview shows only while drawing is on.
 

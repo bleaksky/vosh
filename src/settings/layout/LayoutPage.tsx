@@ -60,7 +60,7 @@ import {
 // config. Each profile keeps its own, but they say how a pane draws, not
 // what a character tracks, so they sit here beside the Tick counts rows
 // that work the same way. Vitals has a tab of its own, which draws
-// VitalsSection and Customize vitals.
+// VitalsSection and Edit the vitals.
 
 // The keycaps read the shortcut table the menu bar and the palette
 // read, so every place shows the same keys.
@@ -346,7 +346,7 @@ const PLACES: readonly SegmentedOption<VitalsPlace>[] = [
  *  changes until you pick something, except the pinned switch. It starts
  *  on and drops the vitals while your prompt is pinned above the command
  *  line, which usually shows them, and you can turn it off. What every
- *  style shares sits under Customize vitals below it. The Vitals tab
+ *  style shares sits under Edit the vitals below it. The Vitals tab
  *  draws it (VitalsPage.tsx), and it stays here beside its test. */
 export function VitalsSection({
   config,

@@ -13,7 +13,7 @@ import {
   type CloseQuestion,
 } from './closeQuestions';
 
-// Closing a session, the main window and the app. Close session asks
+// Closing a session, the main window and the app. Close the session asks
 // while its session is connected and closes at once otherwise, Close
 // window asks while any session is connected, and Quit while two or
 // more are. On macOS the menu bar's Quit hands the question here only

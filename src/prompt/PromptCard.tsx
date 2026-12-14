@@ -98,7 +98,7 @@ import { restBody } from './promptRest';
 // preview while drawing is on (DesignFoot).
 //
 // Bound to your vitals text (VITALS_TEXT_BINDING) it is titled Your
-// vitals text, apart from Customize vitals…. It reads no prompt, so it
+// vitals text, apart from Edit the vitals…. It reads no prompt, so it
 // has no capture steps and rests at once, and it keeps the parts,
 // Insert value…, Edit as text, Command Z, the Preview menu and Done.
 // Its Presets are Vosh's text, Yours, Your text before that and Your
@@ -141,8 +141,8 @@ interface PromptCardProps {
   brightBold: boolean;
   renderer: 'xterm' | 'native';
   /** What the card was asked to open on: the design's parts, its text
-   *  as Edit prompt as text… asks, or pointing at the line your game
-   *  prints as Point at it again… in Settings asks. A request that comes
+   *  as Edit the prompt as text… asks, or pointing at the line your game
+   *  prints as Point at your prompt again… in Settings asks. A request that comes
    *  while the card is open takes it there. */
   opening: CardRequest;
   /** The card draws your design over the band of Lifted in the text, so
@@ -186,7 +186,7 @@ export function PromptCard({
   // Your 0.7 text, among the vitals text's Presets.
   const [legacy, setLegacy] = useState<string | null>(null);
   const [view, setView] = useState<CardView>(opening.view === 'text' ? 'text' : 'design');
-  // Edit prompt as text… asks for the text field, so what you type goes to
+  // Edit the prompt as text… asks for the text field, so what you type goes to
   // your design, as the card opens or while it is open.
   const [textFocus, setTextFocus] = useState(opening.view === 'text' ? 1 : 0);
   // The view the picker goes back to, and adds into.
@@ -270,8 +270,8 @@ export function PromptCard({
     setRefresh,
   });
 
-  // A request while the card is open: Point at it again… in Settings,
-  // Edit prompt as text… in the palette, or Customize prompt… again.
+  // A request while the card is open: Point at your prompt again… in Settings,
+  // Edit the prompt as text… in the palette, or Edit the prompt… again.
   const firstRequest = useRef(opening.at);
   const asked = opening.view;
   useEffect(() => {
@@ -761,9 +761,9 @@ export function PromptCard({
       )}
       {confirmForget && (
         <ConfirmDialog
-          title="Forget your game's prompt?"
+          title="Remove your game's prompt?"
           body={`Vosh stops reading your prompt for ${owner}, and the game's own prompt shows again. Your design stays saved.`}
-          confirmLabel="Forget"
+          confirmLabel="Remove"
           onConfirm={forget}
           onCancel={() => setConfirmForget(false)}
         />

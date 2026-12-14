@@ -239,7 +239,7 @@ export interface VitalsOptions {
   hit: boolean;
 }
 
-/** What Reset to default under Customize vitals puts back. Every vital
+/** What Reset to default under Edit the vitals puts back. Every vital
  *  on in today's order with Default colors, your opponent on top,
  *  Current and max, Line, and the warning and Show each hit off. Your style, where your
  *  vitals show and Hide vitals while your prompt is pinned stay as they

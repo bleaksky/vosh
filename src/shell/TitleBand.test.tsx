@@ -109,19 +109,19 @@ describe('the Settings button in the title band', () => {
     expect(labels(draw('macos', true)).slice(1)).toEqual([
       'Arrange panes',
       'Search commands',
-      'Hide panel',
+      'Hide the panel',
       'Settings',
     ]);
     expect(labels(draw('macos', false)).slice(1)).toEqual([
       'Search commands',
-      'Show panel',
+      'Show the panel',
       'Settings',
     ]);
     for (const platform of ['windows', 'linux'] as const) {
       expect(labels(draw(platform, true)).slice(1), platform).toEqual([
         'Arrange panes',
         'Search commands',
-        'Hide panel',
+        'Hide the panel',
         'Settings',
         'Minimize',
         'Maximize',
@@ -129,7 +129,7 @@ describe('the Settings button in the title band', () => {
       ]);
       expect(labels(draw(platform, false)).slice(1), platform).toEqual([
         'Search commands',
-        'Show panel',
+        'Show the panel',
         'Settings',
         'Minimize',
         'Maximize',
@@ -143,8 +143,8 @@ describe('the Settings button in the title band', () => {
       attr(button(draw(platform, true), label).tag, 'aria-keyshortcuts');
     expect(keys('macos', 'Search commands')).toBe('Meta+K');
     expect(keys('windows', 'Search commands')).toBe('Control+K');
-    expect(keys('macos', 'Hide panel')).toBe('Meta+Shift+L');
-    expect(keys('windows', 'Hide panel')).toBe('Control+Shift+L');
+    expect(keys('macos', 'Hide the panel')).toBe('Meta+Shift+L');
+    expect(keys('windows', 'Hide the panel')).toBe('Control+Shift+L');
     expect(keys('macos', 'Settings')).toBe('Meta+,');
     expect(keys('windows', 'Settings')).toBe('Control+,');
   });
@@ -173,7 +173,7 @@ describe('the Settings button in the title band', () => {
     ] as const) {
       const html = draw(platform, panelOpen);
       const gear = button(html, 'Settings');
-      const panel = button(html, panelOpen ? 'Hide panel' : 'Show panel');
+      const panel = button(html, panelOpen ? 'Hide the panel' : 'Show the panel');
       expect(attr(gear.tag, 'type')).toBe('button');
       expect(attr(gear.tag, 'class')).toBe('shell-icon-button');
       // The same 16 px glyph, stroked at 1.25 with round caps and joins.

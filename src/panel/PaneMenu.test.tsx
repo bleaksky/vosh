@@ -215,13 +215,13 @@ describe('PaneMenu', () => {
     }
   });
 
-  it('offers Unfold pane on a folded pane', () => {
+  it('offers Unfold the pane on a folded pane', () => {
     const leaf: PaneLeaf = { id: 'leaf-map', pane: 'map', weight: 1, props: {}, folded: true };
     const html = renderToStaticMarkup(<PaneMenu leaf={leaf} anchor={anchor} onClose={() => {}} />);
-    expect(menuRows(html)[0]).toBe('Unfold pane');
+    expect(menuRows(html)[0]).toBe('Unfold the pane');
   });
 
-  it('offers to edit the plugin of a Lua pane before Close pane', () => {
+  it('offers to edit the plugin of a Lua pane before Close the pane', () => {
     const leaf: PaneLeaf = {
       id: 'leaf-weather',
       pane: 'lua',
@@ -232,12 +232,12 @@ describe('PaneMenu', () => {
     const node = drawn.rows as ReactNode;
     const list = rows(node).map((row) => (row === '---' ? row : label(row)));
     expect(list).toEqual([
-      'Fold pane',
+      'Fold the pane',
       'Arrange panes',
       '---',
       'Edit weather_pane in Scripts…',
       '---',
-      'Close pane',
+      'Close the pane',
     ]);
     const edit = items(node).find((row) => label(row).startsWith('Edit'));
     // Closing hands the caret back to the command line.
@@ -250,11 +250,11 @@ describe('PaneMenu', () => {
     }
   });
 
-  it('opens on Fold pane and Arrange panes and ends on Close pane, with nothing else that moves a pane', () => {
+  it('opens on Fold the pane and Arrange panes and ends on Close the pane, with nothing else that moves a pane', () => {
     for (const pane of ['map', 'affects', 'group', 'stats', 'chat'] as const) {
       const rows = menuRows(menu(pane));
-      expect(rows.slice(0, 2), pane).toEqual(['Fold pane', 'Arrange panes']);
-      expect(rows.at(-1), pane).toBe('Close pane');
+      expect(rows.slice(0, 2), pane).toEqual(['Fold the pane', 'Arrange panes']);
+      expect(rows.at(-1), pane).toBe('Close the pane');
       expect(
         rows.filter((row) => /^(Split|Show here|Move to)/.test(row)),
         pane,

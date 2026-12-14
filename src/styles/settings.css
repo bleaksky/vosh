@@ -2393,13 +2393,16 @@
   min-width: 0;
 }
 
+/* The move button wraps under the Group field when both don't fit, so a
+   long label like Move out of the groups never squeezes the field. */
 .st-auto-batch-move {
   flex: 1 1 auto;
+  flex-wrap: wrap;
 }
 
 .st-auto-batch-move .st-combo {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 120px;
+  min-width: 120px;
 }
 
 /* MUD text in the list and cards: alias names, macro keys, commands. */

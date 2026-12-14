@@ -84,7 +84,7 @@ describe('a trigger the mark names no longer hides your prompt', () => {
     const store = await load();
     gag('my-capture');
     expect([...store.getPromptGags()]).toEqual(['my-capture']);
-    // You told Vosh your prompt in Customize prompt, so the session
+    // You told Vosh your prompt in Edit the prompt, so the session
     // forgot the trigger.
     fire('vosh://prompt-config-changed', { profile: 'default' });
     await settle();

@@ -113,7 +113,7 @@ export function LuaPaneView({
       <>
         <p className="pane-empty">You removed {plugin}, so nothing fills this pane.</p>
         <div className="pane-lua-close">
-          <Button onClick={onClose}>Close pane</Button>
+          <Button onClick={onClose}>Close the pane</Button>
         </div>
       </>
     );

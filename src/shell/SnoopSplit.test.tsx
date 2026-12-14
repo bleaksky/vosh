@@ -358,13 +358,13 @@ describe('the strip buttons', () => {
   });
 
   describe('the more menu (board 02)', () => {
-    it('holds Stop, Stop every snoop, Find with its keys, Open in a window and Fold', async () => {
+    it('holds Stop, Stop all snoops, Find with its keys, Open in a window and Fold', async () => {
       snoops([live('Tolliver'), live('Maren'), live('Orla')], 'Tolliver', ['Maren']);
       const split = await mount();
       split.more();
       expect(split.items()).toEqual([
-        'Stop snooping Tolliver',
-        'Stop every snoop',
+        'Stop the snoop of Tolliver',
+        'Stop all snoops',
         FIND,
         'Open in a window',
         'Fold',
@@ -386,9 +386,9 @@ describe('the strip buttons', () => {
       snoops([live('Tolliver'), live('Orla')], 'Tolliver');
       const split = await mount();
       split.more();
-      await split.press('Stop snooping Tolliver');
+      await split.press('Stop the snoop of Tolliver');
       split.more();
-      await split.press('Stop every snoop');
+      await split.press('Stop all snoops');
       split.more();
       await split.press('Open in a window');
       split.more();

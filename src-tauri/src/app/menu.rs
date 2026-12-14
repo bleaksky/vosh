@@ -40,7 +40,7 @@ pub(crate) struct MenuState {
     pub(crate) sessions: usize,
     /// The sessions sidebar shows in the main window.
     pub(crate) sessions_shown: bool,
-    /// The sidebar holds a pane, so View names it Show sidebar.
+    /// The sidebar holds a pane, so View names it Show the sidebar.
     #[serde(default)]
     pub(crate) sidebar_holds_panes: bool,
     /// The sidebar toggle shows though one session is open, as it does
@@ -95,14 +95,14 @@ enum SessionRow {
 /// Disconnect follows on its own while a session is connected.
 #[cfg(target_os = "macos")]
 const SESSION_ROWS: [SessionRow; 10] = [
-    SessionRow::Item("session-edit", "Edit connection…"),
+    SessionRow::Item("session-edit", "Edit the connection…"),
     SessionRow::Separator,
     SessionRow::Item("session-new", "New session…"),
     SessionRow::Item("session-next", "Next session"),
     SessionRow::Item("session-previous", "Previous session"),
     SessionRow::Separator,
-    SessionRow::Item("session-rename", "Rename session…"),
-    SessionRow::Item("session-close", "Close session"),
+    SessionRow::Item("session-rename", "Rename the session…"),
+    SessionRow::Item("session-close", "Close the session"),
     SessionRow::Item("close-window", "Close window"),
     SessionRow::Item("profile-save", "Save profile"),
 ];
@@ -115,7 +115,7 @@ fn between_sessions(state: &MenuState) -> bool {
     state.sessions >= 2
 }
 
-/// Whether Show sessions takes a click: between sessions, and while the
+/// Whether Show the sessions takes a click: between sessions, and while the
 /// sidebar toggle shows for a sidebar that holds a pane.
 #[cfg(target_os = "macos")]
 fn sidebar_toggles(state: &MenuState) -> bool {
@@ -127,9 +127,9 @@ fn sidebar_toggles(state: &MenuState) -> bool {
 #[cfg(target_os = "macos")]
 fn sidebar_label(state: &MenuState) -> &'static str {
     if state.sidebar_holds_panes {
-        "Show sidebar"
+        "Show the sidebar"
     } else {
-        "Show sessions"
+        "Show the sessions"
     }
 }
 
@@ -228,8 +228,8 @@ enum Route {
     /// Open Help, or bring it to the front.
     OpenHelp,
     /// Close what is in front. Settings and Help close. In the main
-    /// window the command runs, Close window or Close session, and asks
-    /// first while a session it ends is connected. So Close session never
+    /// window the command runs, Close window or Close the session, and asks
+    /// first while a session it ends is connected. So Close the session never
     /// closes a game from Settings.
     CloseFront,
     /// Copy in the window in front.
@@ -308,7 +308,7 @@ fn snoop_listed(state: &MenuState) -> bool {
     state.snoops > 0
 }
 
-/// A row in Choose theme.
+/// A row in Choose a theme.
 #[cfg(target_os = "macos")]
 #[derive(Debug, PartialEq, Eq)]
 enum ThemeRow<'a> {

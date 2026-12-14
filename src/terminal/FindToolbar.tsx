@@ -202,7 +202,7 @@ export const FindToolbar = forwardRef<FindToolbarHandle, Props>(function FindToo
       className="ov-find"
       hidden={hidden}
       role="search"
-      aria-label="Find in scrollback"
+      aria-label="Find in the scrollback"
       // Stop wheel from leaking into the terminal area so scrolling
       // over the toolbar does not open the split scrollback view.
       onWheel={(e) => e.stopPropagation()}
@@ -220,7 +220,7 @@ export const FindToolbar = forwardRef<FindToolbarHandle, Props>(function FindToo
         ref={inputRef}
         type="text"
         className="ov-find-input"
-        placeholder="Find in scrollback"
+        placeholder="Find in the scrollback"
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"
@@ -231,7 +231,7 @@ export const FindToolbar = forwardRef<FindToolbarHandle, Props>(function FindToo
           resetSearch();
         }}
         onKeyDown={handleKeyDown}
-        aria-label="Find in scrollback"
+        aria-label="Find in the scrollback"
       />
       <span
         className={`ov-find-count${status === 'miss' ? ' is-miss' : ''}`}

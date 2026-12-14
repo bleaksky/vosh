@@ -4,7 +4,7 @@ import { Button, CheckIcon, ChevronDownIcon, VisuallyHidden } from '../ui';
 import { MenuItem } from '../ui/MenuSurface';
 import { CardMenu } from './CardMenu';
 
-// A compact button at the foot of Customize prompt that reads the
+// A compact button at the foot of Edit the prompt that reads the
 // current choice with a chevron and opens a card menu of the choices,
 // the current one checked on the right as the pane menus check theirs.
 // Where your prompt shows and the preview both use it. A screen reader

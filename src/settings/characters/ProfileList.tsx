@@ -493,13 +493,13 @@ export function ProfileList({
             disabled={menuSelected}
             onSelect={pick(() => void run(() => profileSwitch(menu.name, selectedSession)))}
           >
-            Switch to this profile
+            Use this profile
           </MenuItem>
           <MenuItem onSelect={pick(() => setEditing({ kind: 'rename', name: menu.name }))}>
             Rename…
           </MenuItem>
           <MenuItem onSelect={pick(() => setEditing({ kind: 'duplicate', name: menu.name }))}>
-            Duplicate…
+            Make a copy…
           </MenuItem>
           <MenuItem onSelect={pick(() => exportProfile(menu.name))}>Export to Downloads</MenuItem>
           <MenuSeparator />

@@ -54,7 +54,7 @@ export interface SessionsSidebar {
    *  its column. */
   overlay: boolean;
   /** The sidebar shows, in its column or over the terminal, so the
-   *  toggle reads pressed and Hide sessions is what it offers. */
+   *  toggle reads pressed and Hide the sessions is what it offers. */
   pressed: boolean;
   /** Two or more sessions are open, or the sidebar holds a pane in a
    *  window wide enough for it, so the toggle shows. */

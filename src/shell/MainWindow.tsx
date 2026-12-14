@@ -140,7 +140,7 @@ function MainWindow() {
     () => (sessionsShown && panelLayout ? allPanes(panelLayout.sidebar) : []),
     [sessionsShown, panelLayout],
   );
-  // Rename session… names the selected session in its row while the
+  // Rename the session… names the selected session in its row while the
   // sidebar shows, and in the session popover's own form while it
   // does not, as with one session.
   const sidebar = useRef<SessionSidebarHandle | null>(null);
@@ -275,7 +275,7 @@ function MainWindow() {
   // front and a copy put the caret back on the command line.
   const { handleTerminalMouseUp, handleAppMouseUp } = useWindowFocus({ focusInput, middleClick });
 
-  // Find in scrollback. A match up in scrollback shows in the split.
+  // Find in the scrollback. A match up in scrollback shows in the split.
   const { findOpen, openFind, findToolbarRef, finds, closeFind, submitFind, onFindResults } =
     useFind({
       session: selected,

@@ -105,9 +105,9 @@ export function MapPaneControls(props: Props) {
           {style === 'tileset' && (
             <>
               <MenuSeparator />
-              <MenuItem onSelect={run(props.onLoadTileset)}>Load tileset…</MenuItem>
+              <MenuItem onSelect={run(props.onLoadTileset)}>Load a tileset…</MenuItem>
               {tilesetLoaded && (
-                <MenuItem onSelect={run(props.onClearTileset)}>Clear tileset</MenuItem>
+                <MenuItem onSelect={run(props.onClearTileset)}>Remove the tileset</MenuItem>
               )}
             </>
           )}
@@ -134,7 +134,7 @@ export function MapPaneControls(props: Props) {
                 disabled={isResetView(view3d)}
                 onSelect={run(() => props.onView3d(resetView(view3d)))}
               >
-                Reset view
+                Reset the view
               </MenuItem>
             </>
           )}

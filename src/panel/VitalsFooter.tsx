@@ -66,7 +66,7 @@ import { useVitalsHits } from './useVitalsHits';
 // turns a vital warn under two thirds and danger under one third. The
 // rules live in vitalsView.ts.
 //
-// Customize vitals sets which vitals show and their order, and puts
+// Edit the vitals sets which vitals show and their order, and puts
 // your opponent's row on top or at the bottom, or drops it. The footer
 // holds the height of the vitals that show, and room for every vital
 // you left on only while it waits for your vitals at login.
@@ -82,12 +82,12 @@ import { useVitalsHits } from './useVitalsHits';
 // its health on the right. Out of a fight it draws nothing and the
 // panes take its room.
 
-// A color you pick for a vital under Customize vitals is a slot of the
+// A color you pick for a vital under Edit the vitals is a slot of the
 // play palette, so it follows Color vision, lifted to 3:1 on the panel.
 // It colors the vital's label and its meter, never the number, and low
 // and warn still turn the meter and the value.
 
-// Show each hit, under Customize vitals, leaves the part a hit took
+// Show each hit, under Edit the vitals, leaves the part a hit took
 // pale on every style with a fill, and Ladders holds its last peak lit
 // (vitalsHit.ts, useVitalsHits.ts). Text and the status line leave it
 // out.

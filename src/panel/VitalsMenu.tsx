@@ -19,9 +19,9 @@ import {
 // on the status line's vitals. It opens at the pointer, as the terminal's menu does, with
 // Style and Values, each a submenu with a check on your pick, Style's
 // with a line between families of styles, then
-// Customize vitals…, which opens Settings there. Under Text it adds Edit
+// Edit the vitals…, which opens Settings there. Under Text it adds Edit
 // your text…, which opens the card for your text, and Values goes quiet, since your text writes its own
-// values. Colors stay in Customize vitals. A pick saves alone for the
+// values. Colors stay in Edit the vitals. A pick saves alone for the
 // profile, then tells every window, so the footer, the status line and
 // Settings follow at once. The footer and the status line take no
 // focus, so the keyboard reaches every choice in Settings.
@@ -178,7 +178,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
             openSettingsAt();
           }}
         >
-          Customize vitals…
+          Edit the vitals…
         </MenuItem>
       </MenuSurface>
       {sub}

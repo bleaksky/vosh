@@ -70,27 +70,27 @@ export type MoreItem = { id: MoreItemId; label: string; danger?: boolean } | 'se
 const CHANGE_CODES: MoreItem = { id: 'change-codes', label: 'Change codes…' };
 const POINT: MoreItem = { id: 'point', label: 'Point at the line instead…' };
 const USE_CODES: MoreItem = { id: 'use-codes', label: 'Use Forsaken Lands prompt codes…' };
-const FORGET: MoreItem = { id: 'forget', label: "Forget your game's prompt", danger: true };
+const FORGET: MoreItem = { id: 'forget', label: "Remove your game's prompt", danger: true };
 
 /** The card's title, which names it to a reader too, and the name of
  *  its More button. A vitals text has its own title, which keeps it
- *  apart from Customize vitals…, which opens Settings. */
+ *  apart from Edit the vitals…, which opens Settings. */
 export function cardNames(kind: 'prompt' | 'vitals'): { title: string; options: string } {
   return kind === 'vitals'
     ? { title: 'Your vitals text', options: 'Vitals text options' }
-    : { title: 'Customize prompt', options: 'Prompt options' };
+    : { title: 'Edit the prompt', options: 'Prompt options' };
 }
 
 /** What More offers on the vitals text card, which reads no prompt:
- *  Customize vitals…, which opens Settings there. */
+ *  Edit the vitals…, which opens Settings there. */
 export const VITALS_MORE: readonly MoreItem[] = [
-  { id: 'customize-vitals', label: 'Customize vitals…' },
+  { id: 'customize-vitals', label: 'Edit the vitals…' },
 ];
 
 /** What More in the card's header offers. On The Forsaken Lands: Change
  *  codes… only when the game sent no prompt setting this session, then
  *  Point at the line instead…. On another game: the code reader. Then
- *  Forget your game's prompt after a separator, once the profile has a
+ *  Remove your game's prompt after a separator, once the profile has a
  *  capture. The capture steps that read codes offer nothing, and
  *  pointing at the line offers no second way to point at it. */
 export function moreItems(input: {
@@ -829,7 +829,7 @@ export function takeBackOnto(now: PromptConfig, entry: UndoEntry): PromptConfig 
 export type CardRequestView = 'design' | 'text' | 'point';
 
 /** A request to open the card, counted so the card, open already, hears
- *  the same request again, such as Edit prompt as text… after you went
+ *  the same request again, such as Edit the prompt as text… after you went
  *  back to the parts. */
 export interface CardRequest {
   view: CardRequestView;
