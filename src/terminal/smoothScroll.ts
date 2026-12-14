@@ -9,6 +9,13 @@
 // the edge the lines leave from, so the lines that come in slide in. At
 // rest the screen sits on whole rows and shifts nothing.
 
+/** A line xterm keeps track of through trimmed history. */
+export interface SmoothMark {
+  readonly line: number;
+  readonly isDisposed: boolean;
+  dispose(): void;
+}
+
 /** What the scroller reads and moves. */
 export interface SmoothView {
   /** The buffer row at the top of the pane. */
@@ -20,6 +27,8 @@ export interface SmoothView {
   scrollLines(lines: number): void;
   /** Shift the pane's screen down by `px`, up when negative. */
   shift(px: number): void;
+  /** Keep track of buffer row `row`, or null when the pane cannot. */
+  mark(row: number): SmoothMark | null;
 }
 
 /** How quickly the history eases toward its target, the time it takes to
@@ -62,6 +71,14 @@ export class SmoothScroll {
   // The row this scroller left xterm on. Another row means something else
   // scrolled the pane meanwhile.
   private row: number | null = null;
+  // The row height the positions count in.
+  private cellH = 0;
+  // A line of the history and the row it was on. A full buffer drops its
+  // oldest lines as new output comes, and xterm moves the pane up a row
+  // for each so the text holds still. The line moves up with it, so the
+  // scroller moves its positions as far, and the slide goes on.
+  private anchor: SmoothMark | null = null;
+  private anchorAt = 0;
   private raf = 0;
   private last = 0;
 
@@ -78,6 +95,7 @@ export class SmoothScroll {
     const v = this.view();
     const cellH = v?.cellH() ?? 0;
     if (!v || cellH <= 0 || px === 0) return;
+    this.trimmed(cellH);
     this.follow(v, cellH);
     const max = v.baseY() * cellH;
     this.target = Math.min(max, Math.max(0, this.target + px));
@@ -99,14 +117,38 @@ export class SmoothScroll {
     const v = this.view();
     if (v) v.shift(0);
     this.row = null;
+    this.anchor?.dispose();
+    this.anchor = null;
   }
 
-  // Take up the pane where something else left it, unshifted.
+  // Move the positions with the rows a full buffer dropped, or take up the
+  // pane afresh when the line itself went.
+  private trimmed(cellH: number): void {
+    const anchor = this.anchor;
+    if (!anchor || this.row === null || cellH !== this.cellH) return;
+    if (anchor.isDisposed || anchor.line < 0) {
+      this.row = null;
+      return;
+    }
+    const moved = anchor.line - this.anchorAt;
+    if (moved === 0) return;
+    this.anchorAt = anchor.line;
+    this.row += moved;
+    this.pos = Math.max(0, this.pos + moved * cellH);
+    this.target = Math.max(0, this.target + moved * cellH);
+  }
+
+  // Take up the pane where something else left it, unshifted, and at the
+  // row height it has now.
   private follow(v: SmoothView, cellH: number): void {
     const top = v.viewportY();
-    if (this.row === top) return;
+    if (this.row === top && this.cellH === cellH) return;
     this.pos = this.target = top * cellH;
     this.row = top;
+    this.cellH = cellH;
+    this.anchor?.dispose();
+    this.anchor = v.mark(top);
+    this.anchorAt = this.anchor?.line ?? 0;
     v.shift(0);
   }
 
@@ -115,8 +157,10 @@ export class SmoothScroll {
     const v = this.view();
     const cellH = v?.cellH() ?? 0;
     if (!v || cellH <= 0) return;
-    // A page key, the scrollbar or find moved the pane meanwhile.
-    if (this.row !== v.viewportY()) {
+    this.trimmed(cellH);
+    // A page key, the scrollbar or find moved the pane meanwhile, or the
+    // rows changed height.
+    if (this.row !== v.viewportY() || this.cellH !== cellH) {
       this.follow(v, cellH);
       return;
     }
@@ -130,6 +174,17 @@ export class SmoothScroll {
     this.row = v.viewportY();
     v.shift(this.row === row ? shift : 0);
     if (this.pos !== this.target) {
+      this.raf = this.frames.request(this.step);
+      return;
+    }
+    // A trackpad or a fine wheel can leave the history between two rows.
+    // It settles on the next row the way it went, so the screen rests
+    // unshifted, and a slide down to the last row reaches the bottom.
+    const rows = this.pos / cellH;
+    if (Math.abs(rows - Math.round(rows)) > 1e-6) {
+      const max = v.baseY() * cellH;
+      const settle = (this.down ? Math.ceil(rows) : Math.floor(rows)) * cellH;
+      this.target = Math.min(max, Math.max(0, settle));
       this.raf = this.frames.request(this.step);
       return;
     }

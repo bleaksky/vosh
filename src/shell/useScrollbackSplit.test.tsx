@@ -61,6 +61,7 @@ function history(): TerminalHandle {
       if (px !== 0) calls.push(`shiftScreen(${px})`);
     },
     bufferView: () => ({ viewportY: historyAtBottom ? 200 : 100, baseY: 200 }),
+    markLine: () => null,
     scrollPages: (n: number) => calls.push(`scrollPages(${n})`),
     contentSize: () => historyContent,
     isAtBottom: () => historyAtBottom,

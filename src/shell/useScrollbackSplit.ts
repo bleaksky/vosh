@@ -412,6 +412,7 @@ export function useScrollbackSplit({
           cellH: () => h.grid()?.cellH ?? 0,
           scrollLines: (n) => h.scrollLines(n),
           shift: (px) => h.shiftScreen(px),
+          mark: (row) => h.markLine(row),
         };
       },
       (atBottom) => {
@@ -481,10 +482,15 @@ export function useScrollbackSplit({
   }, [terminalAreaRef, termRef, historyTermRef, setSplitOpen, wheelLinesRef]);
 
   // A split that closes or another session's showing ends the slide on a
-  // whole row, so a kept pane waits unshifted.
+  // whole row, so a kept pane waits unshifted. A selection in the history
+  // goes with the split, since the pane stays mounted out of sight, and a
+  // selection there would still copy and hold your prompt's clock. A drag
+  // carried into the live pane selected there before the split closed.
   useEffect(() => {
-    if (!splitOpen) smoothRef.current?.stop();
-  }, [splitOpen, session]);
+    if (splitOpen) return;
+    smoothRef.current?.stop();
+    historyTermRef.current?.clearSelection();
+  }, [splitOpen, session, historyTermRef]);
 
   // Open or close the scrollback split, the keyboard twin of a middle
   // click. The native grid splits itself when it scrolls back, so it

@@ -466,15 +466,16 @@ export function Terminal({
     // while you play. Output that comes meanwhile waits and follows the
     // scrollback in order, and the split shows the pane only once xterm has
     // parsed it all (contentSize). It holds output from its mount, so
-    // nothing lands above the scrollback it has yet to write. The live pane
-    // loads at once.
-    let held: SessionOutput[] | null = quietRef.current ? [] : null;
+    // nothing lands above the scrollback it has yet to write, and your
+    // echoes wait with it in the order they came. The live pane loads at
+    // once.
+    let held: (() => void)[] | null = quietRef.current ? [] : null;
     let loading = quietRef.current;
     let stopSlices: (() => void) | null = null;
     const release = () => {
       const waiting = held;
       held = null;
-      waiting?.forEach((out) => takeOutput(out));
+      waiting?.forEach((run) => run());
     };
     // The pane is out of sight: kept after the split closed, or still
     // priming. A refill then goes in slices too, and one you can see goes
@@ -493,7 +494,17 @@ export function Terminal({
       held ??= [];
       stopSlices = inSlices(
         text,
-        (part) => writer.local(paint(part)),
+        (part) => {
+          // A part that fails to paint goes in as it is, so the load
+          // still ends and lets the held output go.
+          let painted = part;
+          try {
+            painted = paint(part);
+          } catch {
+            // keep the part unpainted
+          }
+          writer.local(painted);
+        },
         () => {
           stopSlices = null;
           writer.local(finish());
@@ -521,10 +532,11 @@ export function Terminal({
       stopSlices?.();
       stopSlices = null;
       const sliced = quietRef.current && outOfSight();
-      if (sliced) {
-        loading = true;
-        held ??= [];
-      }
+      // What waits came before this fill asked for the scrollback, and the
+      // session keeps every line before it sends it, so the scrollback this
+      // fill writes holds it already.
+      if (sliced || held) held = [];
+      if (sliced) loading = true;
       writer.dispose();
       writer = new RegionWriter(term);
       writer.setEchoMark(echoMarkNow());
@@ -758,7 +770,7 @@ export function Terminal({
     onOutput(
       (from) => from === session,
       (out) => {
-        if (held) held.push(out);
+        if (held) held.push(() => takeOutput(out));
         else takeOutput(out);
       },
     ).then((unlisten) => {
@@ -805,7 +817,9 @@ export function Terminal({
       host,
       write: (data) => {
         const text = typeof data === 'string' ? data : localDecoder.decode(data);
-        mirror.write(() => writer.local(text));
+        const run = () => mirror.write(() => writer.local(text));
+        if (held) held.push(run);
+        else run();
       },
       outputTaken: () => outputTaken,
       region: () => writer.region(),

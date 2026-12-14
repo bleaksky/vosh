@@ -22,11 +22,24 @@ describe('placement', () => {
 
 // A pane of 1,000 rows of history, 20 px a row, and frames the test runs.
 function pane(top = 500) {
-  const state = { top, base: 1000, shift: 0, shifts: [] as number[], scrolls: 0 };
+  const state = { top, base: 1000, cellH: 20, shift: 0, shifts: [] as number[], scrolls: 0 };
+  // Lines the pane keeps track of, which a trim moves up.
+  const marks: { line: number; isDisposed: boolean; dispose: () => void }[] = [];
   const view: SmoothView = {
     viewportY: () => state.top,
     baseY: () => state.base,
-    cellH: () => 20,
+    cellH: () => state.cellH,
+    mark: (row) => {
+      const m = {
+        line: row,
+        isDisposed: false,
+        dispose: () => {
+          m.isDisposed = true;
+        },
+      };
+      marks.push(m);
+      return m;
+    },
     scrollLines: (n) => {
       state.top = Math.min(state.base, Math.max(0, state.top + n));
       state.scrolls += 1;
@@ -56,7 +69,13 @@ function pane(top = 500) {
       queue.shift()!(time);
     }
   };
-  return { state, scroll, run, rests, queue };
+  // A full buffer drops its oldest `n` lines, and xterm moves the pane up
+  // as many rows so its text holds still.
+  const trim = (n: number) => {
+    state.top = Math.max(0, state.top - n);
+    for (const m of marks) m.line -= n;
+  };
+  return { state, scroll, run, rests, queue, trim };
 }
 
 describe('SmoothScroll', () => {
@@ -130,6 +149,53 @@ describe('SmoothScroll', () => {
     scroll.by(20);
     run();
     expect(state.top).toBe(301);
+  });
+
+  it('settles on the next row the way it went, unshifted', () => {
+    // A trackpad sends travel that is no whole number of rows.
+    const { state, scroll, run, rests } = pane();
+    scroll.by(7);
+    run();
+    expect(state.top).toBe(501);
+    expect(state.shift).toBe(0);
+    expect(rests).toEqual([false]);
+    scroll.by(-7);
+    run();
+    expect(state.top).toBe(500);
+    expect(state.shift).toBe(0);
+  });
+
+  it('reaches the bottom from a few pixels short of it and says so', () => {
+    const { state, scroll, run, rests } = pane(999);
+    scroll.by(13);
+    run();
+    expect(state.top).toBe(1000);
+    expect(rests).toEqual([true]);
+  });
+
+  it('slides on while a full buffer drops its oldest lines', () => {
+    const { state, scroll, run, rests, trim } = pane();
+    scroll.by(100);
+    run(2);
+    // Two lines of new output push two old ones out.
+    trim(2);
+    run();
+    // Five rows down from where the text was, now two rows higher.
+    expect(state.top).toBe(503);
+    expect(state.shift).toBe(0);
+    expect(rests).toEqual([false]);
+  });
+
+  it('counts afresh in the new row height', () => {
+    const { state, scroll, run } = pane();
+    scroll.by(20);
+    run();
+    expect(state.top).toBe(501);
+    // A new line height in Settings keeps the top row.
+    state.cellH = 24;
+    scroll.by(24);
+    run();
+    expect(state.top).toBe(502);
   });
 
   it('stops unshifted on a whole row', () => {
