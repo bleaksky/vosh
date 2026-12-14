@@ -72,6 +72,9 @@ pub(crate) struct StateInner {
     pub(crate) list_snapshot: HashMap<String, std::sync::Arc<Vec<String>>>,
     /// The call running now, while one runs.
     pub(crate) call: Option<CallInfo>,
+    /// The Lua that runs is a trigger's, for a line the game sent, so
+    /// `mud.gag` and `mud.replace` act on that line.
+    pub(crate) on_line: bool,
 }
 
 impl StateInner {

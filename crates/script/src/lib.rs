@@ -382,6 +382,34 @@ impl ScriptEngine {
         self.finish(owner, &Site::Entry, called)
     }
 
+    /// Run the body of a trigger's Script action, as [`Self::run_body`]
+    /// does, for the line the trigger matched, so `mud.gag` and
+    /// `mud.replace` act on it.
+    pub fn run_trigger_body(
+        &mut self,
+        owner: &Owner,
+        body: &str,
+        captures: &[String],
+    ) -> ScriptOutcome {
+        self.on_line(|engine| engine.run_body(owner, body, captures))
+    }
+
+    /// Run `f` with the Lua marked as running for a line the game sent,
+    /// and then as before.
+    fn on_line<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let set = |engine: &Self, on: bool| {
+            engine
+                .state
+                .cell
+                .lock()
+                .is_ok_and(|mut s| std::mem::replace(&mut s.on_line, on))
+        };
+        let before = set(self, true);
+        let out = f(self);
+        set(self, before);
+        out
+    }
+
     /// Load a plugin or a loose script, or load it again. `owner` names
     /// the plugin or the loose file, and `chunk` is the chunk name its
     /// errors name, like `@vitals_alert/main.lua`.
@@ -588,19 +616,21 @@ impl ScriptEngine {
         if hits.is_empty() {
             return ScriptOutcome::default();
         }
-        self.in_event(Event::Line, |engine| {
-            let mut acc = ScriptOutcome::default();
-            for hit in hits {
-                let site = Site::LuaTrigger {
-                    name: hit.name.clone(),
-                    callback_id: hit.callback_id,
-                };
-                let handled = engine.run_callback(hit.callback_id, &site, |lua| {
-                    Ok(Value::Table(hit.to_lua(lua)?))
-                });
-                acc.append(handled.outcome());
-            }
-            acc
+        self.on_line(|engine| {
+            engine.in_event(Event::Line, |engine| {
+                let mut acc = ScriptOutcome::default();
+                for hit in hits {
+                    let site = Site::LuaTrigger {
+                        name: hit.name.clone(),
+                        callback_id: hit.callback_id,
+                    };
+                    let handled = engine.run_callback(hit.callback_id, &site, |lua| {
+                        Ok(Value::Table(hit.to_lua(lua)?))
+                    });
+                    acc.append(handled.outcome());
+                }
+                acc
+            })
         })
     }
 
@@ -1202,6 +1232,63 @@ mod tests {
         .unwrap();
         let outcome = e.match_line("The goblin is DEAD!").unwrap();
         assert_eq!(outcome.actions, vec![Action::Send("loot goblin".into())]);
+    }
+
+    #[test]
+    fn a_trigger_hides_or_changes_the_line_it_matched() {
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r#"
+            mud.trigger("fly", "^(.+) flies (\\w+)\\.$", function(c)
+                mud.replace(c[2] .. " flies {red}" .. c[3] .. "{reset}.")
+            end)
+            mud.trigger("hush", "hungry", function() mud.gag() end)
+            "#,
+            "t",
+        )
+        .unwrap();
+        assert_eq!(
+            e.match_line("A raven flies west.").unwrap().actions,
+            vec![Action::Replace("A raven flies {red}west{reset}.".into())]
+        );
+        assert_eq!(
+            e.match_line("You are hungry.").unwrap().actions,
+            vec![Action::Gag]
+        );
+        // The body of a trigger's Script action acts on its line too.
+        let body = e
+            .run_trigger_body(&Owner::trigger("dawn"), "mud.gag()", &[])
+            .unwrap();
+        assert_eq!(body.actions, vec![Action::Gag]);
+    }
+
+    #[test]
+    fn gag_and_replace_refuse_to_run_away_from_a_line() {
+        let mut e = ScriptEngine::new().unwrap();
+        for (code, name) in [("mud.gag()", "gag"), ("mud.replace('hi')", "replace")] {
+            let typed = e.eval(code, "=#lua");
+            assert!(typed.failed, "{code}");
+            assert!(
+                matches!(&typed.actions[..], [Action::Error { text, .. }]
+                    if text.contains(&format!("mud.{name} works only in a trigger"))),
+                "{:?}",
+                typed.actions
+            );
+            // An alias body runs for a line you typed, not one the game sent.
+            let alias = e.run_body(&Owner::trigger("go"), code, &[]);
+            assert!(alias.failed, "{code}");
+        }
+        // A timer a trigger set runs later, when its line has shown.
+        e.eval(
+            r#"mud.trigger("late", "boom", function() mud.timer(0, function() mud.gag() end) end)"#,
+            "t",
+        )
+        .unwrap();
+        let fired = e.match_line("boom").unwrap();
+        let Some(Action::Timer { callback_id, .. }) = fired.actions.first() else {
+            panic!("expected a timer, got {:?}", fired.actions);
+        };
+        assert!(e.fire_timer(*callback_id).failed);
     }
 
     #[test]
