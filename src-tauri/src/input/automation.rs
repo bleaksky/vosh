@@ -14,6 +14,8 @@ use crate::session::switches::Hold;
 
 pub(super) fn slash_alias(profile: &mut Profile, c: &Connection, args: &str) -> InputResult {
     let (name, expansion) = split_first_word(args);
+    // Braces keep the commands in them for the alias, as in TinTin.
+    let expansion = super::slash::unbrace(expansion);
     if name.is_empty() {
         return InputResult::error("usage #alias <name> <expansion>");
     }
@@ -320,11 +322,13 @@ fn parse_action(input: &str) -> Result<TriggerAction, String> {
             }
         }
         "send" => {
-            if rest.is_empty() {
+            // Braces keep the commands in them for the trigger.
+            let template = super::slash::unbrace(rest);
+            if template.is_empty() {
                 Err("usage send <template>".to_string())
             } else {
                 Ok(TriggerAction::Send {
-                    template: rest.to_string(),
+                    template: template.to_string(),
                 })
             }
         }

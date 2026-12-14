@@ -3435,3 +3435,144 @@ fn delay_holds_a_command_lists_it_and_cancels_it() {
     c.clear_on_disconnect();
     assert!(run(&mut p, &mut c, "#delay").echo[0].starts_with("\x1b[2m[nothing waits"));
 }
+
+#[test]
+fn loop_runs_a_command_that_many_times() {
+    let mut p = Profile::default();
+    assert_eq!(process(&mut p, "#5 kick").bytes, b"kick\r\n".repeat(5));
+    assert_eq!(
+        process(&mut p, "#loop 3 {kick;look}").bytes,
+        b"kick\r\nlook\r\n".repeat(3)
+    );
+    // A # command you type takes the rest of the line, as #delay does.
+    assert_eq!(
+        process(&mut p, "#loop 2 kick;look").bytes,
+        b"kick\r\nlook\r\n".repeat(2)
+    );
+    // In a chain, braces keep the commands of the loop together.
+    assert_eq!(
+        process(&mut p, "look;#2 {kick;bash};smile").bytes,
+        b"look\r\nkick\r\nbash\r\nkick\r\nbash\r\nsmile\r\n"
+    );
+    // A # command in it runs each time.
+    let r = process(&mut p, "#2 {#echo hi;kick}");
+    assert_eq!(r.bytes, b"kick\r\n".repeat(2));
+    assert_eq!(r.echo, ["hi", "hi"]);
+    // Loops nest.
+    assert_eq!(
+        process(&mut p, "#2 {#3 kick;look}").bytes,
+        b"kick\r\nkick\r\nkick\r\nlook\r\n".repeat(2)
+    );
+}
+
+#[test]
+fn loop_refuses_a_count_or_command_it_cannot_run() {
+    let mut p = Profile::default();
+    let usage = crate::input::said("usage #loop <count> <command>, like #loop 3 {kick;look}");
+    for bad in [
+        "#loop",
+        "#loop 3",
+        "#loop x kick",
+        "#loop -2 kick",
+        "#0 kick",
+        "#5",
+        "#3 {}",
+    ] {
+        let r = process(&mut p, bad);
+        assert!(r.bytes.is_empty(), "{bad}");
+        assert_eq!(r.echo, std::slice::from_ref(&usage), "{bad}");
+    }
+    for big in ["10001", "99999999999"] {
+        let r = process(&mut p, &format!("#{big} kick"));
+        assert!(r.bytes.is_empty(), "{big}");
+        assert_eq!(
+            r.echo,
+            [crate::input::said(&format!(
+                "#loop {big} rejected: at most 10000"
+            ))]
+        );
+    }
+    assert_eq!(process(&mut p, "#10000 k").bytes.len(), 30_000);
+}
+
+#[test]
+fn loop_runs_each_time_with_the_rights_of_who_asked() {
+    let state = AppState::default();
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let ran = run_line_from(&state, &mut p, &mut c, "#3 kick", LineFrom::Plugin);
+    assert_eq!(ran.result.bytes, Vec::<u8>::new());
+    assert_eq!(ran.result.echo, refused("Vosh never runs #3 for a plugin."));
+    // Your Lua runs the loop, and each time it may not run #profile.
+    let ran = run_line_from(
+        &state,
+        &mut p,
+        &mut c,
+        "#2 {#profile reset;kick}",
+        LineFrom::YourLua,
+    );
+    assert!(!ran.replaced);
+    assert_eq!(ran.result.bytes, b"kick\r\n".repeat(2));
+    let refusals = ran
+        .result
+        .echo
+        .iter()
+        .filter(|l| l.contains("only when you type it"))
+        .count();
+    assert_eq!(refusals, 2, "{:?}", ran.result.echo);
+}
+
+#[test]
+fn braces_keep_the_commands_of_an_alias_a_trigger_and_a_delay() {
+    let state = AppState::default();
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let run = |p: &mut Profile, c: &mut Connection, line: &str| run_line(&state, p, c, line).result;
+    run(&mut p, &mut c, "#alias kb {kick;bash}");
+    assert_eq!(p.aliases.get("kb").unwrap().expansion, "kick;bash");
+    assert_eq!(run(&mut p, &mut c, "kb").bytes, b"kick\r\nbash\r\n");
+    // An alias may hold a loop, braces and all.
+    run(&mut p, &mut c, "#alias kb2 {#2 {kick;bash}}");
+    assert_eq!(p.aliases.get("kb2").unwrap().expansion, "#2 {kick;bash}");
+    assert_eq!(
+        run(&mut p, &mut c, "kb2").bytes,
+        b"kick\r\nbash\r\n".repeat(2)
+    );
+
+    run(
+        &mut p,
+        &mut c,
+        r"#trigger dead {^(\w+) is DEAD!$} send {get all corpse;sac corpse}",
+    );
+    match p.triggers.get("dead").unwrap().actions.first() {
+        Some(TriggerAction::Send { template }) => {
+            assert_eq!(template, "get all corpse;sac corpse");
+        }
+        other => panic!("expected a send, got {other:?}"),
+    }
+    // A replace keeps the braces of its color tokens.
+    run(
+        &mut p,
+        &mut c,
+        r"#trigger fly {flies} replace {red}flies{reset}",
+    );
+    match p.triggers.get("fly").unwrap().actions.first() {
+        Some(TriggerAction::Replace { template }) => {
+            assert!(template.starts_with("\x1b["), "{template:?}");
+        }
+        other => panic!("expected a replace, got {other:?}"),
+    }
+
+    run(&mut p, &mut c, "#delay 30 {stand;rest}");
+    let now = tokio::time::Instant::now();
+    let due = c.delays.take_due(now + std::time::Duration::from_secs(31));
+    assert_eq!(due[0].command, "stand;rest");
+}
+
+#[test]
+fn a_walk_in_a_loop_ends_it() {
+    let mut p = Profile::default();
+    let r = process(&mut p, "#3 {kick;#walk 2n}");
+    assert_eq!(r.bytes, b"kick\r\n");
+    assert!(r.walk.is_some());
+}

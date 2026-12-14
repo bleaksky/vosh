@@ -70,6 +70,7 @@ pub(crate) const SLASH_COMMANDS: &[&str] = &[
     "help",
     "walk",
     "delay",
+    "loop",
 ];
 
 pub(super) fn handle_slash(
@@ -130,6 +131,17 @@ pub(super) fn handle_slash(
         // `help_query`), so only the name of a command gets here.
         // The pipeline runs #delay before it gets here, with who asked.
         "delay" => slash_delay(c, args, super::LineFrom::YourLua),
+        // The pipeline runs #loop before it gets here too, with who asked.
+        "loop" => super::run_repeat(
+            state,
+            profile,
+            c,
+            rest,
+            super::LineFrom::YourLua,
+            replaced,
+            lua,
+        )
+        .unwrap_or_else(|| InputResult::error(LOOP_USAGE)),
         "help" => InputResult::shown(super::help::lines(args).unwrap_or_else(super::help::summary)),
         "" => InputResult::error("missing slash command. try #help"),
         other => InputResult::error(format!("unknown slash command #{other}. try #help")),
@@ -175,7 +187,7 @@ pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom)
                     "usage #delay <time> <command>, with the time in seconds, or like 5m or 2h",
                 );
             };
-            let command = command.trim();
+            let command = unbrace(command);
             if command.is_empty() {
                 return InputResult::error("usage #delay <time> <command>, like #delay 30 stand");
             }
@@ -291,6 +303,9 @@ slash commands:
                                        seconds, or like 5m or 2h
   #delay                               list the commands that wait
   #delay cancel                        drop every command that waits
+  #loop <count> <command>              run a command that many times, like
+                                       #loop 3 {kick;look}
+  #<count> <command>                   the same, like #5 kick
   #help                                show this list
   #help <command>                      say what a command does, with an
                                        example, like #help trigger
@@ -315,6 +330,73 @@ trigger captures: $0 full match, $1..$9 positional groups, ${name} named group\
 fn slash_echo(profile: &Profile, c: &Connection, args: &str) -> InputResult {
     let text = c.var_view(profile).interpolate(args);
     InputResult::shown(vec![text])
+}
+
+/// The most times `#loop` runs a command. It keeps a typing slip such as
+/// `#5000000` from freezing Vosh. The game decides what is too much.
+pub(super) const REPEAT_MAX: u32 = 10_000;
+
+const LOOP_USAGE: &str = "usage #loop <count> <command>, like #loop 3 {kick;look}";
+
+/// The count and the command of `#loop <count> <command>` or of
+/// `#<count> <command>`, where `rest` is the line after its `#`, with the
+/// braces around the command off. None for any other command, and the
+/// answer to give when the count or the command is wrong.
+pub(super) fn repeat_args(rest: &str) -> Option<Result<(u32, &str), InputResult>> {
+    let (name, args) = split_first_word(rest);
+    let (count, command) = if name == "loop" {
+        split_first_word(args)
+    } else if !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit()) {
+        (name, args)
+    } else {
+        return None;
+    };
+    let command = unbrace(command);
+    let digits = !count.is_empty() && count.bytes().all(|b| b.is_ascii_digit());
+    if !digits || count.bytes().all(|b| b == b'0') || command.is_empty() {
+        return Some(Err(InputResult::error(LOOP_USAGE)));
+    }
+    // Digits past what a u32 holds are past the most too.
+    Some(match count.parse::<u32>() {
+        Ok(times) if times <= REPEAT_MAX => Ok((times, command)),
+        _ => Err(InputResult::error(format!(
+            "#loop {count} rejected: at most {REPEAT_MAX}"
+        ))),
+    })
+}
+
+/// `body` without the braces around it, when the `{` at its start closes
+/// at its end, as in `{kick;bash}`, so the commands in it go where the
+/// command puts them and do not run now. Braces nest, and `\{` and `\}`
+/// count as text. Any other body comes back as it is, trimmed, so
+/// `{red}hit{reset}` keeps its color tokens.
+pub(super) fn unbrace(body: &str) -> &str {
+    let body = body.trim();
+    let Some(inner) = body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) else {
+        return body;
+    };
+    let mut depth = 1usize;
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\\' => {
+                chars.next();
+            }
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return body;
+                }
+            }
+            _ => {}
+        }
+    }
+    if depth == 1 {
+        inner.trim()
+    } else {
+        body
+    }
 }
 
 /// Parse a `{pattern}` block. Supports `\}` to escape a closing brace inside
