@@ -112,6 +112,18 @@
   padding: 0 0 0 20px;
 }
 
+/* A #### line of HELP.md, a step down from the title, with room above
+   it to start a new part of the topic. */
+.hp-subhead {
+  max-width: 528px;
+  margin: 28px 0 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
 /* A button row, 16 under the text above it, such as
    Open Get started. */
 .hp-actions {

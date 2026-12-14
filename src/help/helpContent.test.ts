@@ -131,6 +131,14 @@ describe('the help body format', () => {
     }
   });
 
+  it('reads a #### line as a subheading', () => {
+    expect(parseHelpBody('One line.\n\n#### Add buttons\n\nTwo lines.')).toEqual([
+      { kind: 'paragraph', text: 'One line.' },
+      { kind: 'subheading', text: 'Add buttons' },
+      { kind: 'paragraph', text: 'Two lines.' },
+    ]);
+  });
+
   it('reads paragraphs, lists and tables', () => {
     expect(
       parseHelpBody('One line.\n\n- a\n- b\n\n| A | B |\n|---|---|\n| `x` | y. |\n| z | w |'),

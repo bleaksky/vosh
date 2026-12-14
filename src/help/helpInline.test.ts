@@ -112,7 +112,7 @@ describe('a backticked span in help', () => {
       for (const block of parseHelpBody(topic.body)) {
         if (block.kind === 'code') continue;
         const lines =
-          block.kind === 'paragraph'
+          block.kind === 'paragraph' || block.kind === 'subheading'
             ? [block.text]
             : block.kind === 'list'
               ? block.items

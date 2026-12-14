@@ -148,6 +148,13 @@ export const HelpArticle = forwardRef<HTMLHeadingElement, Props>(function HelpAr
     if (block.kind === 'paragraph') {
       return <p key={b}>{line(block.text, marker)}</p>;
     }
+    if (block.kind === 'subheading') {
+      return (
+        <h2 key={b} className="hp-subhead">
+          {line(block.text, marker)}
+        </h2>
+      );
+    }
     if (block.kind === 'code') {
       return (
         <pre key={b} className="hp-codeblock">
