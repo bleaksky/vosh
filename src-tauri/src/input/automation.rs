@@ -292,7 +292,7 @@ pub(super) fn slash_triggers_list(profile: &Profile) -> InputResult {
         "Triggers",
         "by priority, * is off",
         &lines,
-        "#trigger   #untrigger   #highlights   #group",
+        "#trigger   #untrigger   #highlights   #gags   #group",
     ))
 }
 
@@ -509,6 +509,74 @@ pub(super) fn slash_highlights_list(profile: &Profile) -> InputResult {
         "* is off",
         &lines,
         "#highlight   #unhighlight   #group Highlights off",
+    ))
+}
+
+/// The group `#gag` keeps its triggers in.
+pub(super) const GAG_GROUP: &str = "Gags";
+
+/// `#gag <words>`. It hides each line that holds the words, through a
+/// trigger named for the words in the Gags group, so it stays in the
+/// profile and shows in Settings. The words match as `#highlight`
+/// matches them, as text in any case and as whole words.
+pub(super) fn slash_gag(profile: &mut Profile, args: &str) -> InputResult {
+    let words = args.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.is_empty() {
+        return InputResult::error("usage #gag <words>, like #gag You are hungry");
+    }
+    let mut trigger = Trigger::new(
+        words.to_lowercase(),
+        words_pattern(&words),
+        TriggerAction::Gag,
+    );
+    trigger.group = Some(GAG_GROUP.to_string());
+    match profile.triggers.set(trigger) {
+        Ok(()) => InputResult::echo_line(format!(
+            "lines with {words} are hidden now. #ungag {words} shows them again"
+        )),
+        Err(e) => InputResult::error(format!("gag {words} rejected: {e}")),
+    }
+}
+
+/// `#ungag <words>`.
+pub(super) fn slash_ungag(profile: &mut Profile, args: &str) -> InputResult {
+    let words = args.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.is_empty() {
+        return InputResult::error("usage #ungag <words>");
+    }
+    if profile
+        .triggers
+        .remove(Some(GAG_GROUP), &words.to_lowercase())
+    {
+        InputResult::echo_line(format!("lines with {words} show again"))
+    } else {
+        InputResult::error(format!("no gag for {words}. #gags lists them"))
+    }
+}
+
+/// `#gags`, the words `#gag` hides lines by.
+pub(super) fn slash_gags_list(profile: &Profile) -> InputResult {
+    let mine: Vec<Trigger> = profile
+        .triggers
+        .list()
+        .into_iter()
+        .filter(|t| t.group.as_deref() == Some(GAG_GROUP))
+        .collect();
+    if mine.is_empty() {
+        return InputResult::echo_line(
+            "no gags yet. #gag You are hungry hides each line that has those words",
+        );
+    }
+    let mut lines = vec![format!("{} gag(s):", mine.len())];
+    for t in mine {
+        let mark = if t.enabled { ' ' } else { '*' };
+        lines.push(format!("  {mark} {}", t.name));
+    }
+    InputResult::echo_lines(super::card::list(
+        "Gags",
+        "* is off",
+        &lines,
+        "#gag   #ungag   #group Gags off",
     ))
 }
 

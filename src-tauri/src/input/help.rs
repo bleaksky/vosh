@@ -57,6 +57,13 @@ pub(crate) const TOPICS: &[Topic] = &[
         see: &["#trigger", "#group", "#help colors"],
     },
     Topic {
+        heads: &["#gag", "#ungag", "#gags"],
+        also: &[],
+        about: "A gag hides each line that has a word or a phrase. The words are plain text, whole words only, in any case. Each gag is a trigger in the Gags group. To hide or change a line from Lua, call mud.gag or mud.replace in a trigger.",
+        example: "#gag You are hungry",
+        see: &["#trigger", "#highlight", "#group"],
+    },
+    Topic {
         heads: &["#prompt", "#unprompt"],
         also: &[],
         about: "These tell Vosh how to read your prompt and where to show it. Give #prompt game the same codes you gave the game's PROMPT command.",

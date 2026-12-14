@@ -3,9 +3,9 @@
 //! the connection for your target, your quick keys and the tick's count.
 
 use super::automation::{
-    slash_alias, slash_aliases_list, slash_endrec, slash_group, slash_groups_list, slash_highlight,
-    slash_highlights_list, slash_record, slash_trigger, slash_triggers_list, slash_unalias,
-    slash_unhighlight, slash_untrigger,
+    slash_alias, slash_aliases_list, slash_endrec, slash_gag, slash_gags_list, slash_group,
+    slash_groups_list, slash_highlight, slash_highlights_list, slash_record, slash_trigger,
+    slash_triggers_list, slash_unalias, slash_ungag, slash_unhighlight, slash_untrigger,
 };
 use super::profile::{slash_import_tintin, slash_profile};
 use super::prompt::{slash_prompt, slash_unprompt};
@@ -42,6 +42,9 @@ pub(crate) const SLASH_COMMANDS: &[&str] = &[
     "unhighlight",
     "unhigh",
     "highlights",
+    "gag",
+    "ungag",
+    "gags",
     "prompt",
     "unprompt",
     "group",
@@ -97,6 +100,9 @@ pub(super) fn handle_slash(
         "highlight" | "high" => slash_highlight(profile, args),
         "unhighlight" | "unhigh" => slash_unhighlight(profile, args),
         "highlights" => slash_highlights_list(profile),
+        "gag" => slash_gag(profile, args),
+        "ungag" => slash_ungag(profile, args),
+        "gags" => slash_gags_list(profile),
         "prompt" => slash_prompt(profile, c, args),
         "unprompt" => slash_unprompt(profile, c),
         "group" => slash_group(profile, c, args),
@@ -217,6 +223,10 @@ slash commands:
                                        #highlight red Orla (also #high)
   #unhighlight <words>                 stop coloring the words (also #unhigh)
   #highlights                          list the words you highlight
+  #gag <words>                         hide each line with the words, like
+                                       #gag You are hungry
+  #ungag <words>                       show those lines again
+  #gags                                list the words you hide lines by
   #prompt                              say how Vosh reads your prompt
   #prompt game {setting}               read your prompt from its PROMPT codes
   #prompt fight {setting}              read your fight prompt from its codes

@@ -2431,7 +2431,7 @@ fn slash_triggers_lists_each_first_pattern_in_its_mode() {
             r"[  0] hungry /^You are hungry\.$/ -> gag",
             "[  0] thirsty text \"You are thirsty.\" -> gag",
             "[  0] tells starts with \"Tolliver tells you\" -> gag",
-            "See also  #trigger   #untrigger   #highlights   #group",
+            "See also  #trigger   #untrigger   #highlights   #gags   #group",
         ]
     );
 }
@@ -3057,6 +3057,72 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     assert!(process(&mut p, "#unhighlight orla").echo[0].contains("no highlight for orla"));
     assert!(process(&mut p, "#highlight").echo[0].contains("usage #highlight"));
     assert!(process(&mut p, "#highlight #ff8800 wash Orla").echo[0].contains("sixteen"));
+}
+
+#[test]
+fn gag_hides_each_line_with_the_words_and_keeps_them_in_a_group() {
+    let mut p = Profile::default();
+    let r = process(&mut p, "#gag You are hungry");
+    assert_eq!(
+        r.echo,
+        ["lines with You are hungry are hidden now. #ungag You are hungry shows them again"]
+    );
+    let t = p
+        .triggers
+        .get_in(Some("Gags"), "you are hungry")
+        .expect("a gag for the words");
+    assert_eq!(t.patterns[0].pattern, r"(?i)\bYou are hungry\b");
+    assert!(matches!(&t.actions[..], [TriggerAction::Gag]));
+    let shown = |p: &Profile, line: &str| {
+        vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
+            .display
+    };
+    assert_eq!(shown(&p, "You are hungry."), None);
+    assert_eq!(shown(&p, "you are HUNGRY."), None);
+    assert_eq!(
+        shown(&p, "You are thirsty.").as_deref(),
+        Some("You are thirsty.")
+    );
+
+    let listed = card_rows(&process(&mut p, "#gags").echo);
+    assert_eq!(listed[0], "Gags   1, * is off");
+    assert!(
+        listed.iter().any(|l| l.contains("you are hungry")),
+        "{listed:?}"
+    );
+
+    assert_eq!(
+        process(&mut p, "#ungag YOU ARE HUNGRY").echo,
+        ["lines with YOU ARE HUNGRY show again"]
+    );
+    assert_eq!(
+        shown(&p, "You are hungry.").as_deref(),
+        Some("You are hungry.")
+    );
+    assert!(process(&mut p, "#ungag you are hungry").echo[0].contains("no gag for you are hungry"));
+    assert!(process(&mut p, "#gag").echo[0].contains("usage #gag"));
+    assert!(process(&mut p, "#gags").echo[0].contains("no gags yet"));
+}
+
+#[test]
+fn a_trigger_send_or_an_alias_can_gag_lines_from_then_on() {
+    // A trigger's send and an alias's # part run as your own Lua does.
+    let (_dir, state, _) = state_with_scripts();
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let ran = run_line_from(
+        &state,
+        &mut p,
+        &mut c,
+        "#gag You are hungry",
+        LineFrom::YourLua,
+    );
+    assert!(
+        ran.result.echo[0].contains("are hidden now"),
+        "{:?}",
+        ran.result.echo
+    );
+    assert!(p.triggers.get_in(Some("Gags"), "you are hungry").is_some());
 }
 
 #[test]

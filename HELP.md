@@ -576,6 +576,13 @@ To color a word or a phrase quickly, use `#highlight`.
 
 The words are text and not a pattern. Vosh ignores case and finds only whole words, so `Orla` does not match in `Orlando`. The colors and styles come first, and the last word of the line is always one of the words. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words in lower case as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
 
+To hide a line, use `#gag`.
+
+- Type `#gag <words>`, such as `#gag You are hungry`. Vosh hides each line that has the words.
+- To list the words you hide lines by, type `#gags`. To show the lines again, type `#ungag <words>`.
+
+The words of a gag match as the words of a highlight match. Vosh keeps each gag as a trigger in the `Gags` group, with the words in lower case as its name. So `#group Gags off` shows all the lines again. To hide a line from Lua, or to show other text in its place, use `mud.gag` or `mud.replace` in a trigger. Script Vosh with Lua at 3.8 shows how.
+
 For a pattern, a wash on the full line, or more control, make the trigger yourself.
 
 - Type `#trigger <name> {pattern} highlight <color> [styles]`. Every line that matches the pattern shows in that color and style.
@@ -1761,6 +1768,8 @@ These are all the slash commands that Vosh knows today. Each entry gives the for
 - `#untrigger <name> [group]` removes a trigger. Add the group when two groups have a trigger with that name. `#triggers` lists the triggers by priority.
 - `#highlight [color] [styles] <words>` colors a word or a phrase in every line. `#high` is the short form. With no color, the words show in bright yellow. A color is one of the sixteen names or a color of your own as `#rrggbb`. Example. `#highlight red Orla`
 - `#unhighlight <words>` stops the color. `#unhigh` is the short form. `#highlights` lists the words you highlight.
+- `#gag <words>` hides each line that has the words. The words match as they do for `#highlight`. Example. `#gag You are hungry`
+- `#ungag <words>` shows those lines again. `#gags` lists the words you hide lines by.
 - `#prompt game {setting}` and `#prompt fight {setting}` read your prompt in this profile from the codes of your PROMPT and fight prompt. `#prompt {regex}` reads it with a pattern. `#prompt` tells you how Vosh reads it. `#unprompt` stops reading it.
 - `#prompt draw on|off` draws your design in place of your prompt in this profile, or shows the prompt of the game.
 - `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line. Example. `#prompt show pinned`
