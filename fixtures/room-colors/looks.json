@@ -64,12 +64,6 @@
           "room": false,
           "from": "act_move.c, $n walks in."
         },
-        {
-          "line": "The day has begun.",
-          "room": false,
-          "preset": "blue",
-          "from": "update.c weather_update at hour 6"
-        },
         { "line": "", "room": false, "from": "the blank line process_output sends before the prompt" },
         { "prompt": "<1020hp 800m 930mv> ", "from": "prompt all, %n%P%C<%hhp %mm %vmv>" }
       ]
@@ -654,12 +648,6 @@
           "from": "$n walks in. in act_move.c, an arrival in the same pulse"
         },
         {
-          "line": "The day has begun.",
-          "room": false,
-          "preset": "blue",
-          "from": "weather_update in update.c at hour 6"
-        },
-        {
           "line": "",
           "room": false,
           "from": "the blank line before the prompt"
@@ -842,6 +830,12 @@
           "from": "the emote of the werebeast's GREET program, after the look in the same pulse"
         },
         {
+          "line": "The day begins.",
+          "room": false,
+          "preset": "blue",
+          "from": "weather_update in update.c at hour 7, which tells only a player outside"
+        },
+        {
           "line": "",
           "room": false,
           "from": "the blank line before the prompt"
@@ -1020,6 +1014,12 @@
           "line": "A werebeast looks into the sky.",
           "room": false,
           "from": "the emote of the werebeast's GREET program, after the look in the same pulse"
+        },
+        {
+          "line": "The day begins.",
+          "room": false,
+          "preset": "blue",
+          "from": "weather_update in update.c at hour 7, which tells only a player outside"
         },
         {
           "line": "",

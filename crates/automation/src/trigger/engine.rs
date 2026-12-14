@@ -2224,7 +2224,7 @@ mod tests {
         // The game paints its own line #8fa7d9. No trigger matches it, so
         // it keeps its bytes even on a ground it fades on.
         let s = weather_store();
-        let line = b"\x1b[38;2;143;167;217mThe clouds disappear.\x1b[0m";
+        let line = b"\x1b[38;2;143;167;217mThe sky clears.\x1b[0m";
         assert_eq!(
             on_ground(&s, line, Some(VELLUM)).as_bytes(),
             line.as_slice()
@@ -2246,11 +2246,19 @@ mod tests {
             style.wash = true;
         }
         let s = store(vec![washed]);
-        let plain = process(&s, b"The snowstorm becomes a blizzard.", SESSION)
-            .display
-            .unwrap();
+        let plain = process(
+            &s,
+            b"A thunderstorm starts. Lightning flashes across the sky.",
+            SESSION,
+        )
+        .display
+        .unwrap();
         assert_eq!(
-            on_ground(&s, b"The snowstorm becomes a blizzard.", Some(VELLUM)),
+            on_ground(
+                &s,
+                b"A thunderstorm starts. Lightning flashes across the sky.",
+                Some(VELLUM)
+            ),
             plain
         );
     }
@@ -2342,8 +2350,9 @@ mod tests {
     fn each_weather_line_draws_in_the_weather_blue_and_reads_on_every_ground() {
         let s = room_preset();
         let weather = room_lines(Some("weather.change"));
-        // Fourteen from sky_event_text and ten from weather_affect_room.
-        assert_eq!(weather.len(), 24);
+        // Fourteen from sky_event_text, ten from weather_affect_room and
+        // five from weather_hint.
+        assert_eq!(weather.len(), 29);
         let grounds: serde_json::Value =
             serde_json::from_str(include_str!("../../../../fixtures/readable/grounds.json"))
                 .unwrap();

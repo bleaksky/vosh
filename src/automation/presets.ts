@@ -177,57 +177,67 @@ function replace(name: string, pattern: string, template: string, priority = 5):
 // (EXITS_PATTERN in src-tauri/src/session/room_block.rs).
 const EXITS_LINE = '^\\[Exits:(?: none|(?: \\(?\\+?(?:north|east|south|west|up|down)\\)?)+)\\]$';
 
-// Every time of day message the game sends (update.c weather_update), the
-// usual five and the six it sends instead while an immortal holds the
-// land in eternal darkness. Each one is a line of its own, so each
-// pattern is anchored at both ends and a say that quotes one stays plain.
+// Every time of day message the game sends (update.c weather_update) to
+// each player outside, the usual five and the six it sends instead while
+// an immortal holds the land in eternal darkness. Each one is a line of
+// its own, so each pattern is anchored at both ends and a say that quotes
+// one stays plain.
 const TIME_OF_DAY = [
-  'The night is about to end.',
-  'The day has begun.',
+  'The night is almost over.',
   'The sun rises in the east.',
-  'The sun slowly disappears in the west.',
-  'The night has begun.',
-  'The darkness begets an unbearable chill.',
-  'The night air is suffocating.',
-  'Darkness covers the landscape.',
-  'Your bones ache as the chilly air cuts through you.',
-  'The night air burns as the chilly air dances across your body.',
-  'The landscape remains grey and lifeless.',
+  'The day begins.',
+  'The sun sets in the west.',
+  'The night begins.',
+  'The darkness brings a deep chill.',
+  'The night air is heavy, and it is hard to breathe.',
+  'The sun does not rise. Darkness covers the land.',
+  'The cold air makes your bones ache.',
+  'The cold air stings your skin.',
+  'The land stays grey and lifeless.',
 ];
 
 // Every change in the weather the game tells you about outdoors. The first
 // fourteen are sky_event_text in update.c, which weather_update sends to
 // each player outside in a region whose sky changed, in bold white. Rain,
 // sleet or snow and their storms follow the temperature where you stand.
-// The last ten are weather_affect_room in update.c, which tells each
+// The next ten are weather_affect_room in update.c, which tells each
 // player in an outdoor room when its blizzard, sandstorm, ice, mud or fog
-// sets in or clears. Each one is a line of its own, so each pattern is
-// anchored at both ends and a say that quotes one stays plain.
+// starts or ends. The last five are weather_hint in update.c, the line
+// that says what a blizzard, sandstorm, ice, mud or fog does to you. It
+// follows the line where it starts, or the room's weather under a look,
+// the first time you meet it after you log in. Each one is a line of its
+// own, so each pattern is anchored at both ends and a say that quotes one
+// stays plain.
 const WEATHER_CHANGES = [
-  'The sky is getting cloudy.',
-  'The clouds disappear.',
+  'Clouds cover the sky.',
+  'The sky clears.',
   'It starts to snow.',
   'It starts to sleet.',
   'It starts to rain.',
-  'The snowstorm becomes a blizzard.',
-  'The sleet turns into hail.',
-  'Lightning flashes in the sky.',
-  'The snow stopped.',
-  'The sleet stopped.',
-  'The rain stopped.',
-  'The blizzard has slowed down.',
-  'The hail stops and it starts sleeting.',
-  'The lightning has stopped.',
-  'A fierce blizzard descends, howling winds and blinding snow engulfing the area.',
-  'The blizzard subsides, the winds dying down.',
-  'The winds pick up violently, hurling sand in every direction.',
-  'The sandstorm dies down, the air clearing.',
-  'The cold bites deep as ice forms across every surface.',
-  'The ice begins to thaw and melt away.',
-  'The rain soaks into the ground, turning it to thick mud.',
-  'The ground begins to dry out and firm up.',
-  'A thick fog rolls in, shrouding the area.',
-  'The fog lifts, revealing the surroundings once more.',
+  'The snow becomes a blizzard.',
+  'The sleet becomes hail.',
+  'A thunderstorm starts. Lightning flashes across the sky.',
+  'The snow stops.',
+  'The sleet stops.',
+  'The rain stops.',
+  'The blizzard ends, but the snow continues.',
+  'The hail stops, and sleet falls again.',
+  'The thunderstorm ends, but the rain continues.',
+  'The wind rises, and a blizzard starts.',
+  'The wind drops, and the blizzard ends.',
+  'The wind rises, and a sandstorm starts.',
+  'The wind drops, and the sandstorm ends.',
+  'Ice forms on the ground.',
+  'The ice on the ground melts.',
+  'The rain turns the ground to mud.',
+  'The mud dries.',
+  'A thick fog forms.',
+  'The fog clears.',
+  'You slip more easily in a fight here. The mud also tires you as you walk.',
+  'You slip more easily in a fight here, and it is harder to parry. The ice also tires you as you walk.',
+  'The wind tires you as you walk. In the snow you dodge less and cannot scan far, but you hide more easily.',
+  'The wind tires you as you walk. In the sand you dodge and parry less, and you cannot scan far.',
+  'You hide more easily in the fog, even where there is no cover. You cannot scan far.',
 ];
 
 // `text` as a regex that matches it literally.
@@ -855,7 +865,7 @@ export const PRESETS: Preset[] = [
     // sample holds no words a player wrote. Get started and the Looks like
     // row still draw the quoted words as a bar, the span parseRoutedLine
     // in chatStore.ts gives as its text.
-    sample: [{ text: "You tell Tolliver 'The day has begun.'", shows: 'chat.sent_tells' }],
+    sample: [{ text: "You tell Tolliver 'The day begins.'", shows: 'chat.sent_tells' }],
     suggest: [FORSAKEN_LANDS],
     colors: {},
     triggers: [
@@ -915,7 +925,7 @@ export const PRESETS: Preset[] = [
         shows: 'room.contents',
         target: 'room',
       },
-      { text: 'The day has begun.', shows: 'time.of_day' },
+      { text: 'The day begins.', shows: 'time.of_day' },
       { text: 'It starts to rain.', shows: 'weather.change' },
     ],
     suggest: [FORSAKEN_LANDS],

@@ -1393,11 +1393,7 @@
         "name": "time.of_day",
         "patterns": [
           {
-            "pattern": "^The night is about to end\\.$",
-            "enabled": true
-          },
-          {
-            "pattern": "^The day has begun\\.$",
+            "pattern": "^The night is almost over\\.$",
             "enabled": true
           },
           {
@@ -1405,35 +1401,39 @@
             "enabled": true
           },
           {
-            "pattern": "^The sun slowly disappears in the west\\.$",
+            "pattern": "^The day begins\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The night has begun\\.$",
+            "pattern": "^The sun sets in the west\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The darkness begets an unbearable chill\\.$",
+            "pattern": "^The night begins\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The night air is suffocating\\.$",
+            "pattern": "^The darkness brings a deep chill\\.$",
             "enabled": true
           },
           {
-            "pattern": "^Darkness covers the landscape\\.$",
+            "pattern": "^The night air is heavy, and it is hard to breathe\\.$",
             "enabled": true
           },
           {
-            "pattern": "^Your bones ache as the chilly air cuts through you\\.$",
+            "pattern": "^The sun does not rise\\. Darkness covers the land\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The night air burns as the chilly air dances across your body\\.$",
+            "pattern": "^The cold air makes your bones ache\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The landscape remains grey and lifeless\\.$",
+            "pattern": "^The cold air stings your skin\\.$",
+            "enabled": true
+          },
+          {
+            "pattern": "^The land stays grey and lifeless\\.$",
             "enabled": true
           }
         ],
@@ -1453,11 +1453,11 @@
         "name": "weather.change",
         "patterns": [
           {
-            "pattern": "^The sky is getting cloudy\\.$",
+            "pattern": "^Clouds cover the sky\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The clouds disappear\\.$",
+            "pattern": "^The sky clears\\.$",
             "enabled": true
           },
           {
@@ -1473,79 +1473,99 @@
             "enabled": true
           },
           {
-            "pattern": "^The snowstorm becomes a blizzard\\.$",
+            "pattern": "^The snow becomes a blizzard\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The sleet turns into hail\\.$",
+            "pattern": "^The sleet becomes hail\\.$",
             "enabled": true
           },
           {
-            "pattern": "^Lightning flashes in the sky\\.$",
+            "pattern": "^A thunderstorm starts\\. Lightning flashes across the sky\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The snow stopped\\.$",
+            "pattern": "^The snow stops\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The sleet stopped\\.$",
+            "pattern": "^The sleet stops\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The rain stopped\\.$",
+            "pattern": "^The rain stops\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The blizzard has slowed down\\.$",
+            "pattern": "^The blizzard ends, but the snow continues\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The hail stops and it starts sleeting\\.$",
+            "pattern": "^The hail stops, and sleet falls again\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The lightning has stopped\\.$",
+            "pattern": "^The thunderstorm ends, but the rain continues\\.$",
             "enabled": true
           },
           {
-            "pattern": "^A fierce blizzard descends, howling winds and blinding snow engulfing the area\\.$",
+            "pattern": "^The wind rises, and a blizzard starts\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The blizzard subsides, the winds dying down\\.$",
+            "pattern": "^The wind drops, and the blizzard ends\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The winds pick up violently, hurling sand in every direction\\.$",
+            "pattern": "^The wind rises, and a sandstorm starts\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The sandstorm dies down, the air clearing\\.$",
+            "pattern": "^The wind drops, and the sandstorm ends\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The cold bites deep as ice forms across every surface\\.$",
+            "pattern": "^Ice forms on the ground\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The ice begins to thaw and melt away\\.$",
+            "pattern": "^The ice on the ground melts\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The rain soaks into the ground, turning it to thick mud\\.$",
+            "pattern": "^The rain turns the ground to mud\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The ground begins to dry out and firm up\\.$",
+            "pattern": "^The mud dries\\.$",
             "enabled": true
           },
           {
-            "pattern": "^A thick fog rolls in, shrouding the area\\.$",
+            "pattern": "^A thick fog forms\\.$",
             "enabled": true
           },
           {
-            "pattern": "^The fog lifts, revealing the surroundings once more\\.$",
+            "pattern": "^The fog clears\\.$",
+            "enabled": true
+          },
+          {
+            "pattern": "^You slip more easily in a fight here\\. The mud also tires you as you walk\\.$",
+            "enabled": true
+          },
+          {
+            "pattern": "^You slip more easily in a fight here, and it is harder to parry\\. The ice also tires you as you walk\\.$",
+            "enabled": true
+          },
+          {
+            "pattern": "^The wind tires you as you walk\\. In the snow you dodge less and cannot scan far, but you hide more easily\\.$",
+            "enabled": true
+          },
+          {
+            "pattern": "^The wind tires you as you walk\\. In the sand you dodge and parry less, and you cannot scan far\\.$",
+            "enabled": true
+          },
+          {
+            "pattern": "^You hide more easily in the fog, even where there is no cover\\. You cannot scan far\\.$",
             "enabled": true
           }
         ],
