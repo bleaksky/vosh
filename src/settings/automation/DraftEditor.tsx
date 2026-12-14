@@ -44,7 +44,8 @@ import {
   togglePick,
   type ListPick,
 } from '../../automation/listPick';
-import { renameGroup } from '../../ipc/automation';
+import { copyTargets, copyToProfiles, renameGroup, type CopyTarget } from '../../ipc/automation';
+import { profileDisplayName } from '../../lib/characterProfiles';
 import { useEscape } from '../../lib/escapeStack';
 import { scrollWithin } from '../../lib/scrollWithin';
 import { Button } from '../../ui';
@@ -52,6 +53,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import type { MenuPlacement } from '../../ui/MenuSurface';
 import { getShownProfile, isShownHeld, subscribeShownMoves, useProfileHold } from '../shownProfile';
 import { BatchCard } from './BatchCard';
+import { CopyDialog } from './CopyDialog';
 import { GroupNameField } from './GroupNameField';
 import { HeadingMenu } from './HeadingMenu';
 import { ItemList, type ListPicking, type PinnedEntry } from './ItemList';
@@ -188,6 +190,15 @@ export function DraftEditor<T>({
   const [pick, setPick] = useState<ListPick>(NO_PICK);
   /** A row's menu, on the row it opened on. */
   const [menu, setMenu] = useState<{ uid: string; at: MenuPlacement } | null>(null);
+  /** The items Copy to profile… asks about, as the JSON view writes
+   *  them, and the profiles that can take them. */
+  const [copying, setCopying] = useState<{
+    uids: readonly string[];
+    json: string;
+    targets: CopyTarget[];
+  } | null>(null);
+  /** What the last copy did, under the card of the items it copied. */
+  const [copied, setCopied] = useState<{ key: string; text: string } | null>(null);
   /** Goes up when a row's menu asks for New group…, so the Group field
    *  of the card takes focus once it shows. */
   const [groupFocusSeq, setGroupFocusSeq] = useState(0);
@@ -635,6 +646,34 @@ export function DraftEditor<T>({
   // Each copy lands right below its original. Copies of the rows you
   // checked are what you have checked after, and the copy of one row
   // opens, leaving your checks as they were while you pick.
+  const copyText = spec.json?.toText;
+  /** Ask which profiles take copies of `uids`, as the draft has them. */
+  const copyItems = (uids: readonly string[]) => {
+    const d = draftRef.current;
+    if (!d || !copyText) return;
+    const values = uids.flatMap((uid) => {
+      const item = findDraftItem(d, uid);
+      return item ? [item.value] : [];
+    });
+    const json = copyText(values);
+    copyTargets(spec.id, json, getShownProfile()).then(
+      (targets) => setCopying({ uids, json, targets }),
+      (e: unknown) => onError(`Vosh couldn't read your other profiles. ${String(e)}`),
+    );
+  };
+  const finishCopy = (profiles: string[], replace: boolean) => {
+    const ask = copying;
+    if (!ask) return;
+    setCopying(null);
+    copyToProfiles(spec.id, ask.json, profiles, replace).then(
+      (counts) =>
+        setCopied({
+          key: ask.uids.join(' '),
+          text: copiedLine(profiles, counts, ask.uids.length),
+        }),
+      (e: unknown) => onError(`Vosh couldn't copy them. ${String(e)}`),
+    );
+  };
   const duplicateItems = (uids: readonly string[]) => {
     const d = draftRef.current;
     if (!d || !spec.duplicate) return;
@@ -946,6 +985,8 @@ export function DraftEditor<T>({
         onMove={(group) => moveItems(uids, group)}
         onTurn={(on) => turnItems(uids, on)}
         onDuplicate={spec.duplicate ? () => duplicateItems(uids) : null}
+        onCopy={copyText ? () => copyItems(uids) : null}
+        copied={copied?.key === uids.join(' ') ? copied.text : null}
         onDelete={() => deleteItems(uids)}
         onDone={() => setPick(NO_PICK)}
       />
@@ -968,17 +1009,23 @@ export function DraftEditor<T>({
           note: rowNotes.get(uid),
           groups,
         })}
-        {(canDelete || canDuplicate) && (
+        {(canDelete || canDuplicate || copyText) && (
           <div className="st-auto-detail-actions">
             {canDuplicate && (
               <Button onClick={() => onDuplicate(uid)}>{spec.duplicateLabel}</Button>
             )}
+            {copyText && <Button onClick={() => copyItems([uid])}>Copy to profile…</Button>}
             {canDelete && (
               <Button variant="danger" onClick={() => onDelete(uid)}>
                 {spec.deleteLabel}
               </Button>
             )}
           </div>
+        )}
+        {copied?.key === uid && (
+          <p className="st-auto-batch-hint" role="status">
+            {copied.text}
+          </p>
         )}
       </div>
     );
@@ -1103,6 +1150,17 @@ export function DraftEditor<T>({
           onClose={() => setHeadingMenu(null)}
         />
       )}
+      {copying && (
+        <CopyDialog
+          noun={spec.noun}
+          labels={copying.uids.map(
+            (uid) => entryByUid.get(uid)?.name || `Untitled ${spec.noun.one}`,
+          )}
+          targets={copying.targets}
+          onCopy={finishCopy}
+          onCancel={() => setCopying(null)}
+        />
+      )}
       {mergeAsk && (
         <ConfirmDialog
           title={`Merge ${mergeAsk.from} into ${mergeAsk.to}?`}
@@ -1150,6 +1208,7 @@ export function DraftEditor<T>({
         canTurnOn={f.turnableOn < f.turnable}
         canTurnOff={f.turnableOn > 0}
         canDuplicate={spec.duplicate !== undefined}
+        canCopy={copyText !== undefined}
         deletable={f.deletable}
         picking={pick.on}
         onMove={(group) => moveItems(uids, group)}
@@ -1164,6 +1223,7 @@ export function DraftEditor<T>({
         }}
         onTurn={(on) => turnItems(uids, on)}
         onDuplicate={() => duplicateItems(uids)}
+        onCopy={() => copyItems(uids)}
         onDelete={() => deleteItems(uids)}
         onSelectGroup={() => {
           const group = entryByUid.get(open.uid)?.group ?? '';
@@ -1185,4 +1245,21 @@ export function DraftEditor<T>({
       />
     );
   }
+}
+
+/** `A`, `A and B`, `A, B and C`. */
+function nameList(names: readonly string[]): string {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** What a copy of `total` items to `profiles` did, given how many each
+ *  took, like `Copied to Healer. Invoker kept its own.` */
+function copiedLine(profiles: readonly string[], counts: readonly number[], total: number): string {
+  const names = profiles.map(profileDisplayName);
+  const took = names.filter((_, i) => (counts[i] ?? 0) > 0);
+  const kept = names.filter((_, i) => (counts[i] ?? 0) < total);
+  const head = took.length > 0 ? `Copied to ${nameList(took)}.` : 'Nothing copied.';
+  if (kept.length === 0) return head;
+  return `${head} ${nameList(kept)} kept ${kept.length === 1 ? 'its' : 'their'} own.`;
 }

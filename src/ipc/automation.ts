@@ -516,3 +516,33 @@ export async function applyImport(
 ): Promise<ImportSummary> {
   return invoke('import_apply', { format, text, presetTriggers, profile });
 }
+
+/** Another profile you can copy items to, and the items it already has
+ *  in the same group under the same name, by the name the list shows. */
+export interface CopyTarget {
+  name: string;
+  taken: string[];
+}
+
+/** The profiles other than `from` that can take copies of `json`, the
+ *  items of `kind` as the kind's JSON view writes them. */
+export async function copyTargets(
+  kind: string,
+  json: string,
+  from: string | undefined,
+): Promise<CopyTarget[]> {
+  return invoke('automation_copy_targets', { kind, json, from });
+}
+
+/** Copy `json`, the items of `kind`, into each of `profiles`, in the
+ *  groups they have. An item with a name the profile has in that group
+ *  replaces it when `replace` is on, and stays out when it is off.
+ *  Answers how many items each profile took. */
+export async function copyToProfiles(
+  kind: string,
+  json: string,
+  profiles: string[],
+  replace: boolean,
+): Promise<number[]> {
+  return invoke('automation_copy', { kind, json, profiles, replace });
+}

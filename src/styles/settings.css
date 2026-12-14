@@ -2446,8 +2446,11 @@
   padding: 12px 16px;
 }
 
+/* The buttons under a card. Three wide ones, as for several items
+   picked, take a second row at the window's smaller sizes. */
 .st-auto-detail-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }

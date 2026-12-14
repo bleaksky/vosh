@@ -20,6 +20,8 @@ export interface RowMenuProps {
   canTurnOn: boolean;
   canTurnOff: boolean;
   canDuplicate: boolean;
+  /** The kind copies to other profiles. */
+  canCopy: boolean;
   /** How many of the rows you can delete. */
   deletable: number;
   /** Picking is on already, so Select several has nothing to start. */
@@ -29,6 +31,7 @@ export interface RowMenuProps {
   onNewGroup: () => void;
   onTurn: (on: boolean) => void;
   onDuplicate: () => void;
+  onCopy: () => void;
   onDelete: () => void;
   /** Check every row of the row's group. */
   onSelectGroup: () => void;
@@ -127,6 +130,11 @@ export function RowMenu(props: RowMenuProps) {
         {props.canDuplicate && (
           <MenuItem onHover={() => setSub(null)} onSelect={pick(props.onDuplicate)}>
             Duplicate{many}
+          </MenuItem>
+        )}
+        {props.canCopy && (
+          <MenuItem onHover={() => setSub(null)} onSelect={pick(props.onCopy)}>
+            Copy to profile…
           </MenuItem>
         )}
         <MenuSeparator />
