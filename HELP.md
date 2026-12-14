@@ -518,7 +518,7 @@ A new group that no active loadout lists goes off when you next launch Vosh, cha
 
 Example. An alias named `kk` with the expansion `kick %1; backstab %1` changes `kk dragon` into `kick dragon` and then `backstab dragon`.
 
-You can also make aliases in the command line. `#alias gc get all corpse` sets one and echoes `alias gc set`. `#aliases` lists every alias, and `#unalias gc` removes one. When two groups have an alias with that name, add the group, as in `#unalias ds Tolliver`. When you set an alias again with `#alias`, `#endrec`, or `mud.alias` in Lua, Vosh changes the alias with that name that runs now. It stays in its group. A new alias goes in no group.
+You can also make aliases in the command line. `#alias gc get all corpse` sets one and echoes `[alias gc set]`. `#aliases` lists every alias, and `#unalias gc` removes one. When two groups have an alias with that name, add the group, as in `#unalias ds Tolliver`. When you set an alias again with `#alias`, `#endrec`, or `mud.alias` in Lua, Vosh changes the alias with that name that runs now. It stays in its group. A new alias goes in no group.
 
 ### 3.2 Create a trigger
 
@@ -574,7 +574,14 @@ To color a word or a phrase quickly, use `#highlight`.
 - Type no color, as in `#highlight Orla`, and the words show in bright yellow.
 - To list the words you highlight, type `#highlights`. To stop, type `#unhighlight <words>`, or `#unhigh`.
 
-The words are text and not a pattern. Vosh ignores case and finds only whole words, so `Orla` does not match in `Orlando`. The colors and styles come first, and the last word of the line is always one of the words. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words in lower case as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
+The words are text and not a pattern. Vosh finds them only in the case you type and only as whole words. So `Orla` does not match `orla` or `Orlando`. The colors and styles come first, and the last word of the line is always one of the words. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
+
+To hide a line, use `#gag`.
+
+- Type `#gag <words>`, such as `#gag You are hungry`. Vosh hides each line that has the words.
+- To list the words you hide lines by, type `#gags`. To show the lines again, type `#ungag <words>`.
+
+The words of a gag match as the words of a highlight match. Vosh keeps each gag as a trigger in the `Gags` group, with the words as its name. So `#group Gags off` shows all the lines again. To hide a line from Lua, or to show other text in its place, use `mud.gag` or `mud.replace` in a trigger. Script Vosh with Lua at 3.8 shows how.
 
 For a pattern, a wash on the full line, or more control, make the trigger yourself.
 
@@ -644,7 +651,7 @@ In the command line, type `#trigger chat-feed {tells you '} route chat`. This ma
 
 A variable stores a value that you use in commands as `$name`. Set variables in the command line with `#var`. Vosh expands them in the lines you type, before the lines go out.
 
-- To set a variable, type `#var <name> <value>`. Vosh echoes `var <name> set`.
+- To set a variable, type `#var <name> <value>`. Vosh echoes `[var <name> set]`.
 - To use it in any command, type `$name`. The line expands before it goes out, so the server gets the value.
 - To check a value, type `#var <name>`. To list all variables, type `#vars`. To remove one, type `#unvar <name>`.
 
@@ -703,7 +710,7 @@ Example. Bind `F1` to `stand; flee`. When you press `F1` in the command line, Vo
 
 <!-- id: automate.slash-commands -->
 
-Slash commands control Vosh from the command line, without Settings. Vosh handles every line that starts with `#` itself, and the line never goes to the MUD.
+Slash commands control Vosh from the command line, without Settings. Vosh handles every line that starts with `#` itself, and the line never goes to the MUD. Vosh answers a command on a dim line in brackets, such as `[alias gc set]`. So you can tell its answer from a line of the game. A list shows in a card.
 
 - Type `#help` at any time for the full list. Type `#help <command>`, such as `#help trigger`, to see what one command does, with an example. Type `#help <words>` with other words to open Help on those words.
 - Manage aliases with `#alias <name> <expansion>`, `#unalias <name> [group]`, and `#aliases`.
@@ -740,6 +747,8 @@ Lua scripts run inside Vosh. They add automation through the global `mud` table.
 - Run one line of Lua with `#lua <code>`.
 
 Scripts talk to Vosh through the global `mud` table. `mud.send(text)` goes directly to the server. `mud.input(text)` goes through the input pipeline again. `mud.echo(text)` prints locally. `mud.alias(name, expansion)` and `mud.trigger(name, pattern, callback)` add automation. In the callback, `captures[1]` holds the full match, and `captures[2]` and on hold the groups.
+
+In a trigger, `mud.gag()` hides the line that the trigger matched. `mud.replace(text)` shows the text in place of that line. The text can have the color tokens that `Replace with` takes, such as `{red}` and `{reset}`. The text takes the place of the full line, so the colors that the game sent go away. A line that a trigger or `mud.gag` hides stays hidden. When two triggers replace one line, the last one shows. Both work in a `mud.trigger` callback and in the `Lua script` of a trigger under `Advanced`. Anywhere else they stop with an error, because no line waits for them. Example. `mud.trigger('fly', '^(.+) flies (\\w+)\\.$', function(c) mud.replace(c[2] .. ' flies {red}' .. c[3] .. '{reset}.') end)` shows only the direction in red.
 
 `mud.var(name)` reads a variable, `mud.set_var(name, value)` sets a session variable, `mud.set_profile_var(name, value)` sets a profile variable, and `mud.unset_var(name)` removes one. `mud.list(name)` gives a copy of a list as a table. `mud.set_list(name, items)` and `mud.set_profile_list(name, items)` put a list in place from a table of text, and `mud.unset_list(name)` removes one.
 
@@ -1579,7 +1588,7 @@ Each profile then comes back as it was before the move, with every setting. It l
 The `#import-tintin` command reads aliases and variables from a TinTin++ `.tin` file. It loads them into the live profile. You run it from the command line.
 
 - Type `#import-tintin <path>` with the path of the `.tin` file. `~` expands in the path.
-- Read the echo. It prints `imported <path>` and a count line such as `12 aliases, 4 vars`.
+- Read the echo. It prints `[imported <path>]` and a count line such as `[12 aliases, 4 vars]`.
 - Check the `skipped (unsupported)` line. It counts by name the directives that Vosh doesn't support, so you can move them by hand.
 - Check the `unparsed` count. It shows the alias or variable lines that the parser couldn't read.
 
@@ -1671,7 +1680,7 @@ Vosh ships two terminal renderers. On macOS the native GPU surface draws the ter
 - To go back to the macOS default, the native surface, type `#nativesurface default`.
 - Restart Vosh. The switch applies only when you restart. The echo reminds you with `restart Vosh to apply`.
 
-The command runs fully in the frontend. It stores your choice locally under the key `vosh.nativesurface`. A bad argument echoes `usage #nativesurface on | off | default (takes effect on restart)`.
+The command runs fully in the frontend. It stores your choice locally under the key `vosh.nativesurface`. A bad argument echoes `[usage #nativesurface on | off | default]`.
 
 On Windows and Linux, Settings under General, then Advanced, holds `GPU rendering`. It draws the xterm renderer with your graphics card. When the terminal draws incorrectly, turn it off, then restart Vosh.
 
@@ -1759,6 +1768,8 @@ These are all the slash commands that Vosh knows today. Each entry gives the for
 - `#untrigger <name> [group]` removes a trigger. Add the group when two groups have a trigger with that name. `#triggers` lists the triggers by priority.
 - `#highlight [color] [styles] <words>` colors a word or a phrase in every line. `#high` is the short form. With no color, the words show in bright yellow. A color is one of the sixteen names or a color of your own as `#rrggbb`. Example. `#highlight red Orla`
 - `#unhighlight <words>` stops the color. `#unhigh` is the short form. `#highlights` lists the words you highlight.
+- `#gag <words>` hides each line that has the words. The words match as they do for `#highlight`. Example. `#gag You are hungry`
+- `#ungag <words>` shows those lines again. `#gags` lists the words you hide lines by.
 - `#prompt game {setting}` and `#prompt fight {setting}` read your prompt in this profile from the codes of your PROMPT and fight prompt. `#prompt {regex}` reads it with a pattern. `#prompt` tells you how Vosh reads it. `#unprompt` stops reading it.
 - `#prompt draw on|off` draws your design in place of your prompt in this profile, or shows the prompt of the game.
 - `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line. Example. `#prompt show pinned`

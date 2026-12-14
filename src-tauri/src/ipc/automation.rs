@@ -930,10 +930,10 @@ mod tests {
         assert_eq!(
             r.echo[1..],
             [
-                "  triggers: off",
-                "  aliases : off",
-                "  macros  : off",
-                "  timers  : off"
+                crate::input::said("  triggers: off"),
+                crate::input::said("  aliases : off"),
+                crate::input::said("  macros  : off"),
+                crate::input::said("  timers  : off")
             ]
         );
         assert!(!p.timer_fires(&p.timers[0]));

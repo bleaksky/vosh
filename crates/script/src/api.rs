@@ -76,6 +76,8 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("send", lua.create_function(mud_send)?)?;
     mud.set("input", owned(lua, owner.as_ref(), mud_input)?)?;
     mud.set("echo", lua.create_function(mud_echo)?)?;
+    mud.set("gag", lua.create_function(mud_gag)?)?;
+    mud.set("replace", lua.create_function(mud_replace)?)?;
     mud.set("log", lua.create_function(mud_log)?)?;
 
     mud.set("alias", owned(lua, owner.as_ref(), mud_alias)?)?;
@@ -198,6 +200,35 @@ fn mud_input(lua: &Lua, owner: Option<&Owner>, text: mlua::String) -> LuaResult<
 
 fn mud_echo(lua: &Lua, text: mlua::String) -> LuaResult<()> {
     queue_capped(lua, [(&text, ECHO_BYTES)], |[text]| Action::Echo(text))?;
+    Ok(())
+}
+
+/// The error `mud.gag` and `mud.replace` give outside a trigger, where
+/// no line waits to show.
+fn off_line(name: &str) -> mlua::Error {
+    mlua::Error::RuntimeError(format!(
+        "mud.{name} works only in a trigger, on the line it matched"
+    ))
+}
+
+/// `mud.gag()`, in a trigger: the line it matched does not show.
+fn mud_gag(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        if !s.on_line {
+            return Err(off_line("gag"));
+        }
+        s.queue(Action::Gag);
+        Ok(())
+    })
+}
+
+/// `mud.replace(text)`, in a trigger: the text shows in place of the
+/// line it matched.
+fn mud_replace(lua: &Lua, text: mlua::String) -> LuaResult<()> {
+    if !with_state(lua, |s| Ok(s.on_line))? {
+        return Err(off_line("replace"));
+    }
+    queue_capped(lua, [(&text, ECHO_BYTES)], |[text]| Action::Replace(text))?;
     Ok(())
 }
 

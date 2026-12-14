@@ -161,7 +161,7 @@ fn list_targets(c: &Connection) -> InputResult {
         None => lines.push("no target set".to_string()),
     }
     if c.room_chars.is_empty() {
-        lines.push("(no Room.Chars data yet)".to_string());
+        lines.push("no Room.Chars data yet".to_string());
     } else {
         lines.push(format!("{} char(s) in room:", c.room_chars.len()));
         for (i, ch) in c.room_chars.iter().enumerate() {
@@ -258,5 +258,5 @@ pub(super) fn slash_qkeys_list(c: &Connection) -> InputResult {
         };
         lines.push(format!("  {:>4}  ->  {verb}", qk.name));
     }
-    InputResult::echo_lines(super::card::list("Quick keys", "", &lines, "#qkey   tar"))
+    InputResult::shown(super::card::list("Quick keys", "", &lines, "#qkey   tar"))
 }

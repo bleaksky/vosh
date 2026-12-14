@@ -7,9 +7,9 @@ use Dir::{Down, East, North, South, Up, West};
 
 /// What Vosh says when it cannot read `text` after `#walk`.
 fn cannot_read(text: &str) -> String {
-    format!(
-        "[#walk cannot read {text}. Use n, e, s, w, u, and d, each with an optional count, like 3n2e.]"
-    )
+    crate::input::said(&format!(
+        "#walk cannot read {text}. Use n, e, s, w, u, and d, each with an optional count, like 3n2e."
+    ))
 }
 
 fn command(text: &str) -> ExpandStep {
@@ -71,7 +71,10 @@ fn a_walk_takes_at_most_two_hundred_steps() {
     let (steps, _) = started(&mut p, "#walk 99n99s2e");
     assert_eq!(steps.len(), MAX_STEPS);
     let r = process(&mut p, "#walk 99n99s3e");
-    assert_eq!(r.echo, ["[#walk takes at most 200 steps.]"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("#walk takes at most 200 steps.")]
+    );
     assert_eq!(r.walk, None);
     assert_eq!(
         parse_steps(&"n".repeat(MAX_STEPS + 1)),

@@ -23,6 +23,12 @@ pub enum Action {
     },
     /// Echo a line locally to the terminal pane.
     Echo(String),
+    /// Hide the line the trigger that runs now matched, from `mud.gag`.
+    Gag,
+    /// Show this text in place of the line the trigger that runs now
+    /// matched, from `mud.replace`. Its color tokens, like `{red}`, turn
+    /// to colors as it shows.
+    Replace(String),
     /// Insert or replace an alias you keep, which Vosh saves.
     SetAlias {
         name: String,
@@ -263,6 +269,7 @@ impl Action {
             Action::Send(text)
             | Action::Input { line: text, .. }
             | Action::Echo(text)
+            | Action::Replace(text)
             | Action::RemoveAlias(text)
             | Action::DropPlugin(text)
             | Action::RemoveVar(text)
@@ -288,7 +295,7 @@ impl Action {
             }
             Action::SetLuaTrigger { name, pattern, .. } => name.len() + pattern.len(),
             Action::SubscribeGmcp { package, .. } => package.len(),
-            Action::Timer { .. } | Action::CancelTimer(_) => 0,
+            Action::Timer { .. } | Action::CancelTimer(_) | Action::Gag => 0,
             Action::Alert {
                 title, text, parts, ..
             } => {

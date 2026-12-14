@@ -207,6 +207,12 @@ pub(crate) struct ApplyResult {
     /// A plugin drew, filled or lost a pane, so the session sends what
     /// changed on `session://lua-panes`, once per flush.
     pub panes_changed: bool,
+    /// A trigger's Lua hid the line it matched, with `mud.gag`.
+    pub gag: bool,
+    /// What a trigger's Lua showed in place of the line it matched, with
+    /// `mud.replace`, its color tokens not yet turned to colors. The
+    /// last replace wins.
+    pub replace: Option<String>,
 }
 
 impl ApplyResult {
@@ -231,6 +237,10 @@ impl ApplyResult {
         self.lua_lines.extend(later.lua_lines);
         self.plugin_stopped |= later.plugin_stopped;
         self.panes_changed |= later.panes_changed;
+        self.gag |= later.gag;
+        if later.replace.is_some() {
+            self.replace = later.replace;
+        }
     }
 
     /// Keep the lines `text` prints under the `[lua]` tag about the Lua
@@ -286,6 +296,10 @@ pub(crate) fn apply_actions(
             Action::Echo(line) => {
                 result.echoes.push(line);
             }
+            // Only a trigger's Lua queues these, and the step of its line
+            // reads them, see `change_line` in `session::steps`.
+            Action::Gag => result.gag = true,
+            Action::Replace(text) => result.replace = Some(text),
             Action::Log { owner, text } => {
                 result.echoes.extend(lua_lines(&text));
                 result.keep_lua_lines(c, &owner, LuaKind::Print, &text, None);

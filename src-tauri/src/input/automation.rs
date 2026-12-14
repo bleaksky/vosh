@@ -25,14 +25,10 @@ pub(super) fn slash_alias(profile: &mut Profile, c: &Connection, args: &str) -> 
     // expansion, so an alias with the same name would silently never
     // fire.
     if is_target_keyword(name) {
-        return InputResult::error(format!(
-            "`{name}` is a target keyword — pick another alias name"
-        ));
+        return InputResult::error(format!("alias {name} rejected: a target keyword"));
     }
     if c.target.quick_keys.iter().any(|q| q.name == name) {
-        return InputResult::error(format!(
-            "quick-key `{name}` exists — `#qkey clear {name}` first if you want this name"
-        ));
+        return InputResult::error(format!("alias {name} rejected: quick key {name} exists"));
     }
     let label = crate::script::define_alias(profile, c.stop_key, name, expansion);
     InputResult::echo_line(format!("alias {label} set"))
@@ -61,7 +57,7 @@ pub(super) fn slash_unalias(profile: &mut Profile, args: &str) -> InputResult {
             let groups: Vec<&str> = found.iter().filter_map(|a| a.group.as_deref()).collect();
             let example = groups.first().copied().unwrap_or_default();
             return InputResult::error(format!(
-                "{name} is in {}, so name the group too, like #unalias {name} {example}",
+                "alias {name} is in {}, try #unalias {name} {example}",
                 join_and(&groups)
             ));
         }
@@ -106,7 +102,7 @@ pub(super) fn slash_aliases_list(profile: &Profile, c: &Connection) -> InputResu
             a.name, a.expansion
         ));
     }
-    InputResult::echo_lines(super::card::list(
+    InputResult::shown(super::card::list(
         "Aliases",
         "* is off",
         &lines,
@@ -254,7 +250,7 @@ fn find_trigger(profile: &Profile, args: &str, command: &str) -> Result<Trigger,
             let groups: Vec<&str> = found.iter().filter_map(|t| t.group.as_deref()).collect();
             let example = groups.first().copied().unwrap_or_default();
             return Err(format!(
-                "{args} is in {}, so name the group too, like {command} {args} {example}",
+                "trigger {args} is in {}, try {command} {args} {example}",
                 join_and(&groups)
             ));
         }
@@ -288,11 +284,11 @@ pub(super) fn slash_triggers_list(profile: &Profile) -> InputResult {
             t.label(),
         ));
     }
-    InputResult::echo_lines(super::card::list(
+    InputResult::shown(super::card::list(
         "Triggers",
         "by priority, * is off",
         &lines,
-        "#trigger   #untrigger   #highlights   #group",
+        "#trigger   #untrigger   #highlights   #gags   #group",
     ))
 }
 
@@ -399,8 +395,8 @@ fn is_style_token(token: &str) -> bool {
 }
 
 /// The pattern that finds `words` in a line: as text and not a regex,
-/// whatever its case, and as whole words where it starts or ends on a
-/// letter or a digit.
+/// in the case you typed, and as whole words where it starts or ends on
+/// a letter or a digit.
 fn words_pattern(words: &str) -> String {
     let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
     let open = if word(words.chars().next()) {
@@ -413,7 +409,7 @@ fn words_pattern(words: &str) -> String {
     } else {
         ""
     };
-    format!("(?i){open}{}{close}", regex::escape(words))
+    format!("{open}{}{close}", regex::escape(words))
 }
 
 /// `#highlight [color] [styles] <words>`, or `#high`. It colors the
@@ -443,7 +439,6 @@ pub(super) fn slash_highlight(profile: &mut Profile, args: &str) -> InputResult 
         Err(msg) => return InputResult::error(msg),
     };
     // Styles alone, like bold, still take the starting color.
-    let mut said = style.to_lowercase();
     if let TriggerAction::Highlight { style } = &mut action {
         let colored = style.fg.is_some()
             || style.fg_hex.is_some()
@@ -451,16 +446,13 @@ pub(super) fn slash_highlight(profile: &mut Profile, args: &str) -> InputResult 
             || style.bg_hex.is_some();
         if !colored {
             style.fg = Some(NamedColor::BrightYellow);
-            said = format!("bright_yellow {said}");
         }
     }
-    let mut trigger = Trigger::new(words.to_lowercase(), words_pattern(&words), action);
+    let mut trigger = Trigger::new(words.clone(), words_pattern(&words), action);
     trigger.group = Some(HIGHLIGHT_GROUP.to_string());
     match profile.triggers.set(trigger) {
-        Ok(()) => InputResult::echo_line(format!(
-            "{words} now shows in {said}. #unhighlight {words} takes it away"
-        )),
-        Err(e) => InputResult::error(format!("highlight {words} rejected: {e}")),
+        Ok(()) => InputResult::echo_line(format!("highlight {{{words}}} set")),
+        Err(e) => InputResult::error(format!("highlight {{{words}}} rejected: {e}")),
     }
 }
 
@@ -470,13 +462,16 @@ pub(super) fn slash_unhighlight(profile: &mut Profile, args: &str) -> InputResul
     if words.is_empty() {
         return InputResult::error("usage #unhighlight <words>");
     }
-    if profile
-        .triggers
-        .remove(Some(HIGHLIGHT_GROUP), &words.to_lowercase())
-    {
-        InputResult::echo_line(format!("{words} is no longer highlighted"))
+    // A highlight made while highlights ignored case has its words in
+    // lower case as its name.
+    let removed = profile.triggers.remove(Some(HIGHLIGHT_GROUP), &words)
+        || profile
+            .triggers
+            .remove(Some(HIGHLIGHT_GROUP), &words.to_lowercase());
+    if removed {
+        InputResult::echo_line(format!("highlight {{{words}}} removed"))
     } else {
-        InputResult::error(format!("no highlight for {words}. #highlights lists them"))
+        InputResult::error(format!("highlight {{{words}}} not found"))
     }
 }
 
@@ -489,9 +484,7 @@ pub(super) fn slash_highlights_list(profile: &Profile) -> InputResult {
         .filter(|t| t.group.as_deref() == Some(HIGHLIGHT_GROUP))
         .collect();
     if mine.is_empty() {
-        return InputResult::echo_line(
-            "no highlights yet. #highlight red Orla colors Orla red in every line",
-        );
+        return InputResult::echo_line("no highlights defined");
     }
     let mut lines = vec![format!("{} highlight(s):", mine.len())];
     for t in mine {
@@ -504,11 +497,68 @@ pub(super) fn slash_highlights_list(profile: &Profile) -> InputResult {
             .join(" + ");
         lines.push(format!("  {mark} {} -> {action}", t.name));
     }
-    InputResult::echo_lines(super::card::list(
+    InputResult::shown(super::card::list(
         "Highlights",
         "* is off",
         &lines,
         "#highlight   #unhighlight   #group Highlights off",
+    ))
+}
+
+/// The group `#gag` keeps its triggers in.
+pub(super) const GAG_GROUP: &str = "Gags";
+
+/// `#gag <words>`. It hides each line that holds the words, through a
+/// trigger named for the words in the Gags group, so it stays in the
+/// profile and shows in Settings. The words match as `#highlight`
+/// matches them, as text in the case you typed and as whole words.
+pub(super) fn slash_gag(profile: &mut Profile, args: &str) -> InputResult {
+    let words = args.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.is_empty() {
+        return InputResult::error("usage #gag <words>, like #gag You are hungry");
+    }
+    let mut trigger = Trigger::new(words.clone(), words_pattern(&words), TriggerAction::Gag);
+    trigger.group = Some(GAG_GROUP.to_string());
+    match profile.triggers.set(trigger) {
+        Ok(()) => InputResult::echo_line(format!("gag {{{words}}} set")),
+        Err(e) => InputResult::error(format!("gag {{{words}}} rejected: {e}")),
+    }
+}
+
+/// `#ungag <words>`.
+pub(super) fn slash_ungag(profile: &mut Profile, args: &str) -> InputResult {
+    let words = args.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.is_empty() {
+        return InputResult::error("usage #ungag <words>");
+    }
+    if profile.triggers.remove(Some(GAG_GROUP), &words) {
+        InputResult::echo_line(format!("gag {{{words}}} removed"))
+    } else {
+        InputResult::error(format!("gag {{{words}}} not found"))
+    }
+}
+
+/// `#gags`, the words `#gag` hides lines by.
+pub(super) fn slash_gags_list(profile: &Profile) -> InputResult {
+    let mine: Vec<Trigger> = profile
+        .triggers
+        .list()
+        .into_iter()
+        .filter(|t| t.group.as_deref() == Some(GAG_GROUP))
+        .collect();
+    if mine.is_empty() {
+        return InputResult::echo_line("no gags defined");
+    }
+    let mut lines = vec![format!("{} gag(s):", mine.len())];
+    for t in mine {
+        let mark = if t.enabled { ' ' } else { '*' };
+        lines.push(format!("  {mark} {}", t.name));
+    }
+    InputResult::shown(super::card::list(
+        "Gags",
+        "* is off",
+        &lines,
+        "#gag   #ungag   #group Gags off",
     ))
 }
 
@@ -739,7 +789,7 @@ pub(super) fn slash_groups_list(profile: &Profile) -> InputResult {
         .collect();
         lines.push(format!("  {name}: {}", parts.join(", ")));
     }
-    InputResult::echo_lines(super::card::list(
+    InputResult::shown(super::card::list(
         "Groups",
         "",
         &lines,

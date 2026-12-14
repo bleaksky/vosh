@@ -54,7 +54,7 @@ fn line_pass(
     scope: MatchScope,
     now: Instant,
 ) -> LinePass {
-    let result = vosh_automation::trigger::process_pass(
+    let mut result = vosh_automation::trigger::process_pass(
         &p.triggers,
         bytes,
         plain,
@@ -74,6 +74,7 @@ fn line_pass(
     // Lua registered triggers wrote, so one apply takes both.
     outcome.append(run_trigger_scripts(p, c, &result));
     let mut apply = script::apply_actions(p, c, outcome);
+    change_line(&mut result, &mut apply);
     queue_trigger_commands(&mut apply, &result);
     // The alerts ride on the match, so a line a trigger hides rings too,
     // and so does a line that names you.
@@ -144,11 +145,25 @@ pub(super) fn run_trigger_scripts(
             name: call.source.clone(),
             group: call.group.clone(),
         };
-        let outcome = c.script.run_body(&owner, &call.body, &call.captures);
+        let outcome = c
+            .script
+            .run_trigger_body(&owner, &call.body, &call.captures);
         script::turn_off_stopped(p, c.stop_key, &outcome);
         acc.append(outcome);
     }
     acc
+}
+
+/// Hide or change the line as a trigger's Lua asked, with `mud.gag` or
+/// `mud.replace`. A line a trigger or Lua hides stays hidden, so no
+/// replace brings back a line a gag hid, and the last replace wins.
+fn change_line(result: &mut LineResult, apply: &mut ApplyResult) {
+    let replace = apply.replace.take();
+    if std::mem::take(&mut apply.gag) {
+        result.display = None;
+    } else if let (Some(text), Some(_)) = (replace, &result.display) {
+        result.display = Some(vosh_automation::trigger::tokens::colorize(&text));
+    }
 }
 
 /// What one line, prompt or partial left for the session to do once the
@@ -641,7 +656,7 @@ fn prompt_block(
     }
 
     let last = block.final_line().clone();
-    let result = vosh_automation::trigger::process_on_ground(
+    let mut result = vosh_automation::trigger::process_on_ground(
         &p.triggers,
         &last.raw,
         &last.plain,
@@ -655,6 +670,7 @@ fn prompt_block(
     }
     let outcome = run_trigger_scripts(p, c, &result);
     let mut apply = script::apply_actions(p, c, outcome);
+    change_line(&mut result, &mut apply);
     queue_trigger_commands(&mut apply, &result);
     batch.prompt_vars = true;
     batch.prompt = true;
@@ -776,7 +792,7 @@ fn unread_partial(
     plain: &str,
 ) -> LineStep {
     let game = highlight_ground::game();
-    let result = vosh_automation::trigger::process_on_ground(
+    let mut result = vosh_automation::trigger::process_on_ground(
         &p.triggers,
         &partial.bytes,
         plain,
@@ -802,6 +818,7 @@ fn unread_partial(
         script::snapshot_vars(p, c);
         let outcome = run_trigger_scripts(p, c, &result);
         apply = script::apply_actions(p, c, outcome);
+        change_line(&mut result, &mut apply);
         queue_trigger_commands(&mut apply, &result);
         // The webview hears every prompt a Prompts trigger acted on.
         batch.prompt_vars = true;

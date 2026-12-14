@@ -34,7 +34,9 @@ fn prompt_writes_a_regex_capture_to_the_profile() {
     );
     assert_eq!(
         ran.result.echo,
-        ["Vosh reads hp, maxhp, and mana from your prompt with this pattern."]
+        [crate::input::said(
+            "Vosh reads hp, maxhp, and mana from your prompt with this pattern."
+        )]
     );
     let capture = regex_capture(&c);
     assert_eq!(
@@ -61,14 +63,18 @@ fn prompt_writes_a_regex_capture_to_the_profile() {
     let ran = run_line(&state, &mut p, &mut c, r"#prompt {^<(?<hp>\d+)hp> $}");
     assert_eq!(
         ran.result.echo,
-        ["Vosh reads hp from your prompt with this pattern."]
+        [crate::input::said(
+            "Vosh reads hp from your prompt with this pattern."
+        )]
     );
     assert!(regex_capture(&c).settle);
     // A pattern with no groups only says where your prompt is.
     let ran = run_line(&state, &mut p, &mut c, "#prompt {^> $}");
     assert_eq!(
         ran.result.echo,
-        ["Vosh reads your prompt with this pattern."]
+        [crate::input::said(
+            "Vosh reads your prompt with this pattern."
+        )]
     );
 }
 
@@ -81,13 +87,13 @@ fn prompt_with_a_bad_pattern_changes_nothing() {
     let before = c.prompt.config().clone();
     let ran = run_line(&state, &mut p, &mut c, r"#prompt {\[(?<hp>\d+}");
     assert!(
-        ran.result.echo[0].starts_with("[Vosh cannot read that pattern."),
+        ran.result.echo[0].starts_with("\x1b[2m[Vosh cannot read that pattern."),
         "{:?}",
         ran.result.echo
     );
     assert_eq!(*c.prompt.config(), before);
     let ran = run_line(&state, &mut p, &mut c, "#prompt {");
-    assert!(ran.result.echo[0].starts_with("[usage #prompt"));
+    assert!(ran.result.echo[0].starts_with("\x1b[2m[usage #prompt"));
 }
 
 fn codes_of(c: &Connection) -> vosh_prompt::config::AabahranCapture {
@@ -115,7 +121,7 @@ fn prompt_game_stores_the_setting_as_the_game_does_and_says_what_it_reads() {
     );
     assert_eq!(
         ran.result.echo,
-        ["Vosh reads Health, Mana, and Moves with their maxes from this prompt. It also reads Tank and Tank health."]
+        [crate::input::said("Vosh reads Health, Mana, and Moves with their maxes from this prompt. It also reads Tank and Tank health.")]
     );
     assert!(ran.result.bytes.is_empty(), "Vosh never sends it");
     let codes = codes_of(&c);
@@ -151,8 +157,8 @@ fn prompt_game_says_every_warning_and_refuses_what_it_cannot_read() {
     assert_eq!(
         ran.result.echo,
         [
-            "Vosh reads Moves from this prompt.",
-            "Vosh cannot tell where Health ends and Mana begins. Put a space between them in the game."
+            crate::input::said("Vosh reads Moves from this prompt."),
+            crate::input::said("Vosh cannot tell where Health ends and Mana begins. Put a space between them in the game.")
         ]
     );
     // The game keeps a typed backtick only from trust 55.
@@ -161,18 +167,24 @@ fn prompt_game_says_every_warning_and_refuses_what_it_cannot_read() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt game {<`%h>}");
     assert_eq!(
         ran.result.echo,
-        ["[A color code runs into %h. Put a space between them in the game.]"]
+        [crate::input::said(
+            "A color code runs into %h. Put a space between them in the game."
+        )]
     );
     assert_eq!(*c.prompt.config(), before);
     let ran = run_line(&state, &mut p, &mut c, "#prompt game {off}");
     assert_eq!(
         ran.result.echo,
-        ["[That turns prompts off in the game. Type the prompt setting you use.]"]
+        [crate::input::said(
+            "That turns prompts off in the game. Type the prompt setting you use."
+        )]
     );
     let ran = run_line(&state, &mut p, &mut c, "#prompt game");
     assert_eq!(
         ran.result.echo,
-        ["[usage #prompt game {your PROMPT setting}]"]
+        [crate::input::said(
+            "usage #prompt game {your PROMPT setting}"
+        )]
     );
 }
 
@@ -209,14 +221,16 @@ fn prompt_fight_sets_the_fight_prompt_beside_your_prompt() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt fight {`1%h``hp [%p] >}");
     assert_eq!(
         ran.result.echo,
-        ["Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start."]
+        [crate::input::said("Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start.")]
     );
     assert!(c.prompt.config().capture.is_none());
     let _ = run_line(&state, &mut p, &mut c, "#prompt game {<%hhp>}");
     let ran = run_line(&state, &mut p, &mut c, "#prompt fight {`1%h``hp [%p] >}");
     assert_eq!(
         ran.result.echo,
-        ["Vosh reads Health from this fight prompt. It also reads Tank health."]
+        [crate::input::said(
+            "Vosh reads Health from this fight prompt. It also reads Tank health."
+        )]
     );
     let codes = codes_of(&c);
     assert_eq!(codes.prompt, "<%hhp> ");
@@ -235,7 +249,7 @@ fn prompt_alone_says_how_vosh_reads_your_prompt() {
     let mut c = Connection::default();
     assert_eq!(
         status(&c),
-        ["Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start."]
+        [crate::input::said("Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start.")]
     );
     take_config(
         &mut p,
@@ -250,14 +264,14 @@ fn prompt_alone_says_how_vosh_reads_your_prompt() {
     );
     assert_eq!(
         status(&c),
-        ["Vosh reads your prompt from the codes %n%P%C[%h/%Hhp %m/%Mmn %v/%Vmv]%c. No prompt has matched since you connected. Drawing is on. It shows in the text."]
+        [crate::input::said("Vosh reads your prompt from the codes %n%P%C[%h/%Hhp %m/%Mmn %v/%Vmv]%c. No prompt has matched since you connected. Drawing is on. It shows in the text.")]
     );
     c.prompt.connect(true);
     let matched = chrono::DateTime::parse_from_rfc3339("2026-09-29T05:04:00-05:00").unwrap();
     c.prompt.note_prompt(matched);
     assert_eq!(
         status(&c),
-        ["Vosh reads your prompt from the codes %n%P%C[%h/%Hhp %m/%Mmn %v/%Vmv]%c. It last matched at 5:04. Drawing is on. It shows in the text."]
+        [crate::input::said("Vosh reads your prompt from the codes %n%P%C[%h/%Hhp %m/%Mmn %v/%Vmv]%c. It last matched at 5:04. Drawing is on. It shows in the text.")]
     );
     // Three pulses with no prompt.
     for _ in 0..4 {
@@ -266,7 +280,9 @@ fn prompt_alone_says_how_vosh_reads_your_prompt() {
     }
     assert_eq!(
         status(&c)[1],
-        "No prompt has matched since 5:04. If you changed it in the game, point at it again."
+        crate::input::said(
+            "No prompt has matched since 5:04. If you changed it in the game, point at it again."
+        )
     );
     let _ = run_line(&state, &mut p, &mut c, r"#prompt {^<(?<hp>\d+)hp> $}");
     let config = vosh_prompt::PromptConfig {
@@ -282,8 +298,8 @@ fn prompt_alone_says_how_vosh_reads_your_prompt() {
     assert_eq!(
         status(&c),
         [
-            "Vosh reads your prompt with a pattern you pointed at. It last matched at 5:04. Drawing is off. It shows in the text.",
-            "You turned prompts off in the game. Type prompt in the game to turn them back on."
+            crate::input::said("Vosh reads your prompt with a pattern you pointed at. It last matched at 5:04. Drawing is off. It shows in the text."),
+            crate::input::said("You turned prompts off in the game. Type prompt in the game to turn them back on.")
         ]
     );
 }
@@ -299,7 +315,7 @@ fn prompt_show_picks_where_your_prompt_shows_and_the_status_says_it() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt show pinned");
     assert_eq!(
         ran.result.echo,
-        ["Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start."]
+        [crate::input::said("Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start.")]
     );
     assert_eq!(c.prompt.config().show, PromptShow::Text);
 
@@ -335,11 +351,11 @@ fn prompt_show_picks_where_your_prompt_shows_and_the_status_says_it() {
         ),
     ] {
         let ran = run_line(&state, &mut p, &mut c, line);
-        assert_eq!(ran.result.echo, [echo], "{line}");
+        assert_eq!(ran.result.echo, [crate::input::said(echo)], "{line}");
         assert_eq!(c.prompt.config().show, show, "{line}");
         let said = super::prompt::prompt_status(&c, now).echo;
         assert!(
-            said[0].ends_with(&format!("Drawing is on. {status}")),
+            said[0].ends_with(&format!("Drawing is on. {status}]\x1b[0m")),
             "{said:?}"
         );
     }
@@ -351,7 +367,9 @@ fn prompt_show_picks_where_your_prompt_shows_and_the_status_says_it() {
         let ran = run_line(&state, &mut p, &mut c, line);
         assert_eq!(
             ran.result.echo,
-            ["[usage #prompt show text | lifted | pinned]"],
+            [crate::input::said(
+                "usage #prompt show text | lifted | pinned"
+            )],
             "{line}"
         );
     }
@@ -385,7 +403,9 @@ fn prompt_default_puts_the_default_design_in_place_and_keeps_yours() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt default");
     assert_eq!(
         ran.result.echo,
-        ["Your design is now Vosh's default. Vosh keeps the one you had as an earlier design."]
+        [crate::input::said(
+            "Your design is now Vosh's default. Vosh keeps the one you had as an earlier design."
+        )]
     );
     let leftover = &ran.result.bytes;
     assert!(leftover.is_empty(), "{leftover:?}");
@@ -401,11 +421,17 @@ fn prompt_default_puts_the_default_design_in_place_and_keeps_yours() {
     assert_eq!(file.ui.prompt_template, DEFAULT_DESIGN);
 
     let ran = run_line(&state, &mut p, &mut c, "#prompt default");
-    assert_eq!(ran.result.echo, ["Your design is already Vosh's default."]);
+    assert_eq!(
+        ran.result.echo,
+        [crate::input::said("Your design is already Vosh's default.")]
+    );
     assert_eq!(c.prompt.config().previous_templates, ["%hp"]);
 
     let ran = run_line(&state, &mut p, &mut c, "#prompt default please");
-    assert_eq!(ran.result.echo, ["[usage #prompt default]"]);
+    assert_eq!(
+        ran.result.echo,
+        [crate::input::said("usage #prompt default")]
+    );
     // The help names it.
     assert!(super::slash::HELP_TEXT.contains("#prompt default "));
 }
@@ -436,8 +462,8 @@ fn prompt_draw_turns_drawing_on_and_off() {
     assert_eq!(
         ran.result.echo,
         [
-            "Drawing is on. Vosh draws your design in place of your prompt.",
-            "Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start.",
+            crate::input::said("Drawing is on. Vosh draws your design in place of your prompt."),
+            crate::input::said("Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start."),
         ]
     );
     let leftover = &ran.result.bytes;
@@ -464,7 +490,9 @@ fn prompt_draw_turns_drawing_on_and_off() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt draw off");
     assert_eq!(
         ran.result.echo,
-        ["Drawing is off. You see the game's own prompt again."]
+        [crate::input::said(
+            "Drawing is off. You see the game's own prompt again."
+        )]
     );
     assert!(!c.prompt.config().draw);
     assert_eq!(
@@ -476,11 +504,17 @@ fn prompt_draw_turns_drawing_on_and_off() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt draw ON");
     assert_eq!(
         ran.result.echo,
-        ["Drawing is on. Vosh draws your design in place of your prompt."]
+        [crate::input::said(
+            "Drawing is on. Vosh draws your design in place of your prompt."
+        )]
     );
     for line in ["#prompt draw", "#prompt draw maybe"] {
         let ran = run_line(&state, &mut p, &mut c, line);
-        assert_eq!(ran.result.echo, ["[usage #prompt draw on | off]"], "{line}");
+        assert_eq!(
+            ran.result.echo,
+            [crate::input::said("usage #prompt draw on | off")],
+            "{line}"
+        );
     }
     assert!(c.prompt.config().draw);
     // The help names it.
@@ -500,8 +534,8 @@ fn prompt_draw_turns_drawing_on_and_off() {
     assert_eq!(
         ran.result.echo,
         [
-            "Drawing is on. Vosh draws your design in place of your prompt.",
-            "You have no design yet, so you see the game's own prompt. Pick one in Customize prompt.",
+            crate::input::said("Drawing is on. Vosh draws your design in place of your prompt."),
+            crate::input::said("You have no design yet, so you see the game's own prompt. Pick one in Customize prompt."),
         ]
     );
     assert!(c.prompt.config().draw);
@@ -525,7 +559,7 @@ fn prompt_draw_turns_drawing_on_and_off() {
     let ran = run_line(&state, &mut p, &mut c, "#prompt draw on");
     assert_eq!(
         ran.result.echo[1],
-        "You have no design yet, so you see the game's own prompt. Pick one in Customize prompt."
+        crate::input::said("You have no design yet, so you see the game's own prompt. Pick one in Customize prompt.")
     );
     assert!(!c.prompt.draws());
 }
@@ -551,8 +585,8 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
     assert_eq!(
         ran.result.echo,
         [
-            "Your design is now Vosh's default. Vosh keeps the one you had as an earlier design.",
-            "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
+            crate::input::said("Your design is now Vosh's default. Vosh keeps the one you had as an earlier design."),
+            crate::input::said("Turn on Draw your own prompt in Settings under Input, then Prompt, to see it.")
         ]
     );
     assert!(!c.prompt.config().draw);
@@ -564,9 +598,9 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
     assert_eq!(
         ran.result.echo,
         [
-            "Your design is now Vosh's default.",
-            "Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start.",
-            "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
+            crate::input::said("Your design is now Vosh's default."),
+            crate::input::said("Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start."),
+            crate::input::said("Turn on Draw your own prompt in Settings under Input, then Prompt, to see it.")
         ]
     );
     assert_eq!(c.prompt.config().template, vosh_prompt::DEFAULT_DESIGN);
@@ -589,8 +623,10 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
     assert_eq!(
         ran.result.echo,
         [
-            "Your design is now Vosh's default.",
-            "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
+            crate::input::said("Your design is now Vosh's default."),
+            crate::input::said(
+                "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
+            )
         ]
     );
     assert!(!c.prompt.config().mirror);
@@ -606,8 +642,10 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
     assert_eq!(
         ran.result.echo,
         [
-            "Your design is already Vosh's default.",
-            "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
+            crate::input::said("Your design is already Vosh's default."),
+            crate::input::said(
+                "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
+            )
         ]
     );
     assert_eq!(c.prompt.config().template, vosh_prompt::DEFAULT_DESIGN);
@@ -643,8 +681,8 @@ fn prompt_says_in_one_sentence_why_the_moved_pattern_stayed() {
     assert_eq!(
         super::prompt::prompt_status(&c, now).echo,
         [
-            "Vosh reads your prompt with a pattern you pointed at. No prompt has matched since you connected. Drawing is on. It shows in the text.",
-            "Vosh kept the pattern from your old capture trigger because a color code runs into %h in the prompt the game sent.",
+            crate::input::said("Vosh reads your prompt with a pattern you pointed at. No prompt has matched since you connected. Drawing is on. It shows in the text."),
+            crate::input::said("Vosh kept the pattern from your old capture trigger because a color code runs into %h in the prompt the game sent."),
         ]
     );
     // Once the game sends a prompt Vosh reads, the pattern switches
@@ -656,7 +694,7 @@ fn prompt_says_in_one_sentence_why_the_moved_pattern_stayed() {
     );
     assert_eq!(
         super::prompt::prompt_status(&c, now).echo,
-        ["Vosh reads your prompt from the codes <%hhp>. No prompt has matched since you connected. Drawing is on. It shows in the text."]
+        [crate::input::said("Vosh reads your prompt from the codes <%hhp>. No prompt has matched since you connected. Drawing is on. It shows in the text.")]
     );
 }
 
@@ -710,13 +748,17 @@ fn unprompt_stops_reading_and_keeps_the_design() {
     let ran = run_line(&state, &mut p, &mut c, "#unprompt");
     assert_eq!(
         ran.result.echo,
-        ["Vosh does not read your prompt in this profile."]
+        [crate::input::said(
+            "Vosh does not read your prompt in this profile."
+        )]
     );
     let _ = run_line(&state, &mut p, &mut c, r"#prompt {^<(?<hp>\d+)hp> $}");
     let ran = run_line(&state, &mut p, &mut c, "#unprompt");
     assert_eq!(
         ran.result.echo,
-        ["Vosh stopped reading your prompt. Your design stays saved."]
+        [crate::input::said(
+            "Vosh stopped reading your prompt. Your design stays saved."
+        )]
     );
     assert!(c.prompt.config().capture.is_none());
     assert!(!c.prompt.stage.has_recognizer());
@@ -844,7 +886,9 @@ fn profile_save_load_and_reset_wait_for_the_relaunch_after_the_wizard() {
         );
         assert_eq!(
             result.echo,
-            ["[Quit Vosh and open it again to finish the move to loadouts.]"],
+            [crate::input::said(
+                "Quit Vosh and open it again to finish the move to loadouts."
+            )],
             "{sub}"
         );
         assert!(!replaced, "{sub}");
@@ -886,7 +930,10 @@ fn profile_and_script_commands_use_the_app_data_folder() {
     // A profile with no name, before any profile loads, has no file to
     // save to.
     let saved = save_profile_in(&state, &mut p);
-    assert_eq!(saved.echo, ["[could not resolve profile path]"]);
+    assert_eq!(
+        saved.echo,
+        [crate::input::said("could not resolve profile path")]
+    );
     assert!(!app_data.join("profile.toml").exists());
 
     // A fresh profile. Its name names its file, and its first save
@@ -896,7 +943,10 @@ fn profile_and_script_commands_use_the_app_data_folder() {
     let saved = save_profile_in(&state, &mut p);
     assert_eq!(
         saved.echo,
-        [format!("profile saved to {}", healer.display())]
+        [crate::input::said(&format!(
+            "profile saved to {}",
+            healer.display()
+        ))]
     );
     assert!(healer.exists());
     assert!(!app_data.join("profile.toml").exists());
@@ -915,7 +965,7 @@ fn profile_and_script_commands_use_the_app_data_folder() {
     );
     assert_eq!(
         loaded.echo[0],
-        format!("profile loaded from {}", healer.display())
+        crate::input::said(&format!("profile loaded from {}", healer.display()))
     );
     assert!(replaced);
     assert!(fresh.aliases.get("kk").is_some());
@@ -930,7 +980,10 @@ fn profile_and_script_commands_use_the_app_data_folder() {
         "load greet",
         &mut ApplyResult::default(),
     );
-    assert_eq!(loaded.echo, [format!("loaded {}", script.display())]);
+    assert_eq!(
+        loaded.echo,
+        [crate::input::said(&format!("loaded {}", script.display()))]
+    );
 }
 
 #[test]
@@ -1083,7 +1136,7 @@ fn script_reload_reads_each_file_again_in_load_order() {
     std::fs::write(scripts.join("b.lua"), "mud.echo('b two')\nmud.ech('x')").unwrap();
     std::fs::write(scripts.join("a.lua"), "mud.echo('a two')").unwrap();
     let ran = run_line(&state, &mut p, &mut c, "#script reload");
-    assert_eq!(ran.result.echo, ["scripts reloaded"]);
+    assert_eq!(ran.result.echo, [crate::input::said("scripts reloaded")]);
     // In load order, and the error in b stops nothing after it.
     assert_eq!(
         ran.lua.echoes,
@@ -1169,7 +1222,7 @@ fn script_reload_tries_again_a_plugin_whose_first_load_failed() {
     )
     .unwrap();
     let ran = run_line(&state, &mut p, &mut c, "#script reload");
-    assert_eq!(ran.result.echo, ["scripts reloaded"]);
+    assert_eq!(ran.result.echo, [crate::input::said("scripts reloaded")]);
     let fired = c.script.match_line("You are hungry.");
     let apply = crate::script::apply_actions(&mut p, &mut c, fired);
     assert_eq!(apply.echoes, ["eat"]);
@@ -1262,7 +1315,10 @@ fn a_loose_script_runs_as_its_file_and_stops_until_a_reload() {
     let ran = run_line(&state, &mut p, &mut c, "#script load combat");
     assert_eq!(
         ran.result.echo,
-        [format!("loaded {}", scripts.join("combat.lua").display())]
+        [crate::input::said(&format!(
+            "loaded {}",
+            scripts.join("combat.lua").display()
+        ))]
     );
     run_line(&state, &mut p, &mut c, "#script load combat.lua");
     assert_eq!(c.script.loaded_script_names(), ["combat.lua"]);
@@ -1313,7 +1369,10 @@ fn a_script_loads_as_one_whatever_case_you_type() {
     let ran = run_line(&state, &mut p, &mut c, "#script load combat");
     assert_eq!(
         ran.result.echo,
-        [format!("loaded {}", scripts.join("Combat.lua").display())]
+        [crate::input::said(&format!(
+            "loaded {}",
+            scripts.join("Combat.lua").display()
+        ))]
     );
     assert_eq!(c.script.loaded_script_names(), ["Combat.lua"]);
     let fired = c.script.match_line("You are hungry.");
@@ -1346,7 +1405,9 @@ fn script_load_stays_inside_the_scripts_folder() {
         let ran = run_line(&state, &mut p, &mut c, &line);
         assert_eq!(
             ran.result.echo,
-            ["[Vosh loads scripts from your scripts folder only.]"],
+            [crate::input::said(
+                "Vosh loads scripts from your scripts folder only."
+            )],
             "{line}"
         );
         let leftover = &ran.lua.send_bytes;
@@ -1411,7 +1472,7 @@ fn mud_input_keeps_file_and_profile_commands_to_you() {
     let leftover = &c.script.loaded_script_names();
     assert!(leftover.is_empty(), "{leftover:?}");
     let ran = run_line_from(&state, &mut p, &mut c, "#scripts", LineFrom::YourLua);
-    assert_eq!(ran.result.echo, ["no scripts loaded"]);
+    assert_eq!(ran.result.echo, [crate::input::said("no scripts loaded")]);
     let ran = run_line_from(&state, &mut p, &mut c, "look", LineFrom::YourLua);
     assert_eq!(ran.result.bytes, b"look\r\n");
 }
@@ -1504,7 +1565,10 @@ fn a_quick_key_cannot_carry_lua_to_a_slash_command() {
     assert!(p.aliases.get("kk").is_some());
     // A quick key that sends to the game is fine.
     let ran = run_line_from(&state, &mut p, &mut c, "#qkey zk kick", LineFrom::YourLua);
-    assert_eq!(ran.result.echo, ["quick-key `zk` -> kick"]);
+    assert_eq!(
+        ran.result.echo,
+        [crate::input::said("quick-key `zk` -> kick")]
+    );
 }
 
 #[test]
@@ -1531,7 +1595,10 @@ fn lua_cannot_set_the_tick_command_to_a_slash_command() {
         "#tick fire stand",
         LineFrom::YourLua,
     );
-    assert_eq!(ran.result.echo, ["tick auto-fire set to: stand"]);
+    assert_eq!(
+        ran.result.echo,
+        [crate::input::said("tick auto-fire set to: stand")]
+    );
     assert_eq!(p.tick.config.auto_fire.as_deref(), Some("stand"));
 }
 
@@ -1607,10 +1674,10 @@ fn scripts_lists_lua_triggers_by_name() {
     assert_eq!(
         r.echo,
         [
-            "no scripts loaded",
-            "2 lua trigger(s):",
-            "    [  0] alpha /a/ from #lua",
-            "    [  0] zeta /z/ from #lua",
+            crate::input::said("no scripts loaded"),
+            crate::input::said("2 lua trigger(s):"),
+            crate::input::said("    [  0] alpha /a/ from #lua"),
+            crate::input::said("    [  0] zeta /z/ from #lua"),
         ]
     );
 }
@@ -2040,7 +2107,10 @@ fn alias_cannot_shadow_quick_key() {
     let mut c = Connection::default();
     let _ = process_on(&mut p, &mut c, "#qkey gg kick");
     let r = process_on(&mut p, &mut c, "#alias gg cast 'fireball'");
-    assert!(r.echo.iter().any(|l| l.contains("quick-key")));
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| l.contains("rejected: quick key gg exists")));
     assert!(p.aliases.get("gg").is_none());
 }
 
@@ -2172,9 +2242,9 @@ fn unalias_asks_which_group_when_two_hold_the_name() {
     let mut p = ds_in_two_groups();
     let r = process(&mut p, "#unalias ds");
     assert!(
-        r.echo.iter().any(|l| l.contains(
-            "ds is in Maren and Tolliver, so name the group too, like #unalias ds Maren"
-        )),
+        r.echo
+            .iter()
+            .any(|l| l.contains("alias ds is in Maren and Tolliver, try #unalias ds Maren")),
         "{:?}",
         r.echo
     );
@@ -2189,7 +2259,9 @@ fn unalias_asks_which_group_when_two_hold_the_name() {
     );
     let r = process(&mut p, "#unalias ds Maren");
     assert!(
-        r.echo.iter().any(|l| l == "alias ds in Maren removed"),
+        r.echo
+            .iter()
+            .any(|l| *l == crate::input::said("alias ds in Maren removed")),
         "{:?}",
         r.echo
     );
@@ -2197,7 +2269,9 @@ fn unalias_asks_which_group_when_two_hold_the_name() {
     // With one left, the name alone is enough.
     let r = process(&mut p, "#unalias ds");
     assert!(
-        r.echo.iter().any(|l| l == "alias ds in Tolliver removed"),
+        r.echo
+            .iter()
+            .any(|l| *l == crate::input::said("alias ds in Tolliver removed")),
         "{:?}",
         r.echo
     );
@@ -2211,7 +2285,9 @@ fn alias_again_replaces_the_one_that_fires_in_its_group() {
     p.aliases.set_group_enabled("Maren", false);
     let r = process(&mut p, "#alias ds glance");
     assert!(
-        r.echo.iter().any(|l| l == "alias ds in Tolliver set"),
+        r.echo
+            .iter()
+            .any(|l| *l == crate::input::said("alias ds in Tolliver set")),
         "{:?}",
         r.echo
     );
@@ -2238,9 +2314,12 @@ fn slash_var_set_and_show() {
     let mut p = Profile::default();
     let mut c = Connection::default();
     let r = process_on(&mut p, &mut c, "#var hp 100");
-    assert!(r.echo.iter().any(|l| l == "var hp set"));
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| *l == crate::input::said("var hp set")));
     let r = process_on(&mut p, &mut c, "#var hp");
-    assert!(r.echo.iter().any(|l| l == "hp = 100"));
+    assert!(r.echo.iter().any(|l| *l == crate::input::said("hp = 100")));
 }
 
 #[test]
@@ -2330,7 +2409,10 @@ fn alias_recursion_returns_error_echo_not_panic() {
 fn slash_trigger_highlight_registers() {
     let mut p = Profile::default();
     let r = process(&mut p, "#trigger tells {tells you} highlight cyan bold");
-    assert!(r.echo.iter().any(|l| l == "trigger tells set"));
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| *l == crate::input::said("trigger tells set")));
     assert_eq!(p.triggers.len(), 1);
     let trig = p.triggers.get("tells").unwrap();
     match trig.actions.first() {
@@ -2349,7 +2431,10 @@ fn slash_trigger_replace_saves_the_colors_its_tokens_name() {
         &mut p,
         r"#trigger fly {flies (\w+)} replace flies {red}$1{reset}",
     );
-    assert!(r.echo.iter().any(|l| l == "trigger fly set"));
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| *l == crate::input::said("trigger fly set")));
     match p.triggers.get("fly").unwrap().actions.first() {
         Some(TriggerAction::Replace { template }) => {
             // As the Settings form saves it.
@@ -2373,7 +2458,10 @@ fn slash_trigger_replace_saves_the_colors_its_tokens_name() {
 fn slash_trigger_gag_registers() {
     let mut p = Profile::default();
     let r = process(&mut p, "#trigger spam {tingle} gag");
-    assert!(r.echo.iter().any(|l| l == "trigger spam set"));
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| *l == crate::input::said("trigger spam set")));
     assert!(matches!(
         p.triggers.get("spam").unwrap().actions.first(),
         Some(TriggerAction::Gag)
@@ -2387,7 +2475,10 @@ fn slash_trigger_send_with_capture() {
         &mut p,
         r"#trigger loot {The (\w+) is DEAD} send loot $1 from corpse",
     );
-    assert!(r.echo.iter().any(|l| l == "trigger loot set"));
+    assert!(r
+        .echo
+        .iter()
+        .any(|l| *l == crate::input::said("trigger loot set")));
     match p.triggers.get("loot").unwrap().actions.first() {
         Some(TriggerAction::Send { template }) => {
             assert_eq!(template, "loot $1 from corpse");
@@ -2431,7 +2522,7 @@ fn slash_triggers_lists_each_first_pattern_in_its_mode() {
             r"[  0] hungry /^You are hungry\.$/ -> gag",
             "[  0] thirsty text \"You are thirsty.\" -> gag",
             "[  0] tells starts with \"Tolliver tells you\" -> gag",
-            "See also  #trigger   #untrigger   #highlights   #group",
+            "See also  #trigger   #untrigger   #highlights   #gags   #group",
         ]
     );
 }
@@ -2476,20 +2567,31 @@ fn untrigger_asks_which_group_when_two_hold_the_name() {
     let r = process(&mut p, "#untrigger greet");
     assert_eq!(
         r.echo,
-        ["[greet is in Maren and Tolliver, so name the group too, like #untrigger greet Maren]"]
+        [crate::input::said(
+            "trigger greet is in Maren and Tolliver, try #untrigger greet Maren"
+        )]
     );
     assert_eq!(p.triggers.len(), 3);
     let r = process(&mut p, "#untrigger greet Orla");
-    assert_eq!(r.echo, ["[trigger greet Orla not found]"]);
+    assert_eq!(r.echo, [crate::input::said("trigger greet Orla not found")]);
     let r = process(&mut p, "#untrigger greet Maren");
-    assert_eq!(r.echo, ["trigger greet in Maren removed"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("trigger greet in Maren removed")]
+    );
     assert!(p.triggers.get_in(Some("Tolliver"), "greet").is_some());
     // One left, so the name alone finds it.
     let r = process(&mut p, "#untrigger greet");
-    assert_eq!(r.echo, ["trigger greet in Tolliver removed"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("trigger greet in Tolliver removed")]
+    );
     // A name with a space in it, alone and with its group.
     let r = process(&mut p, "#untrigger hp watch Orla");
-    assert_eq!(r.echo, ["trigger hp watch in Orla removed"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("trigger hp watch in Orla removed")]
+    );
     assert!(p.triggers.is_empty());
 }
 
@@ -2497,7 +2599,7 @@ fn untrigger_asks_which_group_when_two_hold_the_name() {
 fn trigger_replaces_the_first_listed_and_keeps_its_group() {
     let mut p = triggers_in_groups();
     let r = process(&mut p, "#trigger greet {^Orla waves} send nod");
-    assert_eq!(r.echo, ["trigger greet in Maren set"]);
+    assert_eq!(r.echo, [crate::input::said("trigger greet in Maren set")]);
     assert_eq!(p.triggers.named("greet").len(), 2);
     assert_eq!(
         p.triggers
@@ -2721,7 +2823,10 @@ fn logs_from_a_timer_or_script_says_where_it_runs() {
         let r = process(&mut p, line);
         let leftover = &r.bytes;
         assert!(leftover.is_empty(), "{leftover:?}");
-        assert_eq!(r.echo, vec!["[type #logs at the input bar]".to_string()]);
+        assert_eq!(
+            r.echo,
+            vec![crate::input::said("type #logs at the input bar")]
+        );
     }
 }
 
@@ -2743,7 +2848,10 @@ fn slash_group_turns_a_timer_group_off_and_on() {
     p.timers.push(timer_in(1, "drink water", Some("upkeep")));
     p.timers.push(timer_in(2, "save", None));
     let r = process(&mut p, "#group upkeep off");
-    assert_eq!(r.echo, ["group `upkeep` disabled for timers"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("group `upkeep` disabled for timers")]
+    );
     assert!(!p.timer_fires(&p.timers[0]));
     // A timer with no group never turns off with one.
     assert!(p.timer_fires(&p.timers[1]));
@@ -2751,11 +2859,11 @@ fn slash_group_turns_a_timer_group_off_and_on() {
     assert_eq!(
         r.echo,
         [
-            "group `upkeep`:",
-            "  triggers: (none tagged)",
-            "  aliases : (none tagged)",
-            "  macros  : (none tagged)",
-            "  timers  : off",
+            crate::input::said("group `upkeep`:"),
+            crate::input::said("  triggers: (none tagged)"),
+            crate::input::said("  aliases : (none tagged)"),
+            crate::input::said("  macros  : (none tagged)"),
+            crate::input::said("  timers  : off"),
         ]
     );
     let r = process(&mut p, "#groups");
@@ -2768,7 +2876,10 @@ fn slash_group_turns_a_timer_group_off_and_on() {
         ]
     );
     let r = process(&mut p, "#group upkeep on");
-    assert_eq!(r.echo, ["group `upkeep` enabled for timers"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said("group `upkeep` enabled for timers")]
+    );
     assert!(p.timer_fires(&p.timers[0]));
     assert!(p.disabled_timer_groups.is_empty());
 }
@@ -2781,13 +2892,20 @@ fn slash_group_turns_every_store_that_holds_the_group() {
     p.aliases.set(kick);
     p.timers.push(timer_in(1, "bash", Some("combat")));
     let r = process(&mut p, "#group combat off");
-    assert_eq!(r.echo, ["group `combat` disabled for aliases + timers"]);
+    assert_eq!(
+        r.echo,
+        [crate::input::said(
+            "group `combat` disabled for aliases + timers"
+        )]
+    );
     assert!(!p.aliases.is_group_enabled("combat"));
     assert!(!p.timer_fires(&p.timers[0]));
     let r = process(&mut p, "#group nothing off");
     assert_eq!(
         r.echo,
-        ["[group `nothing` not found in triggers, aliases, macros, or timers]"]
+        [crate::input::said(
+            "group `nothing` not found in triggers, aliases, macros, or timers"
+        )]
     );
     let leftover = &p.disabled_timer_groups;
     assert!(!leftover.contains("nothing"), "{leftover:?}");
@@ -2806,7 +2924,7 @@ fn a_list_grows_reads_and_changes_by_place() {
     let mut p = Profile::default();
     let mut c = Connection::default();
     let r = process_on(&mut p, &mut c, "#list foes add Orla {the guard}");
-    assert_eq!(r.echo, ["foes holds 2 items"]);
+    assert_eq!(r.echo, [crate::input::said("foes holds 2 items")]);
     let _ = process_on(&mut p, &mut c, "#list foes insert 1 Maren");
     assert_eq!(
         process_on(&mut p, &mut c, "kill $foes[1]").bytes,
@@ -2823,23 +2941,23 @@ fn a_list_grows_reads_and_changes_by_place() {
     let _ = process_on(&mut p, &mut c, "#list foes set 2 Tolliver");
     assert_eq!(
         process_on(&mut p, &mut c, "#list foes find Tolliver").echo,
-        ["Tolliver is item 2 of foes"]
+        [crate::input::said("Tolliver is item 2 of foes")]
     );
     let _ = process_on(&mut p, &mut c, "#list foes delete 1");
     let _ = process_on(&mut p, &mut c, "#list foes sort");
     assert_eq!(
         process_on(&mut p, &mut c, "#list foes").echo,
         [
-            "list foes (session), 2 items:",
-            "  1  the guard",
-            "  2  Tolliver"
+            crate::input::said("list foes (session), 2 items:"),
+            crate::input::said("  1  the guard"),
+            crate::input::said("  2  Tolliver")
         ]
     );
     assert!(ProfileConfig::from_profile(&p).profile_lists.is_empty());
     // Keep moves it to the profile, whose file saves it.
     assert_eq!(
         process_on(&mut p, &mut c, "#list foes keep").echo,
-        ["foes kept in the profile"]
+        [crate::input::said("foes kept in the profile")]
     );
     assert_eq!(
         ProfileConfig::from_profile(&p)
@@ -2935,7 +3053,7 @@ fn a_session_name_hides_the_profile_name_of_either_kind() {
     );
     assert_eq!(
         process_on(&mut p, &mut c, "#lists").echo,
-        ["no lists defined"]
+        [crate::input::said("no lists defined")]
     );
 }
 
@@ -2948,13 +3066,13 @@ fn unset_list_removes_a_list_and_a_refused_insert_makes_none() {
     assert!(r.echo.iter().any(|l| l.contains("newl has no place 5")));
     assert_eq!(
         process_on(&mut p, &mut c, "#lists").echo,
-        ["no lists defined"]
+        [crate::input::said("no lists defined")]
     );
     let _ = process_on(&mut p, &mut c, "#list foes add Orla");
     let _ = run_line(&state, &mut p, &mut c, "#lua mud.unset_list('foes')");
     assert_eq!(
         process_on(&mut p, &mut c, "#lists").echo,
-        ["no lists defined"]
+        [crate::input::said("no lists defined")]
     );
     let r = process_on(&mut p, &mut c, "#list foes delete");
     assert!(
@@ -3000,27 +3118,25 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     let mut p = Profile::default();
     // No color is bright yellow, and #high is the short form.
     let r = process(&mut p, "#high Orla");
-    assert_eq!(
-        r.echo,
-        ["Orla now shows in bright_yellow. #unhighlight Orla takes it away"]
-    );
-    let (pattern, style) = highlighted(&p, "orla");
-    assert_eq!(pattern, r"(?i)\bOrla\b");
+    assert_eq!(r.echo, [crate::input::said("highlight {Orla} set")]);
+    let (pattern, style) = highlighted(&p, "Orla");
+    assert_eq!(pattern, r"\bOrla\b");
     assert_eq!(style.fg, Some(NamedColor::BrightYellow));
     let shown = |p: &Profile, line: &str| {
         vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
             .display
             .unwrap()
     };
+    // Only in the case you typed, and only as a whole word.
     assert_eq!(
-        shown(&p, "You see orla and Orlando."),
-        "You see \x1b[93morla\x1b[0m and Orlando."
+        shown(&p, "Orla sees orla and Orlando."),
+        "\x1b[93mOrla\x1b[0m sees orla and Orlando."
     );
 
     // A color, styles, and a phrase that is text and not a regex.
     process(&mut p, "#highlight red bold bg:#102030 a (forest) nymph");
     let (pattern, style) = highlighted(&p, "a (forest) nymph");
-    assert_eq!(pattern, r"(?i)\ba \(forest\) nymph\b");
+    assert_eq!(pattern, r"\ba \(forest\) nymph\b");
     assert_eq!(style.fg, Some(NamedColor::Red));
     assert_eq!(style.bg_hex, Some(HexColor(0x10, 0x20, 0x30)));
     assert!(style.bold);
@@ -3036,7 +3152,7 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     assert_eq!(highlighted(&p, "red").1.fg, Some(NamedColor::BrightYellow));
     // Styles alone take the starting color.
     process(&mut p, "#highlight underline Tolliver");
-    let (_, style) = highlighted(&p, "tolliver");
+    let (_, style) = highlighted(&p, "Tolliver");
     assert!(style.underline);
     assert_eq!(style.fg, Some(NamedColor::BrightYellow));
 
@@ -3045,18 +3161,106 @@ fn highlight_colors_words_in_any_line_and_keeps_them_in_a_group() {
     assert!(
         listed
             .iter()
-            .any(|l| l.contains("maren -> highlight fg=#ff8800")),
+            .any(|l| l.contains("Maren -> highlight fg=#ff8800")),
         "{listed:?}"
     );
 
+    assert!(process(&mut p, "#unhigh ORLA").echo[0].contains("highlight {ORLA} not found"));
     assert_eq!(
-        process(&mut p, "#unhigh ORLA").echo,
-        ["ORLA is no longer highlighted"]
+        process(&mut p, "#unhigh Orla").echo,
+        [crate::input::said("highlight {Orla} removed")]
+    );
+    assert!(p.triggers.get_in(Some("Highlights"), "Orla").is_none());
+    assert!(process(&mut p, "#unhighlight Orla").echo[0].contains("highlight {Orla} not found"));
+    // A highlight made while highlights ignored case has its words in
+    // lower case as its name, and #unhighlight still finds it.
+    let mut old = vosh_automation::trigger::Trigger::new(
+        "orla",
+        r"(?i)\bOrla\b",
+        TriggerAction::Highlight {
+            style: HighlightStyle::default(),
+        },
+    );
+    old.group = Some("Highlights".into());
+    p.triggers.set(old).expect("the old highlight compiles");
+    assert_eq!(
+        process(&mut p, "#unhighlight Orla").echo,
+        [crate::input::said("highlight {Orla} removed")]
     );
     assert!(p.triggers.get_in(Some("Highlights"), "orla").is_none());
-    assert!(process(&mut p, "#unhighlight orla").echo[0].contains("no highlight for orla"));
+    // The highlights of other words stay.
+    assert!(p.triggers.get_in(Some("Highlights"), "Maren").is_some());
     assert!(process(&mut p, "#highlight").echo[0].contains("usage #highlight"));
     assert!(process(&mut p, "#highlight #ff8800 wash Orla").echo[0].contains("sixteen"));
+}
+
+#[test]
+fn gag_hides_each_line_with_the_words_and_keeps_them_in_a_group() {
+    let mut p = Profile::default();
+    let r = process(&mut p, "#gag You are hungry");
+    assert_eq!(r.echo, [crate::input::said("gag {You are hungry} set")]);
+    let t = p
+        .triggers
+        .get_in(Some("Gags"), "You are hungry")
+        .expect("a gag for the words");
+    assert_eq!(t.patterns[0].pattern, r"\bYou are hungry\b");
+    assert!(matches!(&t.actions[..], [TriggerAction::Gag]));
+    let shown = |p: &Profile, line: &str| {
+        vosh_automation::trigger::process(&p.triggers, line.as_bytes(), vosh_automation::StopKey(1))
+            .display
+    };
+    assert_eq!(shown(&p, "You are hungry."), None);
+    // Only in the case you typed.
+    assert_eq!(
+        shown(&p, "you are HUNGRY.").as_deref(),
+        Some("you are HUNGRY.")
+    );
+    assert_eq!(
+        shown(&p, "You are thirsty.").as_deref(),
+        Some("You are thirsty.")
+    );
+
+    let listed = card_rows(&process(&mut p, "#gags").echo);
+    assert_eq!(listed[0], "Gags   1, * is off");
+    assert!(
+        listed.iter().any(|l| l.contains("You are hungry")),
+        "{listed:?}"
+    );
+
+    assert!(
+        process(&mut p, "#ungag you are hungry").echo[0].contains("gag {you are hungry} not found")
+    );
+    assert_eq!(
+        process(&mut p, "#ungag You are hungry").echo,
+        [crate::input::said("gag {You are hungry} removed")]
+    );
+    assert_eq!(
+        shown(&p, "You are hungry.").as_deref(),
+        Some("You are hungry.")
+    );
+    assert!(process(&mut p, "#gag").echo[0].contains("usage #gag"));
+    assert!(process(&mut p, "#gags").echo[0].contains("no gags defined"));
+}
+
+#[test]
+fn a_trigger_send_or_an_alias_can_gag_lines_from_then_on() {
+    // A trigger's send and an alias's # part run as your own Lua does.
+    let (_dir, state, _) = state_with_scripts();
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let ran = run_line_from(
+        &state,
+        &mut p,
+        &mut c,
+        "#gag You are hungry",
+        LineFrom::YourLua,
+    );
+    assert!(
+        ran.result.echo[0] == crate::input::said("gag {You are hungry} set"),
+        "{:?}",
+        ran.result.echo
+    );
+    assert!(p.triggers.get_in(Some("Gags"), "You are hungry").is_some());
 }
 
 #[test]
@@ -3097,26 +3301,28 @@ fn a_trigger_and_a_group_turn_on_and_off_for_good_or_for_a_time() {
     // One trigger, for good.
     assert_eq!(
         run(&mut p, &mut c, "#trigger tells off"),
-        ["trigger tells is off"]
+        [crate::input::said("trigger tells is off")]
     );
     assert!(!on(&p, None, "tells"));
     assert_eq!(
         run(&mut p, &mut c, "#trigger tells on"),
-        ["trigger tells is on"]
+        [crate::input::said("trigger tells is on")]
     );
     // A trigger in a group, by its name and its group.
     assert_eq!(
-        run(&mut p, &mut c, "#trigger orla Highlights off"),
-        ["trigger orla in Highlights is off"]
+        run(&mut p, &mut c, "#trigger Orla Highlights off"),
+        [crate::input::said("trigger Orla in Highlights is off")]
     );
-    assert!(!on(&p, Some("Highlights"), "orla"));
-    run(&mut p, &mut c, "#trigger orla on");
+    assert!(!on(&p, Some("Highlights"), "Orla"));
+    run(&mut p, &mut c, "#trigger Orla on");
     assert!(run(&mut p, &mut c, "#trigger nobody off")[0].contains("not found"));
 
     // For a time, with the command that puts it back kept.
     assert_eq!(
         run(&mut p, &mut c, "#trigger tells off 90"),
-        ["trigger tells is off, back on in 1m 30s"]
+        [crate::input::said(
+            "trigger tells is off, back on in 1m 30s"
+        )]
     );
     assert!(!on(&p, None, "tells"));
     let later = tokio::time::Instant::now() + std::time::Duration::from_secs(91);
@@ -3125,14 +3331,16 @@ fn a_trigger_and_a_group_turn_on_and_off_for_good_or_for_a_time() {
     // Nothing to hold when it is that way already.
     assert_eq!(
         run(&mut p, &mut c, "#trigger tells on 30"),
-        ["trigger tells is on already"]
+        [crate::input::said("trigger tells is on already")]
     );
     assert_eq!(c.switches.take_all(), Vec::<String>::new());
 
     // A group, for this connection.
     assert_eq!(
         run(&mut p, &mut c, "#group Highlights off session"),
-        ["group `Highlights` disabled for triggers, back on when you disconnect"]
+        [crate::input::said(
+            "group `Highlights` disabled for triggers, back on when you disconnect"
+        )]
     );
     // Turning it for good leaves nothing to put back.
     run(&mut p, &mut c, "#group Highlights off");
@@ -3156,7 +3364,12 @@ fn a_command_in_an_alias_or_after_a_semicolon_runs_and_is_not_sent() {
     );
     let ran = run_line(&state, &mut p, &mut c, "quiet").result;
     assert_eq!(ran.bytes, b"look\r\n");
-    assert_eq!(ran.echo, ["group `Highlights` disabled for triggers"]);
+    assert_eq!(
+        ran.echo,
+        [crate::input::said(
+            "group `Highlights` disabled for triggers"
+        )]
+    );
     // A command you type after a ; runs too, where it stands.
     let ran = run_line(&state, &mut p, &mut c, "north;#echo moved;south").result;
     assert_eq!(ran.bytes, b"north\r\nsouth\r\n");
@@ -3174,7 +3387,7 @@ fn a_plugin_alias_runs_no_command_of_vosh() {
     let ran = run_line(&state, &mut p, &mut c, "sneak").result;
     // It goes to the game as text, as it always did.
     assert_eq!(ran.bytes, b"#group Highlights off\r\n");
-    assert!(p.triggers.get_in(Some("Highlights"), "orla").is_some());
+    assert!(p.triggers.get_in(Some("Highlights"), "Orla").is_some());
     assert_eq!(ran.echo, Vec::<String>::new());
 }
 
@@ -3187,7 +3400,7 @@ fn delay_holds_a_command_lists_it_and_cancels_it() {
     let held = run(&mut p, &mut c, "#delay 90 stand;look");
     // Nothing goes to the game yet.
     assert_eq!(held.bytes, Vec::<u8>::new());
-    assert_eq!(held.echo, ["stand;look runs in 1m 30s"]);
+    assert_eq!(held.echo, [crate::input::said("stand;look runs in 1m 30s")]);
     run(&mut p, &mut c, "#delay 5m #group Fight off");
     let listed = run(&mut p, &mut c, "#delay").echo;
     let listed = card_rows(&listed);
@@ -3205,9 +3418,12 @@ fn delay_holds_a_command_lists_it_and_cancels_it() {
 
     assert_eq!(
         run(&mut p, &mut c, "#delay cancel").echo,
-        ["1 delayed command(s) cancelled"]
+        [crate::input::said("1 delayed command(s) cancelled")]
     );
-    assert_eq!(run(&mut p, &mut c, "#delay cancel").echo, ["nothing waits"]);
+    assert_eq!(
+        run(&mut p, &mut c, "#delay cancel").echo,
+        [crate::input::said("nothing waits")]
+    );
     for bad in ["#delay soon stand", "#delay 30", "#delay 0 stand"] {
         assert!(
             run(&mut p, &mut c, bad).echo[0].contains("usage #delay"),
@@ -3217,5 +3433,5 @@ fn delay_holds_a_command_lists_it_and_cancels_it() {
     // A disconnect drops what waits.
     run(&mut p, &mut c, "#delay 30 stand");
     c.clear_on_disconnect();
-    assert!(run(&mut p, &mut c, "#delay").echo[0].starts_with("nothing waits"));
+    assert!(run(&mut p, &mut c, "#delay").echo[0].starts_with("\x1b[2m[nothing waits"));
 }

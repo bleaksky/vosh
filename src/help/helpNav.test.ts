@@ -84,6 +84,8 @@ describe('the outline of a topic', () => {
       '#untrigger',
       '#highlight',
       '#unhighlight',
+      '#gag',
+      '#ungag',
       '#prompt game',
       '#prompt draw',
       '#prompt show',

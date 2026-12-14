@@ -65,7 +65,7 @@ pub(super) fn slash_vars_list(profile: &Profile, c: &Connection) -> InputResult 
         };
         lines.push(format!("  {s:<7} {name} = {value}"));
     }
-    InputResult::echo_lines(super::card::list(
+    InputResult::shown(super::card::list(
         "Variables",
         "",
         &lines,
@@ -298,7 +298,7 @@ pub(super) fn slash_lists(profile: &Profile, c: &Connection) -> InputResult {
         };
         lines.push(format!("  {s:<7} {name}  {}", items_phrase(len)));
     }
-    InputResult::echo_lines(super::card::list(
+    InputResult::shown(super::card::list(
         "Lists",
         "",
         &lines,

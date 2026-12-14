@@ -40,6 +40,7 @@ mod effects;
 mod gmcp;
 mod log_kinds;
 mod log_sink;
+mod lua_line;
 mod pointer;
 mod preview;
 mod prompt_table;

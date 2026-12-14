@@ -52,9 +52,16 @@ pub(crate) const TOPICS: &[Topic] = &[
     Topic {
         heads: &["#highlight", "#unhighlight", "#highlights"],
         also: &["high", "unhigh"],
-        about: "A highlight colors a word or a phrase wherever a line has it. The words are plain text, whole words only, in any case. Leave the color out for bright yellow, or give one of your own as #rrggbb. Each highlight is a trigger in the Highlights group.",
+        about: "A highlight colors a word or a phrase wherever a line has it. The words are plain text, whole words only, in the case you type. Leave the color out for bright yellow, or give one of your own as #rrggbb. Each highlight is a trigger in the Highlights group.",
         example: "#highlight red Orla",
         see: &["#trigger", "#group", "#help colors"],
+    },
+    Topic {
+        heads: &["#gag", "#ungag", "#gags"],
+        also: &[],
+        about: "A gag hides each line that has a word or a phrase. The words are plain text, whole words only, in the case you type. Each gag is a trigger in the Gags group. To hide or change a line from Lua, call mud.gag or mud.replace in a trigger.",
+        example: "#gag You are hungry",
+        see: &["#trigger", "#highlight", "#group"],
     },
     Topic {
         heads: &["#prompt", "#unprompt"],

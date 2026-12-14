@@ -43,6 +43,13 @@ use slash::handle_slash;
 pub(crate) use target::is_target_keyword;
 use target::{run_target_clear, run_target_cycle, run_target_set};
 
+/// `line` as Vosh writes its own lines, dim and in brackets, so the
+/// answer of a command never reads as a line from the game. The lines
+/// that end a connection read the same way (`session::summary`).
+pub(crate) fn said(line: &str) -> String {
+    format!("\x1b[2m[{line}]\x1b[0m")
+}
+
 /// What the input pipeline produced.
 pub(crate) struct InputResult {
     /// Commands to send to the server, already terminated with CRLF.
@@ -56,24 +63,32 @@ pub(crate) struct InputResult {
 }
 
 impl InputResult {
-    /// Echo `lines` and send nothing, what most slash commands return.
+    /// Answer with `lines`, each as Vosh writes its own lines, see
+    /// [`said`], and send nothing. Most slash commands return it.
     fn echo_lines(lines: Vec<String>) -> Self {
+        Self::shown(lines.iter().map(|line| said(line)).collect())
+    }
+
+    /// Answer with one line, see [`said`], and send nothing.
+    fn echo_line(line: impl Into<String>) -> Self {
+        Self::echo_lines(vec![line.into()])
+    }
+
+    /// Say that a command failed, as any answer says it, and send
+    /// nothing.
+    fn error(message: impl std::fmt::Display) -> Self {
+        Self::echo_line(message.to_string())
+    }
+
+    /// Show `lines` as they are and send nothing: a card, which has a
+    /// ground of its own, the text `#echo` prints, or the `[lua]` lines
+    /// that say why Lua ran no command.
+    fn shown(lines: Vec<String>) -> Self {
         Self {
             bytes: Vec::new(),
             echo: lines,
             walk: None,
         }
-    }
-
-    /// Echo one line and send nothing.
-    fn echo_line(line: impl Into<String>) -> Self {
-        Self::echo_lines(vec![line.into()])
-    }
-
-    /// Echo `message` in brackets, the way a command says it failed, and
-    /// send nothing.
-    fn error(message: impl std::fmt::Display) -> Self {
-        Self::echo_line(format!("[{message}]"))
     }
 
     /// Send `bytes` and echo nothing.
@@ -246,7 +261,7 @@ pub(crate) fn may_replace_profile(state: &AppState, line: &str) -> bool {
 }
 
 /// What the terminal prints when you send a line with no connection.
-pub(crate) const NOT_CONNECTED: &[u8] = b"\r\n[not connected]\r\n";
+pub(crate) const NOT_CONNECTED: &[u8] = b"\r\n\x1b[2m[not connected]\x1b[0m\r\n";
 
 /// Run a line you typed in `session`, the body of
 /// `session_send_input`. `#help` and `#logs` take their short cuts. Any
@@ -583,7 +598,7 @@ fn process_line(
     // owner may, here where a quick key's expansion arrives too.
     if let Some(rest) = trimmed.strip_prefix('#') {
         if let Some(refusal) = slash_refusal(from, trimmed) {
-            return InputResult::echo_lines(crate::script::lua_error_lines(&refusal).collect());
+            return InputResult::shown(crate::script::lua_error_lines(&refusal).collect());
         }
         // #delay keeps who asked, so its command runs later with the
         // rights this line has.

@@ -3,9 +3,9 @@
 //! the connection for your target, your quick keys and the tick's count.
 
 use super::automation::{
-    slash_alias, slash_aliases_list, slash_endrec, slash_group, slash_groups_list, slash_highlight,
-    slash_highlights_list, slash_record, slash_trigger, slash_triggers_list, slash_unalias,
-    slash_unhighlight, slash_untrigger,
+    slash_alias, slash_aliases_list, slash_endrec, slash_gag, slash_gags_list, slash_group,
+    slash_groups_list, slash_highlight, slash_highlights_list, slash_record, slash_trigger,
+    slash_triggers_list, slash_unalias, slash_ungag, slash_unhighlight, slash_untrigger,
 };
 use super::profile::{slash_import_tintin, slash_profile};
 use super::prompt::{slash_prompt, slash_unprompt};
@@ -42,6 +42,9 @@ pub(crate) const SLASH_COMMANDS: &[&str] = &[
     "unhighlight",
     "unhigh",
     "highlights",
+    "gag",
+    "ungag",
+    "gags",
     "prompt",
     "unprompt",
     "group",
@@ -97,6 +100,9 @@ pub(super) fn handle_slash(
         "highlight" | "high" => slash_highlight(profile, args),
         "unhighlight" | "unhigh" => slash_unhighlight(profile, args),
         "highlights" => slash_highlights_list(profile),
+        "gag" => slash_gag(profile, args),
+        "ungag" => slash_ungag(profile, args),
+        "gags" => slash_gags_list(profile),
         "prompt" => slash_prompt(profile, c, args),
         "unprompt" => slash_unprompt(profile, c),
         "group" => slash_group(profile, c, args),
@@ -124,9 +130,7 @@ pub(super) fn handle_slash(
         // `help_query`), so only the name of a command gets here.
         // The pipeline runs #delay before it gets here, with who asked.
         "delay" => slash_delay(c, args, super::LineFrom::YourLua),
-        "help" => {
-            InputResult::echo_lines(super::help::lines(args).unwrap_or_else(super::help::summary))
-        }
+        "help" => InputResult::shown(super::help::lines(args).unwrap_or_else(super::help::summary)),
         "" => InputResult::error("missing slash command. try #help"),
         other => InputResult::error(format!("unknown slash command #{other}. try #help")),
     }
@@ -154,7 +158,7 @@ pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom)
                 let left = delay.at.saturating_duration_since(now).as_secs().max(1);
                 lines.push(format!("  in {left}s  {}", delay.command));
             }
-            InputResult::echo_lines(super::card::list(
+            InputResult::shown(super::card::list(
                 "Delayed commands",
                 "",
                 &lines,
@@ -217,6 +221,10 @@ slash commands:
                                        #highlight red Orla (also #high)
   #unhighlight <words>                 stop coloring the words (also #unhigh)
   #highlights                          list the words you highlight
+  #gag <words>                         hide each line with the words, like
+                                       #gag You are hungry
+  #ungag <words>                       show those lines again
+  #gags                                list the words you hide lines by
   #prompt                              say how Vosh reads your prompt
   #prompt game {setting}               read your prompt from its PROMPT codes
   #prompt fight {setting}              read your fight prompt from its codes
@@ -306,7 +314,7 @@ trigger captures: $0 full match, $1..$9 positional groups, ${name} named group\
 /// memory from `TinTin++` / `Mudlet`.
 fn slash_echo(profile: &Profile, c: &Connection, args: &str) -> InputResult {
     let text = c.var_view(profile).interpolate(args);
-    InputResult::echo_line(text)
+    InputResult::shown(vec![text])
 }
 
 /// Parse a `{pattern}` block. Supports `\}` to escape a closing brace inside

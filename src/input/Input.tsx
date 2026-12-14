@@ -334,15 +334,17 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
     // Linux always draw with xterm.
     if (plan.local) {
       const arg = (line.split(/\s+/)[1] ?? '').toLowerCase();
-      const notice = (text: string) => onLocalEcho?.(`\x1b[38;5;244m${text}\x1b[0m\r\n`, to);
+      // Dim and in brackets, as Vosh answers every command, so it never
+      // reads as a line from the game.
+      const notice = (text: string) => onLocalEcho?.(`\x1b[2m[${text}]\x1b[0m\r\n`, to);
       if (arg === 'on' || arg === 'off') {
         localStorage.setItem('vosh.nativesurface', arg === 'on' ? '1' : '0');
-        notice(`native renderer forced ${arg}. restart Vosh to apply.`);
+        notice(`nativesurface ${arg} set, restart Vosh to apply`);
       } else if (arg === 'default') {
         localStorage.removeItem('vosh.nativesurface');
-        notice('native renderer follows the platform default. restart Vosh to apply.');
+        notice('nativesurface default set, restart Vosh to apply');
       } else {
-        notice('usage #nativesurface on | off | default (takes effect on restart)');
+        notice('usage #nativesurface on | off | default');
       }
       return;
     }
