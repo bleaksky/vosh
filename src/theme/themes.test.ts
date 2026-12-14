@@ -330,6 +330,7 @@ describe('contrast floors', () => {
       'harbor-dark': '#2f81f7',
       'iceberg-dark': '#a093c7',
       foxberry: '#5374b3',
+      'foxberry-night': '#86cfe1',
     };
     for (const [id, accent] of Object.entries(accents)) {
       expect(themeTokens(findTheme(id)).accent, id).toBe(accent);
@@ -809,11 +810,12 @@ describe('fitted game colors', () => {
   it('ships Harbor Dark and Iceberg Dark as the review drew them', () => {
     const harbor = findTheme('harbor-dark');
     const iceberg = findTheme('iceberg-dark');
-    expect(BUILTIN_THEMES.slice(-4).map((t) => t.id)).toEqual([
+    expect(BUILTIN_THEMES.slice(-5).map((t) => t.id)).toEqual([
       'modus-vivendi',
       'harbor-dark',
       'iceberg-dark',
       'foxberry',
+      'foxberry-night',
     ]);
     expect([harbor.label, harbor.source, harbor.author]).toEqual([
       'Harbor Dark',
@@ -893,6 +895,62 @@ describe('fitted game colors', () => {
       field: '#eff2f6',
     });
   });
+
+  // Foxberry Night as its Ghostty theme holds it, the hues of Foxberry
+  // lifted to read on the Polar Night of Nord. It passes 21 of 46 as
+  // published. The fit moves 14 slots and leaves two short, yellow
+  // sentences and red cues, where it darkens red to part it from yellow
+  // and bright red. The window draws in the Polar Night grays, the two
+  // quiet text tones and the frost cyan of its own ports. The field
+  // keeps the rule's wash, since a field drawn in raised gray would
+  // vanish on the prompt card.
+  it('ships Foxberry Night as published, with its own grays and cyan in the window', () => {
+    const night = findTheme('foxberry-night');
+    expect([night.label, night.source, night.author, night.license]).toEqual([
+      'Foxberry Night',
+      'Foxberry Night',
+      'James Wright',
+      'MIT',
+    ]);
+    expect(Object.values(night.xterm).join(' ')).toBe(
+      '#2e3440 #d8dee9 #eca8bd #2e3440 #434c5e #eceff4 #3b4252 #ff9ea0 #97c78d #d6b289 ' +
+        '#9abbf8 #dda9d8 #7bc4d6 #d8dee9 #b1bbd1 #ffb3b4 #a4d59b #e5bf96 #abc9ff #ebb7e6 ' +
+        '#93d5c2 #eceff4',
+    );
+    expect(checks(night.xterm).filter((c) => c.ok)).toHaveLength(21);
+    expect(Object.keys(night.fitted ?? {})).toHaveLength(14);
+    expect(misses('foxberry-night').map((c) => `${c.id} ${c.value}`)).toEqual([
+      'T2 yellow Lc 55.3',
+      'T3 red Lc 34',
+    ]);
+    const t = themeTokens(night);
+    expect(t.appearance).toBe('dark');
+    expect(t.panel).toBe(t.bg);
+    expect({
+      sep: t.sep,
+      divider: t.divider,
+      selrow: t.selrow,
+      inputband: t.inputband,
+      secondary: t.secondary,
+      tertiary: t.tertiary,
+      raised: t.raised,
+      accent: t.accent,
+      onAccent: t.onAccent,
+      field: t.field,
+    }).toEqual({
+      sep: '#4c566a',
+      divider: '#3b4252',
+      selrow: '#434c5e',
+      inputband: '#3b4252',
+      secondary: '#b1bbd1',
+      tertiary: '#929db2',
+      raised: '#3b4252',
+      accent: '#86cfe1',
+      onAccent: '#1a1f2a',
+      field: 'rgba(255, 255, 255, 0.102)',
+    });
+    expect(night.chrome?.field).toBeUndefined();
+  });
 });
 
 describe('color vision swaps', () => {
@@ -957,7 +1015,7 @@ describe('color vision swaps', () => {
   // byte as it did.
   it('plays Typical byte for byte as before color vision', () => {
     const before = kept(BUILTIN_THEMES).filter(
-      (t) => !['harbor-dark', 'iceberg-dark', 'foxberry'].includes(t.id),
+      (t) => !['harbor-dark', 'iceberg-dark', 'foxberry', 'foxberry-night'].includes(t.id),
     );
     expect(before).toHaveLength(23);
     expect(digest(JSON.stringify(before.map((t) => [t.id, t.fitted ?? null])))).toBe('4a76b97c');
@@ -979,10 +1037,12 @@ describe('color vision swaps', () => {
   // solid hover dropped and its menu highlight named hover, since the
   // two became one wash.
   it('fits and paints Typical byte for byte as at a206426c', () => {
-    // Foxberry came after that commit.
-    const shipped = kept(BUILTIN_THEMES).filter((t) => t.id !== 'foxberry');
+    // Foxberry and Foxberry Night came after that commit.
+    const shipped = kept(BUILTIN_THEMES).filter(
+      (t) => !['foxberry', 'foxberry-night'].includes(t.id),
+    );
     expect(shipped).toHaveLength(25);
-    expect(BUILTIN_THEMES).toHaveLength(28);
+    expect(BUILTIN_THEMES).toHaveLength(29);
     expect(digest(JSON.stringify(shipped.map((t) => [t.id, t.fitted ?? null])))).toBe('6dc6293a');
     expect(digest(JSON.stringify(shipped.map((t) => [t.id, playPalette(t, true)])))).toBe(
       '3fcb0e5b',
@@ -1122,6 +1182,10 @@ describe('color vision swaps', () => {
     'protanopia iceberg-dark fitted': 'brightGreen brightBlue',
     'protanopia iceberg-dark published': 'brightGreen',
     'protanopia foxberry published': 'red brightRed brightGreen',
+    'deuteranopia foxberry-night fitted': 'brightGreen',
+    'deuteranopia foxberry-night published': 'brightGreen',
+    'protanopia foxberry-night fitted': 'brightGreen',
+    'protanopia foxberry-night published': 'brightRed brightGreen',
   };
 
   it('turns each family into its window, or keeps its hue where KEEP_HUE names it', () => {
@@ -1480,6 +1544,16 @@ describe('color vision swaps', () => {
       'part green/blue 13.0 of 13.0. T3 blue Lc, blue hue window, move blue, text green/brightWhite, text green/foreground, text green/white',
     'protanopia foxberry published':
       'move brightGreen 0.0 of 6.0, part red/green 10.6 of 18.0, part brightRed/brightGreen 11.4 of 18.0. T2 brightRed Lc, T6 green pair dE, T6 red bright step dL, T6 red pair dE, T7 protan red/brightYellow, T7 protan red/yellow, T7 red/brightRed dL, brightGreen reach, channel brightGreen/brightBlue, channel brightRed/brightCyan, channel brightRed/brightYellow, channel green/brightBlue, channel green/brightGreen, channel red/brightGreen, channel red/brightRed, channel red/yellow, kept red/brightYellow, kept red/yellow, least brightGreen/brightBlue, least red/brightGreen, least red/yellow, text brightGreen/white, text green/foreground',
+    'deuteranopia foxberry-night fitted':
+      'move brightGreen 0.0 of 6.0, channel green/cyan 5.9 of 6.0. T2 cyan Lc, T2 green Lc, T6 cyan pair dE, brightGreen chroma, channel cyan/brightBlue, channel cyan/brightMagenta, channel green/blue, cue magenta/cyan, text brightGreen/brightWhite, text brightGreen/foreground, text brightGreen/white',
+    'deuteranopia foxberry-night published':
+      'move brightGreen 0.0 of 6.0, part brightRed/brightGreen 4.2 of 14.2. T6 green bright step dL, brightRed chroma, channel brightGreen/brightBlue, channel brightGreen/brightMagenta, least brightGreen/brightBlue, text brightRed/brightWhite, text brightRed/foreground, text brightRed/white',
+    'protanopia foxberry-night fitted':
+      'move brightGreen 0.0 of 6.0, channel green/cyan 5.8 of 6.0, channel green/brightMagenta 4.2 of 6.0, channel yellow/brightRed 5.5 of 6.0. T2 brightMagenta Lc, T2 cyan Lc, T2 green Lc, T2 yellow Lc, T6 cyan pair dE, T6 magenta pair dE, T7 red/yellow dL, brightGreen chroma, brightRed hue window, channel brightRed/brightYellow, channel cyan/brightBlue, channel cyan/brightMagenta, channel green/brightBlue, channel green/cyan, green hue window, kept red/yellow, least brightRed/brightYellow, least cyan/brightMagenta, text brightGreen/brightWhite, text brightGreen/foreground, text brightGreen/white',
+    'protanopia foxberry-night published':
+      'move brightGreen 0.0 of 6.0, channel green/brightBlue 5.7 of 6.0, channel green/brightMagenta 4.6 of 6.0, part brightRed/brightGreen 12.5 of 14.2. T2 brightMagenta Lc, T2 green Lc, T6 magenta bright step dL, T6 magenta pair dE, brightBlue hue window, brightGreen chroma, channel green/brightBlue, channel green/brightMagenta, channel green/cyan, channel yellow/brightRed, green hue window, least green/brightBlue, text brightBlue/foreground, text brightBlue/white, text brightGreen/brightWhite, text brightGreen/foreground, text brightGreen/white',
+    'tritanopia foxberry-night published':
+      'channel yellow/brightBlue 4.8 of 6.0. T2 yellow Lc, T7 red/yellow dL, brightBlue hue window, channel brightBlue/brightMagenta, channel brightYellow/brightBlue',
   };
 
   it('keeps every floor and target, or names the rule short and what stops it', () => {
@@ -1579,6 +1653,7 @@ describe('window status colors for a color vision', () => {
     'high-contrast': 'danger/warn 13.3 to 14.6',
     'melange-light': 'danger/warn 8.6 to 26.3',
     'harbor-dark': 'danger/warn 3.8 to 12.7',
+    'foxberry-night': 'danger/warn 3.2 to 7.5',
   };
 
   it('keeps the status colors under tritanopia where a tritanope tells them apart', () => {

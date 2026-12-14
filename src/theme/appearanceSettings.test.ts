@@ -253,6 +253,8 @@ describe('pairChoices', () => {
     expect(dark).toContain('Green Screen');
     expect(dark).not.toContain('Rubric');
     expect(dark).toContain('Solarized Dark');
+    expect(dark).toContain('Foxberry Night');
+    expect(dark).not.toContain('Foxberry');
     expect(dark).not.toContain('Melange Light');
     expect(dark).not.toContain('Solarized Light');
   });

@@ -89,9 +89,10 @@ describe('galleryThemes', () => {
     expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
     expect(rest[0]).toBe('Catppuccin');
     const everforest = rest.indexOf('Everforest Dark');
-    expect(rest.slice(everforest, everforest + 3)).toEqual([
+    expect(rest.slice(everforest, everforest + 4)).toEqual([
       'Everforest Dark',
       'Foxberry',
+      'Foxberry Night',
       'Green Screen',
     ]);
   });
