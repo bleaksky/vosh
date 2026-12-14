@@ -741,6 +741,8 @@ describe('theme order', () => {
       'Classic Vivid',
       'Dracula at Night',
       'Everforest Dark',
+      'Foxberry',
+      'Foxberry Night',
       'Green Screen',
       'Harbor Dark',
       'Iceberg Dark',

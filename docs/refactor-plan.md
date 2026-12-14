@@ -2456,6 +2456,21 @@ A player on Windows 10 with 0.98.1 reported six things about the split, and you 
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Unit tests and the headless probes of xterm hold these fixes. Nobody has run them in the app yet, and none has run on Windows.
 
+#### December 12. Foxberry, a built in theme
+
+You asked for Foxberry as a built in theme. It is Foxberry 2.5 by miskiewiczm under the MIT license, a light theme that darkens the hues of Nord for a pale ground. It sits in the gallery after Everforest Dark, and second in the list of light themes, after Rubric.
+
+- The palette is the one its Ghostty theme publishes, all 22 colors, in `src/theme/themes.ts`.
+- As published it passes 7 of the 46 game checks. Its bright colors are lighter than its normal ones, and bold text must be darker on a light ground. The stored fit moves 15 slots and passes all 46. Green becomes `#0c3f00`, bright green `#042300`, and the yellows turn brown. With Fit game colors off you play in the published shades, where the bright colors sit near 2.8 to 1 and bright white at 2.4 to 1.
+- The window draws in the grays of Foxberry's VS Code theme, which the theme editor cannot set. The lines are `#c8ceda` and `#d1d6e0`. Raised surfaces, fields and the picked row are `#eff2f6`, and the input band is `#dfe3ea`. The two quieter text tiers are `#4c566a` and `#6a7488`. The panel stays on the terminal ground.
+- The accent is `#5374b3`, the blue of Foxberry's buttons and links, with white text on it at 4.65 to 1. With no pin the rule picks `#6185c8`, since it turns down the pink cursor for sitting too near the danger red. The terminal cursor stays pink.
+- Each color vision has its stored rows in `VISION_FITS`.
+- `public/theme-credits.txt` names the source and keeps the MIT notice whole. It says too that the Nord notice above it covers the hues Foxberry took from Nord.
+- `fixtures/readable/grounds.json` holds its ground, so a trigger color lifts to read on it. The weather blue changes on it as on the other light grounds.
+- The room name test let a hue turn by less than 1 degree. Foxberry's yellow has a chroma of 0.077, and the rounding to 8 bit turns it 1.2 degrees. The test now allows 1.5 degrees under a chroma of 0.08 and still 1 from there up. The worst of the other themes turns 0.79.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Headless Chrome drew the Settings window, the main window and a terminal with the looks from `fixtures/room-colors` in the theme. Nobody has seen it in the app yet.
+
 #### December 13. The game's new time of day and weather lines
 
 On November 3 the game reworded every time of day line, sky change and room weather line (forsaken_lands `2b097dbc`). A fix for the preset was built November 4 on `fix/weather-echoes` and never reached main, so 0.98.2 colors 4 of the 40 lines the game sends. You asked for it in main on December 13. The branch went onto 0.98.2 with no conflict, and the game has not changed these lines since.
@@ -2508,6 +2523,21 @@ A player asked how to color one word of a line. The answer is `#highlight` for a
 - `#trigger ... replace` saves the colors its tokens name, as the form does. A `send` keeps its text as typed, so no color code goes to the game.
 - `#triggers` and `#highlights` show a template's colors as the tokens you write, and any other code as `^[`, so a code in a template no longer colors the list or ends the card's ground early. Preset templates hold such codes too.
 - HELP names the tokens under the trigger form and under `#trigger`, with the example from the question.
+
+#### December 14. Foxberry Night, a built in theme
+
+You asked for Foxberry Night as a built in dark theme, next to Foxberry. You made it from Foxberry by miskiewiczm and Nord by Sven Greb, both under the MIT license, and it is not published. Its ground, surfaces and text are colors of Nord. Each other color keeps the hue of a Foxberry color and grows as light as it must to read on `#2e3440` as well as Foxberry reads on `#e5e9f0`, by APCA. It sits in the gallery after Foxberry, and in the list of dark themes after Everforest Dark.
+
+- The palette is the one your Ghostty theme `foxberry-night` holds, all 22 colors, in `src/theme/themes.ts`.
+- As published it passes 21 of the 46 game checks. Its bright colors sit near its normal ones, and its red, yellow and green sit near one another for a color blind player. The stored fit moves 14 slots and passes 44. It darkens red to `#cb7073` to part it from yellow and bright red, so red cues read at Lc 34 where the check asks 45, and yellow sentences read at Lc 55.3 where it asks 60. With Fit game colors off you play in the published shades.
+- The window draws in the role colors of your own ports. The line is `#4c566a`, your border gray. Raised surfaces, the divider and the input band are `#3b4252`, and the picked row is `#434c5e`. The two quieter text tiers are `#b1bbd1` and `#929db2`, your muted and dim grays. Each sits within dE 4 of the color the rule derives. The panel stays on the terminal ground.
+- The field keeps the white wash of the rule. In `#3b4252` it would vanish on the prompt card, which is raised. In `#434c5e` it would hide the pressed segment of a segmented control, which draws in the picked row color.
+- The accent is `#86cfe1`, your ACC, with `#1a1f2a` text on it at 9.44 to 1. It reads at 7.15 to 1 on the ground. It stands 10.5 dE from the success green, under the 12 the rule asks of an accent it picks, and a pinned accent skips that rule. With no pin the rule picks `#9abbf8`. The terminal cursor stays pink.
+- Each color vision has its stored rows in `VISION_FITS`. Under tritanopia the window moves danger and warn apart, from 3.2 to 7.5 as a tritanope sees them.
+- `public/theme-credits.txt` gives it a section. It names you as the source, says what it comes from, keeps the Foxberry MIT notice whole and points to the Nord notice above. The Appearance page credits it to you under the MIT license, which you kept on December 14.
+- `fixtures/readable/grounds.json` holds its ground. The weather blue stays as it is there, as on Nord, which has the same ground.
+
+At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test. Nobody has seen it in the app or in a render yet.
 
 ## Part 5. Decisions for you
 

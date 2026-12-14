@@ -481,6 +481,10 @@ describe('Draining chips', () => {
     'harbor-dark danger': '7.27 to 5.12',
     'iceberg-dark warn': '7.11 to 4.76',
     'iceberg-dark danger': '5.44 to 4.07',
+    'foxberry warn': '3.90 to 3.24',
+    'foxberry danger': '3.79 to 3.43',
+    'foxberry-night warn': '5.36 to 3.70',
+    'foxberry-night danger': '5.18 to 3.75',
   };
 
   it('reads the hours at 3 to 1 or better over the fill and the bare panel, pinned per theme', () => {

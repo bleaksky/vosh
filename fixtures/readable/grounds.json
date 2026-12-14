@@ -27,7 +27,9 @@
     { "theme": "melange-light", "background": "#f1f1f1" },
     { "theme": "modus-vivendi", "background": "#000000" },
     { "theme": "harbor-dark", "background": "#0d1117" },
-    { "theme": "iceberg-dark", "background": "#161821" }
+    { "theme": "iceberg-dark", "background": "#161821" },
+    { "theme": "foxberry", "background": "#e5e9f0" },
+    { "theme": "foxberry-night", "background": "#2e3440" }
   ],
   "colors": {
     "true_color": ["#8fa7d9"],

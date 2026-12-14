@@ -1605,6 +1605,154 @@ const icebergDark: AppTheme = {
   chrome: { accent: '#a093c7' },
 };
 
+// ── Foxberry ────────────────────────────────────────────────────────
+// A light Nord, as its Ghostty theme publishes it (Foxberry 2.5). The
+// Nord hues are darkened for a pale ground, and ANSI 7 and 15 are grays.
+// Its bright colors are lighter than its normal ones, which is the wrong
+// way round for bold text on paper, so it passes 7 of 46 as published
+// and the fit moves 15 slots, the greens and the yellows furthest, to
+// pass all 46. The window follows its VS Code theme: its blue, the color
+// of its buttons and links, is the accent, since its pink cursor sits too
+// near the danger red, and the lines, the surfaces and the two quiet text
+// tiers are its own grays, each within a shade of the derived one.
+const foxberry: AppTheme = {
+  id: 'foxberry',
+  label: 'Foxberry',
+  description: 'A light Nord. Slate ink on pale blue gray, with a steel blue accent.',
+  source: 'Foxberry',
+  author: 'miskiewiczm',
+  license: 'MIT',
+  xterm: {
+    background: '#e5e9f0',
+    foreground: '#3b4252',
+    cursor: '#a35e75',
+    cursorAccent: '#eceff4',
+    selectionBackground: '#d8dee9',
+    selectionForeground: '#2e3440',
+    black: '#3b4252',
+    red: '#be525a',
+    green: '#4e8044',
+    yellow: '#967044',
+    blue: '#5374b3',
+    magenta: '#986393',
+    cyan: '#287f92',
+    white: '#6a7488',
+    brightBlack: '#4c566a',
+    brightRed: '#da656d',
+    brightGreen: '#619756',
+    brightYellow: '#ad8455',
+    brightBlue: '#658acd',
+    brightMagenta: '#b077ab',
+    brightCyan: '#489784',
+    brightWhite: '#8e97a8',
+  },
+  fitted: {
+    foreground: '#3c4353',
+    red: '#cb5e65',
+    green: '#0c3f00',
+    yellow: '#765125',
+    blue: '#5475b4',
+    cyan: '#237b8e',
+    white: '#687286',
+    brightBlack: '#687388',
+    brightRed: '#ac3c47',
+    brightGreen: '#042300',
+    brightYellow: '#593500',
+    brightBlue: '#365796',
+    brightMagenta: '#7a4576',
+    brightCyan: '#096755',
+    brightWhite: '#272e3c',
+  },
+  chrome: {
+    sep: '#c8ceda',
+    divider: '#d1d6e0',
+    selrow: '#eff2f6',
+    inputband: '#dfe3ea',
+    secondary: '#4c566a',
+    tertiary: '#6a7488',
+    raised: '#eff2f6',
+    accent: '#5374b3',
+    field: '#eff2f6',
+  },
+};
+
+// ── Foxberry Night ──────────────────────────────────────────────────
+// A dark Foxberry, as its Ghostty theme holds it. James Wright made it
+// from Foxberry and Nord, and it is not published. The ground, the
+// surfaces and the text are colors of Nord as Nord publishes them. Each
+// other color keeps the hue of a Foxberry color and grows as light as it
+// must to read on #2e3440 as well as Foxberry reads on #e5e9f0, by APCA.
+// It passes 21 of 46 as published. Its bright colors sit near the normal
+// ones, and its red, yellow and green near one another for a color blind
+// player. The fit moves 14 slots and leaves two short, yellow sentences
+// at Lc 55.3 and red cues at Lc 34, where it darkens red to part it from
+// yellow and bright red. The window takes the role colors of its own
+// ports: the frost cyan accent, Polar Night surfaces for raised, the
+// divider, the input band and the picked row, its border gray for the
+// line, and its muted and dim grays for the two quiet text tiers, each
+// within dE 4 of the one the rule derives. The field keeps the rule's
+// wash, since a field in the raised gray would vanish on the prompt card
+// and one in the row gray would hide the pressed segment.
+const foxberryNight: AppTheme = {
+  id: 'foxberry-night',
+  label: 'Foxberry Night',
+  description:
+    'A dark Foxberry on the Polar Night of Nord. Pale ink on slate, with a frost cyan accent.',
+  source: 'Foxberry Night',
+  author: 'James Wright',
+  license: 'MIT',
+  xterm: {
+    background: '#2e3440',
+    foreground: '#d8dee9',
+    cursor: '#eca8bd',
+    cursorAccent: '#2e3440',
+    selectionBackground: '#434c5e',
+    selectionForeground: '#eceff4',
+    black: '#3b4252',
+    red: '#ff9ea0',
+    green: '#97c78d',
+    yellow: '#d6b289',
+    blue: '#9abbf8',
+    magenta: '#dda9d8',
+    cyan: '#7bc4d6',
+    white: '#d8dee9',
+    brightBlack: '#b1bbd1',
+    brightRed: '#ffb3b4',
+    brightGreen: '#a4d59b',
+    brightYellow: '#e5bf96',
+    brightBlue: '#abc9ff',
+    brightMagenta: '#ebb7e6',
+    brightCyan: '#93d5c2',
+    brightWhite: '#eceff4',
+  },
+  fitted: {
+    black: '#3c4353',
+    red: '#cb7073',
+    green: '#b4e6aa',
+    yellow: '#d1ad85',
+    blue: '#90b0ed',
+    magenta: '#cc99c7',
+    cyan: '#7ec7d9',
+    white: '#d7dde8',
+    brightGreen: '#e0ffda',
+    brightYellow: '#f3cda3',
+    brightBlue: '#b6d0ff',
+    brightMagenta: '#edb9e8',
+    brightCyan: '#a3e6d2',
+    brightWhite: '#fdfeff',
+  },
+  chrome: {
+    sep: '#4c566a',
+    divider: '#3b4252',
+    selrow: '#434c5e',
+    inputband: '#3b4252',
+    secondary: '#b1bbd1',
+    tertiary: '#929db2',
+    raised: '#3b4252',
+    accent: '#86cfe1',
+  },
+};
+
 export const BUILTIN_THEMES: AppTheme[] = [
   obsidianEmber,
   triad,
@@ -1633,6 +1781,8 @@ export const BUILTIN_THEMES: AppTheme[] = [
   modusVivendi,
   harborDark,
   icebergDark,
+  foxberry,
+  foxberryNight,
 ];
 
 // ── Color vision swaps ──────────────────────────────────────────────
@@ -2118,6 +2268,44 @@ const VISION_FITS: Readonly<Record<string, Readonly<Record<OtherVision, VisionRo
       fitted:
         '#cbcdd6 #272b3c #d16869 #cfda9c #dfa175 #cc85c5 #cf8092 #8cbbc5 . #9196b0 #f99897 #f1fbbd #ffd0af #dba8f6 #f8aed7 #acdce6 #e6e9f3',
       published: '. . . #bac488 . #cb84c4 #f3a6ca . . . . #e2edaf . #c396e4 #ffbfe2 . .',
+    },
+  },
+  foxberry: {
+    deuteranopia: {
+      fitted:
+        '#3c4353 . #cb693a #023770 #765125 #706db6 . #237b8e #687286 #687388 #ac4708 #001737 #593500 #4a4b90 #7a4576 #096755 #272e3c',
+      published: '. . #883500 #0f4881 . #6b6bb3 . . . . #a64300 #2e5e9a . #7b7fc9 . . .',
+    },
+    protanopia: {
+      fitted:
+        '#3c4353 . #d37041 #003167 #765125 #7a6eb7 . #237b8e #687286 #687388 #b44f14 #001533 #593500 #52559a #7a4576 #096755 #272e3c',
+      published:
+        '. . #c0545c #00577b #977144 #736ab3 . . . . #dc676f #366a2b #af8657 #5a589e . . .',
+    },
+    tritanopia: {
+      fitted:
+        '#3c4353 . #cb5e65 #0c3f00 #744f23 #b67cc3 #a65e7b #237b8e #687286 #687388 #ac3c47 #042300 #553200 #975a9b #7d3b5d #096755 #272e3c',
+      published: '. . #a03741 . . #b674b5 #a65e7b . . . #be4c56 . . #78488e #be7391 . .',
+    },
+  },
+  'foxberry-night': {
+    deuteranopia: {
+      fitted:
+        '. #3c4353 #ce7247 #81c1ff #d1ad85 #979ae5 #cc99c7 #7ec7d9 #d7dde8 . #ffae68 #e0ffda #f3cda3 #c4caff #edb9e8 #a3e6d2 #fdfeff',
+      published:
+        '. . #ea8b60 #84bfff . #9e98e4 . #7ac3d5 . . #ffcab5 #aadba1 . #cac1ff #f2beed . .',
+    },
+    protanopia: {
+      fitted:
+        '. #3c4353 #ce7246 #8bbfff #d0ac84 #a19be8 #c491bf #7ec7d9 #d7dde8 . #ffb67a #e0ffda #f3cda3 #dbccff #e4b1df #a3e6d2 #fdfeff',
+      published:
+        '. . #ea8b60 #88bcff . #ac94df #d4a0cf #7ac3d5 . . #ffb9b9 #bff2b6 . #c5caff #e1addc #98dac7 .',
+    },
+    tritanopia: {
+      fitted:
+        '. #3c4353 #cb7073 #b4e6aa #d0ac84 #d089c9 #ea99b0 #7ec7d9 #d7dde8 . #fdb1b2 #e0ffda #f9d2a8 #daacfd #ffbce0 #a3e6d2 #fdfeff',
+      published:
+        '. . #f39395 . #d5b188 #d089c9 #f5a6c4 . . . #fbafb0 . #eac49b #d8aafa #ffbee1 . .',
     },
   },
 };
