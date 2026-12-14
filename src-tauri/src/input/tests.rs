@@ -2343,6 +2343,33 @@ fn slash_trigger_highlight_registers() {
 }
 
 #[test]
+fn slash_trigger_replace_saves_the_colors_its_tokens_name() {
+    let mut p = Profile::default();
+    let r = process(
+        &mut p,
+        r"#trigger fly {flies (\w+)} replace flies {red}$1{reset}",
+    );
+    assert!(r.echo.iter().any(|l| l == "trigger fly set"));
+    match p.triggers.get("fly").unwrap().actions.first() {
+        Some(TriggerAction::Replace { template }) => {
+            // As the Settings form saves it.
+            assert_eq!(template, "flies \x1b[31m$1\x1b[0m");
+        }
+        _ => panic!("expected replace action"),
+    }
+    // The list shows the tokens you wrote, and no code in it ends the
+    // card's ground early.
+    let r = process(&mut p, "#triggers");
+    let row = r
+        .echo
+        .iter()
+        .find(|l| l.contains("fly"))
+        .expect("the list has the trigger");
+    assert!(row.contains("replace `flies {red}$1{reset}`"), "{row:?}");
+    assert_eq!(row.matches("\x1b[0m").count(), 1, "{row:?}");
+}
+
+#[test]
 fn slash_trigger_gag_registers() {
     let mut p = Profile::default();
     let r = process(&mut p, "#trigger spam {tingle} gag");

@@ -1,0 +1,27 @@
+{
+  "note": "The color tokens a trigger template takes, as you type them and as Vosh saves them. src/automation/colorTokens.ts reads them for the Settings form and crates/automation/src/trigger/tokens.rs for the #trigger command, and both test against this file so they agree.",
+  "colorize": [
+    ["flies {red}$1{reset}", "flies \u001b[31m$1\u001b[0m"],
+    ["{bold_red}alarm{reset}", "\u001b[1;31malarm\u001b[0m"],
+    ["{bright_yellow}{underline}$0", "\u001b[93m\u001b[4m$0"],
+    ["{fg:244}a{bg:17}b", "\u001b[38;5;244ma\u001b[48;5;17mb"],
+    ["{#8fa7d9}$0{reset}", "\u001b[38;2;143;167;217m$0\u001b[0m"],
+    ["{#F80}hot", "\u001b[38;2;255;136;0mhot"],
+    ["{bg#102030}x", "\u001b[48;2;16;32;48mx"],
+    ["{#12345}five digits", "{#12345}five digits"],
+    ["{#zzz}not hex", "{#zzz}not hex"],
+    ["{hi} {name} {Red} $1", "{hi} {name} {Red} $1"],
+    ["already \u001b[31mred", "already \u001b[31mred"],
+    ["no tokens at all", "no tokens at all"]
+  ],
+  "decolorize": [
+    ["flies \u001b[31m$1\u001b[0m", "flies {red}$1{reset}"],
+    ["\u001b[1;31malarm\u001b[0m", "{bold_red}alarm{reset}"],
+    ["\u001b[38;5;244ma\u001b[48;5;17mb", "{fg:244}a{bg:17}b"],
+    ["\u001b[38;2;143;167;217m$0\u001b[0m", "{#8fa7d9}$0{reset}"],
+    ["\u001b[48;2;16;32;48mx", "{bg#102030}x"],
+    ["\u001b[38;2;300;0;0mclamped", "{#ff0000}clamped"],
+    ["\u001b[5mblink stays", "\u001b[5mblink stays"],
+    ["no codes at all", "no codes at all"]
+  ]
+}

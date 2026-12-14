@@ -316,8 +316,10 @@ fn parse_action(input: &str) -> Result<TriggerAction, String> {
             if rest.is_empty() {
                 Err("usage replace <template>".to_string())
             } else {
+                // Color tokens such as {red} and {reset} save as the
+                // colors they name, as the Settings form saves them.
                 Ok(TriggerAction::Replace {
-                    template: rest.to_string(),
+                    template: vosh_automation::trigger::tokens::colorize(rest),
                 })
             }
         }
@@ -510,6 +512,13 @@ pub(super) fn slash_highlights_list(profile: &Profile) -> InputResult {
     ))
 }
 
+/// A saved template as a list shows it: its colors as the tokens you
+/// write them with, and any other code made visible, so no code in it
+/// colors the list or cuts the card's ground.
+fn readable_template(template: &str) -> String {
+    vosh_automation::trigger::tokens::decolorize(template).replace('\x1b', "^[")
+}
+
 fn describe_action(action: &TriggerAction) -> String {
     match action {
         TriggerAction::Highlight { style } => {
@@ -539,8 +548,8 @@ fn describe_action(action: &TriggerAction) -> String {
             format!("highlight {}", parts.join(" "))
         }
         TriggerAction::Gag => "gag".to_string(),
-        TriggerAction::Replace { template } => format!("replace `{template}`"),
-        TriggerAction::Send { template } => format!("send `{template}`"),
+        TriggerAction::Replace { template } => format!("replace `{}`", readable_template(template)),
+        TriggerAction::Send { template } => format!("send `{}`", readable_template(template)),
         TriggerAction::Route { pane } => format!("route {pane}"),
         TriggerAction::Script { body } => {
             let preview: String = body.chars().take(40).collect();
