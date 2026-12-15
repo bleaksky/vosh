@@ -4,7 +4,7 @@ This file is the help. The Help window reads it when Vosh is built, so the windo
 
 ---
 
-## Get connected
+## Connections
 
 ### 1.1 Connect to a world
 
@@ -35,7 +35,7 @@ The status dot on the session button shows the state of the connection. When the
 - To read the output from before the drop, scroll up or press `PageUp`. The terminal scrollback stays after a disconnect. Only `Clear the scrollback` clears it, and only when you choose it.
 - To prepare commands while you're offline, type the first command. Press `Shift+Enter` to add more lines under it. Leave the block in the command line. After you reconnect, press `Enter` once. Vosh sends each line separately, in order.
 
-When the connection drops while you play, Vosh dials the same world again on its own. The first try comes 3 seconds after the drop. The next tries come 6, 12, 24, 48, and 60 seconds after the try before. That makes 8 tries in about five minutes.
+When the connection drops while you play, Vosh dials the same world again on its own. The first try comes 3 seconds after the drop. Each next try waits twice as long as the one before it, 6, 12, 24, and 48 seconds. The last three tries come 60 seconds apart. That makes 8 tries in about five minutes.
 
 For each try that fails, the terminal shows a `[reconnect]` line with the reason. Vosh stops at the first try that connects. It sends nothing there, so the game waits at its prompt for about two minutes for you to log in.
 
@@ -92,7 +92,7 @@ To make the sidebar wider or narrower, drag the line at its right edge. The widt
 
 Sometimes the window is too narrow to hold the sidebar, a terminal 320 pixels wide, and the panel. Then the panel first gets narrower, down to its narrowest. After that, the sidebar folds away. When you make the window wider, it comes back.
 
-Until then, the sidebar button slides the sidebar in over the terminal. It slides away when you choose a row, click the button again, or press `Escape`. The caret then goes back to the command line.
+While the sidebar is folded away, the sidebar button slides it in over the terminal. It slides away when you choose a row, click the button again, or press `Escape`. The caret then goes back to the command line.
 
 While the sidebar is folded, in a narrow window or after you hide it, the menu of the session button lists every session. They are at its top under `Sessions`. Each session shows the same two lines as its row. The session in front has a check. A session where something waits shows its count, and any other session shows its key, such as `Cmd+2`.
 
@@ -107,7 +107,7 @@ To open a session, press `Cmd+T`. You can also choose `New session…` from the 
 
 The line under `Profile` tells you why that profile shows. `Build is pinned to The Forsaken Lands 1825.` names the pin. When another session plays the same profile, the line names that session, such as `Tolliver's session plays Default too. An edit in either reaches both.` Two sessions on one profile share its aliases, triggers, and settings. An edit in either session saves one time. Each session keeps its own connection, command history, and Lua.
 
-Another session can be connected to the own port of the world, such as `1848` for The Forsaken Lands. When you dial that port too, a note quotes the game, such as `Tolliver is connected to this world. HELP MULTI lists “Having more than one character logged on at once.”` The build port, `1825`, never shows this note. Vosh still connects when you click `Connect`, and the game decides what happens next.
+Another session can be connected to the main port of the world, such as `1848` for The Forsaken Lands. When you dial that port too, a note quotes the game, such as `Tolliver is connected to this world. HELP MULTI lists “Having more than one character logged on at once.”` The build port, `1825`, never shows this note. Vosh still connects when you click `Connect`, and the game decides what happens next.
 
 Each row names its session by the first of these that it has.
 
@@ -116,7 +116,7 @@ Each row names its session by the first of these that it has.
 - Before you log in, the world it plays, such as `The Forsaken Lands`.
 - `New session` while it has no world yet.
 
-A port that isn't the own port of the world shows in grey beside the name. So Orla on the build port reads `Orla` with `1825` beside it. A row named by its world puts the port in its name instead, as `The Forsaken Lands 1825`. When the row is too short, the world ends in an ellipsis and the port stays. On a host that Vosh doesn't know by name, the port shows only while another session plays on the same host.
+A port that isn't the main port of the world shows in grey beside the name. So Orla on the build port reads `Orla` with `1825` beside it. A row named by its world puts the port in its name instead, as `The Forsaken Lands 1825`. When the row is too short, the world ends in an ellipsis and the port stays. On a host that Vosh doesn't know by name, the port shows only while another session plays on the same host.
 
 The second line tells what the session is doing. While you play, it shows the room, such as `Thickening Woods`. During a fight it shows who you fight, such as `Fighting a Blackwatch guard`. Your health shows at the right, such as `91%`. Health turns red when it gets low.
 
@@ -134,7 +134,7 @@ Point at a row for half a second, and a card opens beside it with more about the
 
 A session that isn't connected shows when it last played. When you point at the next row, the card moves there at once. The card ends with `Double click the name to rename`. It closes when the pointer leaves the rows, when you click, and when you press a key.
 
-To name a session, double click its name in the row. When a row has the keyboard focus, `Enter` or `F2` also does this. A row gets the focus when `Tab` or the arrow keys bring you into the sidebar. On the command line, `F2` stays yours.
+To name a session, double click its name in the row. When a row has the keyboard focus, `Enter` or `F2` also does this. A row gets the focus when `Tab` or the arrow keys bring you into the sidebar. When the command line has the focus, `F2` does not do this, so you can use `F2` for a macro.
 
 You can also right click the row and choose `Rename the session…`. It shows `F2` beside it when the row has the focus. The session button, the command palette (`Cmd+K`), and the Session menu on macOS have `Rename the session…` for the session in front.
 
@@ -184,7 +184,7 @@ Settings edits the profile of the session in front. With two or more sessions op
 
 Sometimes a list under Automation has unsaved changes when you bring a session on another profile to the front. Settings then stays on the profile you were editing. Its header keeps the name of that session and profile and reads `Save or discard to follow Orla`. Click `Save` or `Discard`, and Settings moves to the profile that Orla plays. Each change you make in Settings saves to the profile where you made it. It doesn't matter which session is in front when the change saves.
 
-In Settings under General, then Connection, you edit where the session in front connects. Use its `World`, `Host and port`, and `Use TLS` rows. Each session keeps its own values. The `Reconnect when the link drops` row belongs to the profile, so it reaches every session on the profile. A session on a port that isn't the own port of the world shows in `World` as its row reads, such as `The Forsaken Lands 1825`. When you choose `The Forsaken Lands`, the port changes to `1848`.
+In Settings under General, then Connection, you edit where the session in front connects. Use its `World`, `Host and port`, and `Use TLS` rows. Each session keeps its own values. The `Reconnect when the link drops` row belongs to the profile, so it reaches every session on the profile. A session on a port that isn't the main port of the world shows in `World` as its row reads, such as `The Forsaken Lands 1825`. When you choose `The Forsaken Lands`, the port changes to `1848`.
 
 To close a session, point at its row and click the cross that shows in place of the count. You can also press `Cmd+W`. Or choose `Close the session` from the right click menu of the row, the Session menu on macOS, or the command palette (`Cmd+K`).
 
@@ -244,13 +244,13 @@ To change the line you type in, go to Settings under Input, then Command line. `
 
 `Background` has three choices. It can keep the band of the theme. It can give the band a `Slight tint` of the accent color of your theme, so the line is easy to tell apart from the game. Or it can take `Your own` color. `Size` starts at `Same as terminal`. A size you choose changes only the command line. Half sizes such as 13.5 work, unless your terminal font is a bitmap font with fixed sizes.
 
-Turn on `Color commands as you type` to color each line by its first word. An alias and a Vosh `#` command color that word. A chat line colors whole, from the same list that spell check uses. A `#` command that Vosh doesn't know turns red. Vosh colors only what it knows for sure, so game commands stay plain. The selection, spell check, and the caret work as before.
+Turn on `Color commands as you type` to color each line by its first word. An alias and a Vosh `#` command color that word. A chat line gets one color for all of it. Vosh knows the chat commands from the same list that spell check uses. A `#` command that Vosh doesn't know turns red. Vosh colors only what it knows for sure, so game commands stay plain. The selection, spell check, and the caret work as before.
 
 To set the delay, use `Wait between pasted lines` in Settings under Input, then Advanced. It goes from 0 to 10000 ms.
 
 Vosh also paces what your triggers, timers, the tick, Lua, and plugins send. When they send a burst, the first 10 lines go at once. The rest go at 4 lines each second, the speed at which Aabahran reads commands. What you type, your aliases, and your macros never wait. While lines wait, the right end of the command line shows how many, such as `6 lines wait`. Click it to drop them. When more than 200 lines wait, your automation sends faster than any game reads, so Vosh drops them all and tells you. To change the speed, or to turn the pace off, use `Pace sends from triggers and timers` and `Lines each second` in Settings under Input, then Advanced.
 
-Aabahran counts each command that you send many times in a row. After 25 it warns you and lags you, after 50 it warns you again, and after 75 it leaves your character mortally wounded. So when your triggers, timers, or scripts send the same line 40 times in a row, Vosh drops it and tells you which line it is. It drops each one after it too, until another command goes to the game. Vosh counts as the game does. A command that you type counts, but Vosh never holds it back. A line of one letter, such as a walk step, doesn't count, and `!` counts as the line before it. This check stays on when you turn the pace off. Walk steps never wait for the pace.
+Aabahran counts how many times in a row you send the same command. After 25 it warns you and lags you, after 50 it warns you again, and after 75 it leaves your character mortally wounded. So when your triggers, timers, or scripts send the same line 40 times in a row, Vosh drops it and tells you which line it is. It drops each one after it too, until another command goes to the game. Vosh counts as the game does. A command that you type counts, but Vosh never holds it back. A line of one letter, such as a walk step, doesn't count, and `!` counts as the line before it. This check stays on when you turn the pace off. Walk steps never wait for the pace.
 
 ### 2.2 Recall command history
 
@@ -313,7 +313,7 @@ The terminal keeps 10,000 lines of scrollback. To keep more or fewer, open Setti
 
 Both renderers follow this size. The scrollback that Vosh restores at your next launch also follows it. A smaller size drops the oldest lines. Each character keeps its own size.
 
-Times stay in the session log, in Settings under Logs, then `Search logs…`.
+The session log keeps each line with the time that it came, and it keeps the lines that the scrollback drops. To read them, open Settings, choose Logs, then `Search logs…`.
 
 Turn on `Collapse repeated lines` in Settings under Appearance, then Terminal text. A line that the game sends again and again then takes one row. A line that is exactly the same as the line above it, colors included, joins it. The row shows a gray count in front, such as `(3) You are hungry.` The count goes up in place as more lines come in.
 
@@ -416,7 +416,7 @@ The writing card of Vosh helps you write the description that others see when th
 - `Send to game` sends your text through the editor of the game, one line at a time. It checks off each line that the game takes. Vosh then checks what the game holds and corrects each line that is different. Then it leaves the editor and reads your description back.
 - While Vosh sends, your triggers, timers, Lua, and `#walk` wait, and a chip at the command line counts them. A line you type still goes at once, so you can act in a fight.
 - Your description doesn't need approval to change. Send it to the game as often as you want. When you're ready, choose `Send for approval…` in the `⋯` menu of the card. It sends `dcheck` after you confirm. The game takes one check at a time.
-- A check that waits keeps the text you sent with it. So when you send again, the footer reminds you. The game doesn't always tell you when the immortals decide, so the footer says it with an if.
+- A check that waits keeps the text you sent with it. So when you send again, the footer reminds you. The game doesn't always tell you when the immortals decide, so the footer starts with `If your check is still waiting`.
 - A werebeast of level 15 and up gets a `Beast` switch beside the title for the beast description.
 - To put the card anywhere in the window, drag it by its header. To put it back over the terminal, double click the header or choose `Put the card back` in the `⋯` menu.
 - To make the box taller or shorter, drag the grip on the edge of the card. The grip is along the top while the card is over the terminal. It is along the bottom after you move the card. Double click the grip, and the box grows with your text again.
@@ -469,7 +469,7 @@ The card doesn't take tomes, cabal votes, paper, or the description of your pet 
 - Type `#walk 3n2e` to go north three times, then east two times.
 - Use `n` `e` `s` `w` `u` and `d`. The game has no diagonal exits, so `ne` walks north, then east.
 - To do a direction more than one time, put a count from 1 to 99 before it. You can put spaces between the parts.
-- The walk stops when a move fails, when a fight starts, when you stop standing, or when you send the game a command. To stop it yourself, press `Esc` or type `#walk stop`.
+- The walk stops when a move fails, when a fight starts, when you are no longer standing, or when you send the game a command. To stop it yourself, press `Esc` or type `#walk stop`.
 - During a walk, the command line shows `Walking · 2 steps left` beside the chip of the map. Other `#` commands don't stop the walk.
 - An alias or a macro can run `#walk`. So `#alias bank #walk 3n2e` walks you there by name. Commands after `#walk` in the same alias wait until you arrive. If the walk stops early, Vosh drops them.
 - To walk to a room on the map, click it. Vosh first shows the steps as a `#walk` string. A new click or `#walk` during a walk takes over when the current step is done.
@@ -482,7 +482,7 @@ The card doesn't take tomes, cabal votes, paper, or the description of your pet 
 | `#walk 3x`   | Nothing. Vosh says it cannot read `x`.                            |
 | `#walk`      | Nothing. Vosh says how many steps are left, and the walk goes on. |
 
-## Automate
+## Automation
 
 ### 3.1 Create an alias
 
@@ -498,7 +498,7 @@ An alias expands a short name into one or more commands. Aliases are in Settings
 
 When Vosh can't save the list, it tells you why beside `Save`. It puts a red ring on each item to fix and selects the first one. The message goes away when you fix the items.
 
-To make an item like one you have, select it and click `Make a copy` under its card. The copy goes below the original, and Vosh selects it. The copy of an alias gets `-copy` at the end of its name, and the copy of a trigger gets ` copy`. So the copy saves without a clash, also when you change nothing. The copy of a macro has no key, because one key runs one macro. Press a key for it before you save. The copy of an item from a preset is yours, and you can change all of it.
+To make an item like one you have, select it and click `Make a copy` under its card. The copy goes below the original, and Vosh selects it. The copy of an alias gets `-copy` at the end of its name, and the copy of a trigger gets ` copy`. So the copy saves without a clash, even when you change nothing. The copy of a macro has no key, because one key runs one macro. Press a key for it before you save. The copy of an item from a preset is yours, and you can change all of it.
 
 Captures take words from the line you typed. `%1` through `%9` take the first through ninth word after the alias name. `%0` takes all the words after the name. `%1-` takes word one through the end, with the spaces kept. A missing word expands to nothing. `%%` gives a literal percent.
 
@@ -518,7 +518,7 @@ A new group that no active loadout lists goes off when you next launch Vosh, cha
 
 Example. An alias named `kk` with the expansion `kick %1; backstab %1` changes `kk dragon` into `kick dragon` and then `backstab dragon`.
 
-You can also make aliases in the command line. `#alias gc get all corpse` sets one and echoes `[alias gc set]`. `#aliases` lists every alias, and `#unalias gc` removes one. When two groups have an alias with that name, add the group, as in `#unalias ds Tolliver`. When you set an alias again with `#alias`, `#endrec`, or `mud.alias` in Lua, Vosh changes the alias with that name that runs now. It stays in its group. A new alias goes in no group.
+You can also make aliases in the command line. `#alias gc get all corpse` sets one and echoes `[alias gc set]`. `#aliases` lists every alias, and `#unalias gc` removes one. When two groups have an alias with that name, add the group, as in `#unalias ds Tolliver`. When you set an alias again with `#alias`, `#endrec`, or `mud.alias` in Lua, Vosh changes the alias with that name that runs when you type it. It stays in its group. A new alias goes in no group.
 
 ### 3.2 Create a trigger
 
@@ -533,7 +533,7 @@ A trigger watches the lines that come in and runs actions when a pattern matches
 - Leave `Priority` under `Advanced` at `5`, the default for a new trigger. Or make it higher to run before other triggers. Triggers with a higher priority run first. Leave `Match` on `Lines`.
 - Choose `Room` in `Match` to match only the armies, things, and people that a room lists after its exits line. The game sends `Room.Chars` and `Room.Items` packets with each look. Vosh counts the lines from them. So a say or an arrival after the look stays a plain line.
 - Choose `Your target` in `Match` to match only the line of the one you target with `tar`. This works when a room lists them. Vosh finds that line by the place of your target in the room. That is the place that `tar` marks with `>`. So `tar 3` finds the third person even when their line gives the name in another way. When more than one person in the room fits what you gave `tar`, the first of them is your target. So one line matches.
-- Choose `Your target’s name` in `Match` to match each line that has what you gave `tar` in it. A scan, a fight, and a second one of that kind in the room all count. The line must also fit the pattern, so use `^.+$` for every line. A `Highlight` colors the name and not the pattern. Vosh ignores case and finds the name only at the start of a word, so `nymph` finds `nymphs` and `orc` does not find `sorcerer`. A name shorter than three letters matches nothing.
+- Choose `Your target’s name` in `Match` to match each line that has what you gave `tar` in it. When your target is a nymph, a line from a scan, a line of a fight, and a line about a second nymph in the room all count. The line must also fit the pattern, so use `^.+$` for every line. A `Highlight` colors the name and not the pattern. Vosh ignores case and finds the name only at the start of a word, so `nymph` finds `nymphs` and `orc` does not find `sorcerer`. A name shorter than three letters matches nothing.
 - Choose a `Style`. The choices are `None`, `Highlight`, `Wash`, `Replace`, and `Hide`.
 - Put a command in `Then send`. `Send to pane` and `Lua script` are under `Advanced`. Send and replace templates get capture groups with `$1` through `$9` or `${name}`. `;` splits a send into separate commands.
 - To color only a part of a line, use `Replace`. A replace changes only the part of the line that the pattern matches. Put a color token before the text and `{reset}` after it. A token is one of the sixteen color names, such as `{red}` or `{bright_yellow}`, or `{bold}`, `{underline}`, or a color of your own such as `{#ff8800}`. Example. The pattern `flies (\w+)` with `flies {red}$1{reset}` in `Replace with` shows only the direction in red.
@@ -574,7 +574,7 @@ To color a word or a phrase quickly, use `#highlight`.
 - Type no color, as in `#highlight Orla`, and the words show in bright yellow.
 - To list the words you highlight, type `#highlights`. To stop, type `#unhighlight <words>`, or `#unhigh`.
 
-The words are text and not a pattern. Vosh finds them only in the case you type and only as whole words. So `Orla` does not match `orla` or `Orlando`. The colors and styles come first, and the last word of the line is always one of the words. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
+The words are text and not a pattern. Vosh finds them only in the case you type and only as whole words. So `Orla` does not match `orla` or `Orlando`. In the command, the colors and styles come before the words. The last word that you type is always one of the words, so `#highlight red` shows the word red in bright yellow. Vosh keeps each highlight as a trigger in the `Highlights` group, with the words as its name. So you can edit it in Settings, and `#group Highlights off` turns them all off.
 
 To hide a line, use `#gag`.
 
@@ -798,7 +798,7 @@ Every Lua error and every `print` shows in the terminal of its session after a g
 
 The Console under Scripts in Settings shows the same lines for the session in front, each with its time. It runs the Lua you type in its field in that session, as `#lua` does. `Clear` empties the Console and doesn't change the terminal.
 
-The page of a plugin shows the lines of that plugin under `Output`. Its field runs Lua inside the plugin, where it sees the globals of the plugin and its own `mud` table. The line that its newest error or stop names since it last loaded shows tinted in the editor. Point at it to see the error.
+The page of a plugin shows the lines of that plugin under `Output`. Its field runs Lua inside the plugin, where it sees the globals of the plugin and its own `mud` table. The editor tints the line that the newest error or stop names, when it came after the plugin last loaded. Point at it to see the error.
 
 Two tables help with text and data. `json` reads and writes JSON. `regex` matches text with the same regex syntax as triggers. Positions count bytes from 1, as `string.find` does.
 
@@ -1052,7 +1052,7 @@ A rename doesn't change text that names the old group, such as `#group Maren off
 
 The menu of a heading also has `Select all in` and the name of the group, which selects all the items in the group. `Move all out of` and the name of the group takes all the items out of the group. `Save` keeps that change, as it keeps other edits.
 
-## Shape the window
+## Layout
 
 ### 4.1 Arrange the panels
 
@@ -1133,7 +1133,7 @@ The chat pane collects channel talk in its own buffer, with one line for each me
 - To change the color of a channel, open the menu of the pane. Choose `Channel colors`, then the channel, then `Default` or one of the 16 terminal colors of your theme. The pane changes at once. Each profile keeps its own choices, and they change when you change the theme. `Reset all` gives every channel its default again.
 - Point at a message to see when it came in.
 - To filter, use the channel select beside the name of the pane. A single chat pane shows `All`, or the channels you check. You can check as many as you want, and the header names them, such as `Gtell, Tell`. Each chat pane keeps its own filter, so you can split one off for only tells.
-- When you add a second chat pane, it starts on `Tell`. At the same moment, your first pane changes to `Everything else`. That is the channels that no other chat pane checks. So each tell goes to one pane, and a note tells you so.
+- When you add a second chat pane, it starts on `Tell`. At the same moment, your first pane changes to `Everything else`. It shows the channels that no other chat pane checks. So each tell goes to one pane, and a note tells you so.
 - With two or more panes, each one shows the channels you check in it, or `Everything else`, and `All` goes away. Only one pane at a time shows `Everything else`. The menus of the others say that it is in another pane.
 - A later pane starts on `Tell` while no pane checks it. Next, it starts on `Everything else` while no pane shows it. Otherwise it starts with no channels, for you to choose. When you close the others, the last pane shows `All` again. The panel holds up to four chat panes.
 - To send trigger output to the pane, open a trigger in Automation, then Triggers. Put a name in `Send to pane` under `Advanced`. Those lines go to the chat pane under that name, in their own words.
@@ -1144,7 +1144,7 @@ The buffer holds the last 500 lines. It stays when you close and open the pane a
 
 Every chat pane reads the same buffer. The pane stays at its newest line. To read back, scroll up. When you scroll to within 24px of the bottom, it stays at the newest line again.
 
-### 4.4 Configure the vitals readout
+### 4.4 Set up the vitals
 
 <!-- id: shape.read-vitals -->
 
@@ -1302,7 +1302,7 @@ The numbers come from `Char.Stats`. The game sends it when you log in. Each time
 
 ## Tick and target
 
-### 5.1 Configure the tick timer
+### 5.1 Set the tick timer
 
 <!-- id: tick.tick-timer -->
 
@@ -1316,7 +1316,7 @@ When the tick comes, the count starts again, the sound plays, and your `Send eac
 - To send the command at a different time, use `Send it`. `seconds after` sends it that number of seconds after the tick. `0 seconds after` sends it on the tick. `seconds before` sends it that number of seconds before the expected tick. Vosh counts back from `Every`, because it cannot know when the game will tick. On Aabahran a tick takes from 25 to 35 seconds, so a command before the tick comes a few seconds early or late. When the game ticks before that time, the command goes at the tick. The command goes one time for each tick. `Send it` stays 1 second less than `Every`.
 - Give `Reset on` a regex. A line that matches is the tick. A signal within 2 seconds of a tick counts as that tick. So a matching line and a move of the game hour at the same time fire one time.
 - Give `Or when you send` a regex to start the count again from a command you type or a macro sends. Vosh reads each line that goes to the game after your aliases expand. A match works like `#tick reset`. The count starts again, and nothing fires. The next tick of the game still sets the count. A command from a timer, a trigger, or the tick itself never starts the count again.
-- Before the first tick of the game in a session, the timer fires on its own every `Every` seconds. It does the same on a game that never tells Vosh when it ticks. When the game is quiet for two times `Every`, the timer fires one time on its own. It then keeps its own time until the next tick comes in.
+- Before the first tick of the game in a session, the timer fires on its own every `Every` seconds. It does the same on a game that never tells Vosh when it ticks. When the game is quiet for twice as long as `Every`, the timer fires one time on its own. It then keeps its own time until the next tick comes in.
 - In its last 5 seconds, the tick in the status line turns the warn color on a soft background. It stays that way while the game is late.
 - To also print a warning line in the terminal, turn on `Warn before it fires`. Set `Warn at` to the number of seconds of warning you want. The status line then uses the same number. The terminal prints the warning one time for each tick.
 - To change the style of the warning line, fill in `Warning text` and `Warning color`. The color takes an ANSI name, `#rrggbb` hex, or a 256 palette index. Blank keeps the defaults.
@@ -1326,7 +1326,7 @@ When the tick comes, the count starts again, the sound plays, and your `Send eac
 - The Tick and time row sets how the `Compact` style shows the tick, the time, and the moons. `Value` shows each value alone, such as `14s` and `8:42`. `Caption` puts Tick, Time, and Moons before them. `Icon` puts a ring before the tick. The other styles label these on their own, so the row is off while one of them is on.
 - Meters and Strip show the tick as a bar that fills as the seconds go by. Dashboard shows a ring. With `Down`, the label reads `Next tick`.
 - When the ring counts up, it fills clockwise as the seconds go by. It closes when the tick is due, and stays closed while the game is late. When it counts down, it shows the time left and empties clockwise toward the top. While the game is late, only the faint ring shows.
-- With `Icon`, the time has the sun on its path over the horizon before it. The sun rises on the left, is highest at midday, and sets on the right. After dark, it goes under the horizon as an open dot.
+- With `Icon`, a sun on its path over the horizon shows before the time. The sun rises on the left, is highest at midday, and sets on the right. After dark, it goes under the horizon as an open dot.
 - To choose the clock for the game time, use the Game time row under Tick and time. `24 hour` reads like `18:00`. `12 hour` reads like `6:00 PM`, with `12:00 AM` at midnight and `12:00 PM` at noon. Each character keeps its own choice.
 
 The tick settings belong to the profile. So what you set here reaches every session on the profile, and so does each `#tick` command that changes a setting. Each session keeps its own count. `#tick reset` starts the count again only in the session where you type it. `Send each tick` goes out in every session on its own count. The sound plays only for the session in front.
@@ -1350,7 +1350,7 @@ Set a target with `tar`, and Vosh keeps it in the status line. A quick key pairs
 
 When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $target` aims at your current target. Each session keeps its own target. Your profile keeps the quick keys, so they are there after you restart Vosh, and each profile has its own. The sessions on one profile share them. A new profile starts with the `gg`, `xx`, `zz`, and `tt` slots, which have no verbs.
 
-## Make it yours
+## Appearance and accessibility
 
 ### 6.1 Switch themes
 
@@ -1368,7 +1368,7 @@ A theme sets the colors of the whole window, the terminal included. Themes are i
 - While Increase contrast is on, a theme you click waits in its slot. It shows after you turn Increase contrast off.
 - Choose the `Day theme` and the `Night theme` from any theme, light or dark. Both start on the theme that shows, so nothing changes until you choose. A click in the gallery fills the one that shows now.
 - Choose a pair with a similar tone, such as Obsidian Ember by night and Gruvbox by day. Two dark themes feel like evening coming on. A dark theme and a light theme flash at every change.
-- When you go offline, the window keeps the theme it showed last, also through a relaunch. It keeps it until the game gives the time again.
+- When you go offline, the window keeps the theme it showed last, even after you relaunch Vosh. It keeps it until the game gives the time again.
 - To read a Ghostty, iTerm2, Kitty, or Alacritty theme file, click `Import…`. Vosh adds it to your own themes and changes to it.
 - Or choose `Choose a theme` in the View menu or the command palette. It lists every theme.
 
@@ -1407,7 +1407,7 @@ The colors of MUD text are in Settings under Appearance. The rows that help you 
 
 `Fit game colors` is under Accessibility, then Color and contrast. It is on until you turn it off. While you play, it makes the game colors that fade on the theme easier to see. Examples are a faint room name, or a bold white that is the same as the text around it. Vosh moves each color lighter or darker with the same hue, so the red of the theme stays red.
 
-These all draw the fitted colors. They are the terminal, your pinned prompt, the chat pane and its channel colors, and the room name under the map. They are also the game time and the moons in the status line. On a light theme the terminal also makes darker the fixed colors that the game sends past the sixteen colors of the theme. It does this until they show, such as the yellow desert and the white snow of the minimap of the game.
+These all draw the fitted colors. They are the terminal, your pinned prompt, the chat pane and its channel colors, and the room name under the map. They are also the game time and the moons in the status line. On a light theme, the terminal also makes some colors darker so that you can see them. These are the fixed colors that the game sends outside the sixteen colors of the theme, such as the yellow desert and the white snow of the minimap of the game.
 
 The window, Settings, and log exports keep the theme as it was published. So it still matches the same theme in your other terminals. Only a Color vision other than Typical changes the window. It changes the status colors and, where necessary, the accent. Solarized Dark also stays as it was published during play, because its soft text is part of the scheme. This is true until you choose a Color vision other than Typical.
 
@@ -1481,19 +1481,19 @@ Each change applies at once and saves with your profile.
 
 When a screen reader runs as Vosh starts and `Read new game lines` is off, the terminal tells you one time where to find it. On macOS, Vosh asks the system if VoiceOver is on. On Windows, it looks for the sign that Narrator, NVDA, JAWS, and other screen readers give the system. Linux gets no line, because no sign of a running screen reader works on all its desktops.
 
-## Characters and data
+## Profiles and logs
 
-### 7.1 Manage profiles
+### 7.1 Make and change profiles
 
 <!-- id: characters-and-data.profiles -->
 
-A profile has its own aliases, triggers, macros, and variables, its tracked affects, and its panes. Vosh chooses the correct profile when you connect, and again when you log in. Manage profiles in Settings under Characters.
+A profile has its own aliases, triggers, macros, and variables, its tracked affects, and its panes. Vosh chooses the correct profile when you connect, and again when you log in. You make and change profiles in Settings under Characters.
 
-- Open Settings and choose Characters. Your profiles are listed on the left. Each profile that a session plays has a dot, and each profile shows its world beside it. A profile on a port that isn't the own port of the world also shows the port, as The Forsaken Lands 1825.
+- Open Settings and choose Characters. Your profiles are listed on the left. Each profile that a session plays has a dot, and each profile shows its world beside it. A profile on a port that isn't the main port of the world also shows the port, as The Forsaken Lands 1825.
 - Click `New profile` under the list, type a name, and press `Enter`. Names take letters, numbers, spaces, hyphens, and underscores.
 - To edit a profile, select it. When you select a profile, the session you play doesn't change.
 - Choose its `World`, then turn on `Use this profile when you log in`. The row names your character after Vosh has seen you log in. When you turn it on, it takes that character from any other profile on the same world. Vosh tells you so under the list.
-- On a port that isn't the own port of the world, such as 1825, something different happens. A profile that claims the character on the whole world keeps it on the own port of the world. The line under the list names each claim that moved.
+- On a port that isn't the main port of the world, such as 1825, something different happens. A profile that claims the character on the whole world keeps it on the main port of the world. The line under the list names each claim that moved.
 - Open the more menu of a profile to choose `Use this profile`, `Rename…`, `Make a copy…`, `Export to Downloads`, `Show in Finder`, `Restore from a backup…`, or `Delete…`. `Use this profile` moves the session in front to that profile.
 - With two or more sessions open, the line under the list names the sessions on each profile, such as `Default plays in Tolliver's session, Build in Orla's.`
 
@@ -1668,7 +1668,7 @@ Updates download from the GitHub releases of the project. Vosh checks the signat
 
 `Check for updates` is one of the four switches under Keep the same for every character, also in General. It is on by default, so one setting covers every character. Turn it off when you want one character to check at launch and the others to stay quiet.
 
-## Fix it
+## Problems
 
 ### 8.1 Switch terminal renderers
 
@@ -1693,7 +1693,7 @@ When the panes or the status line show the wrong typeface or size, check `Font` 
 
 Under General, `Font and size` in Keep the same for every character decides one thing. It decides whether every character shares one terminal font and size, and one panel font and size. Turn it off to let each character keep its own.
 
-### 8.2 Recover a bad connection
+### 8.2 Repair a connection
 
 <!-- id: fix-it.reconnect -->
 
@@ -1895,7 +1895,7 @@ Until you change it, your design follows the game. Vosh writes it from your PROM
 | `%{raw}`                                       | Your prompt exactly as the game sent it.                                            |
 | `%%`                                           | A percent sign.                                                                     |
 
-A gain shows in the green of your theme and a loss in its red, at full brightness. A color you give the value itself comes first, and so does dim that you give it. A color or dim from the parts before the value doesn't change it, and the parts after it keep their look. A change shows nothing until Vosh has two prompts to compare, or two ticks. It starts again when you connect or switch profiles. `%{if:hp_change}` shows what sits before `%{end}` only when Health changed.
+A gain shows in the green of your theme and a loss in its red, at full brightness. A color that you give the value itself replaces the green or red, and a dim that you give it replaces the full brightness. A color or dim from the parts before the value doesn't change it, and the parts after it keep their look. A change shows nothing until Vosh has two prompts to compare, or two ticks. It starts again when you connect or switch profiles. `%{if:hp_change}` shows what sits before `%{end}` only when Health changed.
 
 Every value in `Insert value…` has codes of its own. The picker shows them beside each form. Your tick, the time, and the date keep counting while your prompt is idle. Vosh draws the prompt again each second they change. It waits while you select text or read back.
 
