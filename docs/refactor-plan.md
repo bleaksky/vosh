@@ -2602,6 +2602,8 @@ You asked whether `#delay` takes half seconds or milliseconds. It took whole sec
 
 At the close every gate passed. cargo fmt, clippy on macOS and for Windows, the workspace tests with 3176 passed, and the format check.
 
+You approved D2 at the close that day without a try in the app, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
