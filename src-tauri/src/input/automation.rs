@@ -629,7 +629,7 @@ pub(super) fn slash_group(profile: &mut Profile, c: &mut Connection, args: &str)
             Some(hold) => Some(hold),
             None => {
                 return InputResult::error(format!(
-                    "`{word}` is not a time. Use seconds, 5m, 2h or session"
+                    "`{word}` is not a time. Use seconds, 0.5, 500ms, 5m, 2h or session"
                 ))
             }
         },
