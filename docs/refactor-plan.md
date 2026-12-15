@@ -2590,6 +2590,18 @@ At the close every page test passed, and the format check passed. The Rust test 
 
 You approved W2 at the close that day from its review page, and it went into main.
 
+#### December 14. D2, a part of a second in #delay
+
+You asked whether `#delay` takes half seconds or milliseconds. It took whole seconds only, with 1 second the least. You approved D2 that day.
+
+- `Hold::parse` in `session/switches.rs` reads a number with a decimal point, as `0.5`, `1.5s` or `1.5m`, and `500ms` in milliseconds. It rounds to the millisecond and refuses a time that rounds to none, a sign, an exponent, and NaN. `#group` and `#trigger` switches read their time with it, so they take the same forms.
+- `time_text` says a wait as `500ms`, `1.5s`, `1m 30.5s` or `2h`, for the answer of `#delay` and of a switch. The list of `#delay` shows what is left in milliseconds under a second, in tenths under ten seconds, and in whole seconds past that.
+- The session loop polls four times a second, so a delay ran up to 250 ms late. The loop now sleeps until the soonest delay and runs it then, and the poll still catches any that come due between. A switch still turns back at the poll.
+- The game reads commands on its own pulse, so a wait shorter than that pulse brings the command no sooner. Vosh takes any time above zero and leaves that to the game.
+- HELP 9.1 gives the new forms for `#delay` and says that a switch takes them too. The slash help text and the error for a bad switch time name them.
+
+At the close every gate passed. cargo fmt, clippy on macOS and for Windows, the workspace tests with 3176 passed, and the format check.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
