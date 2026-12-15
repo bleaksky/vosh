@@ -281,6 +281,8 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
         let write_until = conn.writer.deadline();
         // When the next line the pace holds gets its turn.
         let pace_until = conn.stream.pace_due();
+        // When the soonest command that #delay holds comes due.
+        let delay_until = conn.session.connection.lock().delays.next_at();
         tokio::select! {
             biased;
             outgoing = rx_outgoing.recv() => match outgoing {
@@ -506,6 +508,20 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
                 if let Err(e) = conn.stream.send_paced().await {
                     error!(error = %e, "paced send failed");
                     break Some(format!("write failed: {e}"));
+                }
+            }
+            () = sleep_until_hold(delay_until), if delay_until.is_some() => {
+                // A delay runs at its own time and not at the next poll,
+                // so a wait of 500ms is 500ms.
+                if let Err(e) = fire_due_delays(
+                    &conn.app,
+                    &mut conn.stream,
+                    &mut conn.walker,
+                    &conn.session,
+                )
+                .await
+                {
+                    error!(error = %e, "delayed command failed");
                 }
             }
             () = sleep_until_hold(write_until), if write_until.is_some() => {
@@ -1002,8 +1018,22 @@ async fn fire_due_settings_timers<R: tauri::Runtime>(
     for command in back {
         run_fired_command(app, &mut io, session, &command).await?;
     }
-    // The commands #delay held until now.
+    fire_due_delays(app, stream, walker, session).await
+}
+
+/// Run the commands that `#delay` held until now, soonest first.
+async fn fire_due_delays<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    stream: &mut Stream,
+    walker: &mut Walker,
+    session: &Arc<Session>,
+) -> std::io::Result<()> {
     let delayed = session.connection.lock().delays.take_due(Instant::now());
+    if delayed.is_empty() {
+        return Ok(());
+    }
+    let mut sink = OutputSink::Direct;
+    let mut io = ScriptIo::Session(stream, &mut sink, walker);
     for delay in delayed {
         super::effects::run_delayed_command(app, &mut io, session, delay.from, &delay.command)
             .await?;

@@ -3424,7 +3424,39 @@ fn delay_holds_a_command_lists_it_and_cancels_it() {
         run(&mut p, &mut c, "#delay cancel").echo,
         [crate::input::said("nothing waits")]
     );
-    for bad in ["#delay soon stand", "#delay 30", "#delay 0 stand"] {
+    // A wait can be part of a second, in decimals or in milliseconds.
+    assert_eq!(
+        run(&mut p, &mut c, "#delay 0.5 kick").echo,
+        [crate::input::said("kick runs in 500ms")]
+    );
+    assert_eq!(
+        run(&mut p, &mut c, "#delay 1.5s bash").echo,
+        [crate::input::said("bash runs in 1.5s")]
+    );
+    assert_eq!(
+        run(&mut p, &mut c, "#delay 250ms look").echo,
+        [crate::input::said("look runs in 250ms")]
+    );
+    let listed = card_rows(&run(&mut p, &mut c, "#delay").echo);
+    assert!(listed[1].ends_with("ms  look"), "{listed:?}");
+    assert!(listed[2].ends_with("ms  kick"), "{listed:?}");
+    assert!(
+        listed[3].trim_start().starts_with("in 1.") && listed[3].ends_with("s  bash"),
+        "{listed:?}"
+    );
+    let due = c
+        .delays
+        .take_due(tokio::time::Instant::now() + std::time::Duration::from_millis(600));
+    let due: Vec<&str> = due.iter().map(|d| d.command.as_str()).collect();
+    assert_eq!(due, ["look", "kick"]);
+    run(&mut p, &mut c, "#delay cancel");
+    for bad in [
+        "#delay soon stand",
+        "#delay 30",
+        "#delay 0 stand",
+        "#delay 0.0001 stand",
+        "#delay 1e3 stand",
+    ] {
         assert!(
             run(&mut p, &mut c, bad).echo[0].contains("usage #delay"),
             "{bad}"

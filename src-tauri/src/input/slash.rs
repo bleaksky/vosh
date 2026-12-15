@@ -154,7 +154,7 @@ pub(super) fn handle_slash(
 /// delay goes with the connection. `from` is who asked, kept with the
 /// command.
 pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom) -> InputResult {
-    use crate::session::switches::{Delay, Hold, DELAYS_MAX};
+    use crate::session::switches::{time_text, Delay, Hold, DELAYS_MAX};
     let now = tokio::time::Instant::now();
     let (first, command) = split_first_word(args);
     match first {
@@ -167,8 +167,8 @@ pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom)
             }
             let mut lines = vec![format!("{} delayed command(s):", waiting.len())];
             for delay in waiting {
-                let left = delay.at.saturating_duration_since(now).as_secs().max(1);
-                lines.push(format!("  in {left}s  {}", delay.command));
+                let left = left_text(delay.at.saturating_duration_since(now));
+                lines.push(format!("  in {left}  {}", delay.command));
             }
             InputResult::shown(super::card::list(
                 "Delayed commands",
@@ -184,7 +184,7 @@ pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom)
         time => {
             let Some(Hold::For(wait)) = Hold::parse(time) else {
                 return InputResult::error(
-                    "usage #delay <time> <command>, with the time in seconds, or like 5m or 2h",
+                    "usage #delay <time> <command>, with the time in seconds, or like 0.5, 500ms, 5m or 2h",
                 );
             };
             let command = unbrace(command);
@@ -197,15 +197,24 @@ pub(super) fn slash_delay(c: &mut Connection, args: &str, from: super::LineFrom)
                 command: command.to_string(),
             };
             match c.delays.hold(delay) {
-                Ok(()) => InputResult::echo_line(format!(
-                    "{command} runs in {}",
-                    Hold::For(wait).says("").trim_start_matches("back  in ")
-                )),
+                Ok(()) => InputResult::echo_line(format!("{command} runs in {}", time_text(wait))),
                 Err(_) => InputResult::error(format!(
                     "{DELAYS_MAX} commands wait already. #delay cancel drops them"
                 )),
             }
         }
+    }
+}
+
+/// The time a delayed command still waits, in the list of `#delay`.
+/// Under a second it counts milliseconds, under ten seconds it shows
+/// tenths, and past that whole seconds.
+fn left_text(left: std::time::Duration) -> String {
+    let ms = left.as_millis();
+    match ms {
+        0..=999 => format!("{}ms", ms.max(1)),
+        1000..=9999 => format!("{}.{}s", ms / 1000, ms / 100 % 10),
+        _ => format!("{}s", left.as_secs()),
     }
 }
 
@@ -300,7 +309,7 @@ slash commands:
   #walk                                say how many steps are left
   #walk stop                           stop walking
   #delay <time> <command>              run a command once, after a time in
-                                       seconds, or like 5m or 2h
+                                       seconds, or like 0.5, 500ms or 5m
   #delay                               list the commands that wait
   #delay cancel                        drop every command that waits
   #loop <count> <command>              run a command that many times, like
