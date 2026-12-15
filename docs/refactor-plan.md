@@ -2588,6 +2588,8 @@ You found that the chapters of HELP read oddly, such as `Make it yours`, `Shape 
 
 At the close every page test passed, and the format check passed. The Rust test that reads HELP reads only 9.1, which did not change.
 
+You approved W2 at the close that day from its review page, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
