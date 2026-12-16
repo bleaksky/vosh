@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AFFECTS_MARKER_LABELS, AFFECTS_STYLE_LABELS } from '../../panel/affects/affectsDisplay';
 import APP_SHORTCUTS from '../../lib/appShortcuts.json';
 import { PANEL_WIDTH_MAX, panelWidthFloor } from '../../panel/paneLayout';
+import { statusFollows } from '../../panel/vitalsView';
 import { ariaKeyshortcuts, isMacPlatform, shortcutKeys, shortcutLabel } from '../../lib/shortcuts';
 import { profileDisplayName } from '../../lib/characterProfiles';
 import { possessive } from '../../lib/text';
@@ -18,7 +19,7 @@ import {
   subscribeProfileSwitched,
   subscribeProfilesChanged,
 } from '../../ipc/profiles';
-import { type UiConfig } from '../../ipc/uiConfig';
+import { normalizeStatusStyle, type UiConfig } from '../../ipc/uiConfig';
 import { shownStyle, type VitalsPlace } from '../../ipc/uiConfigVitals';
 import { useTauriEvent } from '../../ipc/useTauriEvent';
 import {
@@ -32,6 +33,7 @@ import type { SettingsPageProps } from '../pageTypes';
 import { GameTimeRow } from './GameTimeRow';
 import { TickCountRow } from './TickCountRow';
 import { StatusStyleRow } from './StatusStyleRow';
+import { STATUS_STYLE_OPTIONS } from './statusStyleLabels';
 import { PanelSideRow } from './PanelSideRow';
 import { StatsStyleRow } from './StatsStyleRow';
 import { TickTimeStyleRow } from './TickTimeStyleRow';
@@ -355,21 +357,35 @@ export function VitalsSection({
   config: UiConfig;
   update: (patch: Partial<UiConfig>) => void;
 }) {
-  const text = shownStyle(config) === 'text';
+  const style = shownStyle(config);
+  const text = style === 'text';
   return (
     <Section id="vitals" title="Style">
       <VitalsGallery config={config} onPick={update} />
       <Row
         label="Show your vitals in"
-        description="Status line moves them under the terminal in the line's quiet form, and the panes take the footer's room."
+        description="Status line moves them under the terminal, where the status line's own style draws them, and the panes take the footer's room."
         anchor="place"
       >
         <Segmented
           options={PLACES}
           value={config.vitals_place}
-          onChange={(place) => update({ vitals_place: place })}
+          onChange={(place) => update({ vitals_place: place, ...statusFollows(style, place) })}
         />
       </Row>
+      {config.vitals_place === 'status' && (
+        <Row
+          label="Status line style"
+          description="How the status line draws your vitals. Picking Classic or Inset in the gallery sets it too."
+          anchor="status-style"
+        >
+          <Select
+            options={STATUS_STYLE_OPTIONS}
+            value={config.status_style}
+            onChange={(value) => update({ status_style: normalizeStatusStyle(value) })}
+          />
+        </Row>
+      )}
       <Row
         label="Hide vitals while your prompt is pinned"
         description={

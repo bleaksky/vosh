@@ -49,7 +49,7 @@ describe('VitalsSection', () => {
     expect(labels).toEqual(['Show your vitals in', 'Hide vitals while your prompt is pinned']);
     expect(html).not.toContain('Density');
     expect(html).toContain(
-      'Status line moves them under the terminal in the line&#x27;s quiet form, and the panes take the footer&#x27;s room.',
+      'Status line moves them under the terminal, where the status line&#x27;s own style draws them, and the panes take the footer&#x27;s room.',
     );
     expect(html).toContain(
       'While your prompt is pinned, the panes take their room, and your opponent keeps its row in a fight. Turn it off if your prompt leaves your vitals out.',
@@ -87,9 +87,37 @@ describe('VitalsSection', () => {
     const place = rows[1].props.children as { props: { onChange: (place: string) => void } };
     place.props.onChange('status');
     expect(update).toHaveBeenLastCalledWith({ vitals_place: 'status' });
-    const toggle = rows[2].props.children as { props: { onChange: (on: boolean) => void } };
+    // The status line style row, absent while your vitals sit in the
+    // panel, comes before the switch.
+    expect(rows[2]).toBe(false);
+    const toggle = rows[3].props.children as { props: { onChange: (on: boolean) => void } };
     toggle.props.onChange(false);
     expect(update).toHaveBeenLastCalledWith({ vitals_hide_when_pinned: false });
+  });
+
+  it('carries Classic and Inset to the status line when your vitals move there', () => {
+    const update = vi.fn();
+    const rowsOf = (patch: Partial<UiConfig>) =>
+      (
+        VitalsSection({ config: config(patch), update }).props as {
+          children: { props: { children: { props: { onChange: (place: string) => void } } } }[];
+        }
+      ).children;
+    rowsOf({ vitals_style: 'inset' })[1].props.children.props.onChange('status');
+    expect(update).toHaveBeenLastCalledWith({ vitals_place: 'status', status_style: 'inset' });
+    rowsOf({ vitals_style: 'gauges' })[1].props.children.props.onChange('status');
+    expect(update).toHaveBeenLastCalledWith({ vitals_place: 'status' });
+  });
+
+  it('shows the status line style while your vitals sit in the status line', () => {
+    const html = draw({ vitals_place: 'status', status_style: 'classic' });
+    const labels = [...html.matchAll(/class="st-row-label"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(labels).toEqual([
+      'Show your vitals in',
+      'Status line style',
+      'Hide vitals while your prompt is pinned',
+    ]);
+    expect(html).toContain('Picking Classic or Inset in the gallery sets it too.');
   });
 
   it('renders every search anchor the Vitals tab lists outside Edit the vitals', () => {

@@ -5,7 +5,7 @@ import {
   type VitalsStyle,
   type VitalsValues,
 } from '../ipc/uiConfigVitals';
-import { broadcastVitalsOptions } from '../ipc/uiConfigBroadcast';
+import { broadcastStatusStyle, broadcastVitalsOptions } from '../ipc/uiConfigBroadcast';
 import { getVitalsOptions } from '../stores/config/vitalsOptionsStore';
 import type { MenuChoice } from './affects/affectsDisplay';
 import {
@@ -41,10 +41,11 @@ export function vitalsValuesChoices(options: VitalsOptions): MenuChoice<VitalsVa
 async function pickVitals(fields: UiFields, change: Partial<VitalsOptions>): Promise<void> {
   await setUiFields(fields);
   await broadcastVitalsOptions({ ...getVitalsOptions(), ...change });
+  if (fields.status_style) await broadcastStatusStyle(fields.status_style);
 }
 
 export function pickVitalsStyle(style: VitalsStyle): Promise<void> {
-  return pickVitals(vitalsStylePick(style), { style });
+  return pickVitals(vitalsStylePick(style, getVitalsOptions().place), { style });
 }
 
 export function pickVitalsValues(values: VitalsValues): Promise<void> {

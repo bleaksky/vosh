@@ -246,7 +246,7 @@ export function VitalsTiles({
     // Step here rather than leave it to the browser, so the pick and
     // the save follow the same order in every webview.
     event.preventDefault();
-    onPick(vitalsStylePick(next));
+    onPick(vitalsStylePick(next, config.vitals_place));
     radios.current.get(next)?.focus();
   };
 
@@ -280,7 +280,7 @@ export function VitalsTiles({
                 name={name}
                 value={style}
                 checked={style === picked}
-                onChange={() => onPick(vitalsStylePick(style))}
+                onChange={() => onPick(vitalsStylePick(style, config.vitals_place))}
               />
               <span
                 ref={style === VITALS_STYLES[0] ? tileRef : undefined}

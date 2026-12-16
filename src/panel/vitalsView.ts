@@ -7,6 +7,7 @@ import type {
   VitalsPicks,
   VitalsMeter,
   VitalsOptions,
+  VitalsPlace,
   VitalsStyle,
   VitalsValues,
 } from '../ipc/uiConfigVitals';
@@ -178,11 +179,23 @@ export const VITALS_VALUES_LABELS: Readonly<Record<VitalsValues, string>> = {
 
 /** What a pick of `style` saves. Rows and One line live in
  *  vitals_density, so an older build still reads them, and clear any
- *  style you picked before. */
-export function vitalsStylePick(style: VitalsStyle): UiFields {
-  return style === 'rows' || style === 'line'
-    ? { vitals_density: style, vitals_style: null }
-    : { vitals_style: style };
+ *  style you picked before. While your vitals sit in the status line,
+ *  Classic and Inset, which the status line draws too, set its style
+ *  as well, so the pick shows where your vitals are. */
+export function vitalsStylePick(style: VitalsStyle, place: VitalsPlace = 'panel'): UiFields {
+  const fields: UiFields =
+    style === 'rows' || style === 'line'
+      ? { vitals_density: style, vitals_style: null }
+      : { vitals_style: style };
+  return { ...fields, ...statusFollows(style, place) };
+}
+
+/** The status line style a vitals pick or a move to the status line
+ *  brings: Classic or Inset while your vitals sit there, else none. */
+export function statusFollows(style: VitalsStyle, place: VitalsPlace): UiFields {
+  return place === 'status' && (style === 'classic' || style === 'inset')
+    ? { status_style: style }
+    : {};
 }
 
 /** One vital as every footer style draws it. */
