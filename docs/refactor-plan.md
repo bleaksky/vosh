@@ -2626,6 +2626,8 @@ Your first try in the dev window that day found two faults, both fixed on the br
 - The preview on the Prompt page kept the selected row color, since the fill was set only in the main window. The Settings window now sets it too, and a pinned preview band takes the outline of the `Outline` look as the pinned band does.
 - The mark at the start of the command line kept the tertiary tone whatever `Mark color` you chose, as it had since the switch was built. It now takes your `Mark color`, read as the echo reads it, and keeps the tertiary tone until you choose one. HELP 2.1 and 6.3 say so.
 
+You approved V1 that day after your check in the dev window, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
