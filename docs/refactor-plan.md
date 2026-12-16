@@ -2737,6 +2737,8 @@ The page sends the items in the form Save writes them, so a trigger carries its 
 
 The whole workspace run failed once on `ttype_slot0_carries_the_workspace_version`, because the shared target folder kept a test binary built in the line-marks worktree, which was removed after its merge, and the test reads the workspace manifest by that path. A rebuild of the test in this worktree passed it.
 
+You looked at C3 in the dev window that day. Your profiles there are in loadout mode, so only Timers shows the button. You approved C3 as it is, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
