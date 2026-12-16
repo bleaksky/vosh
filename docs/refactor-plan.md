@@ -2675,7 +2675,7 @@ In the dev window your vitals in the status line kept the status line's own styl
 
 #### December 16. E5, Lua types for your editor
 
-You approved E1 to E5 that day, from a look at what Blightmud has that Vosh does not, to build in the order E5, E4, E3, E1 and E2, each on its own branch. E5 was built that day on feat/lua-types.
+You approved E1 to E5 that day, from a look at what Blightmud has that Vosh does not, to build in the order E5, E4, E3, E1 and E2, each on its own branch. E5 was built that day on feat/lua-types. E2 was built last, that day, on feat/line-marks.
 
 `crates/script/types/vosh.d.lua` describes every `mud` function, the pane and its blocks, gauges and buttons, `json`, `regex` and `plugins` in the annotations the Lua language server reads. The script crate holds it as `EDITOR_TYPES`, and two tests keep it in step with the engine. One builds the `mud`, `json` and `regex` tables and the methods of a pane and checks that the file names each function and names no other.
 
@@ -2710,6 +2710,20 @@ E1 was built that day on feat/script-audio, the fourth of E1 to E5. It adds the 
 Settings, Scripts gains a Sound section with Play sounds from scripts, on by default, and Volume, 100 by default. Each profile keeps both, written only off their defaults, and a change reaches what plays at once. Off drops every play and stops the music. Help 3.8 and the type file name the three calls.
 
 You approved E1 that day, and it went into main.
+
+#### December 16. E2, line marks
+
+E2 was built that day on feat/line-marks, the last of E1 to E5, from the mockup you approved. You asked at the same time for hex colors in a replace, such as `{#123456}blah{reset}`. They already worked in Replace with, in `#trigger ... replace` and in `mud.replace`, with `{#f80}`, `{fg:244}`, `{bg#102030}` and `{bg:17}` too. A test now pins the `#trigger` form, and Help and `#help trigger` name every form.
+
+A trigger takes a `mark`, a theme color by name or a hex color, and Lua takes `mud.mark(color)` in a trigger, which errors anywhere else as `mud.gag` does. The first marking trigger in priority order marks a line, and a mark from Lua wins over it. The session writes two private marks around a shown line, `ESC ] 7717 ; m ; color ; kind ; name ; place BEL` before it and `ESC ] 7717 ; n BEL` after its last byte, so the terminal and the scrollback carry them and a restart brings them back. The log, a routed pane and the screen reader get the line with no mark. The marks hold no id, so two marked lines with the same words still join as a repeat.
+
+Both renderers draw a 3 px bar 11 px left of the first column, beside every row of the line and 2 px short of its ends. The native grid tags the cells of a marked line with a hyperlink, as it tags a lift, so a reflow keeps the mark, and its band pass reaches 13 px left into the padding for the bars. On xterm a tracker keeps a marker per marked line, the newest 1000, as lifts do, in the live pane and in the history pane, and a layer draws the bars in the padding. Pointing at a bar draws it 5 px wide and shows one label after the line with the trigger's name and where it lives, such as "says, a trigger in chat". The label covers no other line, and on a line that reaches the right edge it sits over that line's own end.
+
+Settings shows the row as Line mark, with None, six theme colors and Your own, because Linux names the Bounce row of an alert Mark. A mark you give a preset trigger stays yours as a row of its edits. Help 3.2 and 3.8 and the type file describe both. The mockup named a preset Healing basics. Its real name is Cures and heals, and the label reads the real name.
+
+The pointer test `a_drag_from_the_live_half_maps_the_pointer_as_before` failed in three runs of the native tests together and passes alone, on one thread, beside any two of the three native groups, and in every run of the whole workspace. It reads shared statics, so it races another test, and nothing in E2 runs on its drag path.
+
+You approved E2 that day from its page, and it went into main. Your check of it in the app waits.
 
 ## Part 5. Decisions for you
 

@@ -542,6 +542,7 @@ fn full_aliases() -> Vec<Alias> {
 fn full_triggers() -> Vec<Trigger> {
     vec![
         Trigger {
+            mark: vosh_automation::trigger::MarkColor::parse("magenta"),
             name: "tells".into(),
             patterns: vec![
                 TriggerPattern::regex(r"^(\w+) tells you '(.*)'$"),
@@ -596,6 +597,7 @@ fn full_triggers() -> Vec<Trigger> {
             }),
         },
         Trigger {
+            mark: None,
             name: "spam".into(),
             patterns: vec![
                 TriggerPattern::regex("^You are hungry\\.$"),
@@ -615,6 +617,7 @@ fn full_triggers() -> Vec<Trigger> {
         // A Room trigger, which goes under `room_triggers`, so a
         // rollback still reads the file.
         Trigger {
+            mark: None,
             name: "room-items".into(),
             patterns: vec![TriggerPattern::regex("^.+$")],
             priority: 4,

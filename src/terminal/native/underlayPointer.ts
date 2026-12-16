@@ -1,4 +1,5 @@
 import { nativeSurfacePointer, nativeSurfaceWheel } from '../../ipc/nativeSurface';
+import { MARK_GUTTER } from '../lineMarks';
 import { systemReducesMotion } from '../../lib/blink';
 import { nativeSurfaceEnabled } from '../terminalRenderer';
 
@@ -113,6 +114,27 @@ export function forwardUnderlayPointer(
     // motion.
     void nativeSurfaceWheel(delta, !systemReducesMotion()).catch(() => {});
   };
+  // The padding left of the text holds the bars of marked lines
+  // (src/terminal/lineMarks.ts). A move over it goes to the grid at a
+  // negative x, so the grid can name the line whose bar you point at, and
+  // a move out of it says the bar is gone.
+  const area = sizer.closest<HTMLElement>('.terminal-area');
+  let inGutter = false;
+  const onGutter = (e: PointerEvent) => {
+    if (dragging || (e.target instanceof Node && sizer.contains(e.target))) return;
+    const p = toLocal(e.clientX, e.clientY);
+    const now = p.x < 0 && p.x >= -MARK_GUTTER;
+    if (!now && !inGutter) return;
+    inGutter = now;
+    send('move', now ? p.x : -MARK_GUTTER - 1, p.y, false);
+  };
+  const offGutter = () => {
+    if (!inGutter) return;
+    inGutter = false;
+    send('move', -MARK_GUTTER - 1, 0, false);
+  };
+  area?.addEventListener('pointermove', onGutter);
+  area?.addEventListener('pointerleave', offGutter);
   sizer.addEventListener('pointerdown', onDown);
   sizer.addEventListener('pointermove', onMove);
   sizer.addEventListener('pointerup', onUp);
@@ -131,5 +153,7 @@ export function forwardUnderlayPointer(
     sizer.removeEventListener('lostpointercapture', onCancel);
     sizer.removeEventListener('pointerleave', onLeave);
     sizer.removeEventListener('wheel', onWheel);
+    area?.removeEventListener('pointermove', onGutter);
+    area?.removeEventListener('pointerleave', offGutter);
   };
 }

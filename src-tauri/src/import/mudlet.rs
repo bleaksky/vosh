@@ -201,6 +201,7 @@ fn commit_mudlet_trigger(item: MudletItem, report: &mut ImportReport) {
             .push(("trigger-lua-script".into(), item.name.clone()));
     }
     report.triggers.push(Trigger {
+        mark: None,
         name,
         patterns: vec![vosh_automation::trigger::TriggerPattern::regex(
             item.pattern,

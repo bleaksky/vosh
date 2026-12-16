@@ -2455,6 +2455,33 @@ fn slash_trigger_replace_saves_the_colors_its_tokens_name() {
 }
 
 #[test]
+fn slash_trigger_replace_saves_hex_and_256_colors() {
+    let mut p = Profile::default();
+    let r = process(
+        &mut p,
+        "#trigger glow {blah} replace {#123456}blah{reset} {fg:244}{bg#F80}x{reset}",
+    );
+    assert!(
+        r.echo.iter().any(|l| l.contains("[trigger glow set]")),
+        "{:?}",
+        r.echo
+    );
+    match p.triggers.get("glow").unwrap().actions.first() {
+        Some(TriggerAction::Replace { template }) => assert_eq!(
+            template,
+            "\x1b[38;2;18;52;86mblah\x1b[0m \x1b[38;5;244m\x1b[48;2;255;136;0mx\x1b[0m"
+        ),
+        _ => panic!("expected replace action"),
+    }
+    let r = process(&mut p, "#triggers");
+    let row = r.echo.iter().find(|l| l.contains("glow")).expect("listed");
+    assert!(
+        row.contains("replace `{#123456}blah{reset} {fg:244}{bg#ff8800}x{reset}`"),
+        "{row:?}"
+    );
+}
+
+#[test]
 fn slash_trigger_gag_registers() {
     let mut p = Profile::default();
     let r = process(&mut p, "#trigger spam {tingle} gag");

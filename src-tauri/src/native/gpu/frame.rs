@@ -16,7 +16,7 @@ use vosh_automation::trigger::color::wash_field;
 
 use super::bands::{
     band_instances, band_rects, band_viewport, card_instances, card_rects, card_runs, ground_tint,
-    lift_boxes, widen_newest, LiftBox, MAX_LIFT_ROWS,
+    lift_boxes, mark_bars, mark_instances, widen_newest, LiftBox, MAX_LIFT_ROWS,
 };
 use super::decor::{line_instances, Decor};
 use super::style::{
@@ -90,6 +90,21 @@ pub(super) fn build_instances(
         }
     }
     (backgrounds, glyphs)
+}
+
+/// The paint of a line mark's color: the theme's color by its name, or
+/// its hex color.
+fn mark_paint(color: &str, inputs: &FrameInputs) -> Option<crate::color::Paint> {
+    use vosh_automation::trigger::{color::NamedColor as Named, MarkColor};
+    let (r, g, b) = match MarkColor::parse(color)? {
+        MarkColor::Named(name) => {
+            let at = Named::ALL.iter().position(|n| *n == name)?;
+            let rgb = inputs.wash_palette[at];
+            (rgb.r, rgb.g, rgb.b)
+        }
+        MarkColor::Hex(hex) => (hex.0, hex.1, hex.2),
+    };
+    Some(crate::color::Paint { r, g, b, a: 1.0 })
 }
 
 /// A drawable region of the surface: `vis` rows starting at pixel `y0`,
@@ -218,6 +233,8 @@ pub(super) struct FrameInputs {
     /// row's field mixes. The cells read theirs from the style statics.
     pub(super) wash_ground: Rgb,
     pub(super) wash_palette: [Rgb; 16],
+    /// The line mark whose bar the pointer is on, 0 for none.
+    pub(super) mark_hover: u64,
     /// The band the echo of each command you send sits on, or None while
     /// you give it none.
     pub(super) echo_band: Option<Rgb>,
@@ -648,6 +665,21 @@ pub(super) fn build_frame(
             chrome.ring,
             placement.scale,
         ));
+        // The bars beside marked lines, in the padding left of the text.
+        let last = reg.line0 + reg.vis as i32 - 1;
+        let rows = grid.mark_rows(reg.line0 - 1, last + 1);
+        let bars: Vec<_> = mark_bars(
+            &rows,
+            reg.line0,
+            reg.y0,
+            cell_h,
+            placement.scale,
+            inputs.mark_hover,
+        )
+        .into_iter()
+        .filter_map(|(id, rect)| Some((rect, mark_paint(&grid.line_mark(id)?.color, inputs)?)))
+        .collect();
+        instances.extend(mark_instances(&bars, shift));
         band_ranges.push(start..instances.len() as u32);
     }
 

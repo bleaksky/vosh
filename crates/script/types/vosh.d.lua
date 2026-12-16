@@ -165,6 +165,13 @@ function mud.alert(title, options) end
 ---@field volume? number From 0 to 1. 1 unless you give one.
 ---@field loop? boolean Play again from the start. True unless this is false.
 
+---In a trigger, draw a bar beside the line it matched. Give one of the
+---sixteen color names, such as `"cyan"`, which takes its color from your
+---theme, or a hex color such as `"#e0a0ff"`. Pointing at the bar names
+---what marked the line.
+---@param color string
+function mud.mark(color) end
+
 ---Play a sound file once, over any other sound. The file is in the
 ---folder of the plugin, or in `scripts`, such as `"sounds/rain.ogg"`.
 ---Vosh plays .wav, .mp3, .ogg and .flac files.

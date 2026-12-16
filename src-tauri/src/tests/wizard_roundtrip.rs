@@ -437,6 +437,7 @@ fn generate(seed: u64) -> Set {
                 5 - priorities[name]
             };
             config.triggers.push(Trigger {
+                mark: None,
                 name: name.to_string(),
                 patterns: vec![TriggerPattern::regex(format!("^{name} {version}$"))],
                 priority,

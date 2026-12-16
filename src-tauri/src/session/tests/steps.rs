@@ -554,6 +554,7 @@ fn a_capture_trigger_with_no_reader_hides_the_prompt_and_is_named_once() {
     let (mut p, mut c) = Live::default();
     p.triggers
         .set(vosh_automation::trigger::Trigger {
+            mark: None,
             name: "prompt-capture".into(),
             patterns: vec![vosh_automation::trigger::TriggerPattern::regex(CAPTURE)],
             priority: 100,
@@ -1342,6 +1343,7 @@ fn a_held_line_a_script_hides_still_shows_and_its_echo_follows() {
     let (mut p, c) = codes_profile(CODES, HP);
     p.triggers
         .set(vosh_automation::trigger::Trigger {
+            mark: None,
             name: "swap".into(),
             patterns: vec![vosh_automation::trigger::TriggerPattern::regex(
                 "^Bob says: ",

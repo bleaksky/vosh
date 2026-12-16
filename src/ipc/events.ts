@@ -88,6 +88,7 @@ export const NATIVE_SCROLL = 'vosh://native-scroll';
 export const NATIVE_COPIED = 'vosh://native-copied';
 export const TERMINAL_CLICKED = 'vosh://terminal-clicked';
 export const TERMINAL_CURSOR = 'vosh://terminal-cursor';
+export const LINE_MARK_HOVER = 'vosh://line-mark-hover';
 
 // The events the windows send each other.
 

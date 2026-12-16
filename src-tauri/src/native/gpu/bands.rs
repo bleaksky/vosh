@@ -312,13 +312,82 @@ pub(super) fn card_instances(
     out
 }
 
+// The bar beside a marked line, in CSS px (src/terminal/lineMarks.ts): 11
+// left of the first column, 3 wide and 5 while you point at it, 2 short of
+// its line's top and bottom, in the 13 px of padding the band pass reaches
+// into on the left.
+const MARK_X: f32 = 11.0;
+const MARK_W: f32 = 3.0;
+const MARK_W_HOVER: f32 = 5.0;
+const MARK_INSET: f32 = 2.0;
+const MARK_GUTTER: f32 = 13.0;
+
+/// The bars for the marked rows `rows`, `(grid line, mark)` top first, of
+/// a region whose first row, grid line `line0`, sits at `y0`. One bar runs
+/// beside every row of a line. The bar of mark `hover` draws wider.
+pub(super) fn mark_bars(
+    rows: &[(i32, u64)],
+    line0: i32,
+    y0: f32,
+    cell_h: f32,
+    scale: f32,
+    hover: u64,
+) -> Vec<(u64, BandRect)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < rows.len() {
+        let (top, id) = rows[i];
+        let mut bottom = top;
+        while rows
+            .get(i + 1)
+            .is_some_and(|&(line, next)| next == id && line == bottom + 1)
+        {
+            i += 1;
+            bottom = rows[i].0;
+        }
+        let on = id == hover;
+        let w = if on { MARK_W_HOVER } else { MARK_W } * scale;
+        let x = -(MARK_X + if on { 1.0 } else { 0.0 }) * scale;
+        let y = y0 + (top - line0) as f32 * cell_h + MARK_INSET * scale;
+        let h = (bottom - top + 1) as f32 * cell_h - 2.0 * MARK_INSET * scale;
+        out.push((
+            id,
+            BandRect {
+                x,
+                y,
+                w,
+                h: h.max(1.0),
+                notch: None,
+            },
+        ));
+        i += 1;
+    }
+    out
+}
+
+/// The quads that draw `bars`, each in its color and round at its ends,
+/// moved by `shift` into the band pass's viewport.
+pub(super) fn mark_instances(bars: &[(BandRect, Paint)], shift: [f32; 2]) -> Vec<CellInstance> {
+    bars.iter()
+        .map(|(r, color)| CellInstance {
+            offset: [r.x + shift[0], r.y + shift[1]],
+            size: [r.w, r.h],
+            color: paint_to_rgba(*color),
+            uv_min: [r.w / 2.0, 0.0],
+            uv_max: [0.0, 0.0],
+        })
+        .collect()
+}
+
 /// The band pass's viewport, `[x, y, width, height]` in the target: the
-/// pane grown by a band's reach on every side, kept inside the target.
+/// pane grown by a band's reach on every side, and on the left by the
+/// padding the bars of marked lines sit in, kept inside the target.
 pub(super) fn band_viewport(pane: [u32; 4], target: [u32; 2], scale: f32) -> [u32; 4] {
     let [x, y, w, h] = pane;
+    let pad_left = (BAND_X.max(MARK_GUTTER) * scale).ceil() as u32;
     let pad_x = (BAND_X * scale).ceil() as u32;
     let pad_y = (BAND_Y * scale).ceil() as u32;
-    let left = x.saturating_sub(pad_x);
+    let left = x.saturating_sub(pad_left);
     let top = y.saturating_sub(pad_y);
     let right = (x + w + pad_x).min(target[0].max(x + w));
     let bottom = (y + h + pad_y).min(target[1].max(y + h));

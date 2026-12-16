@@ -125,6 +125,7 @@ fn mushclient_trigger_from(e: &BytesStart, report: &mut ImportReport) -> Option<
         actions.push(TriggerAction::Send { template: send });
     }
     Some(Trigger {
+        mark: None,
         name,
         patterns: vec![vosh_automation::trigger::TriggerPattern::regex(pattern)],
         priority: sequence,

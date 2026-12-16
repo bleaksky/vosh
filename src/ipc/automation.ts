@@ -86,6 +86,9 @@ export interface TriggerRecord {
   /** The alert the trigger rings when it matches, in a table of its own
    *  beside the actions. Left out while the trigger rings none. */
   alert?: AlertParts;
+  /** The bar beside each line the trigger catches: a theme color by its
+   *  snake case name, as `cyan`, or `#rrggbb`. Left out for none. */
+  mark?: string;
 }
 
 /** What an alert does when it rings. Each part turns on and off on its

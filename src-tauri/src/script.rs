@@ -235,6 +235,10 @@ pub(crate) struct ApplyResult {
     /// `mud.replace`, its color tokens not yet turned to colors. The
     /// last replace wins.
     pub replace: Option<String>,
+    /// The bar a trigger's Lua drew beside the line it matched, with
+    /// `mud.mark`, and whose Lua it was. The last mark wins, over the
+    /// mark of any trigger.
+    pub mark: Option<(vosh_automation::trigger::MarkColor, Owner)>,
 }
 
 impl ApplyResult {
@@ -267,6 +271,9 @@ impl ApplyResult {
         self.skip_log |= later.skip_log;
         if later.replace.is_some() {
             self.replace = later.replace;
+        }
+        if later.mark.is_some() {
+            self.mark = later.mark;
         }
     }
 
@@ -329,6 +336,7 @@ pub(crate) fn apply_actions(
             // Only a trigger's Lua queues these, and the step of its line
             // reads them, see `change_line` in `session::steps`.
             Action::Gag => result.gag = true,
+            Action::Mark { owner, color } => result.mark = Some((color, owner)),
             Action::SkipLog => result.skip_log = true,
             // A sound plays only while Script sound is on, and its volume
             // scales by the one Settings gives. Stopping the music always

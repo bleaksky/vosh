@@ -281,6 +281,10 @@ pub struct Trigger {
     /// it and still reads the trigger. It rides on the match, not on the
     /// line showing, so a trigger that hides its line still rings.
     pub alert: Option<AlertParts>,
+    /// The color of the bar the terminal draws beside each line the
+    /// trigger matches, or None for no mark. A key of its own, so a build
+    /// that knows no mark skips it and still reads the trigger.
+    pub mark: Option<super::color::MarkColor>,
 }
 
 fn default_enabled() -> bool {
@@ -318,6 +322,17 @@ struct TriggerRaw {
     target: TriggerTarget,
     #[serde(default)]
     alert: Option<AlertRaw>,
+    #[serde(default)]
+    mark: Option<MarkRaw>,
+}
+
+/// A trigger's `mark`, or anything else in its place, which reads as no
+/// mark so one bad value never fails the trigger.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum MarkRaw {
+    Color(super::color::MarkColor),
+    Other(serde::de::IgnoredAny),
 }
 
 /// A trigger's `alert` table, or anything else in its place, which reads
@@ -370,6 +385,10 @@ impl<'de> Deserialize<'de> for Trigger {
                 Some(AlertRaw::Parts(parts)) => Some(parts),
                 Some(AlertRaw::Other(_)) | None => None,
             },
+            mark: match raw.mark {
+                Some(MarkRaw::Color(color)) => Some(color),
+                Some(MarkRaw::Other(_)) | None => None,
+            },
         })
     }
 }
@@ -391,7 +410,8 @@ impl Serialize for Trigger {
             + usize::from(self.preset.is_some())
             + usize::from(self.group.is_some())
             + usize::from(emit_target)
-            + usize::from(self.alert.is_some());
+            + usize::from(self.alert.is_some())
+            + usize::from(self.mark.is_some());
         let mut state = serializer.serialize_struct("Trigger", field_count)?;
         state.serialize_field("name", &self.name)?;
         // Those builds read it as a regex, so a Text or Starts with row
@@ -417,6 +437,9 @@ impl Serialize for Trigger {
         if let Some(alert) = &self.alert {
             state.serialize_field("alert", alert)?;
         }
+        if let Some(mark) = &self.mark {
+            state.serialize_field("mark", mark)?;
+        }
         state.end()
     }
 }
@@ -436,6 +459,7 @@ impl Trigger {
             group: None,
             target: TriggerTarget::Line,
             alert: None,
+            mark: None,
         }
     }
 
@@ -892,6 +916,42 @@ mod tests {
         // A trigger with no alert writes no key for it.
         let text = serde_json::to_string(&Trigger::new("x", "x", TriggerAction::Gag)).unwrap();
         assert!(!text.contains("alert"), "{text}");
+    }
+
+    #[test]
+    fn a_mark_rides_beside_the_actions_and_a_bad_one_reads_as_none() {
+        use crate::trigger::color::{HexColor, MarkColor, NamedColor};
+        for (value, color) in [
+            ("magenta", MarkColor::Named(NamedColor::Magenta)),
+            ("Bright_Cyan", MarkColor::Named(NamedColor::BrightCyan)),
+            ("#E0A0FF", MarkColor::Hex(HexColor(0xe0, 0xa0, 0xff))),
+            ("#f80", MarkColor::Hex(HexColor(0xff, 0x88, 0x00))),
+        ] {
+            let json =
+                format!(r#"{{"name":"says","pattern":"says","actions":[],"mark":"{value}"}}"#);
+            let t: Trigger = serde_json::from_str(&json).unwrap();
+            assert_eq!(t.mark, Some(color), "{value}");
+            let text = serde_json::to_string(&t).unwrap();
+            let again: Trigger = serde_json::from_str(&text).unwrap();
+            assert_eq!(again, t, "{text}");
+        }
+        assert!(serde_json::to_string(&Trigger {
+            mark: MarkColor::parse("magenta"),
+            ..Trigger::new("x", "x", TriggerAction::Gag)
+        })
+        .unwrap()
+        .contains(r#""mark":"magenta""#));
+        // A color no build knows, or no text at all, leaves no mark.
+        for bad in [r#""plaid""#, "7", r#"{"r":1}"#] {
+            let json = format!(
+                r#"{{"name":"says","pattern":"says","actions":[{{"kind":"gag"}}],"mark":{bad}}}"#
+            );
+            let t: Trigger = serde_json::from_str(&json).unwrap();
+            assert_eq!(t.mark, None, "{bad}");
+            assert_eq!(t.actions, [TriggerAction::Gag]);
+        }
+        let text = serde_json::to_string(&Trigger::new("x", "x", TriggerAction::Gag)).unwrap();
+        assert!(!text.contains("mark"), "{text}");
     }
 
     #[test]
