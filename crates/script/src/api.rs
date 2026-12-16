@@ -77,6 +77,7 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("input", owned(lua, owner.as_ref(), mud_input)?)?;
     mud.set("echo", lua.create_function(mud_echo)?)?;
     mud.set("gag", lua.create_function(mud_gag)?)?;
+    mud.set("mark", lua.create_function(mud_mark)?)?;
     mud.set("replace", lua.create_function(mud_replace)?)?;
     mud.set("skip_log", lua.create_function(mud_skip_log)?)?;
     mud.set("pause_log", lua.create_function(mud_pause_log)?)?;
@@ -226,6 +227,28 @@ fn mud_gag(lua: &Lua, (): ()) -> LuaResult<()> {
             return Err(off_line("gag"));
         }
         s.queue(Action::Gag);
+        Ok(())
+    })
+}
+
+/// `mud.mark(color)`, in a trigger: a bar of `color`, one of the sixteen
+/// names or `#rrggbb`, beside the line it matched.
+fn mud_mark(lua: &Lua, color: mlua::String) -> LuaResult<()> {
+    with_state(lua, |s| {
+        if !s.on_line {
+            return Err(off_line("mark"));
+        }
+        let color = color
+            .to_str()
+            .ok()
+            .and_then(|text| vosh_automation::trigger::MarkColor::parse(&text))
+            .ok_or_else(|| {
+                mlua::Error::RuntimeError(
+                    "mud.mark needs a color, such as \"cyan\" or \"#e0a0ff\"".into(),
+                )
+            })?;
+        let owner = s.owner();
+        s.queue(Action::Mark { owner, color });
         Ok(())
     })
 }

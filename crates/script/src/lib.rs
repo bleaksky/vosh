@@ -1378,6 +1378,40 @@ mod tests {
     }
 
     #[test]
+    fn mark_takes_a_theme_color_or_a_hex_color_on_a_line() {
+        use vosh_automation::trigger::MarkColor;
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r##"
+            mud.trigger("food", "hungry", function() mud.mark("Red") end)
+            mud.trigger("own", "thirsty", function() mud.mark("#e0a0ff") end)
+            mud.trigger("bad", "sick", function() mud.mark("plaid") end)
+            "##,
+            "t",
+        )
+        .unwrap();
+        assert_eq!(
+            e.match_line("You are hungry.").unwrap().actions,
+            vec![Action::Mark {
+                owner: Owner::Typed,
+                color: MarkColor::parse("red").unwrap()
+            }]
+        );
+        assert!(matches!(
+            &e.match_line("You are thirsty.").unwrap().actions[..],
+            [Action::Mark { color, .. }] if *color == MarkColor::parse("#e0a0ff").unwrap()
+        ));
+        let bad = e.match_line("You feel less sick.");
+        assert!(bad.failed);
+        assert!(
+            matches!(&bad.actions[..], [Action::Error { text, .. }]
+                if text.contains("mud.mark needs a color")),
+            "{:?}",
+            bad.actions
+        );
+    }
+
+    #[test]
     fn on_complete_gives_the_words_that_fit_first_and_once() {
         let mut e = ScriptEngine::new().unwrap();
         e.eval(
@@ -1513,6 +1547,7 @@ mod tests {
             ("mud.gag()", "gag"),
             ("mud.replace('hi')", "replace"),
             ("mud.skip_log()", "skip_log"),
+            ("mud.mark('cyan')", "mark"),
         ] {
             let typed = e.eval(code, "=#lua");
             assert!(typed.failed, "{code}");

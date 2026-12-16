@@ -25,6 +25,12 @@ pub enum Action {
     Echo(String),
     /// Hide the line the trigger that runs now matched, from `mud.gag`.
     Gag,
+    /// Draw a bar of `color` beside the line the trigger that runs now
+    /// matched, from `mud.mark`, naming `owner` as the one that marked it.
+    Mark {
+        owner: Owner,
+        color: vosh_automation::trigger::MarkColor,
+    },
     /// Keep the line the trigger that runs now matched out of the log,
     /// from `mud.skip_log`. The line still shows.
     SkipLog,
@@ -334,6 +340,7 @@ impl Action {
             | Action::Timer { .. }
             | Action::CancelTimer(_)
             | Action::Gag
+            | Action::Mark { .. }
             | Action::SkipLog
             | Action::PauseLog
             | Action::ResumeLog => 0,

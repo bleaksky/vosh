@@ -79,7 +79,7 @@ mod repeats;
 mod ring;
 
 pub use blocks::{Block, BlockLine, End, View};
-pub use marks::{lift_end, lift_start, mark, MARK_OSC};
+pub use marks::{lift_end, lift_start, line_mark_end, line_mark_start, mark, MarkKind, MARK_OSC};
 pub use output::{close_pin_row, shows_lines, Above, Output, Replace};
 pub use reading::{Offer, Released};
 pub use recolor::Recolored;

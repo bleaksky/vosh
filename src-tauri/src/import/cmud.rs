@@ -315,6 +315,7 @@ fn commit_cmud_trigger(t: CmudTriggerInProgress, report: &mut ImportReport) {
         actions.push(TriggerAction::Send { template: t.value });
     }
     report.triggers.push(Trigger {
+        mark: None,
         name,
         patterns: vec![vosh_automation::trigger::TriggerPattern::regex(pattern)],
         priority: t.priority,

@@ -161,6 +161,57 @@ fn logged(c: &Connection, apply: &mut ApplyResult, log_session_id: Option<i64>) 
     log_session_id.filter(|_| !skip && !c.log_paused)
 }
 
+/// The marks that go around a shown line, so the terminal draws a bar
+/// beside it: the one a trigger's Lua drew with `mud.mark`, or the mark
+/// of its first marking trigger. None for a hidden line or no mark.
+fn line_marks(result: &LineResult, apply: &mut ApplyResult) -> Option<(Vec<u8>, Vec<u8>)> {
+    use vosh_prompt::stage::{line_mark_end, line_mark_start, MarkKind};
+    let lua = apply.mark.take();
+    result.display.as_ref()?;
+    let (color, kind, name, place) = match (lua, &result.mark) {
+        (Some((color, owner)), _) => {
+            let (kind, name, place) = match owner {
+                Owner::Trigger { name, group } => {
+                    (MarkKind::TriggerLua, name, group.unwrap_or_default())
+                }
+                Owner::Plugin(name) => (MarkKind::Plugin, name, String::new()),
+                Owner::Script(name) => (MarkKind::Script, name, String::new()),
+                Owner::Typed | Owner::Alias { .. } => {
+                    (MarkKind::Typed, String::new(), String::new())
+                }
+            };
+            (color, kind, name, place)
+        }
+        (None, Some(mark)) => match &mark.preset {
+            Some(preset) => (
+                mark.color,
+                MarkKind::Preset,
+                mark.trigger.clone(),
+                preset.clone(),
+            ),
+            None => (
+                mark.color,
+                MarkKind::Trigger,
+                mark.trigger.clone(),
+                mark.group.clone().unwrap_or_default(),
+            ),
+        },
+        (None, None) => return None,
+    };
+    Some((
+        line_mark_start(&color.to_string(), kind, &name, &place),
+        line_mark_end(),
+    ))
+}
+
+/// `text` between `marks`, when the line has a mark.
+fn marked(marks: Option<&(Vec<u8>, Vec<u8>)>, text: &[u8]) -> Vec<u8> {
+    match marks {
+        Some((start, end)) => [start.as_slice(), text, end.as_slice()].concat(),
+        None => text.to_vec(),
+    }
+}
+
 /// Hide or change the line as a trigger's Lua asked, with `mud.gag` or
 /// `mud.replace`. A line a trigger or Lua hides stays hidden, so no
 /// replace brings back a line a gag hid, and the last replace wins.
@@ -452,6 +503,7 @@ fn text_line_step(
     // A line Lua kept out with `mud.skip_log`, or any line while Lua
     // paused the log, shows but writes no row.
     let log_session_id = logged(c, &mut apply, log_session_id);
+    let marks = line_marks(&result, &mut apply);
     if result.display.is_none() {
         note_gag_without_reader(p, c, batch, &plain, scope);
     }
@@ -526,25 +578,31 @@ fn text_line_step(
                     .is_some_and(|text| vosh_prompt::stage::collapsible(text.as_bytes()))
                 && rules.takes(fighting, &plain) =>
         {
-            let text = result.display.as_deref().unwrap_or_default().as_bytes();
+            let text = marked(
+                marks.as_ref(),
+                result.display.as_deref().unwrap_or_default().as_bytes(),
+            );
             let made = c
                 .prompt
                 .stage
-                .repeat_line(&mut batch.out, &bytes, &plain, painted, text);
+                .repeat_line(&mut batch.out, &bytes, &plain, painted, &text);
             // The run as it shows, its count before it in the colors the
             // text carried into it, and the region it shows in.
             let (shows, gen) = c
                 .prompt
                 .stage
                 .run_shown()
-                .unwrap_or_else(|| (text.to_vec(), 0));
+                .unwrap_or_else(|| (text.clone(), 0));
             repeat = Some(crate::logs::KeptRun { repeat: made, gen });
             Some(shows)
         }
         // A person whose place the packet after the look gives, in a
         // later read, shows as a row it can color again.
         Shows::Now(None) if late.is_some() => {
-            let display = result.display.as_ref().map(|text| text.as_bytes().to_vec());
+            let display = result
+                .display
+                .as_ref()
+                .map(|text| marked(marks.as_ref(), text.as_bytes()));
             c.prompt.stage.recolorable_line(
                 &mut batch.out,
                 &bytes,
@@ -556,8 +614,12 @@ fn text_line_step(
             display
         }
         Shows::Now(painted) => {
-            if let Some(text) = &result.display {
-                shown.extend_from_slice(text.as_bytes());
+            let display = result
+                .display
+                .as_ref()
+                .map(|text| marked(marks.as_ref(), text.as_bytes()));
+            if let Some(text) = &display {
+                shown.extend_from_slice(text);
                 shown.extend_from_slice(b"\r\n");
             }
             let swallowed = c
@@ -565,7 +627,7 @@ fn text_line_step(
                 .stage
                 .line(&mut batch.out, &bytes, &plain, painted, &shown);
             ring = !(collapse && swallowed);
-            result.display.as_ref().map(|text| text.as_bytes().to_vec())
+            display
         }
         Shows::Painted => {
             // It shows as the game sent it, whatever its triggers do. What

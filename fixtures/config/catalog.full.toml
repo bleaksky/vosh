@@ -23,6 +23,7 @@ enabled = true
 preset = "sent_tells"
 group = "comms"
 target = "prompt"
+mark = "magenta"
 
 [[triggers.patterns]]
 pattern = '''^(\w+) tells you '(.*)'$'''
