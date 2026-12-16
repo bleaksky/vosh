@@ -4,6 +4,7 @@ import {
   ECHO_MARK_TEXT_MAX,
   INPUT_CURSOR_STYLES,
   type InputCursorStyle,
+  type InputEchoBand,
   type InputEchoMark,
   type InputLineBackground,
   type InputLineLook,
@@ -67,7 +68,15 @@ const CARETS: readonly SegmentedOption<InputCursorStyle>[] = INPUT_CURSOR_STYLES
 const MARKS: readonly SegmentedOption<InputEchoMark>[] = [
   { value: 'off', label: 'Off' },
   { value: 'chevron', label: '›', name: 'Chevron' },
+  { value: 'heavy', label: '❯', name: 'Heavy angle' },
   { value: 'gt', label: '>', name: 'Greater than' },
+  { value: 'own', label: 'Your own' },
+];
+
+const ECHO_BANDS: readonly SegmentedOption<InputEchoBand>[] = [
+  { value: 'none', label: 'None' },
+  { value: 'theme', label: 'Theme' },
+  { value: 'tint', label: 'Slight tint' },
   { value: 'own', label: 'Your own' },
 ];
 
@@ -189,6 +198,33 @@ export function InputPage({ target, navSeq, config, setConfig, onError }: Settin
             emptySwatch={terminalText}
             pickerLabel="Choose a command color"
           />
+        </Row>
+        <Row
+          label="Background"
+          description={
+            config.input_echo_band === 'none'
+              ? undefined
+              : 'A band runs behind each command you send, from your mark to the edge.'
+          }
+          anchor="sent-band"
+        >
+          <Segmented
+            options={ECHO_BANDS}
+            value={config.input_echo_band}
+            onChange={(band) => update({ input_echo_band: band })}
+          />
+          {config.input_echo_band === 'own' && (
+            <ColorField
+              value={config.input_echo_band_color ?? ''}
+              onChange={(color) => update({ input_echo_band_color: color || null })}
+              allowEmpty
+              hexOnly
+              width={110}
+              emptySwatch="var(--selrow)"
+              pickerLabel="Choose a band color"
+              aria-label="Your own band color"
+            />
+          )}
         </Row>
         <Row
           label="Dim sent commands"

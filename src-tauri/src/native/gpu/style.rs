@@ -183,6 +183,23 @@ pub(super) fn ansi16(idx: usize) -> Rgb {
 // The split divider color from the settings (None = unset, theme default).
 static DIVIDER_OVERRIDE: Mutex<Option<Paint>> = Mutex::new(None);
 
+// The band behind the echo of each command you send, None while you give
+// it no band.
+static ECHO_BAND: Mutex<Option<Rgb>> = Mutex::new(None);
+
+/// Set (or clear) the band your echoes sit on, which the page works out
+/// from Settings, Input, Sent commands and the theme.
+pub(crate) fn set_echo_band(color: Option<(u8, u8, u8)>) {
+    if let Ok(mut slot) = ECHO_BAND.lock() {
+        *slot = color.map(|(r, g, b)| Rgb { r, g, b });
+    }
+}
+
+/// The band your echoes sit on, or None for none.
+pub(super) fn echo_band() -> Option<Rgb> {
+    ECHO_BAND.lock().ok().and_then(|slot| *slot)
+}
+
 /// Set (or clear) the split divider color, reported by the frontend from
 /// the `split_divider_color` setting.
 pub(crate) fn set_divider_color(color: Option<Paint>) {

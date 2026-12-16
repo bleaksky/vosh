@@ -6,6 +6,7 @@ import { nativeSurfaceSetFont } from '../ipc/nativeSurface';
 import { useTauriEvent } from '../ipc/useTauriEvent';
 import { onCustomThemesChanged } from '../theme/themes';
 import { subscribeColorVision, subscribeFitGameColors } from '../theme/fitGameColors';
+import { subscribeEchoMarkOptions } from '../stores/config/echoMarkStore';
 import { reportTheme } from './paneTheme';
 import { getCurrentThemeId, subscribeThemeChanges } from '../theme/theme';
 import { remeasureWhenLoaded } from './terminalFont';
@@ -170,8 +171,8 @@ export function useTerminalOptions({
 
   // Re-apply when the user edits the base ANSI palette (the colors
   // used while the tint toggle is off), turns Fit game colors on or off,
-  // picks another color vision, or a new custom theme list brings the
-  // theme on screen its fit.
+  // picks another color vision, gives the echo of a sent command a new
+  // band, or a new custom theme list brings the theme on screen its fit.
   useEffect(() => {
     const reapply = () => {
       const term = termRef.current;
@@ -183,11 +184,13 @@ export function useTerminalOptions({
     const stopFit = subscribeFitGameColors(reapply);
     const stopVision = subscribeColorVision(reapply);
     const stopList = onCustomThemesChanged(reapply);
+    const stopEcho = subscribeEchoMarkOptions(reapply);
     return () => {
       stopBase();
       stopFit();
       stopVision();
       stopList();
+      stopEcho();
     };
     // applyTheme reads the refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps

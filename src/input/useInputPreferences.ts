@@ -49,11 +49,12 @@ export function useInputPreferences() {
   // on). Under lag the echo shows the keybind registered before the
   // world responds. Same load + subscribe pattern as keepLast.
   const echoMacrosRef = useRef<boolean>(true);
-  // The mark each echo starts with, built from Mark before your commands and
-  // the Mark color, and Dim sent commands, which the echo mark store
-  // keeps current.
+  // The mark each echo starts with, built from Mark before your commands,
+  // the Mark color and the band, then Dim sent commands and whether the
+  // echo has a band, which the echo mark store keeps current.
   const echoMarkRef = useRef<string>(echoMark(getEchoMarkOptions()));
   const echoDimRef = useRef<boolean>(getEchoMarkOptions().dim);
+  const echoBandRef = useRef<boolean>(getEchoMarkOptions().band !== 'none');
   // The mark the row draws before the line you type, while Use the same
   // mark in the command line is on.
   const markOptions = useEchoMarkOptions();
@@ -108,6 +109,7 @@ export function useInputPreferences() {
         const options = getEchoMarkOptions();
         echoMarkRef.current = echoMark(options);
         echoDimRef.current = options.dim;
+        echoBandRef.current = options.band !== 'none';
       }),
     [],
   );
@@ -126,5 +128,6 @@ export function useInputPreferences() {
     echoMacrosRef,
     echoMarkRef,
     echoDimRef,
+    echoBandRef,
   };
 }

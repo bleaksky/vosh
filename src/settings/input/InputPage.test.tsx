@@ -67,6 +67,7 @@ describe('InputPage', () => {
       'Mark before your commands',
       'Mark color',
       'Command color',
+      'Background',
       'Dim sent commands',
       'Use the same mark in the command line',
       'Show the commands your macros send',
@@ -105,10 +106,10 @@ describe('InputPage', () => {
     );
   });
 
-  it('offers Off, ›, > and Your own, with the field only for your own', () => {
+  it('offers Off, ›, ❯, > and Your own, with the field only for your own', () => {
     const chevron = draw();
     const mark = between(chevron, 'data-st-anchor="mark-commands"', 'data-st-anchor="mark-color"');
-    expect(segments(mark)).toEqual(['Off', '›', '&gt;', 'Your own']);
+    expect(segments(mark)).toEqual(['Off', '›', '❯', '&gt;', 'Your own']);
     expect(pressed(mark)).toEqual(['›']);
     expect(mark).not.toContain('aria-label="Your own mark"');
 
@@ -118,6 +119,20 @@ describe('InputPage', () => {
     expect(ownMark).toMatch(
       /aria-label="Your own mark"[^>]*value="you:"|value="you:"[^>]*aria-label="Your own mark"/,
     );
+  });
+
+  it('offers a band behind your commands, None first, with a color only for your own', () => {
+    const band = (html: string) =>
+      between(html, 'data-st-anchor="sent-band"', 'data-st-anchor="sent-dim"');
+    const none = band(draw());
+    expect(segments(none)).toEqual(['None', 'Theme', 'Slight tint', 'Your own']);
+    expect(pressed(none)).toEqual(['None']);
+    expect(none).not.toContain('from your mark to the edge');
+    expect(none).not.toContain('aria-label="Your own band color"');
+    const own = band(draw({ input_echo_band: 'own', input_echo_band_color: '#e6e1f4' }));
+    expect(pressed(own)).toEqual(['Your own']);
+    expect(own).toContain('A band runs behind each command you send, from your mark to the edge.');
+    expect(own).toContain('aria-label="Your own band color"');
   });
 
   it('shows the theme’s bright black as the mark’s Theme default', () => {
