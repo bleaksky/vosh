@@ -19,6 +19,7 @@ import { echoMark } from '../input/maskedInput';
 import { getEchoMarkOptions, subscribeEchoMarkOptions } from '../stores/config/echoMarkStore';
 import { nativeSurfaceEnabled } from './terminalRenderer';
 import { BandLayer, LiftTracker, markLifted } from './xterm/liftBands';
+import { MarkLayer, MarkTracker } from './xterm/lineMarkBars';
 import { CardEdges } from './xterm/cardEdges';
 import { GameSizeReport, gameSize, holdTop, keepTail, type WindowSize } from './terminalRows';
 import { noteReader } from './readerBusy';
@@ -35,6 +36,7 @@ import {
 import { XtermBlink } from './xterm/xtermBlink';
 import { xtermWebgl } from './xterm/xtermWebgl';
 import { forwardUnderlayPointer } from './native/underlayPointer';
+import { showNativeMarkLabels } from './native/lineMarkHover';
 import { PaneSizer } from './paneSizer';
 import { terminalHandle, type TerminalHandle } from './terminalHandle';
 import { useTerminalOptions } from './useTerminalOptions';
@@ -160,6 +162,8 @@ export function Terminal({
   const paneSizerRef = useRef<PaneSizer | null>(null);
   // The band layer, while this pane can draw bands.
   const bandsRef = useRef<BandLayer | null>(null);
+  // The bars beside marked lines, while xterm draws this pane.
+  const markBarsRef = useRef<MarkLayer | null>(null);
   // Blinking text on xterm, and whether it is on.
   const blinkRef = useRef<XtermBlink | null>(null);
   const blinkTextRef = useRef(blinkText);
@@ -206,6 +210,7 @@ export function Terminal({
   // fields as the pane fills anew from the scrollback.
   const applyTheme = (term: XTerm, themeId: string = getCurrentThemeId()) => {
     term.options.theme = themeFor(themeId, themeTerminalColorsRef.current, liftsHere());
+    markBarsRef.current?.refresh();
     const fields = washFieldsFor(themeId, themeTerminalColorsRef.current);
     const refill = refillsWashes(washRef.current, fields, washWidthRef.current.washed());
     washRef.current = fields;
@@ -290,6 +295,8 @@ export function Terminal({
     const lifts = !quietRef.current && !nativeSurfaceEnabled() ? new LiftTracker(term) : null;
     // A prompt that leaves the text takes its band with it.
     if (lifts) writer.onErase((row, col) => lifts.dropFrom(row, col));
+    // The bars beside the lines a trigger marked, in the history pane too.
+    const lineMarks = nativeSurfaceEnabled() ? null : new MarkTracker(term);
 
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -318,6 +325,9 @@ export function Terminal({
     if (lifts && area) {
       bandsRef.current = new BandLayer(term, lifts, area);
       applyLift(term);
+    }
+    if (lineMarks && area) {
+      markBarsRef.current = new MarkLayer(term, lineMarks, area, quietRef.current);
     }
     // The edges of the cards commands answer in, where xterm draws.
     const cards =
@@ -377,6 +387,12 @@ export function Terminal({
       sizer,
       quietRef.current,
       () => paneSizer.nativeSpare,
+    );
+    const stopMarkLabels = showNativeMarkLabels(
+      sizer,
+      quietRef.current,
+      () => paneSizer.nativeSpare,
+      () => term.options.theme,
     );
 
     // The game hears the size of the pane through NAWS, and wraps its
@@ -863,6 +879,7 @@ export function Terminal({
       paneSizer.stop();
       selection.removeCopyKey();
       detachUnderlayInput?.();
+      stopMarkLabels?.();
       if (naws_timer) clearTimeout(naws_timer);
       if (widthRefill) clearTimeout(widthRefill);
       unsubOutput?.();
@@ -873,6 +890,9 @@ export function Terminal({
       writer.dispose();
       bandsRef.current?.dispose();
       bandsRef.current = null;
+      markBarsRef.current?.dispose();
+      markBarsRef.current = null;
+      lineMarks?.dispose();
       cards?.dispose();
       blink.dispose();
       blinkRef.current = null;

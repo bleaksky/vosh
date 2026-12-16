@@ -31,6 +31,73 @@ pub(super) struct LiftTrack {
 /// and history as it keeps OSC 8 links.
 pub(crate) const LIFT_URI: &str = "vosh:lift";
 
+/// The hyperlink uri that tags the cells of a marked line, with the id of
+/// the mark in the link's id, `vosh-mark-N`. alacritty keeps it through
+/// reflow, scrolling and history.
+pub(crate) const MARK_URI: &str = "vosh:mark";
+
+/// The most line marks the grid keeps before it forgets the ones no cell
+/// carries any more.
+const MARK_KEEP: usize = 20_000;
+
+/// A line mark whose start this write fed, with what it fed since.
+pub(crate) struct MarkTrack {
+    payload: std::sync::Arc<str>,
+    col: usize,
+    wrap_pending: bool,
+    bytes: Vec<u8>,
+}
+
+/// A line mark as the session wrote it: the color, a letter for what
+/// marked the line, its name, and its group or preset
+/// (`vosh_prompt::stage::line_mark_start`).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub(crate) struct LineMarkInfo {
+    pub color: String,
+    pub kind: String,
+    pub name: String,
+    pub place: String,
+}
+
+impl LineMarkInfo {
+    /// The parts of `payload`, `color;kind;name;place`, each field's
+    /// `%XX` read back.
+    pub(crate) fn parse(payload: &str) -> Option<Self> {
+        let mut parts = payload.splitn(4, ';');
+        let mut next = || parts.next().map(unescape);
+        Some(Self {
+            color: next()?,
+            kind: next()?,
+            name: next()?,
+            place: next()?,
+        })
+    }
+}
+
+/// `text` with each `%XX` turned back into its byte.
+fn unescape(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = bytes
+            .get(i + 1..i + 3)
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (bytes[i], hex) {
+            (b'%', Some(byte)) => {
+                out.push(byte);
+                i += 3;
+            }
+            (byte, _) => {
+                out.push(byte);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 /// One row of a lift as the grid holds it: the lift, the grid line, the
 /// first tagged column, one past the last tagged cell that shows a glyph,
 /// and whether anything outside the lift shows after it on the row, such
@@ -133,8 +200,9 @@ impl TermGrid {
     /// end first when, the held line ends written, the cursor sits past
     /// the start of a row.
     pub(crate) fn session_output(&mut self, out: &Output) {
-        // A lift's two marks ride in one output.
+        // A lift's two marks ride in one output, and so do a line mark's.
         self.lift_tracks.clear();
+        self.mark_tracks.clear();
         let mut wrote = false;
         if let Some(replace) = &out.replace {
             // Half a character the last write held back belongs to the
@@ -232,6 +300,7 @@ impl TermGrid {
         }
         let pinned = !self.pending_hold.is_empty() || self.pin_row;
         self.lift_tracks.clear();
+        self.mark_tracks.clear();
         self.restore_first();
         self.write_hold();
         self.region = None;
@@ -248,11 +317,167 @@ impl TermGrid {
         } else {
             bytes.len()
         };
-        self.feed(&bytes[..at]);
+        self.feed_line_marked(&bytes[..at]);
         if at < bytes.len() {
             self.pending_hold = bytes[at..].to_vec();
             self.echo_held = true;
         }
+    }
+
+    /// Feed `bytes` a local write brings, such as the scrollback a launch
+    /// restores, taking the line marks out. Every other mark goes to the
+    /// terminal, which ignores it.
+    fn feed_line_marked(&mut self, bytes: &[u8]) {
+        let mut rest = bytes;
+        while let Some((start, end, mark)) = find_mark(rest) {
+            match mark {
+                Mark::LineStart(payload) => {
+                    self.feed_tracked(&rest[..start]);
+                    self.start_line_mark(payload);
+                }
+                Mark::LineEnd => {
+                    self.feed_tracked(&rest[..start]);
+                    self.end_line_mark();
+                }
+                _ => self.feed_tracked(&rest[..end]),
+            }
+            rest = &rest[end..];
+        }
+        self.feed_tracked(rest);
+    }
+
+    /// Feed `bytes`, which belong to every line mark this write started.
+    fn feed_tracked(&mut self, bytes: &[u8]) {
+        if bytes.is_empty() {
+            return;
+        }
+        self.feed(bytes);
+        for track in &mut self.mark_tracks {
+            track.bytes.extend_from_slice(bytes);
+        }
+    }
+
+    /// A line mark starts at the cursor.
+    fn start_line_mark(&mut self, payload: String) {
+        let cursor = &self.term.grid().cursor;
+        self.mark_tracks.push(MarkTrack {
+            payload: payload.into(),
+            col: cursor.point.column.0,
+            wrap_pending: cursor.input_needs_wrap,
+            bytes: Vec::new(),
+        });
+    }
+
+    /// The last line mark ends at the cursor. Tag every cell of the line
+    /// from its start, counted back through the bytes fed since, the way a
+    /// lift's is, so the rows keep the mark through a reflow.
+    fn end_line_mark(&mut self) {
+        let Some(track) = self.mark_tracks.pop() else {
+            return;
+        };
+        let laid = Region {
+            gen: 0,
+            col: track.col,
+            wrap_pending: track.wrap_pending,
+            bytes: track.bytes,
+            restore: None,
+        };
+        let Some(Extent::Rows { above, col: first }) = region_extent(self.columns(), &laid) else {
+            return;
+        };
+        let cursor = self.term.grid().cursor.clone();
+        let end = cursor.point.column.0 + usize::from(cursor.input_needs_wrap);
+        let last = cursor.point.line.0;
+        let top = last - i32::try_from(above).unwrap_or(i32::MAX);
+        self.next_mark += 1;
+        let id = self.next_mark;
+        self.marks.insert(id, track.payload);
+        self.tag_mark(id, top, first, last, end);
+        if self.marks.len() > MARK_KEEP {
+            self.forget_lost_marks();
+        }
+    }
+
+    /// Tag the cells of line mark `id` from line `top` at column `first`
+    /// to line `last` before column `end`. A cell that holds a link keeps
+    /// it.
+    fn tag_mark(&mut self, id: u64, top: i32, first: usize, last: i32, end: usize) {
+        let link = Hyperlink::new(Some(format!("vosh-mark-{id}")), MARK_URI.to_string());
+        let cols = self.columns();
+        let grid = self.term.grid_mut();
+        let topmost = grid.topmost_line().0;
+        let bottommost = grid.bottommost_line().0;
+        for line in top.max(topmost)..=last.min(bottommost) {
+            let from = if line == top { first } else { 0 };
+            let to = if line == last { end.min(cols) } else { cols };
+            let row = &mut grid[Line(line)];
+            for col in from..to {
+                let cell = &mut row[Column(col)];
+                if cell.hyperlink().is_none() {
+                    cell.set_hyperlink(Some(link.clone()));
+                }
+            }
+        }
+    }
+
+    /// Forget every line mark no cell in the grid carries now.
+    fn forget_lost_marks(&mut self) {
+        let grid = self.term.grid();
+        let cols = grid.columns();
+        let mut live = std::collections::HashSet::new();
+        for line in grid.topmost_line().0..=grid.bottommost_line().0 {
+            let row = &grid[Line(line)];
+            for col in 0..cols {
+                if let Some(id) = mark_of(&row[Column(col)]) {
+                    live.insert(id);
+                }
+            }
+        }
+        self.marks.retain(|id, _| live.contains(id));
+    }
+
+    /// Each row between grid lines `from` and `to` that holds a marked
+    /// cell, with the mark's id, top first.
+    pub(crate) fn mark_rows(&self, from: i32, to: i32) -> Vec<(i32, u64)> {
+        let grid = self.term.grid();
+        let cols = grid.columns();
+        (from.max(grid.topmost_line().0)..=to.min(grid.bottommost_line().0))
+            .filter_map(|line| {
+                let row = &grid[Line(line)];
+                (0..cols).find_map(|col| mark_of(&row[Column(col)]).map(|id| (line, id)))
+            })
+            .collect()
+    }
+
+    /// What line mark `id` holds.
+    pub(crate) fn line_mark(&self, id: u64) -> Option<LineMarkInfo> {
+        LineMarkInfo::parse(self.marks.get(&id)?)
+    }
+
+    /// The line mark on grid line `line`, with the last line its line
+    /// takes and the column after its last cell there.
+    pub(crate) fn mark_span(&self, line: i32) -> Option<(u64, i32, usize)> {
+        let grid = self.term.grid();
+        let cols = grid.columns();
+        let bottom = grid.bottommost_line().0;
+        if line < grid.topmost_line().0 || line > bottom {
+            return None;
+        }
+        let on = |line: i32| -> Option<u64> {
+            let row = &grid[Line(line)];
+            (0..cols).find_map(|col| mark_of(&row[Column(col)]))
+        };
+        let id = on(line)?;
+        let mut last = line;
+        while last < bottom && on(last + 1) == Some(id) {
+            last += 1;
+        }
+        let row = &grid[Line(last)];
+        let end = (0..cols)
+            .rev()
+            .find(|&col| mark_of(&row[Column(col)]) == Some(id))
+            .map_or(0, |col| col + 1);
+        Some((id, last, end))
     }
 
     /// Your echo `bytes` without the mark it starts with, every byte of
@@ -524,6 +749,8 @@ impl TermGrid {
                     });
                 }
                 Mark::LiftEnd(id) => self.end_lift(id),
+                Mark::LineStart(payload) => self.start_line_mark(payload),
+                Mark::LineEnd => self.end_line_mark(),
             }
             rest = &rest[end..];
         }
@@ -541,6 +768,9 @@ impl TermGrid {
             region.bytes.extend_from_slice(bytes);
         }
         for track in &mut self.lift_tracks {
+            track.bytes.extend_from_slice(bytes);
+        }
+        for track in &mut self.mark_tracks {
             track.bytes.extend_from_slice(bytes);
         }
     }
@@ -674,6 +904,16 @@ impl TermGrid {
     }
 }
 
+/// The line mark a cell of a marked line carries, from its tag.
+fn mark_of(cell: &Cell) -> Option<u64> {
+    cell.extra.as_ref()?;
+    let link = cell.hyperlink()?;
+    if link.uri() != MARK_URI {
+        return None;
+    }
+    link.id().strip_prefix("vosh-mark-")?.parse().ok()
+}
+
 /// The lift a cell of a lifted prompt belongs to, from its tag.
 fn lift_of(cell: &Cell) -> Option<u64> {
     cell.extra.as_ref()?;
@@ -786,7 +1026,7 @@ pub(super) fn erase_back(above: usize, col: usize) -> Vec<u8> {
 
 /// A private mark the session writes, where a region it may replace starts
 /// or where a lifted prompt starts or ends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Mark {
     /// `o;G`, where region G starts.
     Region(u64),
@@ -794,7 +1034,14 @@ pub(super) enum Mark {
     LiftStart(u64),
     /// `e;L`, where lift L ends.
     LiftEnd(u64),
+    /// `m;color;kind;name;place`, where a marked line starts.
+    LineStart(String),
+    /// `n`, where the last marked line ends.
+    LineEnd,
 }
+
+/// The longest a line mark's body runs before its BEL, in bytes.
+const LINE_MARK_BYTES: usize = 512;
 
 /// The first mark in `bytes`: where it starts, where it ends and which
 /// it is.
@@ -809,6 +1056,20 @@ pub(super) fn find_mark(bytes: &[u8]) -> Option<(usize, usize, Mark)> {
     {
         let body = &bytes[at + prefix.len()..];
         let kind = body.first().copied();
+        if kind == Some(b'n') && body.get(1) == Some(&0x07) {
+            return Some((at, at + prefix.len() + 2, Mark::LineEnd));
+        }
+        if kind == Some(b'm') && body.get(1) == Some(&b';') {
+            let fields = &body[2..body.len().min(2 + LINE_MARK_BYTES)];
+            if let Some(len) = fields.iter().position(|&b| b == 0x07) {
+                let payload = String::from_utf8_lossy(&fields[..len]).into_owned();
+                return Some((
+                    at,
+                    at + prefix.len() + 2 + len + 1,
+                    Mark::LineStart(payload),
+                ));
+            }
+        }
         if matches!(kind, Some(b'o' | b'l' | b'e')) && body.get(1) == Some(&b';') {
             let digits = &body[2..];
             let len = digits.iter().take_while(|b| b.is_ascii_digit()).count();

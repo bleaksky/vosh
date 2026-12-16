@@ -133,6 +133,13 @@ pub(crate) struct TermGrid {
     echo_held: bool,
     /// Lifts whose start mark this output fed, with what it fed since.
     lift_tracks: Vec<LiftTrack>,
+    /// Line marks whose start mark this write fed, with what it fed
+    /// since. A line's two marks come in one write.
+    mark_tracks: Vec<regions::MarkTrack>,
+    /// What each line mark in the grid holds, by the id its cells carry.
+    marks: std::collections::HashMap<u64, std::sync::Arc<str>>,
+    /// The id the next line mark takes.
+    next_mark: u64,
     /// The row a pinned prompt left is where the next write lands, so the
     /// line end that would end it writes nothing.
     pin_row: bool,
@@ -169,6 +176,9 @@ impl TermGrid {
             pending_hold: Vec::new(),
             echo_held: false,
             lift_tracks: Vec::new(),
+            mark_tracks: Vec::new(),
+            marks: std::collections::HashMap::new(),
+            next_mark: 0,
             pin_row: false,
             taken: 0,
             echo_mark: crate::input::echo_mark(&crate::profile::ui::UiConfig::default())

@@ -131,6 +131,16 @@ impl View {
         }
     }
 
+    /// The top of the row under a physical-pixel point, in physical
+    /// pixels from the surface's top, as the renderer lays the rows out.
+    pub(crate) fn row_top(&self, y: f64) -> f64 {
+        let h = self.frame.cell_h;
+        match self.divider_px {
+            Some(divider) if y >= divider => (y / h).floor() * h,
+            _ => ((y + self.lift) / h).floor() * h - self.lift,
+        }
+    }
+
     /// True when a press at `y` lands in the history half of an open
     /// split.
     pub(crate) fn in_history(&self, y: f64) -> bool {

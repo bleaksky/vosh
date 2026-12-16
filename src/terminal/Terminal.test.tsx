@@ -178,6 +178,15 @@ vi.mock('./xterm/liftBands', () => ({
   BandLayer: class {},
   markLifted: () => {},
 }));
+vi.mock('./xterm/lineMarkBars', () => ({
+  MarkTracker: class {
+    dispose() {}
+  },
+  MarkLayer: class {
+    refresh() {}
+    dispose() {}
+  },
+}));
 vi.mock('./xterm/xtermBlink', () => ({
   XtermBlink: class {
     setOn() {}

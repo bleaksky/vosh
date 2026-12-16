@@ -4,13 +4,15 @@
 //! surface tells the page which cursor to show, and a selection goes
 //! to the clipboard on release.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::Mutex;
 
 use tauri::Emitter;
 
 use super::{platform, redraw_now, split_drag, APP, PANE};
-use crate::app::events::{NATIVE_COPIED, TERMINAL_CLICKED, TERMINAL_CURSOR};
+use crate::app::events::{
+    LineMarkHover, LINE_MARK_HOVER, NATIVE_COPIED, TERMINAL_CLICKED, TERMINAL_CURSOR,
+};
 use crate::native::grid;
 use crate::sessions::SessionId;
 
@@ -37,6 +39,9 @@ struct Pointer {
     // The URL under the pointer as (grid_line, start_col, end_col), so the
     // renderer can underline it as a clickable affordance.
     hover_url: Mutex<Option<(i32, usize, usize)>>,
+    // The line mark whose bar the pointer is on, 0 for none, so the
+    // renderer draws that bar wider.
+    hover_mark: AtomicU64,
     // The cursor last reported to the page, as a `CursorHint` discriminant.
     cursor: AtomicU8,
 }
@@ -50,6 +55,7 @@ static POINTER: Pointer = Pointer {
     last_drag: Mutex::new(None),
     scroll_accum: Mutex::new(0.0),
     hover_url: Mutex::new(None),
+    hover_mark: AtomicU64::new(0),
     cursor: AtomicU8::new(CursorHint::Default as u8),
 };
 
@@ -112,6 +118,55 @@ fn divider_frac() -> Option<f32> {
 /// The hovered URL's cell range, for the renderer's hover underline.
 pub(super) fn hover_url() -> Option<(i32, usize, usize)> {
     POINTER.hover_url.lock().ok().and_then(|h| *h)
+}
+
+/// The line mark whose bar the pointer is on, 0 for none.
+pub(crate) fn hover_mark() -> u64 {
+    POINTER.hover_mark.load(Ordering::Acquire)
+}
+
+/// How far left of the first column the bars of marked lines reach, in
+/// points (`MARK_GUTTER` in src/terminal/lineMarks.ts).
+const MARK_GUTTER_PT: f64 = 13.0;
+
+/// Track the bar of a marked line under the pointer, in the padding left
+/// of the first column, so the renderer widens it and the page names
+/// what marked the line. Says so only when the bar changes.
+fn mark_moved(ev: Option<&PointerEvent>) {
+    let dpr = f64::from(load_f32(&CELLS.dpr, 2.0));
+    let next = ev
+        .filter(|e| e.x < 0.0 && e.x >= -MARK_GUTTER_PT * dpr)
+        .and_then(|e| {
+            let (offset, lift) = grid::scroll_position(e.session);
+            let frame = surface_frame(e.height);
+            let view = frame.view(offset)?.lifted(lift);
+            let (line, _) = view.cell_at(0.0, e.y);
+            let top = view.row_top(e.y);
+            let (id, info, last, end) = grid::with_grid_mut(e.session, |g| {
+                let (id, last, end) = g.mark_span(line)?;
+                Some((id, g.line_mark(id)?, last, end))
+            })??;
+            let rows = f64::from(last - line);
+            #[allow(clippy::cast_precision_loss)]
+            let x = end as f64 * frame.cell_w / dpr;
+            Some((
+                id,
+                LineMarkHover {
+                    info,
+                    x,
+                    y: (top + rows * frame.cell_h) / dpr,
+                    row_height: frame.cell_h / dpr,
+                },
+            ))
+        });
+    let id = next.as_ref().map_or(0, |(id, _)| *id);
+    if POINTER.hover_mark.swap(id, Ordering::AcqRel) == id {
+        return;
+    }
+    redraw_now();
+    if let Some(app) = APP.get() {
+        let _ = app.emit(LINE_MARK_HOVER, next.map(|(_, hover)| hover));
+    }
 }
 
 fn set_hover_url(next: Option<(i32, usize, usize)>) {
@@ -456,7 +511,7 @@ pub(super) fn let_go() {
 /// Track the URL under the pointer so the renderer can underline it. Only
 /// repaints when the hovered range actually changes.
 fn pointer_moved(ev: Option<&PointerEvent>) {
-    let next = ev.and_then(|e| {
+    let next = ev.filter(|e| e.x >= 0.0).and_then(|e| {
         let (line, col) = phys_point_to_cell(e)?;
         grid::links::url_at(e.session, line, col).map(|(_, s, end)| (line, s, end))
     });
@@ -487,8 +542,14 @@ pub(crate) fn forward_pointer(kind: &str, x: f64, y: f64, open_modifier: bool) {
         "down" => pointer_down(&ev),
         "drag" => pointer_dragged(&ev),
         "up" => pointer_up(ev.session),
-        "move" => pointer_moved(Some(&ev)),
-        "leave" => pointer_moved(None),
+        "move" => {
+            pointer_moved(Some(&ev));
+            mark_moved(Some(&ev));
+        }
+        "leave" => {
+            pointer_moved(None);
+            mark_moved(None);
+        }
         "middle" => middle_click(ev.session),
         _ => {}
     }

@@ -451,6 +451,23 @@ pub(crate) const TERMINAL_CLICKED: &str = "vosh://terminal-clicked";
 /// payload is the CSS cursor name. `useNativeSurfaceBridge` hears it.
 #[cfg(native_surface)]
 pub(crate) const TERMINAL_CURSOR: &str = "vosh://terminal-cursor";
+/// The pointer over the native surface points at the bar of a marked
+/// line, or left it. The payload is a [`LineMarkHover`], or null.
+/// `lineMarkHover.ts` hears it.
+#[cfg(native_surface)]
+pub(crate) const LINE_MARK_HOVER: &str = "vosh://line-mark-hover";
+
+/// The payload of [`LINE_MARK_HOVER`]: what marked the line, and where
+/// its last row ends, in CSS px from the pane's corner.
+#[cfg(native_surface)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LineMarkHover {
+    pub(crate) info: crate::native::grid::regions::LineMarkInfo,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) row_height: f64,
+}
 
 /// The payload of [`PROMPT_CONFIG_CHANGED`]: the profile in front, whose
 /// table changed, None before any profile loads.

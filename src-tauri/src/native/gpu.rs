@@ -507,6 +507,7 @@ impl CellRenderer {
             wash_ground: theme_bg(),
             wash_palette: std::array::from_fn(ansi16),
             echo_band: echo_band(),
+            mark_hover: crate::native::surface::pointer::hover_mark(),
             bands,
             reach: prompt_reach(),
         };

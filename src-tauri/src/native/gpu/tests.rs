@@ -1082,10 +1082,11 @@ fn band_quads_carry_the_radius_and_a_ring_only_when_light() {
 
 #[test]
 fn the_band_viewport_reaches_past_the_pane_inside_the_target() {
-    // Under the underlay the pane sits inside the window.
+    // Under the underlay the pane sits inside the window, and the pass
+    // reaches 13 px left into the padding for the bars of marked lines.
     assert_eq!(
         band_viewport([32, 12, 800, 600], [1000, 800], 2.0),
-        [24, 8, 816, 608]
+        [6, 8, 834, 608]
     );
     // A pane that fills its target stays the target.
     assert_eq!(
@@ -1750,6 +1751,7 @@ fn frame_inputs(grid: &TermGrid) -> FrameInputs {
         },
         wash_ground: Rgb { r: 0, g: 0, b: 0 },
         wash_palette: ANSI_16,
+        mark_hover: 0,
         echo_band: None,
         bands: false,
         reach: 0.0,
@@ -2117,4 +2119,62 @@ fn a_washed_row_carries_its_field_across_the_row() {
     }
     // The row below is not washed.
     assert_ne!(ground_at(&frame, 0, 1), field);
+}
+
+#[test]
+fn a_marked_line_draws_its_bar_in_the_padding_and_the_one_you_point_at_wider() {
+    use vosh_prompt::stage::{line_mark_end, line_mark_start, MarkKind};
+    let mut grid = TermGrid::new(20, 3);
+    let mut out = Output::new(false);
+    out.text(
+        &[
+            line_mark_start("magenta", MarkKind::Trigger, "says", "chat").as_slice(),
+            b"one",
+            &line_mark_end(),
+            b"\r\n",
+            &line_mark_start("#e0a0ff", MarkKind::Plugin, "tidy", ""),
+            b"two",
+            &line_mark_end(),
+        ]
+        .concat(),
+    );
+    grid.session_output(&out);
+    let mut inputs = frame_inputs(&grid);
+    let (_, cell_h) = FRAME_CELL;
+    let cell_h = cell_h as f32;
+    let frame = lay_out(&grid, &inputs);
+    // Two bars, 11 px left of the first column and 3 wide, each 2 px
+    // short of its row's top and bottom, in the mark's color.
+    assert_eq!(frame.bands.len(), 1);
+    let bars = &frame.instances[frame.bands[0].start as usize..frame.bands[0].end as usize];
+    assert_eq!(bars.len(), 2);
+    assert_eq!(bars[0].offset, [-11.0, 2.0]);
+    assert_eq!(bars[0].size, [3.0, cell_h - 4.0]);
+    let magenta = inputs.wash_palette[5];
+    assert_eq!(
+        bars[0].color,
+        paint_to_rgba(Paint {
+            r: magenta.r,
+            g: magenta.g,
+            b: magenta.b,
+            a: 1.0
+        })
+    );
+    assert_eq!(bars[1].offset, [-11.0, cell_h + 2.0]);
+    assert_eq!(
+        bars[1].color,
+        paint_to_rgba(Paint {
+            r: 0xe0,
+            g: 0xa0,
+            b: 0xff,
+            a: 1.0
+        })
+    );
+    // The bar you point at draws 5 wide, a pixel further left.
+    inputs.mark_hover = grid.mark_rows(0, 0)[0].1;
+    let frame = lay_out(&grid, &inputs);
+    let bars = &frame.instances[frame.bands[0].start as usize..frame.bands[0].end as usize];
+    assert_eq!(bars[0].offset, [-12.0, 2.0]);
+    assert_eq!(bars[0].size, [5.0, cell_h - 4.0]);
+    assert_eq!(bars[1].size, [3.0, cell_h - 4.0]);
 }
