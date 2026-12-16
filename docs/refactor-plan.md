@@ -2693,6 +2693,14 @@ E4 was built that day on feat/log-control, the second of E1 to E5.
 
 You approved E4 that day with the dev window open, and it went into main.
 
+#### December 16. E3, words for Tab completion from Lua
+
+You picked that day that Vosh asks the scripts on Tab, the first of two ways, over a list the scripts hand over ahead of time. E3 was built that day on feat/tab-complete, the third of E1 to E5.
+
+`mud.on_complete(callback)` adds a function the engine keeps for its owner, as a GMCP handler, so a reload drops it and a stopped `#lua` handler goes. On the first Tab of a cycle the page calls `lua_complete` with the word before the caret and the whole line. The session runs each function as one event under the usual limits, takes the text and numbers of the list it gives, drops words that do not start with the word or came already, and keeps 200 at most. What a function prints or fails with shows in the terminal, and a function that gives something other than a list or nil shows an error and adds nothing. The page waits 50 ms at most for the answer, puts the words first, then history, the room and recent names, and drops an answer a key or another Tab made stale. Help 2.3 and 3.8 and the type file name the call.
+
+You approved E3 that day, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

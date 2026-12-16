@@ -110,6 +110,12 @@ pub enum Action {
         package: String,
         callback_id: i64,
     },
+    /// Add a Lua callback that gives words for Tab completion, from
+    /// `mud.on_complete`. The engine keeps it, so the session never sees
+    /// this action.
+    SubscribeComplete {
+        callback_id: i64,
+    },
     /// Schedule a one-shot Lua callback after a duration.
     Timer {
         delay: Duration,
@@ -304,7 +310,8 @@ impl Action {
             }
             Action::SetLuaTrigger { name, pattern, .. } => name.len() + pattern.len(),
             Action::SubscribeGmcp { package, .. } => package.len(),
-            Action::Timer { .. }
+            Action::SubscribeComplete { .. }
+            | Action::Timer { .. }
             | Action::CancelTimer(_)
             | Action::Gag
             | Action::SkipLog
@@ -334,6 +341,7 @@ impl Action {
             Action::SetLuaTrigger { .. }
                 | Action::RemoveLuaTrigger { .. }
                 | Action::SubscribeGmcp { .. }
+                | Action::SubscribeComplete { .. }
                 | Action::Timer { .. }
                 | Action::SetPluginAlias { .. }
                 | Action::RemovePluginAlias { .. }

@@ -114,6 +114,7 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("untrigger", owned(lua, owner.as_ref(), mud_untrigger)?)?;
 
     mud.set("on_gmcp", owned(lua, owner.as_ref(), mud_on_gmcp)?)?;
+    mud.set("on_complete", owned(lua, owner.as_ref(), mud_on_complete)?)?;
 
     mud.set("alert", owned(lua, owner.as_ref(), mud_alert)?)?;
     mud.set("pane", owned(lua, owner.as_ref(), crate::pane::mud_pane)?)?;
@@ -584,6 +585,20 @@ fn mud_on_gmcp(
             package,
             callback_id: id,
         });
+        Ok(())
+    })
+}
+
+/// `mud.on_complete(callback)`: on each Tab, Vosh calls `callback` with
+/// the word to complete and the whole line, and offers the words it
+/// gives first.
+fn mud_on_complete(lua: &Lua, owner: Option<&Owner>, callback: Function) -> LuaResult<()> {
+    let key = lua.create_registry_value(callback)?;
+    let id = alloc_callback_id();
+    with_state(lua, |s| {
+        let owner = registrant(s, owner);
+        hold(s, id, key, owner);
+        s.queue(Action::SubscribeComplete { callback_id: id });
         Ok(())
     })
 }

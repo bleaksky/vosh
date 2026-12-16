@@ -1,10 +1,25 @@
-// Tab completion on the command line, from typed history, the characters
-// in the room and the names seen in the output, all of the selected
-// session.
+// Tab completion on the command line, from the words your scripts give
+// with mud.on_complete, typed history, the characters in the room and the
+// names seen in the output, all of the selected session.
 
 import { useEffect, useRef, type RefObject } from 'react';
+import { luaComplete } from '../ipc/panes';
 import { getRoom } from '../stores/gmcp/roomStore';
 import { recentNames } from './recentNames';
+
+/** How long the first Tab of a cycle waits for the words of your
+ *  scripts. Past it Tab completes without them, so a busy session never
+ *  holds the key. */
+export const SCRIPT_WAIT_MS = 50;
+
+/** The words the scripts of `session` give for `word` in `line`, or none
+ *  when they fail or take longer than SCRIPT_WAIT_MS. */
+function scriptWords(word: string, line: string, session: number): Promise<string[]> {
+  return Promise.race([
+    luaComplete(word, line, session).catch(() => []),
+    new Promise<string[]>((resolve) => setTimeout(() => resolve([]), SCRIPT_WAIT_MS)),
+  ]);
+}
 
 /** Complete the word under the caret in `inputRef`, which holds `value`,
  *  and write each completion through `setValue`. `history` holds the
@@ -32,7 +47,13 @@ export function useTabCompletion(
     suffixOffset: number;
   } | null>(null);
 
+  // The first Tab of a cycle asks your scripts and waits for them. A
+  // reset, a key or another Tab in that time makes its answer stale, and
+  // a stale answer changes nothing.
+  const askRef = useRef(0);
+
   // Build the list of completion candidates ordered by source priority:
+  //   0. The words your scripts gave, in their order.
   //   1. Unique words pulled from typed-command history, most recent first.
   //   2. Room-character names from the latest Room.Chars GMCP push.
   //   3. Capitalized name-like tokens seen anywhere in MUD output in
@@ -41,7 +62,7 @@ export function useTabCompletion(
   //      ingestRecentNames().
   // Filter by case-insensitive prefix and deduplicate so the user does
   // not see the same word twice when a noun also appeared in history.
-  const buildTabMatches = (prefix: string): string[] => {
+  const buildTabMatches = (prefix: string, scripts: readonly string[]): string[] => {
     const lower = prefix.toLowerCase();
     const seen = new Set<string>();
     const matches: string[] = [];
@@ -54,6 +75,9 @@ export function useTabCompletion(
       seen.add(key);
       matches.push(word);
     };
+    for (const word of scripts) {
+      consider(word);
+    }
     for (let i = history.length - 1; i >= 0; i--) {
       for (const token of history[i].split(/\s+/)) {
         consider(token);
@@ -103,36 +127,42 @@ export function useTabCompletion(
     while (start > 0 && /\S/.test(value[start - 1])) start -= 1;
     const prefix = value.slice(start, caret);
     if (prefix.length === 0) return true;
-    const matches = buildTabMatches(prefix);
-    if (matches.length === 0) return true;
-    const idx = step >= 0 ? 0 : matches.length - 1;
-    const match = matches[idx];
-    const before = value.slice(0, start);
-    const after = value.slice(caret);
-    const nextValue = before + match + after;
-    setValue(nextValue);
-    tabStateRef.current = {
-      wordStart: start,
-      matches,
-      idx,
-      suffixOffset: after.length,
-    };
-    requestAnimationFrame(() => {
-      const e2 = inputRef.current;
-      if (!e2) return;
-      const pos = before.length + match.length;
-      e2.setSelectionRange(pos, pos);
+    const asked = ++askRef.current;
+    void scriptWords(prefix, value, session).then((scripts) => {
+      if (asked !== askRef.current) return;
+      const matches = buildTabMatches(prefix, scripts);
+      if (matches.length === 0) return;
+      const idx = step >= 0 ? 0 : matches.length - 1;
+      const match = matches[idx];
+      const before = value.slice(0, start);
+      const after = value.slice(caret);
+      const nextValue = before + match + after;
+      setValue(nextValue);
+      tabStateRef.current = {
+        wordStart: start,
+        matches,
+        idx,
+        suffixOffset: after.length,
+      };
+      requestAnimationFrame(() => {
+        const e2 = inputRef.current;
+        if (!e2) return;
+        const pos = before.length + match.length;
+        e2.setSelectionRange(pos, pos);
+      });
     });
     return true;
   };
 
   const resetCycle = () => {
     tabStateRef.current = null;
+    askRef.current += 1;
   };
   // A cycle belongs to the draft it began in, which stays with its
   // session as the selection moves.
   useEffect(() => {
     tabStateRef.current = null;
+    askRef.current += 1;
   }, [session]);
 
   return { complete, resetCycle };
