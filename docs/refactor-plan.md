@@ -2723,6 +2723,8 @@ Settings shows the row as Line mark, with None, six theme colors and Your own, b
 
 The pointer test `a_drag_from_the_live_half_maps_the_pointer_as_before` failed in three runs of the native tests together and passes alone, on one thread, beside any two of the three native groups, and in every run of the whole workspace. It reads shared statics, so it races another test, and nothing in E2 runs on its drag path.
 
+You approved E2 that day from its page, and it went into main. Your check of it in the app waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
