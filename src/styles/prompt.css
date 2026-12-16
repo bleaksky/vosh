@@ -24,12 +24,27 @@
 .prompt-band {
   position: absolute;
   border-radius: var(--r-key);
-  background: var(--selrow);
+  background: var(--prompt-band);
 }
 
 /* A white band on paper needs the light float ring to read, drawn
    inside the band so its size stays the same. */
 :root[data-appearance='light'] .prompt-band {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* The band's fill from Settings, Input, set on the root as --prompt-band
+   by promptBandLook.ts. With None the band draws nothing, ring included,
+   and your prompt sits on the terminal. With the Outline look of the
+   command line the pinned band is an outline too, so the two read as a
+   pair. */
+:root[data-prompt-band='none'] .prompt-band,
+:root[data-prompt-band='none'] .prompt-lift-band {
+  box-shadow: none;
+}
+
+:root[data-line-look='outline'] .prompt-band {
+  background: transparent;
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 
@@ -76,7 +91,7 @@
   left: 0;
   top: 0;
   border-radius: var(--r-key);
-  background: var(--selrow);
+  background: var(--prompt-band);
 }
 
 :root[data-appearance='light'] .prompt-lift-band {
@@ -99,7 +114,7 @@
 }
 
 .prompt-lift-fill {
-  fill: var(--selrow);
+  fill: var(--prompt-band);
 }
 
 .prompt-lift-ring {
@@ -109,6 +124,10 @@
 :root[data-appearance='light'] .prompt-lift-ring {
   stroke: var(--edge);
   stroke-width: 1;
+}
+
+:root[data-prompt-band='none'] .prompt-lift-ring {
+  stroke: none;
 }
 
 .terminal-area[data-prompt-lifted] .terminal-pane-live .terminal-host,

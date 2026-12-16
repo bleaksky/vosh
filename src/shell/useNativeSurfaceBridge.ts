@@ -18,13 +18,16 @@ import { findTheme, themeTokens } from '../theme/themes';
 import { findMarks } from '../theme/findMarks';
 import { usePromptReach } from '../stores/session/promptReachStore';
 import { NATIVE_FAILED_KEY, nativeSurfaceEnabled } from '../terminal/terminalRenderer';
+import { getLineLook, useLineLook } from '../stores/config/lineLookStore';
+import { nativeBandFill } from '../prompt/promptBandLook';
 
 // Hand the native surface the chrome colors the page derives with its
 // theme tokens: the split divider, the selection and its text, find
 // matches in ANSI yellow (28% for every match and 60% for the current one,
 // as every find marks them), links in the accent, and the scrollbar
-// in the tertiary tone. A lifted prompt's band takes the selected row
-// fill, with its inset ring on a light theme. Runs on every theme apply,
+// in the tertiary tone. A lifted prompt's band takes the fill you chose
+// for it, the selected row fill by default, with its inset ring on a
+// light theme. Runs on every theme apply,
 // so light themes never get the renderer's dark defaults.
 function pushNativeChromeTokens(): void {
   const theme = findTheme(getCurrentThemeId());
@@ -38,7 +41,7 @@ function pushNativeChromeTokens(): void {
     currentMatch: marks?.current ?? null,
     link: tokens.accent,
     scrollbar: tokens.tertiary,
-    selrow: tokens.selrow,
+    selrow: nativeBandFill(getLineLook(), tokens),
     appearance: tokens.appearance,
   }).catch(() => {});
 }
@@ -149,6 +152,13 @@ export function useNativeSurfaceBridge({
     observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     return () => observer.disconnect();
   }, []);
+
+  // A new fill for your prompt's band reaches the lifted bands the grid
+  // draws.
+  const look = useLineLook();
+  useEffect(() => {
+    if (nativeSurfaceEnabled()) pushNativeChromeTokens();
+  }, [look.band, look.bandColor]);
 
   // Under the underlay the DOM owns the pointer over the terminal, but
   // only the native surface knows what sits under it: the split divider

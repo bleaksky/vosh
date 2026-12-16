@@ -76,6 +76,7 @@
     "input:command-line#caret-blink",
     "input:command-line#caret-color",
     "input:command-line#line-color",
+    "input:command-line#line-look",
     "input:command-line#line-bg",
     "input:command-line#line-size",
     "input:command-line#type-colors",
@@ -88,6 +89,7 @@
     "prompt#prompt-game",
     "prompt",
     "prompt#prompt-show",
+    "prompt#prompt-band",
     "automation:triggers",
     "automation:aliases",
     "automation:macros",
@@ -312,6 +314,7 @@
     ],
     "prompt": [
       "prompt",
+      "prompt-band",
       "prompt-game",
       "prompt-preview",
       "prompt-show"
@@ -326,6 +329,7 @@
       "keep-last",
       "line-bg",
       "line-color",
+      "line-look",
       "line-size",
       "mark-color",
       "mark-commands",

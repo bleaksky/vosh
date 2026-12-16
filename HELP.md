@@ -242,7 +242,9 @@ Turn on `Dim sent commands` to draw your commands faint, so the lines of the gam
 
 To change the line you type in, go to Settings under Input, then Command line. `Caret blinks` is on at first. When Reduce motion is on in your system settings, the caret doesn't blink in any case. `Caret color` changes the color of the caret. Until you choose a color, the caret has the accent color of your theme. `Text color` changes the color of what you type.
 
-`Background` has three choices. It can keep the band of the theme. It can give the band a `Slight tint` of the accent color of your theme, so the line is easy to tell apart from the game. Or it can take `Your own` color. `Size` starts at `Same as terminal`. A size you choose changes only the command line. Half sizes such as 13.5 work, unless your terminal font is a bitmap font with fixed sizes.
+`Look` sets the shape of the line. `Band` fills the width of the terminal, as it did before. `Box` gives the line rounded corners and a thin edge, and sets it in to line up with your prompt. `Outline` is a box with no fill. `Lines above and below` draws a thin line above and below the line, and `One line above` draws one thin line between the game and the line. The edge of a box or an outline takes the accent color while you type. With `Outline`, a pinned prompt takes an outline too.
+
+`Background` shows for `Band` and `Box`, the two looks with a fill, and has three choices. It can keep the band of the theme. It can give the band a `Slight tint` of the accent color of your theme, so the line is easy to tell apart from the game. Or it can take `Your own` color. `Size` starts at `Same as terminal`. A size you choose changes only the command line. Half sizes such as 13.5 work, unless your terminal font is a bitmap font with fixed sizes.
 
 Turn on `Color commands as you type` to color each line by its first word. An alias and a Vosh `#` command color that word. A chat line gets one color for all of it. Vosh knows the chat commands from the same list that spell check uses. A `#` command that Vosh doesn't know turns red. Vosh colors only what it knows for sure, so game commands stay plain. The selection, spell check, and the caret work as before.
 
@@ -1246,6 +1248,7 @@ When Vosh reads your prompt, you choose where it shows. Open Settings, choose Pr
 - `In the text` shows each prompt where the game sends it. The terminal reads as it always did.
 - `Lifted` keeps every prompt in the text, on a raised band in the selected row color of your theme. This includes the scrollback. A prompt that ends on a character gets one space after its band, so your echo never touches it.
 - `Pinned` takes your prompts out of the text. It shows your newest prompt on a band above the command line. The band is only as tall as your prompt.
+- `Band background` sets the fill of the band of a lifted or a pinned prompt. `Theme` keeps the selected row color, `Slight tint` adds a touch of the accent color, and `Your own` takes a color you choose. `None` takes the band away, so your prompt sits on the terminal.
 - When a fight adds a row to a pinned prompt, the text above gives up its top line to make room. It gets the line back when the fight ends. So one blank line always stays between your newest line and the band, as the game leaves one before each prompt.
 - Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` under Vitals, then Style.
 

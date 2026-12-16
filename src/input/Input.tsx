@@ -121,7 +121,9 @@ function rowLook(look: LineLook): { classes: string; style: CSSProperties | unde
   if (ground) vars['--line-ground'] = ground;
   if (look.size > 0) vars.fontSize = `${look.size}px`;
   return {
-    classes: look.background === 'tint' ? ' is-tint' : own ? ' is-own' : '',
+    classes:
+      (look.shape === 'band' ? '' : ` is-look-${look.shape}`) +
+      (look.background === 'tint' ? ' is-tint' : own ? ' is-own' : ''),
     style: Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined,
   };
 }

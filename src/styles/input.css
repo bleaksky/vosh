@@ -38,6 +38,41 @@
   background: var(--line-ground, var(--inputband));
 }
 
+/* The looks from Look in Settings, Input. A box and an outline sit 12 px
+   in from each side, the way your prompt's band does, with 8 px corners
+   and a thin edge that takes the accent while you type. An outline,
+   lines and rule have no fill and show the window ground, which still
+   covers the terminal while xterm lags a frame behind a resize. They
+   come after the fills so a look with no fill wins over a tint you
+   picked before. */
+.input-row.is-look-box,
+.input-row.is-look-outline {
+  margin: 0 12px 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.input-row.is-look-box:focus-within,
+.input-row.is-look-outline:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.input-row.is-look-outline,
+.input-row.is-look-lines,
+.input-row.is-look-rule {
+  background: var(--bg);
+}
+
+.input-row.is-look-lines {
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 -1px 0 var(--edge);
+}
+
+.input-row.is-look-rule {
+  box-shadow: inset 0 1px 0 var(--edge);
+}
+
 .input-row input {
   flex: 1 1 auto;
   background: transparent;

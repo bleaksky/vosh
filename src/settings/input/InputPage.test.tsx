@@ -77,6 +77,7 @@ describe('InputPage', () => {
       'Caret blinks',
       'Caret color',
       'Text color',
+      'Look',
       'Background',
       'Size',
       'Color commands as you type',
@@ -86,6 +87,22 @@ describe('InputPage', () => {
     expect(sent).toContain('Vosh leaves it out after a prompt that already ends in &gt;.');
     expect(sent).toContain('Your commands draw faint, so the game’s lines stand out.');
     expect(sent).toContain('The line you type in starts with your mark.');
+  });
+
+  it('shows Background only for a look with a fill', () => {
+    const line = (html: string) =>
+      labels(between(html, 'data-st-anchor="command-line"', 'data-st-anchor="writing"'));
+    for (const look of ['band', 'box'] as const) {
+      expect(line(draw({ input_line_look: look }))).toContain('Background');
+    }
+    for (const look of ['outline', 'lines', 'rule'] as const) {
+      const shown = draw({ input_line_look: look });
+      expect(line(shown)).not.toContain('Background');
+      expect(line(shown)).toContain('Look');
+    }
+    expect(draw({ input_line_look: 'outline' })).toContain(
+      'A box with no fill. A pinned prompt takes an outline too.',
+    );
   });
 
   it('offers Off, ›, > and Your own, with the field only for your own', () => {
