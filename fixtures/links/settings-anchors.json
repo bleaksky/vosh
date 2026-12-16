@@ -115,6 +115,8 @@
     "automation#import",
     "automation#json",
     "scripts#plugins",
+    "scripts#script-sound",
+    "scripts#script-volume",
     "scripts#console",
     "characters",
     "characters#new-profile",
@@ -373,7 +375,10 @@
     ],
     "scripts": [
       "console",
-      "plugins"
+      "plugins",
+      "script-sound",
+      "script-volume",
+      "sound"
     ],
     "logs": [
       "keep-logs",

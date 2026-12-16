@@ -164,13 +164,23 @@ describe('searchSettingsRows', () => {
     expect(labels('thème')[0]).toBe('Theme');
   });
 
-  it('finds Plugins and Console on the Scripts list by lua', () => {
-    expect(labels('lua')).toEqual(['Plugins', 'Console']);
+  it('finds the rows of the Scripts list by lua', () => {
+    const scripts = ['Plugins', 'Play sounds from scripts', 'Script sound volume', 'Console'];
+    expect(labels('lua')).toEqual(scripts);
     expect(labels('install plugin')).toEqual(['Plugins']);
     expect(labels('print')).toEqual(['Console']);
-    expect(labels('scripts')).toEqual(['Plugins', 'Console']);
+    // A label that names scripts comes first.
+    expect(labels('scripts')).toEqual([
+      'Play sounds from scripts',
+      'Plugins',
+      'Script sound volume',
+      'Console',
+    ]);
+    expect(labels('music')).toEqual(['Play sounds from scripts', 'Script sound volume']);
     expect(searchSettingsRows('lua', mac).map(settingsRowKey)).toEqual([
       'scripts#plugins',
+      'scripts#script-sound',
+      'scripts#script-volume',
       'scripts#console',
     ]);
   });

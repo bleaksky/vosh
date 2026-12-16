@@ -1447,6 +1447,66 @@ mod tests {
     }
 
     #[test]
+    fn play_sound_and_play_music_name_a_file_and_take_their_options() {
+        let mut e = ScriptEngine::new().unwrap();
+        let out = e.eval(
+            r#"
+            mud.play_sound("sounds/Rain.OGG")
+            mud.play_sound("hit.wav", { volume = 3 })
+            mud.play_music("music/town.mp3", { volume = 0.5, loop = false })
+            mud.stop_music()
+            "#,
+            "=#lua",
+        );
+        assert_eq!(
+            out.actions,
+            vec![
+                Action::PlaySound {
+                    owner: Owner::Typed,
+                    file: "sounds/Rain.OGG".into(),
+                    volume: 1.0
+                },
+                Action::PlaySound {
+                    owner: Owner::Typed,
+                    file: "hit.wav".into(),
+                    volume: 1.0
+                },
+                Action::PlayMusic {
+                    owner: Owner::Typed,
+                    file: "music/town.mp3".into(),
+                    volume: 0.5,
+                    looped: false
+                },
+                Action::StopMusic,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_sound_outside_its_folder_or_of_another_kind_stops_the_call() {
+        let mut e = ScriptEngine::new().unwrap();
+        for file in [
+            "../secret.wav",
+            "/etc/rain.wav",
+            "sounds\\rain.wav",
+            "notes.txt",
+            "rain",
+            "",
+        ] {
+            let out = e.eval(&format!("mud.play_sound({file:?})"), "=#lua");
+            assert!(out.failed, "{file}");
+            assert!(
+                matches!(&out.actions[..], [Action::Error { text, .. }]
+                    if text.contains("needs a .wav, .mp3, .ogg or .flac file")),
+                "{file}: {:?}",
+                out.actions
+            );
+        }
+        let out = e.eval("mud.play_music('a.ogg', { volume = 'loud' })", "=#lua");
+        assert!(out.failed);
+    }
+
+    #[test]
     fn gag_and_replace_refuse_to_run_away_from_a_line() {
         let mut e = ScriptEngine::new().unwrap();
         for (code, name) in [

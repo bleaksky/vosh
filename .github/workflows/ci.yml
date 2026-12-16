@@ -75,6 +75,7 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libssl-dev \
+            libasound2-dev \
             patchelf
 
       # rustup reads the version, components and profile from

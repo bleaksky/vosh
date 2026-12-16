@@ -142,6 +142,8 @@ pub(crate) struct UiConfigPayload {
     pub affects_style: String,
     pub affects_marker: String,
     pub affects_tint: bool,
+    pub script_sound: bool,
+    pub script_volume: u32,
     pub affects_running_out_hours: u32,
     pub affects_almost_gone_hours: u32,
     /// The share of the terminal column the snoop split takes.
@@ -252,6 +254,8 @@ impl UiConfigPayload {
             affects_style: ui.affects_style.clone(),
             affects_marker: ui.affects_marker.clone(),
             affects_tint: ui.affects_tint,
+            script_sound: ui.script_sound,
+            script_volume: ui.script_volume,
             affects_running_out_hours: ui.affects_running_out_hours,
             affects_almost_gone_hours: ui.affects_almost_gone_hours,
             snoop_share: ui.snoop_share,
@@ -381,6 +385,8 @@ pub(crate) enum UiField {
     AffectsStyle(String),
     AffectsMarker(String),
     AffectsTint(bool),
+    ScriptSound(bool),
+    ScriptVolume(u32),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_affects_running_out_hours")]
     AffectsRunningOutHours(u32),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_affects_almost_gone_hours")]
@@ -432,7 +438,12 @@ async fn set_fields(
         let lines = p.ui.scrollback_lines;
         let mark = crate::input::echo_mark(&p.ui);
         let pace = crate::session::pace::pace_of(&p.ui);
+        let sound = (p.ui.script_sound, p.ui.script_volume);
         apply_fields(&mut p.ui, fields);
+        // A new Script sound reaches the sounds and music that play.
+        if (p.ui.script_sound, p.ui.script_volume) != sound {
+            crate::audio::set_level(p.ui.script_sound, p.ui.script_volume);
+        }
         // A new pace reaches every session on the profile at its next poll.
         let paced = crate::session::pace::pace_of(&p.ui);
         if paced != pace {
@@ -611,6 +622,8 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
             UiField::AffectsMarker(v) => ui.affects_marker = cfg::coerce_affects_marker(v),
             UiField::AffectsTint(v) => ui.affects_tint = v,
+            UiField::ScriptSound(v) => ui.script_sound = v,
+            UiField::ScriptVolume(v) => ui.script_volume = v.min(100),
             UiField::AffectsRunningOutHours(v) => ui.affects_running_out_hours = v,
             UiField::AffectsAlmostGoneHours(v) => ui.affects_almost_gone_hours = v,
             UiField::SnoopShare(v) => ui.snoop_share = cfg::coerce_snoop_share(v),

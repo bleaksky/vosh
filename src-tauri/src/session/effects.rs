@@ -299,8 +299,18 @@ pub(super) async fn apply_script_result<R: tauri::Runtime>(
         }
         for owner in std::mem::take(&mut apply.ended) {
             crate::alert::end_owner(app, session, &owner);
+            crate::audio::end_owner(session.id, &owner);
         }
         crate::alert::ring(app, session, std::mem::take(&mut apply.alerts));
+        let sounds = std::mem::take(&mut apply.sounds);
+        let missed = crate::audio::play(app, session.id, sounds, apply.sound_level);
+        if !missed.is_empty() {
+            let lines = missed
+                .iter()
+                .flat_map(|line| crate::script::lua_error_lines(line))
+                .collect();
+            io.echo(app, session, lines);
+        }
         if apply.inputs.is_empty() {
             return Ok(());
         }

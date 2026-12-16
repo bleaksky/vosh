@@ -34,6 +34,9 @@ vosh-script = { path = "../crates/script" }
 vosh-log = { path = "../crates/log" }
 vosh-prompt = { path = "../crates/prompt" }
 regex = "1"
+# Plays the sound files Lua asks for. Playback and four decoders only,
+# with no recording.
+rodio = { version = "0.23", default-features = false, features = ["playback", "wav", "mp3", "vorbis", "flac"] }
 # Local time for the custom prompt's %time / %date tokens (clock only, no
 # default features).
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

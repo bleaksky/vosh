@@ -709,6 +709,19 @@ pub(crate) struct UiConfig {
     /// countdown layouts. Off by default. The chips layout always does.
     #[serde(default)]
     pub affects_tint: bool,
+    /// Play the sound files Lua asks for with `mud.play_sound` and
+    /// `mud.play_music`. On by default and written only once you turn it
+    /// off.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub script_sound: bool,
+    /// How loud the sound files Lua plays are, from 0 to 100. 100, the
+    /// default, plays each file as loud as it asks, and the number is
+    /// written only once it differs. A larger number saves as 100.
+    #[serde(
+        default = "default_script_volume",
+        skip_serializing_if = "is_default_script_volume"
+    )]
+    pub script_volume: u32,
     /// At or under this many hours an affect you track turns yellow in
     /// the Affects pane and counts as running out. Whole hours, 0 to 99,
     /// and never under `affects_almost_gone_hours`. Written only once it
@@ -1800,6 +1813,8 @@ impl Default for UiConfig {
             affects_style: default_affects_style(),
             affects_marker: default_affects_marker(),
             affects_tint: false,
+            script_sound: true,
+            script_volume: default_script_volume(),
             affects_running_out_hours: DEFAULT_AFFECTS_RUNNING_OUT_HOURS,
             affects_almost_gone_hours: DEFAULT_AFFECTS_ALMOST_GONE_HOURS,
             snoop_share: DEFAULT_SNOOP_SHARE,
@@ -2480,6 +2495,14 @@ pub(crate) fn coerce_input_line_size(size: TextPx) -> TextPx {
 
 pub(crate) fn default_true() -> bool {
     true
+}
+
+fn default_script_volume() -> u32 {
+    100
+}
+
+fn is_default_script_volume(volume: &u32) -> bool {
+    *volume == 100
 }
 
 /// Leave a switch that is on by default out of the file while it is on.

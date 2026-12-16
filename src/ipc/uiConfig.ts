@@ -368,6 +368,10 @@ export interface UiConfig {
   affects_marker: AffectsMarker;
   /** Tint what to recast in the timers and countdown layouts. */
   affects_tint: boolean;
+  /** Play the sound files Lua asks for. */
+  script_sound: boolean;
+  /** How loud the sound files Lua plays are, from 0 to 100. */
+  script_volume: number;
   /** At or under this many hours an affect you track turns yellow and
    *  counts as running out. Whole hours from 0 to 99. */
   affects_running_out_hours: number;
@@ -431,6 +435,14 @@ export type StatusStyle = (typeof STATUS_STYLES)[number];
 
 /** Read a stored or broadcast status bar style. Anything unknown is
  *  Compact, the default. */
+/** A volume for the sound files Lua plays, a whole number from 0 to 100,
+ *  or 100 when `raw` is not a number. */
+export function scriptVolumeOf(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw)
+    ? Math.min(100, Math.max(0, Math.round(raw)))
+    : 100;
+}
+
 export function normalizeStatusStyle(raw: unknown): StatusStyle {
   return STATUS_STYLES.find((style) => style === raw) ?? 'compact';
 }
@@ -593,6 +605,8 @@ export interface RawUiConfig {
   affects_style?: string;
   affects_marker?: string;
   affects_tint?: boolean;
+  script_sound?: boolean;
+  script_volume?: number;
   affects_running_out_hours?: number;
   affects_almost_gone_hours?: number;
   snoop_share?: number;
@@ -772,6 +786,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     affects_style: normalizeAffectsStyle(cfg.affects_style),
     affects_marker: normalizeAffectsMarker(cfg.affects_marker),
     affects_tint: cfg.affects_tint === true,
+    script_sound: cfg.script_sound !== false,
+    script_volume: scriptVolumeOf(cfg.script_volume),
     affects_running_out_hours: thresholds.running_out,
     affects_almost_gone_hours: thresholds.almost_gone,
     snoop_share: normalizeSnoopShare(cfg.snoop_share),

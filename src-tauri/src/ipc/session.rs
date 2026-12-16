@@ -92,6 +92,7 @@ pub(crate) async fn session_close<R: tauri::Runtime>(
         (closed, (selected.id == session).then(|| selected.profile()))
     };
     crate::session::disconnect(&app, state.inner(), &closed).await;
+    crate::audio::end_session(closed.id);
     if let Some(window) = app.get_webview_window(&crate::app::windows::snoop_label(closed.id)) {
         let _ = window.close();
     }

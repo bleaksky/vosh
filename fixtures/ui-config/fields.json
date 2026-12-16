@@ -114,6 +114,8 @@
     "affects_style": "chips",
     "affects_marker": "square",
     "affects_tint": true,
+    "script_sound": false,
+    "script_volume": 40,
     "affects_running_out_hours": 5,
     "affects_almost_gone_hours": 0,
     "snoop_share": 0.25,

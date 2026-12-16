@@ -116,6 +116,10 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("on_gmcp", owned(lua, owner.as_ref(), mud_on_gmcp)?)?;
     mud.set("on_complete", owned(lua, owner.as_ref(), mud_on_complete)?)?;
 
+    mud.set("play_sound", lua.create_function(mud_play_sound)?)?;
+    mud.set("play_music", lua.create_function(mud_play_music)?)?;
+    mud.set("stop_music", lua.create_function(mud_stop_music)?)?;
+
     mud.set("alert", owned(lua, owner.as_ref(), mud_alert)?)?;
     mud.set("pane", owned(lua, owner.as_ref(), crate::pane::mud_pane)?)?;
     mud.set("blend", lua.create_function(crate::color::mud_blend)?)?;
@@ -585,6 +589,104 @@ fn mud_on_gmcp(
             package,
             callback_id: id,
         });
+        Ok(())
+    })
+}
+
+/// The kinds of sound file Vosh plays.
+const SOUND_KINDS: [&str; 4] = ["wav", "mp3", "ogg", "flac"];
+
+/// `file` when it names a sound file inside a folder: a relative path of
+/// plain names that ends in a kind Vosh plays. Anything else stops the
+/// call of `mud.<name>` with an error.
+fn sound_file(name: &str, file: &mlua::String) -> LuaResult<String> {
+    let fail = || {
+        mlua::Error::RuntimeError(format!(
+            "mud.{name} needs a .wav, .mp3, .ogg or .flac file in the folder of the plugin, \
+             or in scripts, such as \"sounds/rain.ogg\""
+        ))
+    };
+    let text = file.to_str().map_err(|_| fail())?.to_string();
+    if text.is_empty() || text.len() > NAME_BYTES {
+        return Err(fail());
+    }
+    let path = std::path::Path::new(&text);
+    let plain = path
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)));
+    let kind = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    match kind {
+        Some(kind) if plain && !text.contains('\\') && SOUND_KINDS.contains(&kind.as_str()) => {
+            Ok(text)
+        }
+        _ => Err(fail()),
+    }
+}
+
+/// The `volume` an options table gives, from 0 to 1, or 1 with none.
+fn sound_volume(name: &str, options: Option<&Table>) -> LuaResult<f32> {
+    let volume: Option<f64> = match options {
+        Some(o) => o.get("volume").map_err(|_| {
+            mlua::Error::RuntimeError(format!("mud.{name} needs a volume from 0 to 1"))
+        })?,
+        None => None,
+    };
+    match volume {
+        None => Ok(1.0),
+        Some(v) if v.is_finite() => Ok(v.clamp(0.0, 1.0) as f32),
+        Some(_) => Err(mlua::Error::RuntimeError(format!(
+            "mud.{name} needs a volume from 0 to 1"
+        ))),
+    }
+}
+
+/// `mud.play_sound(file, options)`: play `file` once, over any other
+/// sound, at `options.volume`.
+fn mud_play_sound(lua: &Lua, (file, options): (mlua::String, Option<Table>)) -> LuaResult<()> {
+    let file = sound_file("play_sound", &file)?;
+    let volume = sound_volume("play_sound", options.as_ref())?;
+    with_state(lua, |s| {
+        let owner = s.owner();
+        s.queue(Action::PlaySound {
+            owner,
+            file,
+            volume,
+        });
+        Ok(())
+    })
+}
+
+/// `mud.play_music(file, options)`: play `file` in place of the music
+/// that plays, at `options.volume`, again from the start unless
+/// `options.loop` is false.
+fn mud_play_music(lua: &Lua, (file, options): (mlua::String, Option<Table>)) -> LuaResult<()> {
+    let file = sound_file("play_music", &file)?;
+    let volume = sound_volume("play_music", options.as_ref())?;
+    let looped: Option<bool> = match options.as_ref() {
+        Some(o) => o.get("loop").map_err(|_| {
+            mlua::Error::RuntimeError("mud.play_music needs loop to be true or false".into())
+        })?,
+        None => None,
+    };
+    with_state(lua, |s| {
+        let owner = s.owner();
+        s.queue(Action::PlayMusic {
+            owner,
+            file,
+            volume,
+            looped: looped.unwrap_or(true),
+        });
+        Ok(())
+    })
+}
+
+/// `mud.stop_music()`: the music stops.
+fn mud_stop_music(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        s.queue(Action::StopMusic);
         Ok(())
     })
 }
