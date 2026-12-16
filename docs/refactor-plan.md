@@ -2618,7 +2618,12 @@ You asked whether the command line could look more like the box you type in when
 - Renders in Foxberry Night and Foxberry show each look, the focused edge, `None` and `Slight tint`. Renders of both Settings rows at 820 and 1200 wide showed nothing past an edge and no page error.
 - The new fields made the future of the Vosh import past the clippy size limit, so `apply.rs` boxes it.
 
-At the close every gate passed. The build, the type check, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4572 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3177 passed.
+At the close every gate passed. The build, the type check after one fix to a new test, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4573 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3177 passed.
+
+Your first try in the dev window that day found two faults, both fixed on the branch.
+
+- A mode, such as password, walk or the editor, set its own edge on the command line and so took away the edge of `Box` and `Outline` and the lines of the two line looks. An outline with no edge left nothing to see. Each look now keeps its edge in `--look-edge`, and the mode draws its bar over it. In a box or an outline the whole edge takes the color of the mode instead, since a bar at the left does not follow a rounded corner.
+- The preview on the Prompt page kept the selected row color, since the fill was set only in the main window. The Settings window now sets it too, and a pinned preview band takes the outline of the `Outline` look as the pinned band does.
 
 ## Part 5. Decisions for you
 
