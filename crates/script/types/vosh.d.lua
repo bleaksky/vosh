@@ -37,6 +37,17 @@ function mud.gag() end
 ---@param text string|number
 function mud.replace(text) end
 
+---Keep the line the trigger matched out of your log. The line still
+---shows. Works only in a trigger.
+function mud.skip_log() end
+
+---Stop writing the lines of this session to your log, until
+---`mud.resume_log`. A dim `[log paused]` line tells you.
+function mud.pause_log() end
+
+---Write the lines of this session to your log again.
+function mud.resume_log() end
+
 ---Make an alias. A plugin's alias lasts while the plugin runs.
 ---@param name string
 ---@param expansion string

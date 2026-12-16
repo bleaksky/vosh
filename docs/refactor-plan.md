@@ -2685,6 +2685,14 @@ The check of the file in a real language server did not run, since fetching the 
 
 You approved E5 that day with the dev window open, and it went into main.
 
+#### December 16. E4, keep lines out of the log from Lua
+
+E4 was built that day on feat/log-control, the second of E1 to E5.
+
+`mud.skip_log()` in a trigger keeps the line it matched out of the log, and the line still shows. Anywhere else it stops with an error, as `mud.gag` does. `mud.pause_log()` stops the session writing rows until `mud.resume_log()`, and each says so once in a dim `[log paused]` or `[log resumed]` line, only when the state changes. The pause sits on the connection, so a reconnect keeps it, and closing the session or quitting ends it. The line step and the prompt step take the skip from the apply result and leave the row out, and the lines a session lets go as it ends follow the pause. Scrollback still keeps the line, since it is the screen and not the log. The type file names the three calls.
+
+You approved E4 that day with the dev window open, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

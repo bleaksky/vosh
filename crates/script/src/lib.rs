@@ -1265,9 +1265,29 @@ mod tests {
     }
 
     #[test]
+    fn skip_log_acts_on_the_line_and_pause_and_resume_act_anywhere() {
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r#"mud.trigger("quiet", "hungry", function() mud.skip_log() end)"#,
+            "t",
+        )
+        .unwrap();
+        assert_eq!(
+            e.match_line("You are hungry.").unwrap().actions,
+            vec![Action::SkipLog]
+        );
+        let typed = e.eval("mud.pause_log() mud.resume_log()", "=#lua");
+        assert_eq!(typed.actions, vec![Action::PauseLog, Action::ResumeLog]);
+    }
+
+    #[test]
     fn gag_and_replace_refuse_to_run_away_from_a_line() {
         let mut e = ScriptEngine::new().unwrap();
-        for (code, name) in [("mud.gag()", "gag"), ("mud.replace('hi')", "replace")] {
+        for (code, name) in [
+            ("mud.gag()", "gag"),
+            ("mud.replace('hi')", "replace"),
+            ("mud.skip_log()", "skip_log"),
+        ] {
             let typed = e.eval(code, "=#lua");
             assert!(typed.failed, "{code}");
             assert!(

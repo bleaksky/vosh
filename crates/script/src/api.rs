@@ -78,6 +78,9 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("echo", lua.create_function(mud_echo)?)?;
     mud.set("gag", lua.create_function(mud_gag)?)?;
     mud.set("replace", lua.create_function(mud_replace)?)?;
+    mud.set("skip_log", lua.create_function(mud_skip_log)?)?;
+    mud.set("pause_log", lua.create_function(mud_pause_log)?)?;
+    mud.set("resume_log", lua.create_function(mud_resume_log)?)?;
     mud.set("log", lua.create_function(mud_log)?)?;
 
     mud.set("alias", owned(lua, owner.as_ref(), mud_alias)?)?;
@@ -218,6 +221,35 @@ fn mud_gag(lua: &Lua, (): ()) -> LuaResult<()> {
             return Err(off_line("gag"));
         }
         s.queue(Action::Gag);
+        Ok(())
+    })
+}
+
+/// `mud.skip_log()`, in a trigger: the line it matched shows but stays
+/// out of the log.
+fn mud_skip_log(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        if !s.on_line {
+            return Err(off_line("skip_log"));
+        }
+        s.queue(Action::SkipLog);
+        Ok(())
+    })
+}
+
+/// `mud.pause_log()`: the session writes no lines to the log until
+/// `mud.resume_log()`.
+fn mud_pause_log(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        s.queue(Action::PauseLog);
+        Ok(())
+    })
+}
+
+/// `mud.resume_log()`: the session writes its lines to the log again.
+fn mud_resume_log(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        s.queue(Action::ResumeLog);
         Ok(())
     })
 }
