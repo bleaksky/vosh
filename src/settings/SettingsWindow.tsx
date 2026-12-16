@@ -48,6 +48,7 @@ import { SETTINGS_PENDING_KEY } from '../lib/settingsLink';
 import { revealSettingsAnchor } from './revealAnchor';
 import { getShownProfile, isShownHeld, subscribeShownMoves } from './shownProfile';
 import { ShownSession } from './ShownSession';
+import { applyPromptBandLook } from '../prompt/promptBandLook';
 import { Sidebar } from './Sidebar';
 import { useSettingsClose } from './useSettingsClose';
 import { settingsSaveHolds } from './useSettingsAutoSave';
@@ -140,6 +141,14 @@ export function SettingsWindow() {
     seq: 0,
   }));
   const [config, setConfig] = useState<UiConfig | null>(null);
+  // The prompt preview draws the band the main window draws, so this
+  // window takes the band's fill and the look of the command line too.
+  const bandFill = config?.prompt_band_background;
+  const bandColor = config?.prompt_band_background_color ?? null;
+  const lineShape = config?.input_line_look;
+  useEffect(() => {
+    if (bandFill && lineShape) applyPromptBandLook({ band: bandFill, bandColor, shape: lineShape });
+  }, [bandFill, bandColor, lineShape]);
   // The latest config for event handlers, which outlive a render.
   const configRef = useRef<UiConfig | null>(null);
   useEffect(() => {

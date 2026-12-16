@@ -326,6 +326,7 @@ export function PromptSection({
           options={previews}
           onPreview={setPreview}
           band={config.show !== 'text'}
+          pinned={config.show === 'pinned'}
           env={env}
           cellW={cellW}
           meta={previewMeta(connected)}

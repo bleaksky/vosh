@@ -33,17 +33,20 @@
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-/* The band's fill from Settings, Input, set on the root as --prompt-band
-   by promptBandLook.ts. With None the band draws nothing, ring included,
-   and your prompt sits on the terminal. With the Outline look of the
-   command line the pinned band is an outline too, so the two read as a
-   pair. */
+/* The band's fill from Band background in Settings, set on the root as
+   --prompt-band by promptBandLook.ts in the main window and in Settings,
+   whose preview draws the same band. With None the band draws nothing,
+   ring included, and your prompt sits on the terminal. With the Outline
+   look of the command line the pinned band is an outline too, so the two
+   read as a pair. A lifted band keeps its fill, so the preview marks a
+   pinned band with is-pinned. */
 :root[data-prompt-band='none'] .prompt-band,
 :root[data-prompt-band='none'] .prompt-lift-band {
   box-shadow: none;
 }
 
-:root[data-line-look='outline'] .prompt-band {
+:root[data-line-look='outline'] .prompt-dock .prompt-band,
+:root[data-line-look='outline'] .prompt-band.is-pinned {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--edge);
 }

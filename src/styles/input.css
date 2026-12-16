@@ -26,6 +26,9 @@
   font-family: var(--app-font-family);
   font-size: var(--app-font-size);
   caret-color: var(--caret);
+  /* The edge of the look, which a mode keeps under its own edge. */
+  --look-edge: 0 0 transparent;
+  box-shadow: var(--look-edge);
 }
 
 /* Slight tint lays 7 percent of the accent over the band. Your own
@@ -44,17 +47,18 @@
    lines and rule have no fill and show the window ground, which still
    covers the terminal while xterm lags a frame behind a resize. They
    come after the fills so a look with no fill wins over a tint you
-   picked before. */
+   picked before. Each sets its edge as --look-edge, so a mode below
+   keeps it. */
 .input-row.is-look-box,
 .input-row.is-look-outline {
+  --look-edge: inset 0 0 0 1px var(--edge);
   margin: 0 12px 8px;
   border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
 .input-row.is-look-box:focus-within,
 .input-row.is-look-outline:focus-within {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  --look-edge: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .input-row.is-look-outline,
@@ -64,13 +68,11 @@
 }
 
 .input-row.is-look-lines {
-  box-shadow:
-    inset 0 1px 0 var(--edge),
-    inset 0 -1px 0 var(--edge);
+  --look-edge: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge);
 }
 
 .input-row.is-look-rule {
-  box-shadow: inset 0 1px 0 var(--edge);
+  --look-edge: inset 0 1px 0 var(--edge);
 }
 
 .input-row input {
@@ -384,10 +386,20 @@
    changes what Enter does. Input.tsx sets --input-mode to the mode's
    color. The row draws a 2 px edge of it at its left, and the icon, its
    count and what you type take it mixed toward the text color, so the
-   whole line reads as the mode. The placeholder names the mode, fainter. */
+   whole line reads as the mode. The placeholder names the mode, fainter.
+   The edge sits over the edge of the look, so lines stay. A box and an
+   outline take the mode color on their whole edge instead, since a bar
+   at the left does not follow a rounded corner. */
 .input-row.is-mode {
   --mode-ink: color-mix(in srgb, var(--input-mode) 75%, var(--text));
-  box-shadow: inset 2px 0 0 var(--input-mode);
+  box-shadow:
+    inset 2px 0 0 var(--input-mode),
+    var(--look-edge);
+}
+
+.input-row.is-mode.is-look-box,
+.input-row.is-mode.is-look-outline {
+  box-shadow: inset 0 0 0 1px var(--input-mode);
 }
 
 .input-row.is-mode input,

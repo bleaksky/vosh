@@ -5,7 +5,14 @@ import { PromptBandRow } from './PromptBandRow';
 
 function draw(fields: Partial<UiConfig>, noBand: Parameters<typeof PromptBandRow>[0]['noBand']) {
   const config = {
-    ...normalizeUiConfig({ theme: 'nord', tracked_affects: [], enabled_presets: [] }),
+    ...normalizeUiConfig({
+      theme: 'nord',
+      auto_update: false,
+      font_family: 'Menlo',
+      font_size: 14,
+      tracked_affects: [],
+      enabled_presets: [],
+    }),
     ...fields,
   };
   return renderToStaticMarkup(

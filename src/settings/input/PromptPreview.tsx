@@ -34,6 +34,9 @@ interface PreviewBlockProps {
   /** Draw the design on the band, while your prompt shows lifted or
    *  pinned. */
   band: boolean;
+  /** Your prompt is pinned, so the band takes the outline of the Outline
+   *  look of the command line, as the pinned band does. */
+  pinned?: boolean;
   env: BandEnv;
   cellW: number;
   meta: string;
@@ -53,6 +56,7 @@ export function PreviewBlock({
   options,
   onPreview,
   band,
+  pinned,
   env,
   cellW,
   meta,
@@ -111,6 +115,7 @@ export function PreviewBlock({
       options={options}
       onPreview={onPreview}
       band={band}
+      pinned={pinned}
       env={env}
       cellW={cellW}
       meta={meta}
@@ -134,6 +139,7 @@ interface PreviewViewProps {
   options: { value: PromptPreviewName; label: string }[];
   onPreview: (preview: PromptPreviewName) => void;
   band: boolean;
+  pinned?: boolean | undefined;
   env: BandEnv;
   cellW: number;
   meta: string;
@@ -147,6 +153,7 @@ export function PreviewView({
   options,
   onPreview,
   band,
+  pinned = false,
   env,
   cellW,
   meta,
@@ -177,7 +184,7 @@ export function PreviewView({
       >
         {band && widest > 0 && (
           <span
-            className="prompt-band"
+            className={`prompt-band${pinned ? ' is-pinned' : ''}`}
             aria-hidden="true"
             style={{
               left: OUT_X - BAND_X,
