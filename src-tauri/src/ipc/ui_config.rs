@@ -82,6 +82,11 @@ pub(crate) struct UiConfigPayload {
     /// `theme`, `tint` or `own`.
     pub input_line_background: String,
     pub input_line_background_color: Option<String>,
+    /// `band`, `box`, `outline`, `lines` or `rule`.
+    pub input_line_look: String,
+    /// `theme`, `tint`, `own` or `none`.
+    pub prompt_band_background: String,
+    pub prompt_band_background_color: Option<String>,
     /// 0 follows the terminal size.
     pub input_line_size: TextPx,
     pub input_type_colors: bool,
@@ -203,6 +208,9 @@ impl UiConfigPayload {
             input_line_color: ui.input_line_color.clone(),
             input_line_background: ui.input_line_background.clone(),
             input_line_background_color: ui.input_line_background_color.clone(),
+            input_line_look: ui.input_line_look.clone(),
+            prompt_band_background: ui.prompt_band_background.clone(),
+            prompt_band_background_color: ui.prompt_band_background_color.clone(),
             input_line_size: ui.input_line_size,
             input_type_colors: ui.input_type_colors,
             input_type_alias_color: ui.input_type_alias_color.clone(),
@@ -324,6 +332,9 @@ pub(crate) enum UiField {
     InputLineColor(Option<String>),
     InputLineBackground(String),
     InputLineBackgroundColor(Option<String>),
+    InputLineLook(String),
+    PromptBandBackground(String),
+    PromptBandBackgroundColor(Option<String>),
     InputLineSize(TextPx),
     InputTypeColors(bool),
     InputTypeAliasColor(Option<String>),
@@ -533,6 +544,13 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             }
             UiField::InputLineBackgroundColor(v) => {
                 ui.input_line_background_color = cfg::normalize_optional_color(v);
+            }
+            UiField::InputLineLook(v) => ui.input_line_look = cfg::coerce_input_line_look(v),
+            UiField::PromptBandBackground(v) => {
+                ui.prompt_band_background = cfg::coerce_prompt_band_background(v);
+            }
+            UiField::PromptBandBackgroundColor(v) => {
+                ui.prompt_band_background_color = cfg::normalize_optional_color(v);
             }
             UiField::InputLineSize(v) => ui.input_line_size = cfg::coerce_input_line_size(v),
             UiField::InputTypeColors(v) => ui.input_type_colors = v,
@@ -1271,7 +1289,16 @@ mod tests {
         ui.input_line_background = "own".into();
         ui.input_line_background_color = Some("#1d1f21".into());
         ui.input_line_size = TextPx::whole(18);
+        ui.input_line_look = "outline".into();
+        ui.prompt_band_background = "none".into();
+        ui.prompt_band_background_color = Some("#2b303b".into());
         let back = through_payload(&ui);
+        assert_eq!(back.input_line_look, "outline");
+        assert_eq!(back.prompt_band_background, "none");
+        assert_eq!(
+            back.prompt_band_background_color.as_deref(),
+            Some("#2b303b")
+        );
         assert!(!back.input_caret_blink);
         assert_eq!(back.input_caret_color.as_deref(), Some("#c6a46a"));
         assert_eq!(back.input_line_color.as_deref(), Some("#d8dee9"));
@@ -1280,10 +1307,14 @@ mod tests {
         assert_eq!(back.input_line_size, TextPx::whole(18));
         ui.input_caret_color = Some("  ".into());
         ui.input_line_background = "glass".into();
+        ui.input_line_look = "pill".into();
+        ui.prompt_band_background = "glass".into();
         ui.input_line_size = TextPx::whole(3);
         let back = through_payload(&ui);
         assert_eq!(back.input_caret_color, None);
         assert_eq!(back.input_line_background, "theme");
+        assert_eq!(back.input_line_look, "band");
+        assert_eq!(back.prompt_band_background, "theme");
         assert_eq!(back.input_line_size, TextPx::whole(6));
     }
 

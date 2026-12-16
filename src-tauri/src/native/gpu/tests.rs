@@ -727,6 +727,23 @@ fn chrome_prefers_tokens_and_the_divider_setting() {
     assert_eq!(chrome.scrollbar, token);
     assert_eq!(chrome.selrow, token);
     assert_eq!(chrome.ring, Some(LIGHT_RING));
+    // A band you set to None comes as a clear fill, and on a light theme
+    // it draws no ring either.
+    let clear = paint(0, 0, 0, 0.0);
+    let chrome = resolve_chrome(
+        ChromeTokens {
+            selrow: Some(clear),
+            light: true,
+            ..ChromeTokens::UNSET
+        },
+        None,
+        None,
+        grey,
+        grey,
+        grey,
+    );
+    assert_eq!(chrome.selrow, clear);
+    assert_eq!(chrome.ring, None);
     // Without the setting the divider takes its token. Without a token
     // the selection takes the theme's opaque one before the fallback.
     let chrome = resolve_chrome(

@@ -650,6 +650,9 @@ describe('stores on the event bus', () => {
       background: 'tint',
       backgroundColor: null,
       size: 0,
+      shape: 'band',
+      band: 'theme',
+      bandColor: null,
     });
     const sent = {
       blink: false,
@@ -658,6 +661,9 @@ describe('stores on the event bus', () => {
       background: 'own',
       backgroundColor: '#1d1f21',
       size: 16,
+      shape: 'box',
+      band: 'own',
+      bandColor: '#2b303b',
     };
     fire('vosh://input-line-look-changed', sent);
     const heard = s.lineLook.getLineLook();

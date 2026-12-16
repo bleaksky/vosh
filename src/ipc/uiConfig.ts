@@ -54,11 +54,15 @@ import {
   normalizeInputCursorStyle,
   normalizeInputEchoMark,
   normalizeInputLineBackground,
+  normalizeInputLineLook,
   normalizeInputLineSize,
+  normalizePromptBandBackground,
   optionalColor,
   type InputCursorStyle,
   type InputEchoMark,
   type InputLineBackground,
+  type InputLineLook,
+  type PromptBandBackground,
 } from './uiConfigInput';
 
 export interface SystemFontEntry {
@@ -264,6 +268,12 @@ export interface UiConfig {
   /** Your own background color, kept while another background is
    *  picked. */
   input_line_background_color: string | null;
+  /** The command line's look, one of INPUT_LINE_LOOKS. */
+  input_line_look: InputLineLook;
+  /** The fill of your prompt's band, one of PROMPT_BAND_BACKGROUNDS. */
+  prompt_band_background: PromptBandBackground;
+  /** Your own band color, kept while another fill is picked. */
+  prompt_band_background_color: string | null;
   /** Size in px of what you type. 0 follows your terminal size. */
   input_line_size: number;
   /** Color the command line as you type, by what Vosh knows the first
@@ -521,6 +531,9 @@ export interface RawUiConfig {
   input_line_color?: string | null;
   input_line_background?: string;
   input_line_background_color?: string | null;
+  input_line_look?: string;
+  prompt_band_background?: string;
+  prompt_band_background_color?: string | null;
   input_line_size?: number;
   input_type_colors?: boolean;
   input_type_alias_color?: string | null;
@@ -690,6 +703,9 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     input_line_color: optionalColor(cfg.input_line_color),
     input_line_background: normalizeInputLineBackground(cfg.input_line_background),
     input_line_background_color: optionalColor(cfg.input_line_background_color),
+    input_line_look: normalizeInputLineLook(cfg.input_line_look),
+    prompt_band_background: normalizePromptBandBackground(cfg.prompt_band_background),
+    prompt_band_background_color: optionalColor(cfg.prompt_band_background_color),
     input_line_size: normalizeInputLineSize(cfg.input_line_size),
     input_type_colors: cfg.input_type_colors === true,
     input_type_alias_color: optionalColor(cfg.input_type_alias_color),

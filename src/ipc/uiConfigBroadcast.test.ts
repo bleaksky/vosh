@@ -149,6 +149,9 @@ describe('broadcastUiConfigChanges command line events', () => {
       background: 'theme',
       backgroundColor: null,
       size: 0,
+      shape: 'band',
+      band: 'theme',
+      bandColor: null,
     };
     for (const [moved, field] of [
       [{ input_caret_blink: false }, { blink: false }],
@@ -157,6 +160,9 @@ describe('broadcastUiConfigChanges command line events', () => {
       [{ input_line_background: 'tint' as const }, { background: 'tint' }],
       [{ input_line_background_color: '#1d1f21' }, { backgroundColor: '#1d1f21' }],
       [{ input_line_size: 16 }, { size: 16 }],
+      [{ input_line_look: 'outline' as const }, { shape: 'outline' }],
+      [{ prompt_band_background: 'none' as const }, { band: 'none' }],
+      [{ prompt_band_background_color: '#2b303b' }, { bandColor: '#2b303b' }],
     ] as const) {
       vi.mocked(emit).mockClear();
       await broadcastUiConfigChanges({ ...base, ...moved }, base);
