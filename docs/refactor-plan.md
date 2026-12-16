@@ -2683,6 +2683,8 @@ Each launch writes the file to `types/` in the app data folder when it differs f
 
 The check of the file in a real language server did not run, since fetching the server here was refused, so your check in VS Code or Zed is the first.
 
+You approved E5 that day with the dev window open, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
