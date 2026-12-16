@@ -2671,6 +2671,8 @@ Renders of the pinned band and a real xterm in Foxberry Night and Foxberry showe
 
 At the build every gate passed. The build, the type check, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4603 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3186 passed.
 
+In the dev window your vitals in the status line kept the status line's own style when you picked Classic or Inset in the gallery, since the two are separate settings. While your vitals sit in the status line, a pick of Classic or Inset in the gallery or the vitals menu, or a move there with one picked, now sets the status line style too, and the Vitals tab shows Status line style under Show your vitals in. You approved V3 that day after your check in the dev window, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
