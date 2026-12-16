@@ -505,6 +505,8 @@ When Vosh can't save the list, it tells you why beside `Save`. It puts a red rin
 
 To make an item like one you have, select it and click `Make a copy` under its card. The copy goes below the original, and Vosh selects it. The copy of an alias gets `-copy` at the end of its name, and the copy of a trigger gets ` copy`. So the copy saves without a clash, even when you change nothing. The copy of a macro has no key, because one key runs one macro. Press a key for it before you save. The copy of an item from a preset is yours, and you can change all of it.
 
+To put an item in your other profiles, select it and click `Copy to other profiles…` under its card, or right click its row. Select the profiles that get a copy, and click `Copy`. The copy goes in the same group, as the card shows it, with the changes you did not save yet. Your own profile does not change until you click `Save` or `Discard`. When a profile has an item with the same name in the same group, Vosh tells you under the name of the profile. Then choose `Keep the one it has` or `Use the copy`. `Keep the one it has` is the default. A macro goes by its key, and a timer with no name goes by its interval and command. A profile that a session plays gets the copy immediately. An item from a preset does not copy, because its preset adds it to each profile that turns it on. In loadout mode all characters share your triggers, aliases, and macros, so only timers copy.
+
 Captures take words from the line you typed. `%1` through `%9` take the first through ninth word after the alias name. `%0` takes all the words after the name. `%1-` takes word one through the end, with the spaces kept. A missing word expands to nothing. `%%` gives a literal percent.
 
 To turn related aliases on and off together, give them the same name in `Group`. The field lists the groups you already have in triggers, aliases, macros, and timers. Choose one, or type a new name. Two groups can each have an alias with the same name, as 3.11 tells you. Then use the switch on the heading of their group, or `#group <name> on|off`. Under `Advanced`, `Run Lua instead` runs a Lua script in place of the expansion. The words you typed are in its captures table.
@@ -1044,6 +1046,7 @@ The card on the right tells how many items you selected. It changes all of them 
 - `Group` and `Move` put the items in a group. Choose a group from the list, or type a new name. To take the items out of their groups, clear the field and click `Move out of the group`. When the items are in more than one group, the button says `Move out of the groups`.
 - `Turn on` and `Turn off` set `Enabled` for each item. A macro from a preset keeps its state.
 - `Make a copy of each` puts a copy of each item below it. Then the copies are selected.
+- `Copy to other profiles…` puts a copy of each item in the profiles you select, as for one item.
 - `Delete` deletes the items. Items from a preset stay. To remove them, turn their preset off under Presets.
 
 These changes are edits, as on the card of one item. `Save` keeps them, and `Discard` undoes them. One group can have only one alias or trigger with a given name. If a move puts two items with the same name in one group, the card tells you before you move. A group that you choose from the list then waits in the field until you click `Move`. Rename one of the items before you save.

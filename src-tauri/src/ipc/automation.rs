@@ -24,16 +24,20 @@ use crate::disk::save::{
     persist_profile, persist_state, save_then_broadcast, SavePolicy, PERSIST_LOCK,
 };
 use crate::import::{merge_triggers, ImportFormat};
+use crate::loadouts::catalog::loadout_mode_on;
 use crate::loadouts::gating::{loadout_hold, new_group_hold, LoadoutHold};
 use crate::loadouts::presets::{
     delete_macro, import_macros, install_preset_macros, install_preset_triggers,
     remove_preset_macros, retag_returned_macros, set_macro, switch_presets, PresetSwitch,
 };
 use crate::loadouts::set::LoadoutSet;
+use crate::profile::copy::CopyItems;
 use crate::profile::group_rename::{
     clash_message, clashes, follow_in_file, follow_in_loadouts, lists_holding, rename_in_profile,
 };
+use crate::profile::inactive::{edit_inactive_profile, load_profile_file, Stored};
 use crate::profile::live::{Macro, Profile, Timer};
+use crate::profile::open::OpenProfile;
 use crate::script::{list_groups, set_list_group, GroupList};
 
 #[tauri::command]
@@ -809,6 +813,140 @@ pub(crate) async fn import_apply<R: tauri::Runtime>(
     })
 }
 
+/// Another profile Copy to other profiles… can put items in, and the
+/// items it has already, by their place in the list the page sent.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CopyTarget {
+    name: String,
+    taken: Vec<usize>,
+}
+
+/// Why a copy of triggers, aliases or macros is refused in loadout
+/// mode, where every character shares them.
+const SHARED_IN_LOADOUTS: &str =
+    "In loadout mode every character shares your triggers, aliases and macros already.";
+
+/// Refuse `items` when Vosh is in loadout mode and every character
+/// shares their kind.
+fn refuse_shared(state: &SharedState, items: &CopyItems) -> Result<(), String> {
+    let on = state.app_data.get().is_some_and(|dir| loadout_mode_on(dir));
+    if on && items.shared_in_loadouts() {
+        return Err(SHARED_IN_LOADOUTS.to_string());
+    }
+    Ok(())
+}
+
+/// The profiles other than `from` that can take copies of `json`, the
+/// items of `kind`, in the order the profile list has them, each with
+/// the items it has already. `from` names the profile Settings shows,
+/// the selected session's when it names none. Holds [`PERSIST_LOCK`] so
+/// a switch cannot land between deciding whether a session plays a
+/// profile and reading it.
+#[tauri::command]
+pub(crate) async fn automation_copy_targets(
+    state: State<'_, SharedState>,
+    kind: String,
+    json: String,
+    from: Option<String>,
+) -> Result<Vec<CopyTarget>, String> {
+    let items = CopyItems::parse(&kind, &json)?;
+    refuse_shared(&state, &items)?;
+    let from = match from {
+        Some(name) => name,
+        None => state.edited_profile(None)?.name().unwrap_or_default(),
+    };
+    let _persist_guard = PERSIST_LOCK.lock().await;
+    let names: Vec<String> = {
+        let set = state.loaded_profile_set().await?;
+        set.list()
+            .iter()
+            .map(|e| e.name.clone())
+            .filter(|n| *n != from)
+            .collect()
+    };
+    let mut targets = Vec::with_capacity(names.len());
+    for name in names {
+        let taken = match state.open_profile(&name) {
+            Some(open) => {
+                let p = open.lock().await;
+                items.taken_live(&p)
+            }
+            None => {
+                let set = state.loaded_profile_set().await?;
+                items.taken_file(&load_profile_file(&set, &name)?)
+            }
+        };
+        targets.push(CopyTarget { name, taken });
+    }
+    Ok(targets)
+}
+
+/// Copy `json`, the items of `kind`, into each of `profiles`, in the
+/// groups they have. An item a profile has already takes the copy when
+/// `replace` is on and stays as it is when it is off. A profile a
+/// session plays takes the copies at once, and any other takes them in
+/// its file. Answers how many items each profile took, in the order of
+/// `profiles`.
+#[tauri::command]
+pub(crate) async fn automation_copy<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, SharedState>,
+    kind: String,
+    json: String,
+    profiles: Vec<String>,
+    replace: bool,
+) -> Result<Vec<usize>, String> {
+    let items = CopyItems::parse(&kind, &json)?;
+    refuse_shared(&state, &items)?;
+    let shared: SharedState = state.inner().clone();
+    let mut counts = Vec::with_capacity(profiles.len());
+    for name in &profiles {
+        let stored =
+            edit_inactive_profile(&shared, name, |_, config| items.copy_file(config, replace))
+                .await?;
+        let count = match stored {
+            Stored::File(count) => count,
+            Stored::Open(open) => copy_into_open(&app, &shared, &open, &items, replace).await,
+        };
+        counts.push(count);
+    }
+    Ok(counts)
+}
+
+/// Put `items` in `open`, a profile a session plays, save it, and tell
+/// every window while it is the one in front.
+async fn copy_into_open<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    state: &SharedState,
+    open: &Arc<OpenProfile>,
+    items: &CopyItems,
+    replace: bool,
+) -> usize {
+    let (count, macros, timers) = {
+        let mut p = open.lock().await;
+        let count = items.copy_live(&mut p, replace);
+        (count, p.macros.clone(), p.timers.clone())
+    };
+    let lists = ListChanges {
+        triggers: matches!(items, CopyItems::Triggers(_)),
+        aliases: matches!(items, CopyItems::Aliases(_)),
+        prompt: false,
+        macro_groups: matches!(items, CopyItems::Macros(_)),
+        groups: true,
+    };
+    match items {
+        CopyItems::Macros(_) => {
+            save_then_broadcast(app, state, open, SavePolicy::Now, MACROS_CHANGED, &macros).await;
+        }
+        CopyItems::Timers(_) => {
+            save_then_broadcast(app, state, open, SavePolicy::Now, TIMERS_CHANGED, &timers).await;
+        }
+        CopyItems::Triggers(_) | CopyItems::Aliases(_) => persist_profile(state, open).await,
+    }
+    broadcast_list_changes(app, open, lists);
+    count
+}
+
 #[cfg(test)]
 mod tests {
     use super::{group_switches, switch_group, GroupSwitchState};
@@ -1538,5 +1676,90 @@ mod tests {
         assert!(h.triggers.is_stopped(Some("fighting"), "c", StopKey(7)));
         assert_eq!(h.aliases.groups(), [("fighting".to_string(), true)]);
         assert_eq!(h.timers[0].group.as_deref(), Some("fighting"));
+    }
+
+    #[tokio::test]
+    async fn a_copy_reaches_a_profile_in_play_and_the_file_of_one_that_is_not() {
+        use std::sync::Arc;
+
+        use tauri::test::{mock_builder, mock_context, noop_assets};
+        use tauri::Manager;
+        use vosh_automation::alias::Alias;
+
+        use super::{automation_copy, automation_copy_targets, SHARED_IN_LOADOUTS};
+        use crate::app::state::{AppState, SharedState};
+        use crate::disk::paths::catalog_path;
+        use crate::profile::inactive::load_profile_file;
+        use crate::profile::tests::james_like_set;
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = mock_builder().build(mock_context(noop_assets())).unwrap();
+        app.manage::<SharedState>(Arc::new(AppState::default()));
+        let state = app.state::<SharedState>();
+        state.app_data.set(dir.path().to_path_buf()).unwrap();
+        state.set_profiles(james_like_set(dir.path())).await;
+        // Healer plays in a second session and has its own gg in loot.
+        // Test-Prompt plays in none.
+        let mut healer = Profile::default();
+        healer
+            .aliases
+            .set(Alias::new("gg", "get gold").with_group("loot"));
+        let healer = state.add_open_profile("Healer", healer);
+        state.open_session(healer.clone());
+
+        let sent = serde_json::to_string(&[
+            Alias::new("gg", "give gold").with_group("loot"),
+            Alias::new("ds", "cast 'detect scry'"),
+        ])
+        .unwrap();
+        let targets = automation_copy_targets(app.state(), "aliases".into(), sent.clone(), None)
+            .await
+            .unwrap();
+        let shown: Vec<(String, Vec<usize>)> =
+            targets.into_iter().map(|t| (t.name, t.taken)).collect();
+        assert_eq!(
+            shown,
+            [("Healer".into(), vec![0]), ("Test-Prompt".into(), vec![])]
+        );
+
+        let counts = automation_copy(
+            app.handle().clone(),
+            app.state(),
+            "aliases".into(),
+            sent,
+            vec!["Healer".into(), "Test-Prompt".into()],
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(counts, [1, 2]);
+        {
+            let h = healer.lock().await;
+            assert_eq!(
+                h.aliases.get_in(Some("loot"), "gg").unwrap().expansion,
+                "get gold"
+            );
+            assert_eq!(
+                h.aliases.get_in(None, "ds").unwrap().expansion,
+                "cast 'detect scry'"
+            );
+        }
+        let file = {
+            let set = state.loaded_profile_set().await.unwrap();
+            load_profile_file(&set, "Test-Prompt").unwrap()
+        };
+        let names: Vec<&str> = file.aliases.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["gg", "ds"]);
+
+        // In loadout mode every character shares the aliases already, and
+        // timers still copy.
+        std::fs::write(catalog_path(dir.path()), "").unwrap();
+        let refused =
+            automation_copy_targets(app.state(), "aliases".into(), "[]".into(), None).await;
+        assert_eq!(refused.unwrap_err(), SHARED_IN_LOADOUTS);
+        let timers = automation_copy_targets(app.state(), "timers".into(), "[]".into(), None)
+            .await
+            .unwrap();
+        assert_eq!(timers.len(), 2);
     }
 }

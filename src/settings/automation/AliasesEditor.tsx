@@ -51,6 +51,7 @@ const ALIASES_SPEC: KindSpec<AliasRecord> = {
     toText: jsonListText,
     fromText: (text) => parseJsonList(text, normalizeAlias),
   },
+  copy: (values) => JSON.stringify(values),
   subscribe: subscribeAliasesChanged,
   renderDetail: (props) => <AliasDetail {...props} />,
   monoName: true,

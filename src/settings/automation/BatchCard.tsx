@@ -29,6 +29,10 @@ export interface BatchCardProps {
   onTurn: (on: boolean) => void;
   /** Copy each one, or null for a kind you cannot copy. */
   onDuplicate: (() => void) | null;
+  /** Copy each one to other profiles, or null for a kind you cannot. */
+  onCopy: (() => void) | null;
+  /** What the last copy of these did, or null. */
+  copied: string | null;
   onDelete: () => void;
   onDone: () => void;
 }
@@ -50,6 +54,8 @@ export function BatchCard({
   onMove,
   onTurn,
   onDuplicate,
+  onCopy,
+  copied,
   onDelete,
   onDone,
 }: BatchCardProps) {
@@ -162,12 +168,18 @@ export function BatchCard({
             {count === 1 ? 'Make a copy' : 'Make a copy of each'}
           </Button>
         )}
+        {onCopy && <Button onClick={onCopy}>Copy to other profiles…</Button>}
         {deletable > 0 && (
           <Button variant="danger" onClick={onDelete}>
             Delete {countPhrase(deletable, noun)}
           </Button>
         )}
       </div>
+      {copied && (
+        <p className="st-auto-batch-hint" role="status">
+          {copied}
+        </p>
+      )}
       {deletable < count && (
         <p className="st-auto-batch-hint">
           {countPhrase(count - deletable, noun)} from presets stay. Turn a preset off under Presets

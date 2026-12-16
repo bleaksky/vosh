@@ -2725,6 +2725,20 @@ The pointer test `a_drag_from_the_live_half_maps_the_pointer_as_before` failed i
 
 You approved E2 that day from its page, and it went into main. Your check of it in the app waits.
 
+#### December 16. C3, copy items to other profiles
+
+C3 lets you copy aliases, triggers, macros and timers into your other profiles. Its page half, the dialog, the three ways in and the line after a copy, was built December 14 on feat/copy-to-profile and waited on its mockup. You approved the mockup on December 16, and the Rust half was built that day on the same branch, after main merged into it.
+
+`automation_copy_targets` names every profile but the one Settings shows, in the order of the profile list, each with the items it has already by their place in the list the page sent, so the dialog names one by its label. `automation_copy` puts the items in each profile you checked. A profile a session plays takes them in memory, saves, and tells every window while it is in front. Any other takes them in its file under the persist lock, as the Characters group writes one. Each answers how many items it took, and the line after the copy reads those counts.
+
+An item is taken in a profile when a trigger or an alias of the same name is in the same group, when one of your macros is on the same key, since one key runs one macro of yours, or when a timer of the same name is in the same group. A timer with no name goes by its interval and command. Keep the one it has leaves those as they are, and Use the copy puts the copy in their place. A copied timer takes the next free id, and one that replaces a timer keeps that timer's id. A preset's macro on the key of a copied macro is held off, as a save holds it.
+
+The page sends the items in the form Save writes them, so a trigger carries its color codes and not the tokens the form shows. What a preset added does not copy, on the page or in Rust, since its preset brings it to any profile that turns it on. In loadout mode the button shows only for timers, because every character shares the catalog, and Rust refuses the other kinds too. A trigger whose pattern does not compile stops the copy before any profile changes. Help 3.1 and 3.12 describe it.
+
+The whole workspace run failed once on `ttype_slot0_carries_the_workspace_version`, because the shared target folder kept a test binary built in the line-marks worktree, which was removed after its merge, and the test reads the workspace manifest by that path. A rebuild of the test in this worktree passed it.
+
+You looked at C3 in the dev window that day. Your profiles there are in loadout mode, so only Timers shows the button. You approved C3 as it is, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

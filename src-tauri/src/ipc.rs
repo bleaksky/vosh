@@ -226,6 +226,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         automation::timers_list,
         automation::timers_set,
         automation::timers_delete,
+        automation::automation_copy_targets,
+        automation::automation_copy,
         automation::import_detect,
         automation::import_apply,
         windows::menu_set_state,

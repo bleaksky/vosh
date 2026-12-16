@@ -868,6 +868,18 @@
   white-space: nowrap;
 }
 
+/* Copy to profile…: under the profiles, what a copy does where a
+   profile has one of the same name, 12 under the list. */
+.ov-copy-taken {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary);
+}
+
 /* The shared catalog preview, a confirm grown to 600 wide. The card
    keeps the confirm's recipe and takes only its size and columns here.
    The head takes the confirm's title and body, the kit sections scroll
