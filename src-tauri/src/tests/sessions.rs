@@ -3270,12 +3270,12 @@ async fn a_restore_lays_a_backup_over_the_profile_two_sessions_play_and_keeps_th
         .iter()
         .any(|b| b.aliases == 0));
     // A name that is not a backup of the file restores nothing.
-    let refused = crate::ipc::characters::profile_restore(
+    let refused = Box::pin(crate::ipc::characters::profile_restore(
         h.app.handle().clone(),
         h.app.state(),
         DEFAULT_PROFILE_NAME.into(),
         "../profiles.toml".into(),
-    )
+    ))
     .await;
     assert!(refused.is_err());
 

@@ -127,6 +127,20 @@ pub(crate) fn run_click(profile: &mut Profile, c: &mut Connection, click: i64) -
     apply_actions(profile, c, outcome)
 }
 
+/// The words the `mud.on_complete` functions of the session of `c` give
+/// for `word`, the word before the caret, in `line`, with the
+/// connection's variables fresh, and what they queued, such as an error.
+pub(crate) fn run_complete(
+    profile: &mut Profile,
+    c: &mut Connection,
+    word: &str,
+    line: &str,
+) -> (Vec<String>, ApplyResult) {
+    refresh_vars(profile, c);
+    let done = c.script.complete(word, line);
+    (done.words, apply_actions(profile, c, done.outcome))
+}
+
 /// Turn off each trigger and alias whose Lua Vosh stopped in `outcome`,
 /// in the session whose stops `key` names, until you save it again or
 /// restart Vosh. The engine holds a stopped plugin or loose script off
@@ -198,6 +212,11 @@ pub(crate) struct ApplyResult {
     /// The Lua owners whose alerts end, each a plugin that turned off,
     /// stopped or loaded again, see [`crate::alert::end_owner`].
     pub ended: Vec<String>,
+    /// The sound files Lua asked to play or stop, which play once the
+    /// locks let go, see [`crate::audio::play`].
+    pub sounds: Vec<crate::audio::Ask>,
+    /// How loud they play, from 0 to 1, from Script sound in Settings.
+    pub sound_level: f32,
     /// The lines this apply added to the session's Output ring, which
     /// the Scripts page hears on `session://lua-output`.
     pub lua_lines: Vec<LuaLine>,
@@ -209,10 +228,17 @@ pub(crate) struct ApplyResult {
     pub panes_changed: bool,
     /// A trigger's Lua hid the line it matched, with `mud.gag`.
     pub gag: bool,
+    /// A trigger's Lua kept the line it matched out of the log, with
+    /// `mud.skip_log`.
+    pub skip_log: bool,
     /// What a trigger's Lua showed in place of the line it matched, with
     /// `mud.replace`, its color tokens not yet turned to colors. The
     /// last replace wins.
     pub replace: Option<String>,
+    /// The bar a trigger's Lua drew beside the line it matched, with
+    /// `mud.mark`, and whose Lua it was. The last mark wins, over the
+    /// mark of any trigger.
+    pub mark: Option<(vosh_automation::trigger::MarkColor, Owner)>,
 }
 
 impl ApplyResult {
@@ -234,12 +260,20 @@ impl ApplyResult {
         }
         self.alerts.extend(later.alerts);
         self.ended.extend(later.ended);
+        if !later.sounds.is_empty() {
+            self.sound_level = later.sound_level;
+        }
+        self.sounds.extend(later.sounds);
         self.lua_lines.extend(later.lua_lines);
         self.plugin_stopped |= later.plugin_stopped;
         self.panes_changed |= later.panes_changed;
         self.gag |= later.gag;
+        self.skip_log |= later.skip_log;
         if later.replace.is_some() {
             self.replace = later.replace;
+        }
+        if later.mark.is_some() {
+            self.mark = later.mark;
         }
     }
 
@@ -277,7 +311,10 @@ pub(crate) fn apply_actions(
     c: &mut Connection,
     outcome: ScriptOutcome,
 ) -> ApplyResult {
-    let mut result = ApplyResult::default();
+    let mut result = ApplyResult {
+        sound_level: crate::audio::level_of(profile.ui.script_sound, profile.ui.script_volume),
+        ..ApplyResult::default()
+    };
     let lists_before = ListRevisions::of(profile, c);
     turn_off_stopped(profile, c.stop_key, &outcome);
     result.plugin_stopped = outcome
@@ -299,6 +336,50 @@ pub(crate) fn apply_actions(
             // Only a trigger's Lua queues these, and the step of its line
             // reads them, see `change_line` in `session::steps`.
             Action::Gag => result.gag = true,
+            Action::Mark { owner, color } => result.mark = Some((color, owner)),
+            Action::SkipLog => result.skip_log = true,
+            // A sound plays only while Script sound is on, and its volume
+            // scales by the one Settings gives. Stopping the music always
+            // goes through.
+            Action::PlaySound {
+                owner,
+                file,
+                volume,
+            } => {
+                if profile.ui.script_sound {
+                    result.sounds.push(crate::audio::Ask::Sound {
+                        owner,
+                        file,
+                        volume,
+                    });
+                }
+            }
+            Action::PlayMusic {
+                owner,
+                file,
+                volume,
+                looped,
+            } => {
+                if profile.ui.script_sound {
+                    result.sounds.push(crate::audio::Ask::Music {
+                        owner,
+                        file,
+                        volume,
+                        looped,
+                    });
+                }
+            }
+            Action::StopMusic => result.sounds.push(crate::audio::Ask::StopMusic),
+            // The log pauses for the session, and says so only when it
+            // changes, so a script that pauses on each line prints once.
+            Action::PauseLog | Action::ResumeLog => {
+                let pause = matches!(action, Action::PauseLog);
+                if c.log_paused != pause {
+                    c.log_paused = pause;
+                    let note = if pause { "log paused" } else { "log resumed" };
+                    result.echoes.push(crate::input::said(note));
+                }
+            }
             Action::Replace(text) => result.replace = Some(text),
             Action::Log { owner, text } => {
                 result.echoes.extend(lua_lines(&text));
@@ -400,7 +481,8 @@ pub(crate) fn apply_actions(
             // drain loop, so they should not reach here.
             Action::SetLuaTrigger { .. }
             | Action::RemoveLuaTrigger { .. }
-            | Action::SubscribeGmcp { .. } => {}
+            | Action::SubscribeGmcp { .. }
+            | Action::SubscribeComplete { .. } => {}
             Action::Timer {
                 delay,
                 callback_id,
@@ -689,6 +771,29 @@ mod tests {
     }
 
     #[test]
+    fn run_complete_gives_the_words_and_shows_what_the_handler_prints() {
+        let mut p = Profile::default();
+        let mut c = Connection::default();
+        let made = c.script.eval(
+            r#"mud.on_complete(function(word) print("asked for " .. word) return { "Orla", "orb" } end)"#,
+            "=#lua",
+        );
+        apply_actions(&mut p, &mut c, made);
+        let (words, apply) = run_complete(&mut p, &mut c, "Or", "kill Or");
+        assert_eq!(words, ["Orla", "orb"]);
+        assert!(
+            apply
+                .echoes
+                .iter()
+                .any(|line| line.ends_with("asked for Or")),
+            "{:?}",
+            apply.echoes
+        );
+        let (words, _) = run_complete(&mut p, &mut c, "zz", "zz");
+        assert_eq!(words, Vec::<String>::new());
+    }
+
+    #[test]
     fn a_lua_alias_replaces_one_in_its_group() {
         let mut p = Profile::default();
         let mut c = Connection::default();
@@ -793,6 +898,37 @@ mod tests {
         };
         let apply = apply_actions(&mut p, &mut c, outcome);
         assert_eq!(apply.new_timers.len(), 1);
+    }
+
+    #[test]
+    fn script_sound_sets_how_loud_lua_plays_and_off_lets_only_a_stop_through() {
+        let plays = || ScriptOutcome {
+            actions: vec![
+                Action::PlaySound {
+                    owner: Owner::Plugin("weather".into()),
+                    file: "rain.ogg".into(),
+                    volume: 0.5,
+                },
+                Action::PlayMusic {
+                    owner: Owner::Typed,
+                    file: "town.mp3".into(),
+                    volume: 1.0,
+                    looped: true,
+                },
+                Action::StopMusic,
+            ],
+            ..ScriptOutcome::default()
+        };
+        let mut p = Profile::default();
+        p.ui.script_volume = 40;
+        let apply = apply_actions(&mut p, &mut Connection::default(), plays());
+        assert_eq!(apply.sounds.len(), 3);
+        assert_eq!(apply.sound_level, 0.4);
+
+        p.ui.script_sound = false;
+        let apply = apply_actions(&mut p, &mut Connection::default(), plays());
+        assert_eq!(apply.sounds, vec![crate::audio::Ask::StopMusic]);
+        assert_eq!(apply.sound_level, 0.0);
     }
 
     /// What `actions`, from the plugin `weather_pane`, do to `c`.

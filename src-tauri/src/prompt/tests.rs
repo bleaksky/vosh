@@ -576,6 +576,7 @@ fn line_trigger(
     target: vosh_automation::trigger::TriggerTarget,
 ) -> vosh_automation::trigger::Trigger {
     vosh_automation::trigger::Trigger {
+        mark: None,
         name: name.into(),
         patterns: vec![vosh_automation::trigger::TriggerPattern::regex(pattern)],
         priority: 5,

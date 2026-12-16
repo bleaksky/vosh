@@ -185,6 +185,79 @@ pub enum BarColor {
     Color(ColorSpec),
 }
 
+/// How a bar draws its cells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BarStyle {
+    /// A `█` for each lit cell and a `░` for the rest.
+    #[default]
+    Blocks,
+    /// Whole blocks, an eighth for the last cell, on a quiet track.
+    Smooth,
+    /// `▓` and `░`.
+    Shade,
+    /// `█` and `▒`.
+    Medium,
+    /// `⣿` and `⣀`.
+    Braille,
+    /// `⠿` and `⠤`.
+    BrailleThin,
+    /// `━` and `─`.
+    Line,
+    /// The value written inside the bar, over its fill.
+    Inset,
+    /// The percent before a thin line and the value after it, as the
+    /// first status bar drew a vital.
+    Classic,
+}
+
+impl BarStyle {
+    /// The glyph pairs a bar takes as its third word, `bar:12:shade`.
+    pub(crate) const GLYPHS: [BarStyle; 6] = [
+        BarStyle::Smooth,
+        BarStyle::Shade,
+        BarStyle::Medium,
+        BarStyle::Braille,
+        BarStyle::BrailleThin,
+        BarStyle::Line,
+    ];
+
+    /// The word a template writes the style with.
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            BarStyle::Blocks => "blocks",
+            BarStyle::Smooth => "smooth",
+            BarStyle::Shade => "shade",
+            BarStyle::Medium => "medium",
+            BarStyle::Braille => "braille",
+            BarStyle::BrailleThin => "braille_thin",
+            BarStyle::Line => "line",
+            BarStyle::Inset => "inset",
+            BarStyle::Classic => "classic",
+        }
+    }
+
+    /// The glyph pair a word names, or None.
+    fn glyphs(word: &str) -> Option<BarStyle> {
+        BarStyle::GLYPHS
+            .into_iter()
+            .find(|style| style.word() == word)
+    }
+
+    /// The lit glyph and the empty one, for the styles that draw a pair.
+    pub(crate) fn pair(self) -> Option<(&'static str, &'static str)> {
+        Some(match self {
+            BarStyle::Blocks => ("█", "░"),
+            BarStyle::Shade => ("▓", "░"),
+            BarStyle::Medium => ("█", "▒"),
+            BarStyle::Braille => ("⣿", "⣀"),
+            BarStyle::BrailleThin => ("⠿", "⠤"),
+            BarStyle::Line | BarStyle::Classic => ("━", "─"),
+            BarStyle::Smooth | BarStyle::Inset => return None,
+        })
+    }
+}
+
 /// How a value is drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Format {
@@ -198,8 +271,13 @@ pub enum Format {
     /// integer division, with no sign. 300 of 800 is 37, where `Pct`
     /// rounds it to 38.
     PctGame,
-    /// A bar of `█` and `░` cells.
-    Bar { width: u8, color: BarColor },
+    /// A bar `width` cells wide in `style`, `bar`, `inset` or `classic`
+    /// in a template.
+    Bar {
+        width: u8,
+        color: BarColor,
+        style: BarStyle,
+    },
     /// Exactly as the game prints it, colors included.
     Game,
     /// An enum as a word, the hour as `2 pm`.
@@ -622,7 +700,14 @@ fn parse_name(name: &str, source: &str, end: &mut usize) -> TokenKind {
         if takes_param(base) {
             return TokenKind::Unknown;
         }
-        return value(FieldRef::new(base), Format::Bar { width, color });
+        return value(
+            FieldRef::new(base),
+            Format::Bar {
+                width,
+                color,
+                style: BarStyle::Blocks,
+            },
+        );
     }
     if let Some(spec) = name.strip_prefix("c_") {
         return color_code(spec, Layer::Fg);
@@ -715,7 +800,12 @@ fn parse_format(segs: &[&str]) -> Option<Format> {
             [n] => n.parse::<usize>().ok().map(Format::Trunc),
             _ => None,
         },
-        "bar" => {
+        "bar" | "inset" | "classic" => {
+            let mut style = match name.as_str() {
+                "inset" => BarStyle::Inset,
+                "classic" => BarStyle::Classic,
+                _ => BarStyle::Blocks,
+            };
             let mut rest = args.as_slice();
             let mut width = BAR_DEFAULT_WIDTH;
             if let Some(first) = rest.first() {
@@ -725,6 +815,13 @@ fn parse_format(segs: &[&str]) -> Option<Format> {
                             width = w.min(usize::from(BAR_MAX_WIDTH)) as u8;
                         }
                     }
+                    rest = &rest[1..];
+                }
+            }
+            // A plain bar takes its glyphs next, `bar:12:shade`.
+            if style == BarStyle::Blocks {
+                if let Some(glyphs) = rest.first().and_then(|word| BarStyle::glyphs(word)) {
+                    style = glyphs;
                     rest = &rest[1..];
                 }
             }
@@ -740,7 +837,11 @@ fn parse_format(segs: &[&str]) -> Option<Format> {
                 },
                 _ => return None,
             };
-            Some(Format::Bar { width, color })
+            Some(Format::Bar {
+                width,
+                color,
+                style,
+            })
         }
         _ => None,
     }

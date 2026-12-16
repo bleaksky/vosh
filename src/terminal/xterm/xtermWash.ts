@@ -63,7 +63,11 @@ function washField(mark: Rgb, ground: Rgb): Rgb {
 
 /** The field of each wash tint, from the 16 colors the terminal draws
  *  in ANSI order and its ground, the way the native renderer finds them. */
-export function washFields(ansi16: readonly string[], ground: string): WashFields {
+export function washFields(
+  ansi16: readonly string[],
+  ground: string,
+  echoField: string | null = null,
+): WashFields {
   const g = parseHex(ground);
   const fields = new Map(
     CANONICAL.map((c, i) => [
@@ -72,8 +76,17 @@ export function washFields(ansi16: readonly string[], ground: string): WashField
     ]),
   );
   fields.set(CARD_TINT, toHex(cardField(parseHex(ansi16[4] ?? '#000000'), g)));
+  if (echoField !== null) fields.set(ECHO_TINT, echoField);
   return fields;
 }
+
+/** The background the echo of a command you send carries while you give
+ *  it a band, ECHO_TINT in the trigger crate (ECHO_SIGNAL in
+ *  maskedInput.ts). With a band its field is the band you chose, and it
+ *  paints from the echo's first cell to the edge, even partway along a
+ *  row a prompt starts. With the band taken away it has no field, and its
+ *  cells show the plain ground. */
+export const ECHO_TINT = '#1d0913';
 
 /** The background a card's rows carry, CARD_TINT in the trigger crate.
  *  A command answers in a card (src-tauri/src/input/card.rs). */
@@ -98,8 +111,12 @@ export function cardField(blue: Rgb, ground: Rgb): Rgb {
 /** Whether a pane fills anew from the scrollback when its wash fields
  *  go from `before` to `after`. xterm keeps the colors a row was written
  *  in, so a wash it painted since its last fill shows the old theme until
- *  it is written again. Nothing washed, or the same fields, keeps it. */
+ *  it is written again. Nothing washed, or the same fields, keeps it. A
+ *  new band for your echoes always fills it, since an echo you sent with
+ *  a band and painted on the plain ground once you took it away takes
+ *  the band again, as the native grid draws it. */
 export function refillsWashes(before: WashFields, after: WashFields, washed: boolean): boolean {
+  if (before.get(ECHO_TINT) !== after.get(ECHO_TINT)) return true;
   if (!washed) return false;
   if (before.size !== after.size) return true;
   for (const [tint, field] of before) if (after.get(tint) !== field) return true;
@@ -252,6 +269,9 @@ export class WashPainter {
   // 'other' once it carries none, and whether it holds text.
   private rowFirst: string | 'other' | null = null;
   private rowText = false;
+  // The echo of a command opened its band partway along the row, after
+  // a prompt, so the row paints in the echo's field from there on.
+  private echoRow = false;
   // An escape an output split.
   private carry = '';
   // Tokens kept back until their row shows text or ends, and while they
@@ -312,6 +332,7 @@ export class WashPainter {
     this.pending = [];
     this.rowFirst = null;
     this.rowText = false;
+    this.echoRow = false;
   }
 
   private take(tok: string): void {
@@ -334,8 +355,8 @@ export class WashPainter {
   private mayWash(tok: string): boolean {
     if (this.rowText || this.rowFirst === 'other' || isText(tok)) return false;
     const params = sgrParams(tok);
-    if (params !== null) return sgrParts(params).some((p) => p.tint && this.isSignal(p.tint));
-    return this.signal !== null && (printable(tok) || erases(tok));
+    if (params !== null) return sgrParts(params).some((p) => p.tint && this.map.has(p.tint));
+    return this.signal !== null && this.map.has(this.signal) && (printable(tok) || erases(tok));
   }
 
   private resolve(washed: boolean): void {
@@ -346,12 +367,15 @@ export class WashPainter {
     this.forced = null;
   }
 
+  /** A tint that never shows as itself: one with a field, and the echo's
+   *  even while it has none. */
   private isSignal(tint: string): boolean {
-    return this.map.has(tint);
+    return this.map.has(tint) || tint === ECHO_TINT;
   }
 
   /** Whether the row in hand washes, as far as it has shown. */
   private washed(): boolean {
+    if (this.echoRow) return true;
     if (this.rowFirst === 'other') return false;
     if (this.rowText) return this.rowFirst !== null;
     return this.forced === true;
@@ -360,7 +384,11 @@ export class WashPainter {
   /** The field of the row in hand, which only a washed row asks for. */
   private rowField(): string {
     this.onWash();
-    const tint = this.rowFirst !== null && this.rowFirst !== 'other' ? this.rowFirst : this.signal;
+    const tint = this.echoRow
+      ? ECHO_TINT
+      : this.rowFirst !== null && this.rowFirst !== 'other'
+        ? this.rowFirst
+        : this.signal;
     return fieldSgr(this.map.get(tint ?? '') ?? '#000000');
   }
 
@@ -387,6 +415,7 @@ export class WashPainter {
       }
       this.rowFirst = null;
       this.rowText = false;
+      this.echoRow = false;
       this.out += tok;
       return;
     }
@@ -396,7 +425,10 @@ export class WashPainter {
       return;
     }
     if (printable(tok) || erases(tok)) {
-      if (this.rowFirst === null) this.rowFirst = this.signal ?? 'other';
+      // A signal with no field opens no wash.
+      if (this.rowFirst === null) {
+        this.rowFirst = this.signal !== null && this.map.has(this.signal) ? this.signal : 'other';
+      }
       if (isText(tok)) this.rowText = true;
       const bg = this.wanted();
       if (bg !== null) this.setBg(bg);
@@ -413,6 +445,11 @@ export class WashPainter {
       const n = code === '' ? 0 : Number(code);
       if (part.tint && this.isSignal(part.tint)) {
         this.signal = part.tint;
+        // An echo with a band that starts after a prompt opens its band
+        // where it starts.
+        if (part.tint === ECHO_TINT && this.rowFirst === 'other' && this.map.has(ECHO_TINT)) {
+          this.echoRow = true;
+        }
         const bg = this.washed() ? this.rowField() : GROUND;
         items.push(bg);
         this.outBg = bg;

@@ -32,7 +32,7 @@ use atlas::{AtlasFonts, GlyphAtlas};
 use bands::{draw_bands, prompt_reach, set_stage};
 use decor::decor;
 use frame::{build_frame, split_regions, CellInstance, FrameInputs};
-use style::{ansi16, chrome_paint, drawn_char, theme_bg, wants_bold_font};
+use style::{ansi16, chrome_paint, drawn_char, echo_band, theme_bg, wants_bold_font};
 
 /// Where the pane sits inside the render target, in device pixels. The
 /// macOS underlay surface spans the whole window, so the grid draws at the
@@ -506,6 +506,8 @@ impl CellRenderer {
             chrome: chrome_paint(),
             wash_ground: theme_bg(),
             wash_palette: std::array::from_fn(ansi16),
+            echo_band: echo_band(),
+            mark_hover: crate::native::surface::pointer::hover_mark(),
             bands,
             reach: prompt_reach(),
         };

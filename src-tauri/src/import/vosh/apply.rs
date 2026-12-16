@@ -119,7 +119,8 @@ pub(crate) async fn apply_import<R: tauri::Runtime>(
         if state.relaunch_pending.load(Ordering::Acquire) {
             return Err(IMPORT_MIGRATION_PENDING.into());
         }
-        write(state, file_name, text, add_as, name, logins).await?
+        // Boxed, since the whole profile it writes makes a large future.
+        Box::pin(write(state, file_name, text, add_as, name, logins)).await?
     };
     // What the plugins print and send, and the events, go once the lock
     // lets go, since a send takes the session's slot.

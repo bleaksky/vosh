@@ -31,6 +31,7 @@ mod strings;
 mod test_support;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
+mod types;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -49,6 +50,7 @@ use limits::{Limits, Stop};
 pub use owner::Owner;
 use owner::Site;
 use state::{CallInfo, EngineState};
+pub use types::EDITOR_TYPES;
 
 /// One Lua-defined trigger: a regex matched against incoming MUD lines and
 /// the registry id of the Lua callback to invoke when it fires. Its name
@@ -109,6 +111,45 @@ impl ScriptOutcome {
         self.failed |= later.failed;
         self.stopped.extend(later.stopped);
     }
+}
+
+/// What the `mud.on_complete` functions gave one Tab.
+#[derive(Debug, Default)]
+pub struct Completed {
+    /// The words to offer first, in the order the functions gave them.
+    pub words: Vec<String>,
+    /// What the functions queued, such as an error or a print.
+    pub outcome: ScriptOutcome,
+}
+
+/// The words a `mud.on_complete` function gave: nil gives none, and a
+/// list gives its text and numbers, without the blank ones.
+fn completion_words(value: Value) -> mlua::Result<Vec<String>> {
+    let list = match value {
+        Value::Nil => return Ok(Vec::new()),
+        Value::Table(list) => list,
+        _ => {
+            return Err(mlua::Error::RuntimeError(
+                "a mud.on_complete function gives a list of words or nil".into(),
+            ))
+        }
+    };
+    let mut words = Vec::new();
+    for item in list.sequence_values::<Value>() {
+        let word = match item? {
+            Value::String(text) => text.to_str()?.trim().to_string(),
+            Value::Integer(n) => n.to_string(),
+            Value::Number(n) => n.to_string(),
+            _ => continue,
+        };
+        if !word.is_empty() && word.len() <= limits::NAME_BYTES {
+            words.push(word);
+        }
+        if words.len() >= limits::COMPLETE_WORDS {
+            break;
+        }
+    }
+    Ok(words)
 }
 
 /// What one round of Lua timers did.
@@ -190,6 +231,8 @@ pub struct ScriptEngine {
     limits: Arc<Limits>,
     triggers: Vec<LuaTrigger>,
     gmcp_subs: HashMap<String, Vec<i64>>,
+    /// The functions `mud.on_complete` added, in the order they came.
+    complete_subs: Vec<i64>,
     /// The plugins and loose scripts that loaded, in the order they first
     /// loaded, which `#script reload` follows.
     loaded_scripts: Vec<Owner>,
@@ -253,6 +296,7 @@ impl ScriptEngine {
             limits,
             triggers: Vec::new(),
             gmcp_subs: HashMap::new(),
+            complete_subs: Vec::new(),
             loaded_scripts: Vec::new(),
             stopped: HashMap::new(),
             envs,
@@ -704,6 +748,45 @@ impl ScriptEngine {
         })
     }
 
+    /// The words the `mud.on_complete` functions give for `word`, the
+    /// word before the caret, in `line`, the whole command line, as one
+    /// event. Each function gets the word and the line and gives a list
+    /// of words, or nil. Words that do not start with `word`, ignoring
+    /// case, and words given twice drop, and at most
+    /// [`limits::COMPLETE_WORDS`] come back. A function that fails or
+    /// gives something else adds no words, and its error shows.
+    pub fn complete(&mut self, word: &str, line: &str) -> Completed {
+        let ids = self.complete_subs.clone();
+        if ids.is_empty() {
+            return Completed::default();
+        }
+        self.in_event(Event::Complete, |engine| {
+            let mut done = Completed::default();
+            let lower = word.to_lowercase();
+            for callback_id in ids {
+                let site = Site::Complete { callback_id };
+                let mut given = Vec::new();
+                let handled = engine.run_callback_with(callback_id, &site, |_, func| {
+                    let words: Value = func.call((word, line))?;
+                    given = completion_words(words)?;
+                    Ok(())
+                });
+                done.outcome.append(handled.outcome());
+                for candidate in given {
+                    let fits = candidate.to_lowercase().starts_with(&lower);
+                    let fresh = !done
+                        .words
+                        .iter()
+                        .any(|w| w.eq_ignore_ascii_case(&candidate));
+                    if fits && fresh && done.words.len() < limits::COMPLETE_WORDS {
+                        done.words.push(candidate);
+                    }
+                }
+            }
+            done
+        })
+    }
+
     /// Run the function of the button a click named by `click`, the id
     /// its pane sent the page, as an event of its own. A click on a
     /// button the pane no longer shows runs nothing, so a pane drawn
@@ -777,6 +860,18 @@ impl ScriptEngine {
         site: &Site,
         arg: impl FnOnce(&Lua) -> mlua::Result<Value>,
     ) -> Handled {
+        self.run_callback_with(callback_id, site, |lua, func| func.call::<()>(arg(lua)?))
+    }
+
+    /// Run the function `callback_id` holds as [`Self::run_callback`]
+    /// does, with `body` making the call, so it can pass more than one
+    /// argument and keep what the function gives.
+    fn run_callback_with(
+        &mut self,
+        callback_id: i64,
+        site: &Site,
+        body: impl FnOnce(&Lua, Function) -> mlua::Result<()>,
+    ) -> Handled {
         let owner = match self.state.cell.lock() {
             Ok(s) => s.callbacks.get(&callback_id).map(|cb| cb.owner.clone()),
             Err(_) => None,
@@ -810,7 +905,7 @@ impl ScriptEngine {
                 }
             };
             match func {
-                Some(func) => func.call::<()>(arg(lua)?),
+                Some(func) => body(lua, func),
                 None => Ok(()),
             }
         });
@@ -994,6 +1089,7 @@ impl ScriptEngine {
             subs.retain(|id| !ids.contains(id));
         }
         self.gmcp_subs.retain(|_, subs| !subs.is_empty());
+        self.complete_subs.retain(|id| !ids.contains(id));
         cancels
     }
 
@@ -1074,6 +1170,9 @@ impl ScriptEngine {
                 } => {
                     fresh.push((package.clone(), callback_id));
                     self.gmcp_subs.entry(package).or_default().push(callback_id);
+                }
+                Action::SubscribeComplete { callback_id } => {
+                    self.complete_subs.push(callback_id);
                 }
                 // The function a cancelled timer would have called goes
                 // now, and the session drops the schedule when it applies
@@ -1263,9 +1362,193 @@ mod tests {
     }
 
     #[test]
+    fn skip_log_acts_on_the_line_and_pause_and_resume_act_anywhere() {
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r#"mud.trigger("quiet", "hungry", function() mud.skip_log() end)"#,
+            "t",
+        )
+        .unwrap();
+        assert_eq!(
+            e.match_line("You are hungry.").unwrap().actions,
+            vec![Action::SkipLog]
+        );
+        let typed = e.eval("mud.pause_log() mud.resume_log()", "=#lua");
+        assert_eq!(typed.actions, vec![Action::PauseLog, Action::ResumeLog]);
+    }
+
+    #[test]
+    fn mark_takes_a_theme_color_or_a_hex_color_on_a_line() {
+        use vosh_automation::trigger::MarkColor;
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r##"
+            mud.trigger("food", "hungry", function() mud.mark("Red") end)
+            mud.trigger("own", "thirsty", function() mud.mark("#e0a0ff") end)
+            mud.trigger("bad", "sick", function() mud.mark("plaid") end)
+            "##,
+            "t",
+        )
+        .unwrap();
+        assert_eq!(
+            e.match_line("You are hungry.").unwrap().actions,
+            vec![Action::Mark {
+                owner: Owner::Typed,
+                color: MarkColor::parse("red").unwrap()
+            }]
+        );
+        assert!(matches!(
+            &e.match_line("You are thirsty.").unwrap().actions[..],
+            [Action::Mark { color, .. }] if *color == MarkColor::parse("#e0a0ff").unwrap()
+        ));
+        let bad = e.match_line("You feel less sick.");
+        assert!(bad.failed);
+        assert!(
+            matches!(&bad.actions[..], [Action::Error { text, .. }]
+                if text.contains("mud.mark needs a color")),
+            "{:?}",
+            bad.actions
+        );
+    }
+
+    #[test]
+    fn on_complete_gives_the_words_that_fit_first_and_once() {
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r#"
+            mud.on_complete(function(word, line)
+                if line:match("^cast ") then return { "armor", "Bless", "blindness", 7 } end
+            end)
+            mud.on_complete(function() return { "bless", "blur" } end)
+            "#,
+            "t",
+        )
+        .unwrap();
+        let done = e.complete("bl", "cast bl");
+        assert_eq!(done.words, ["Bless", "blindness", "blur"]);
+        assert!(
+            done.outcome.actions.is_empty(),
+            "{:?}",
+            done.outcome.actions
+        );
+        // Only the second function gives words outside `cast`.
+        assert_eq!(e.complete("bl", "look bl").words, ["bless", "blur"]);
+    }
+
+    #[test]
+    fn a_completion_handler_that_fails_shows_its_error_and_the_rest_still_give() {
+        let mut e = ScriptEngine::new().unwrap();
+        e.eval(
+            r#"
+            mud.on_complete(function() return "bless" end)
+            mud.on_complete(function() error("no words") end)
+            mud.on_complete(function() return { "blur" } end)
+            "#,
+            "t",
+        )
+        .unwrap();
+        let done = e.complete("b", "b");
+        assert_eq!(done.words, ["blur"]);
+        let errors: Vec<&str> = done
+            .outcome
+            .actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::Error { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(errors.len(), 2, "{errors:?}");
+        assert!(
+            errors[0].contains("gives a list of words or nil"),
+            "{errors:?}"
+        );
+        assert!(errors[1].contains("no words"), "{errors:?}");
+    }
+
+    #[test]
+    fn a_plugin_loaded_again_keeps_one_completion_handler() {
+        let mut e = ScriptEngine::new().unwrap();
+        let owner = Owner::Plugin("spells".into());
+        let code = r#"mud.on_complete(function() return { "bless" } end)"#;
+        assert!(
+            !e.load_script(owner.clone(), "@spells/main.lua", code)
+                .failed
+        );
+        assert!(!e.load_script(owner, "@spells/main.lua", code).failed);
+        assert_eq!(e.complete("b", "b").words, ["bless"]);
+        assert_eq!(e.complete("x", "x").words, Vec::<String>::new());
+    }
+
+    #[test]
+    fn play_sound_and_play_music_name_a_file_and_take_their_options() {
+        let mut e = ScriptEngine::new().unwrap();
+        let out = e.eval(
+            r#"
+            mud.play_sound("sounds/Rain.OGG")
+            mud.play_sound("hit.wav", { volume = 3 })
+            mud.play_music("music/town.mp3", { volume = 0.5, loop = false })
+            mud.stop_music()
+            "#,
+            "=#lua",
+        );
+        assert_eq!(
+            out.actions,
+            vec![
+                Action::PlaySound {
+                    owner: Owner::Typed,
+                    file: "sounds/Rain.OGG".into(),
+                    volume: 1.0
+                },
+                Action::PlaySound {
+                    owner: Owner::Typed,
+                    file: "hit.wav".into(),
+                    volume: 1.0
+                },
+                Action::PlayMusic {
+                    owner: Owner::Typed,
+                    file: "music/town.mp3".into(),
+                    volume: 0.5,
+                    looped: false
+                },
+                Action::StopMusic,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_sound_outside_its_folder_or_of_another_kind_stops_the_call() {
+        let mut e = ScriptEngine::new().unwrap();
+        for file in [
+            "../secret.wav",
+            "/etc/rain.wav",
+            "sounds\\rain.wav",
+            "notes.txt",
+            "rain",
+            "",
+        ] {
+            let out = e.eval(&format!("mud.play_sound({file:?})"), "=#lua");
+            assert!(out.failed, "{file}");
+            assert!(
+                matches!(&out.actions[..], [Action::Error { text, .. }]
+                    if text.contains("needs a .wav, .mp3, .ogg or .flac file")),
+                "{file}: {:?}",
+                out.actions
+            );
+        }
+        let out = e.eval("mud.play_music('a.ogg', { volume = 'loud' })", "=#lua");
+        assert!(out.failed);
+    }
+
+    #[test]
     fn gag_and_replace_refuse_to_run_away_from_a_line() {
         let mut e = ScriptEngine::new().unwrap();
-        for (code, name) in [("mud.gag()", "gag"), ("mud.replace('hi')", "replace")] {
+        for (code, name) in [
+            ("mud.gag()", "gag"),
+            ("mud.replace('hi')", "replace"),
+            ("mud.skip_log()", "skip_log"),
+            ("mud.mark('cyan')", "mark"),
+        ] {
             let typed = e.eval(code, "=#lua");
             assert!(typed.failed, "{code}");
             assert!(

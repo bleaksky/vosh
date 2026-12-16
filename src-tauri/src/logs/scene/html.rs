@@ -127,6 +127,18 @@ fn slot(color: Color) -> Option<u8> {
 /// terminal draws a MUD's bold. Inverse swaps the text and its ground.
 fn open_span(attrs: &Attributes, used: &mut BTreeSet<String>) -> Option<String> {
     let (mut fg, mut bg) = (attrs.fg, attrs.bg);
+    // The band of a sent command is a signal for the renderers, and a
+    // scene shows the echo on the plain ground.
+    let (er, eg, eb) = vosh_automation::trigger::ECHO_TINT;
+    if bg
+        == (Color::Rgb {
+            r: er,
+            g: eg,
+            b: eb,
+        })
+    {
+        bg = Color::Default;
+    }
     if attrs.bold {
         if let Some(n @ 0..=7) = slot(fg) {
             fg = Color::Indexed16(n + 8);
@@ -311,6 +323,18 @@ mod tests {
             meta: "Orla in The Forsaken Lands, October 3, 2026, from 21:14 to 21:15",
             footer: "Saved from Vosh.",
         }
+    }
+
+    #[test]
+    fn the_echo_of_a_sent_command_shows_on_the_plain_ground() {
+        let lines =
+            [b"\x1b[90;48;2;29;9;19m\xe2\x9d\xaf \x1b[0m\x1b[48;2;29;9;19mlook\x1b[0m".to_vec()];
+        let html = render(&lines, &header(), &palette());
+        assert!(!html.contains("#1d0913"), "{html}");
+        assert!(
+            html.contains("<pre><span class=\"c8\">\u{276f} </span>look</pre>"),
+            "{html}"
+        );
     }
 
     #[test]

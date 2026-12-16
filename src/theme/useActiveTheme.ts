@@ -12,11 +12,12 @@ import { findTheme, onCustomThemesChanged, type AppTheme } from './themes';
 // snapshot holds still between applies.
 
 function subscribe(cb: () => void): () => void {
-  const observer = new MutationObserver(cb);
-  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  // A test page with no MutationObserver hears the theme list only.
+  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(cb);
+  observer?.observe(document.documentElement, { attributeFilter: ['data-theme'] });
   const stopList = onCustomThemesChanged(cb);
   return () => {
-    observer.disconnect();
+    observer?.disconnect();
     stopList();
   };
 }
@@ -26,5 +27,5 @@ function snapshot(): AppTheme {
 }
 
 export function useActiveTheme(): AppTheme {
-  return useSyncExternalStore(subscribe, snapshot);
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

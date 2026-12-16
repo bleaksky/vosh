@@ -51,7 +51,7 @@ describe('the help sidebar', () => {
     expect(html).toContain('role="listbox"');
     expect(html.match(/role="option"/g)).toHaveLength(rankTopics('prompt').length);
     expect(html).toMatch(
-      /aria-selected="true"[^>]*>.*?<span class="st-nav-label">Choose where your prompt shows<\/span><span[^>]*>, in Shape the window<\/span>/,
+      /aria-selected="true"[^>]*>.*?<span class="st-nav-label">Choose where your prompt shows<\/span><span[^>]*>, in Layout<\/span>/,
     );
     // The keycaps leave while the search holds text.
     expect(html).not.toContain('keycap');

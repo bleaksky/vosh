@@ -113,3 +113,144 @@ fn the_lua_script_of_a_trigger_you_keep_changes_its_line() {
         "{out:?}"
     );
 }
+
+/// What one line shows and the rows it logs, through the line step.
+fn shown_and_logged(p: &mut Profile, c: &mut Connection, line: &str) -> (String, Vec<String>) {
+    let mut batch = ReadBatch::new(false);
+    let _ = line_step(
+        p,
+        c,
+        &mut batch,
+        Line {
+            bytes: line.as_bytes().to_vec(),
+            painted: None,
+        },
+        vosh_protocol::ansi::plain_text(line.as_bytes()),
+        Instant::now(),
+        Some(1),
+    );
+    let shown = plain(&batch.out.bytes);
+    (shown, batch.log.into_iter().map(|row| row.text).collect())
+}
+
+#[test]
+fn skip_log_keeps_a_line_that_shows_out_of_the_log_and_only_that_line() {
+    let (mut p, mut c) =
+        with_plugin(r#"mud.trigger("quiet", "hungry", function() mud.skip_log() end)"#);
+    let (out, log) = shown_and_logged(&mut p, &mut c, HUNGRY);
+    assert!(out.contains(HUNGRY), "{out:?}");
+    assert!(log.is_empty(), "{log:?}");
+    let (_, log) = shown_and_logged(&mut p, &mut c, RAVEN);
+    assert_eq!(log, [RAVEN]);
+}
+
+#[test]
+fn pause_log_stops_the_rows_until_resume_log_and_says_so_once() {
+    let (mut p, mut c) = (Profile::default(), Connection::default());
+    let paused = c.script.eval("mud.pause_log() mud.pause_log()", "=#lua");
+    let apply = script::apply_actions(&mut p, &mut c, paused);
+    assert_eq!(apply.echoes, [crate::input::said("log paused")]);
+    let (out, log) = shown_and_logged(&mut p, &mut c, RAVEN);
+    assert!(
+        out.contains(RAVEN),
+        "a paused log still shows the line: {out:?}"
+    );
+    assert!(log.is_empty(), "{log:?}");
+    let resumed = c.script.eval("mud.resume_log()", "=#lua");
+    let apply = script::apply_actions(&mut p, &mut c, resumed);
+    assert_eq!(apply.echoes, [crate::input::said("log resumed")]);
+    let (_, log) = shown_and_logged(&mut p, &mut c, RAVEN);
+    assert_eq!(log, [RAVEN]);
+}
+
+/// A trigger on `pattern` with no actions.
+fn bare(name: &str, pattern: &str) -> Trigger {
+    Trigger {
+        actions: Vec::new(),
+        ..Trigger::new(name, pattern, TriggerAction::Gag)
+    }
+}
+
+/// What one line sends the terminal, routes to a pane, logs and keeps
+/// for scrollback, through the line step.
+fn every_way(p: &mut Profile, c: &mut Connection, line: &str) -> (String, String, String, String) {
+    let mut batch = ReadBatch::new(false);
+    let step = line_step(
+        p,
+        c,
+        &mut batch,
+        Line {
+            bytes: line.as_bytes().to_vec(),
+            painted: None,
+        },
+        vosh_protocol::ansi::plain_text(line.as_bytes()),
+        Instant::now(),
+        Some(1),
+    );
+    let out = String::from_utf8_lossy(&batch.out.bytes).into_owned();
+    let step = step.into_iter().next().expect("one step");
+    let routed = step.result.display.clone().unwrap_or_default();
+    let logged: Vec<String> = batch.log.into_iter().map(|row| row.text).collect();
+    let kept = step
+        .scrollback
+        .iter()
+        .map(|row| String::from_utf8_lossy(row).into_owned())
+        .collect();
+    (out, routed, logged.join("\n"), kept)
+}
+
+#[test]
+fn a_marked_line_carries_its_mark_to_the_terminal_and_scrollback_only() {
+    let (mut p, mut c) = (Profile::default(), Connection::default());
+    p.triggers
+        .set(Trigger {
+            group: Some("chat".into()),
+            mark: vosh_automation::trigger::MarkColor::parse("magenta"),
+            ..bare("says", r"^\w+ says '")
+        })
+        .unwrap();
+    let line = "Tolliver says 'The day has begun.'";
+    let (out, routed, logged, kept) = every_way(&mut p, &mut c, line);
+    let mark = format!("\x1b]7717;m;magenta;t;says;chat\x07{line}\x1b]7717;n\x07");
+    assert!(out.contains(&mark), "{out:?}");
+    assert!(kept.contains(&mark), "{kept:?}");
+    // A pane and the log get the line with no mark.
+    assert_eq!(routed, line);
+    assert_eq!(logged, line);
+    // A line no marking trigger matched shows plain.
+    let (out, ..) = every_way(&mut p, &mut c, HUNGRY);
+    assert!(!out.contains("7717;m"), "{out:?}");
+}
+
+#[test]
+fn a_mark_from_lua_wins_and_names_its_plugin_and_a_preset_names_its_preset() {
+    let (mut p, mut c) =
+        with_plugin(r##"mud.trigger("food", "hungry", function() mud.mark("#e0a0ff") end)"##);
+    p.triggers
+        .set(Trigger {
+            preset: Some("healing_basics".into()),
+            mark: vosh_automation::trigger::MarkColor::parse("cyan"),
+            ..bare("cure.hunger", "hungry")
+        })
+        .unwrap();
+    let (out, ..) = every_way(&mut p, &mut c, HUNGRY);
+    assert!(
+        out.contains(&format!(
+            "\x1b]7717;m;#e0a0ff;s;tidy;\x07{HUNGRY}\x1b]7717;n\x07"
+        )),
+        "{out:?}"
+    );
+    let (mut p, mut c) = (Profile::default(), Connection::default());
+    p.triggers
+        .set(Trigger {
+            preset: Some("healing_basics".into()),
+            mark: vosh_automation::trigger::MarkColor::parse("cyan"),
+            ..bare("cure.hunger", "hungry")
+        })
+        .unwrap();
+    let (out, ..) = every_way(&mut p, &mut c, HUNGRY);
+    assert!(
+        out.contains("\x1b]7717;m;cyan;p;cure.hunger;healing_basics\x07"),
+        "{out:?}"
+    );
+}

@@ -110,9 +110,15 @@ describe('Mark before your commands', () => {
 
   it('builds each echo with the bytes the quick key echo uses', () => {
     for (const { about, ui, command, echo } of echoMarks.cases) {
-      const config = normalizeUiConfig(ui as RawUiConfig);
+      const config = normalizeUiConfig(ui as unknown as RawUiConfig);
       const options = echoMarkOptionsOf(config);
-      const built = commandEcho(command, config.input_echo_color, echoMark(options), options.dim);
+      const built = commandEcho(
+        command,
+        config.input_echo_color,
+        echoMark(options),
+        options.dim,
+        options.band !== 'none',
+      );
       expect(built, about).toBe(`${echo}\r\n`);
     }
   });

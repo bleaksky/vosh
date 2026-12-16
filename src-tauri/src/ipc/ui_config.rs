@@ -68,6 +68,8 @@ pub(crate) struct UiConfigPayload {
     pub input_echo_mark_text: String,
     pub input_echo_mark_color: Option<String>,
     pub input_echo_dim: bool,
+    pub input_echo_band: String,
+    pub input_echo_band_color: Option<String>,
     pub input_line_mark: bool,
     pub paste_line_delay_ms: u32,
     pub send_pace: bool,
@@ -82,6 +84,11 @@ pub(crate) struct UiConfigPayload {
     /// `theme`, `tint` or `own`.
     pub input_line_background: String,
     pub input_line_background_color: Option<String>,
+    /// `band`, `box`, `outline`, `lines` or `rule`.
+    pub input_line_look: String,
+    /// `theme`, `tint`, `own` or `none`.
+    pub prompt_band_background: String,
+    pub prompt_band_background_color: Option<String>,
     /// 0 follows the terminal size.
     pub input_line_size: TextPx,
     pub input_type_colors: bool,
@@ -116,6 +123,8 @@ pub(crate) struct UiConfigPayload {
     pub vitals_text_previous: Vec<String>,
     /// Show each hit.
     pub vitals_hit: bool,
+    pub vitals_by_fill: bool,
+    pub vitals_glyphs: String,
     /// The style your 0.7 vitals grew into, `text`, `gauges`, `pips`,
     /// `line` or `rows`, which the gallery marks Yours in 0.7. Left out
     /// when they give no clue. Read only, nothing saves it.
@@ -133,6 +142,8 @@ pub(crate) struct UiConfigPayload {
     pub affects_style: String,
     pub affects_marker: String,
     pub affects_tint: bool,
+    pub script_sound: bool,
+    pub script_volume: u32,
     pub affects_running_out_hours: u32,
     pub affects_almost_gone_hours: u32,
     /// The share of the terminal column the snoop split takes.
@@ -190,6 +201,8 @@ impl UiConfigPayload {
             input_echo_mark_text: ui.input_echo_mark_text.clone(),
             input_echo_mark_color: ui.input_echo_mark_color.clone(),
             input_echo_dim: ui.input_echo_dim,
+            input_echo_band: ui.input_echo_band.clone(),
+            input_echo_band_color: ui.input_echo_band_color.clone(),
             input_line_mark: ui.input_line_mark,
             paste_line_delay_ms: ui.paste_line_delay_ms,
             send_pace: ui.send_pace,
@@ -203,6 +216,9 @@ impl UiConfigPayload {
             input_line_color: ui.input_line_color.clone(),
             input_line_background: ui.input_line_background.clone(),
             input_line_background_color: ui.input_line_background_color.clone(),
+            input_line_look: ui.input_line_look.clone(),
+            prompt_band_background: ui.prompt_band_background.clone(),
+            prompt_band_background_color: ui.prompt_band_background_color.clone(),
             input_line_size: ui.input_line_size,
             input_type_colors: ui.input_type_colors,
             input_type_alias_color: ui.input_type_alias_color.clone(),
@@ -225,6 +241,8 @@ impl UiConfigPayload {
             vitals_text: ui.vitals_text.clone(),
             vitals_text_previous: ui.vitals_text_previous.clone(),
             vitals_hit: ui.vitals_hit,
+            vitals_by_fill: ui.vitals_by_fill,
+            vitals_glyphs: ui.vitals_glyphs.clone(),
             vitals_legacy_style: ui.vitals.legacy_style(),
             vitals_legacy_text: ui.vitals.legacy_text(),
             chip_style: ui.chip_style.clone(),
@@ -236,6 +254,8 @@ impl UiConfigPayload {
             affects_style: ui.affects_style.clone(),
             affects_marker: ui.affects_marker.clone(),
             affects_tint: ui.affects_tint,
+            script_sound: ui.script_sound,
+            script_volume: ui.script_volume,
             affects_running_out_hours: ui.affects_running_out_hours,
             affects_almost_gone_hours: ui.affects_almost_gone_hours,
             snoop_share: ui.snoop_share,
@@ -311,6 +331,8 @@ pub(crate) enum UiField {
     InputEchoMarkText(String),
     InputEchoMarkColor(Option<String>),
     InputEchoDim(bool),
+    InputEchoBand(String),
+    InputEchoBandColor(Option<String>),
     InputLineMark(bool),
     PasteLineDelayMs(u32),
     SendPace(bool),
@@ -324,6 +346,9 @@ pub(crate) enum UiField {
     InputLineColor(Option<String>),
     InputLineBackground(String),
     InputLineBackgroundColor(Option<String>),
+    InputLineLook(String),
+    PromptBandBackground(String),
+    PromptBandBackgroundColor(Option<String>),
     InputLineSize(TextPx),
     InputTypeColors(bool),
     InputTypeAliasColor(Option<String>),
@@ -349,6 +374,8 @@ pub(crate) enum UiField {
     VitalsText(String),
     VitalsTextPrevious(Vec<String>),
     VitalsHit(bool),
+    VitalsByFill(bool),
+    VitalsGlyphs(String),
     ChipStyle(String),
     StatusStyle(String),
     PanelSide(String),
@@ -358,6 +385,8 @@ pub(crate) enum UiField {
     AffectsStyle(String),
     AffectsMarker(String),
     AffectsTint(bool),
+    ScriptSound(bool),
+    ScriptVolume(u32),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_affects_running_out_hours")]
     AffectsRunningOutHours(u32),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_affects_almost_gone_hours")]
@@ -409,7 +438,12 @@ async fn set_fields(
         let lines = p.ui.scrollback_lines;
         let mark = crate::input::echo_mark(&p.ui);
         let pace = crate::session::pace::pace_of(&p.ui);
+        let sound = (p.ui.script_sound, p.ui.script_volume);
         apply_fields(&mut p.ui, fields);
+        // A new Script sound reaches the sounds and music that play.
+        if (p.ui.script_sound, p.ui.script_volume) != sound {
+            crate::audio::set_level(p.ui.script_sound, p.ui.script_volume);
+        }
         // A new pace reaches every session on the profile at its next poll.
         let paced = crate::session::pace::pace_of(&p.ui);
         if paced != pace {
@@ -511,6 +545,10 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
                 ui.input_echo_mark_color = cfg::normalize_optional_color(v);
             }
             UiField::InputEchoDim(v) => ui.input_echo_dim = v,
+            UiField::InputEchoBand(v) => ui.input_echo_band = cfg::coerce_input_echo_band(v),
+            UiField::InputEchoBandColor(v) => {
+                ui.input_echo_band_color = cfg::normalize_optional_color(v);
+            }
             UiField::InputLineMark(v) => ui.input_line_mark = v,
             UiField::PasteLineDelayMs(v) => {
                 ui.paste_line_delay_ms = cfg::coerce_paste_line_delay_ms(v);
@@ -533,6 +571,13 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             }
             UiField::InputLineBackgroundColor(v) => {
                 ui.input_line_background_color = cfg::normalize_optional_color(v);
+            }
+            UiField::InputLineLook(v) => ui.input_line_look = cfg::coerce_input_line_look(v),
+            UiField::PromptBandBackground(v) => {
+                ui.prompt_band_background = cfg::coerce_prompt_band_background(v);
+            }
+            UiField::PromptBandBackgroundColor(v) => {
+                ui.prompt_band_background_color = cfg::normalize_optional_color(v);
             }
             UiField::InputLineSize(v) => ui.input_line_size = cfg::coerce_input_line_size(v),
             UiField::InputTypeColors(v) => ui.input_type_colors = v,
@@ -566,6 +611,8 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
                 ui.vitals_text_previous = cfg::normalize_vitals_text_previous(v);
             }
             UiField::VitalsHit(v) => ui.vitals_hit = v,
+            UiField::VitalsByFill(v) => ui.vitals_by_fill = v,
+            UiField::VitalsGlyphs(v) => ui.vitals_glyphs = cfg::coerce_vitals_glyphs(v),
             UiField::ChipStyle(v) => ui.chip_style = cfg::coerce_chip_style(v),
             UiField::StatusStyle(v) => ui.status_style = cfg::coerce_status_style(v),
             UiField::PanelSide(v) => ui.panel_side = cfg::coerce_panel_side(v),
@@ -575,6 +622,8 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
             UiField::AffectsMarker(v) => ui.affects_marker = cfg::coerce_affects_marker(v),
             UiField::AffectsTint(v) => ui.affects_tint = v,
+            UiField::ScriptSound(v) => ui.script_sound = v,
+            UiField::ScriptVolume(v) => ui.script_volume = v.min(100),
             UiField::AffectsRunningOutHours(v) => ui.affects_running_out_hours = v,
             UiField::AffectsAlmostGoneHours(v) => ui.affects_almost_gone_hours = v,
             UiField::SnoopShare(v) => ui.snoop_share = cfg::coerce_snoop_share(v),
@@ -1271,7 +1320,16 @@ mod tests {
         ui.input_line_background = "own".into();
         ui.input_line_background_color = Some("#1d1f21".into());
         ui.input_line_size = TextPx::whole(18);
+        ui.input_line_look = "outline".into();
+        ui.prompt_band_background = "none".into();
+        ui.prompt_band_background_color = Some("#2b303b".into());
         let back = through_payload(&ui);
+        assert_eq!(back.input_line_look, "outline");
+        assert_eq!(back.prompt_band_background, "none");
+        assert_eq!(
+            back.prompt_band_background_color.as_deref(),
+            Some("#2b303b")
+        );
         assert!(!back.input_caret_blink);
         assert_eq!(back.input_caret_color.as_deref(), Some("#c6a46a"));
         assert_eq!(back.input_line_color.as_deref(), Some("#d8dee9"));
@@ -1280,10 +1338,14 @@ mod tests {
         assert_eq!(back.input_line_size, TextPx::whole(18));
         ui.input_caret_color = Some("  ".into());
         ui.input_line_background = "glass".into();
+        ui.input_line_look = "pill".into();
+        ui.prompt_band_background = "glass".into();
         ui.input_line_size = TextPx::whole(3);
         let back = through_payload(&ui);
         assert_eq!(back.input_caret_color, None);
         assert_eq!(back.input_line_background, "theme");
+        assert_eq!(back.input_line_look, "band");
+        assert_eq!(back.prompt_band_background, "theme");
         assert_eq!(back.input_line_size, TextPx::whole(6));
     }
 

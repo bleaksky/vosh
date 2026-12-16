@@ -299,3 +299,26 @@ pub(crate) async fn lua_pane_click<R: tauri::Runtime>(
     crate::session::effects::deliver_detached(&app, &session, apply).await;
     Ok(())
 }
+
+/// The words the `mud.on_complete` functions of `session`, or of the
+/// selected session, give for `word`, the word before the caret, in
+/// `line`, the whole command line. The command line offers them first
+/// on Tab. What the functions print or fail with shows in the terminal.
+#[tauri::command]
+pub(crate) async fn lua_complete<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, SharedState>,
+    word: String,
+    line: String,
+    session: Option<SessionId>,
+) -> Result<Vec<String>, String> {
+    let session = state.session(session)?;
+    let (words, apply) = {
+        let mut p = session.lock_profile().await;
+        let mut c = session.connection.lock();
+        let (words, apply) = crate::script::run_complete(&mut p, &mut c, &word, &line);
+        (words, apply.ran_under(p.open()))
+    };
+    crate::session::effects::deliver_detached(&app, &session, apply).await;
+    Ok(words)
+}

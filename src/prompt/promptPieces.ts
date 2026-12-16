@@ -258,7 +258,7 @@ export function customColor(hex: string): PromptColorChoice | null {
 export const THEME_HINT =
   'Theme colors follow your theme. A custom color stays the same everywhere.';
 export const BY_VALUE_HINT =
-  "By value uses your theme's green, yellow, and red. It turns yellow below two thirds and red below one third.";
+  'By value is green when full. It turns yellow below 80%, orange below 60%, red below 40%, and dark red below 20%.';
 export const STEPS_HINT =
   'By steps runs from red to green in eleven fixed colors, one for each tenth of the value.';
 
@@ -301,19 +301,21 @@ export function rowsOf(piece: Pick<PromptPiece, 'kind' | 'format' | 'forms' | 'u
   showAs: boolean;
   text: boolean;
   width: boolean;
+  look: boolean;
   color: boolean;
   background: boolean;
   style: boolean;
   underline: boolean;
 } {
   const value = piece.kind === 'value' || piece.kind === 'cur_max' || piece.kind === 'percent';
-  const bar = piece.format === 'bar';
+  const bar = piece.format === 'bar' || piece.format === 'inset' || piece.format === 'classic';
   const breaks = piece.kind === 'nl' || piece.kind === 'right';
   const style = !breaks && !bar;
   return {
     showAs: value && piece.forms.length > 0,
     text: piece.kind === 'text',
     width: bar,
+    look: bar,
     color: !breaks,
     background: !breaks,
     style,

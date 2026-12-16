@@ -4,8 +4,11 @@ import {
   ECHO_MARK_TEXT_MAX,
   INPUT_CURSOR_STYLES,
   type InputCursorStyle,
+  type InputEchoBand,
   type InputEchoMark,
   type InputLineBackground,
+  type InputLineLook,
+  lookHasFill,
 } from '../../ipc/uiConfigInput';
 import type { SettingsTarget } from '../../lib/settingsNav';
 import { BUNDLED_FONTS, sizeChoicesWithTerminal } from '../../theme/appearanceSettings';
@@ -34,7 +37,8 @@ import {
 // scrollback: the mark before them, its color, the command color, dim,
 // the mark at the start of the command line, and macro echo. Command
 // line holds how the line looks (the caret, its blink and color, the
-// text color, the background and the size), coloring as you type with
+// text color, its look, the background of a look with a fill and the
+// size), coloring as you type with
 // its four colors, keep last command and chat spell check.
 // Writing card follows with the two rows for the card that opens for
 // note edit and description edit. Advanced opens on paste pacing. The
@@ -64,7 +68,15 @@ const CARETS: readonly SegmentedOption<InputCursorStyle>[] = INPUT_CURSOR_STYLES
 const MARKS: readonly SegmentedOption<InputEchoMark>[] = [
   { value: 'off', label: 'Off' },
   { value: 'chevron', label: '›', name: 'Chevron' },
+  { value: 'heavy', label: '❯', name: 'Heavy angle' },
   { value: 'gt', label: '>', name: 'Greater than' },
+  { value: 'own', label: 'Your own' },
+];
+
+const ECHO_BANDS: readonly SegmentedOption<InputEchoBand>[] = [
+  { value: 'none', label: 'None' },
+  { value: 'theme', label: 'Theme' },
+  { value: 'tint', label: 'Slight tint' },
   { value: 'own', label: 'Your own' },
 ];
 
@@ -72,6 +84,26 @@ const BACKGROUNDS: readonly SegmentedOption<InputLineBackground>[] = [
   { value: 'theme', label: 'Theme' },
   { value: 'tint', label: 'Slight tint' },
   { value: 'own', label: 'Your own' },
+];
+
+const LOOKS: readonly { value: InputLineLook; label: string; note: string }[] = [
+  { value: 'band', label: 'Band', note: 'Fills the width of the terminal.' },
+  {
+    value: 'box',
+    label: 'Box',
+    note: 'Rounded, with a thin edge, and set in to line up with your prompt.',
+  },
+  {
+    value: 'outline',
+    label: 'Outline',
+    note: 'A box with no fill. A pinned prompt takes an outline too.',
+  },
+  {
+    value: 'lines',
+    label: 'Lines above and below',
+    note: 'A thin line above and below, with no fill.',
+  },
+  { value: 'rule', label: 'One line above', note: 'One thin line above, with no fill.' },
 ];
 
 // Rows inside Advanced. A deep link or search hit on one opens it.
@@ -168,6 +200,33 @@ export function InputPage({ target, navSeq, config, setConfig, onError }: Settin
           />
         </Row>
         <Row
+          label="Background"
+          description={
+            config.input_echo_band === 'none'
+              ? undefined
+              : 'A band runs behind each command you send, from your mark to the edge.'
+          }
+          anchor="sent-band"
+        >
+          <Segmented
+            options={ECHO_BANDS}
+            value={config.input_echo_band}
+            onChange={(band) => update({ input_echo_band: band })}
+          />
+          {config.input_echo_band === 'own' && (
+            <ColorField
+              value={config.input_echo_band_color ?? ''}
+              onChange={(color) => update({ input_echo_band_color: color || null })}
+              allowEmpty
+              hexOnly
+              width={110}
+              emptySwatch="var(--selrow)"
+              pickerLabel="Choose a band color"
+              aria-label="Your own band color"
+            />
+          )}
+        </Row>
+        <Row
           label="Dim sent commands"
           description="Your commands draw faint, so the game’s lines stand out."
           anchor="sent-dim"
@@ -227,31 +286,45 @@ export function InputPage({ target, navSeq, config, setConfig, onError }: Settin
           />
         </Row>
         <Row
-          label="Background"
-          description={
-            config.input_line_background === 'tint'
-              ? 'A touch of your theme’s accent, so the line stands apart from the game.'
-              : undefined
-          }
-          anchor="line-bg"
+          label="Look"
+          description={LOOKS.find((l) => l.value === config.input_line_look)?.note}
+          anchor="line-look"
         >
-          <Segmented
-            options={BACKGROUNDS}
-            value={config.input_line_background}
-            onChange={(pick) => update({ input_line_background: pick })}
+          <Select
+            value={config.input_line_look}
+            options={LOOKS}
+            onChange={(look) => update({ input_line_look: look as InputLineLook })}
+            width={200}
           />
-          {config.input_line_background === 'own' && (
-            <ColorField
-              value={config.input_line_background_color ?? ''}
-              onChange={(color) => update({ input_line_background_color: color || null })}
-              allowEmpty
-              width={110}
-              emptySwatch="var(--inputband)"
-              pickerLabel="Choose a background color"
-              aria-label="Your own background"
-            />
-          )}
         </Row>
+        {lookHasFill(config.input_line_look) && (
+          <Row
+            label="Background"
+            description={
+              config.input_line_background === 'tint'
+                ? 'A touch of your theme’s accent, so the line stands apart from the game.'
+                : undefined
+            }
+            anchor="line-bg"
+          >
+            <Segmented
+              options={BACKGROUNDS}
+              value={config.input_line_background}
+              onChange={(pick) => update({ input_line_background: pick })}
+            />
+            {config.input_line_background === 'own' && (
+              <ColorField
+                value={config.input_line_background_color ?? ''}
+                onChange={(color) => update({ input_line_background_color: color || null })}
+                allowEmpty
+                width={110}
+                emptySwatch="var(--inputband)"
+                pickerLabel="Choose a background color"
+                aria-label="Your own background"
+              />
+            )}
+          </Row>
+        )}
         <Row label="Size" anchor="line-size" description={textSizeNote(sizing)}>
           <Select
             value={String(config.input_line_size)}

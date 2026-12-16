@@ -2560,7 +2560,7 @@ A player asked for the `#loop 5 {...}` and `#5 {...}` of CMUD. You approved R1 t
 - A loop sends everything at once and waits for nothing, as TinTin and CMUD do, so `#5 {look;#showme hey}` prints the five lines before the first room comes back. You chose that the same day over a loop that waits for the game between parts, and HELP 9.1 says so.
 - The count goes up to 10000. The cap keeps a typing slip such as `#5000000` from freezing Vosh, and the game rules nothing here. A count past it, 0 or no command gets a short answer.
 - In a piece that is a `#` command, `split_commands` in `crates/automation/src/split.rs` lets braces hold the `;`, the new lines and the escapes in them, so `look;#2 {kick;bash};smile` and an alias of `#2 {kick;bash}` keep the loop whole. Text for the game splits through braces as before. `split_typed` splits a loop the same way and keeps the escapes for each part to read.
-- `#alias`, `#trigger ... send` and `#delay` take the braces off a body they wrap, so `#alias kb {kick;bash}` saves `kick;bash`. Before, the alias kept the braces and sent `{kick` and `b}` to the game. A `replace` keeps its `{red}` tokens, since only a pair that wraps the whole body comes off.
+- `#alias`, `#trigger ... send` and `#delay` take the braces off a body they wrap, so `#alias kb {kick;bash}` saves `kick;bash`. Before, the alias kept the braces and sent them to the game with the commands. A `replace` keeps its `{red}` tokens, since only a pair that wraps the whole body comes off.
 - HELP covers `#loop` and braces in 2.1, 3.7 and 9.1, where `#alias` shows an expansion in braces, `#help loop` answers, and Help lists `#loop` after `#delay`. Tests cover the splits, the loop typed, chained, nested, in an alias and from Lua and a plugin, the counts it refuses, the three bodies in braces and a walk in a loop.
 
 #### December 14. W1, menu items in STE100
@@ -2576,6 +2576,154 @@ You asked that the menu items keep to STE100 as HELP does, the new ones of C3 an
 - Renders of the card and its menus at 820, 880 and 1200 wide showed nothing past an edge and no page error. A new test covers the move out of one group and one the palette search.
 
 At the close every gate passed. The build, the format check, lint with no errors and its one old warning, the type check, vitest, knip, the CSS class check, cargo fmt, clippy and every Rust test.
+
+#### December 14. W2, the chapters of HELP in STE100
+
+You found that the chapters of HELP read oddly, such as `Make it yours`, `Shape the window` and `Fix it`, and approved new names that day.
+
+- The chapters were taglines from before the STE100 pass, and W1 covered only menus and buttons. They now name what is in them, with the names of the Settings pages where one fits. `Get connected` is `Connections`, `Automate` is `Automation`, `Shape the window` is `Layout`, `Make it yours` is `Appearance and accessibility`, `Characters and data` is `Profiles and logs`, and `Fix it` is `Problems`. `Play`, `Tick and target` and `Reference` stay.
+- Four topic titles lose vague verbs. 4.4 is `Set up the vitals`, 5.1 is `Set the tick timer`, 7.1 is `Make and change profiles`, and 8.2 is `Repair a connection`. The topic ids stay, so no link moves.
+- The Help sidebar finds the icon of a chapter by its name, so `sectionIcons.tsx` takes the new names. Renders of the sidebar at 820 and 1100 wide show every chapter name whole and no page error.
+- A read of the whole of HELP found twenty lines that read oddly. Each now says what it means in plain words. `The own port of the world` is `the main port of the world`. `F2 stays yours` says that `F2` does not rename a session from the command line, so a macro can use it. The reconnect line names all eight waits, as `reconnect.rs` has them. The `#highlight` line says that `#highlight red` marks the word red, as the Rust test of it does. The writing card line quotes the footer, `If your check is still waiting`. The prompt line says that a color of your own replaces the green or red.
+
+At the close every page test passed, and the format check passed. The Rust test that reads HELP reads only 9.1, which did not change.
+
+You approved W2 at the close that day from its review page, and it went into main.
+
+#### December 14. D2, a part of a second in #delay
+
+You asked whether `#delay` takes half seconds or milliseconds. It took whole seconds only, with 1 second the least. You approved D2 that day.
+
+- `Hold::parse` in `session/switches.rs` reads a number with a decimal point, as `0.5`, `1.5s` or `1.5m`, and `500ms` in milliseconds. It rounds to the millisecond and refuses a time that rounds to none, a sign, an exponent, and NaN. `#group` and `#trigger` switches read their time with it, so they take the same forms.
+- `time_text` says a wait as `500ms`, `1.5s`, `1m 30.5s` or `2h`, for the answer of `#delay` and of a switch. The list of `#delay` shows what is left in milliseconds under a second, in tenths under ten seconds, and in whole seconds past that.
+- The session loop polls four times a second, so a delay ran up to 250 ms late. The loop now sleeps until the soonest delay and runs it then, and the poll still catches any that come due between. A switch still turns back at the poll.
+- The game reads commands on its own pulse, so a wait shorter than that pulse brings the command no sooner. Vosh takes any time above zero and leaves that to the game.
+- HELP 9.1 gives the new forms for `#delay` and says that a switch takes them too. The slash help text and the error for a bad switch time name them.
+
+At the close every gate passed. cargo fmt, clippy on macOS and for Windows, the workspace tests with 3176 passed, and the format check.
+
+You approved D2 at the close that day without a try in the app, and it went into main.
+
+#### December 16. V1, a look for the command line and a fill for the prompt band
+
+You asked whether the command line could look more like the box you type in when you talk to Claude, and you liked all five looks on the mockup page. You also asked whether the band of your prompt can change, and it could not. You approved both that day.
+
+- `Look` in Settings under Input, then Command line, has five choices. `Band` fills the width of the terminal, as before, and stays the first choice. `Box` is set in 12 px to line up with your prompt, with 8 px corners, a thin edge and the band fill. `Outline` is the box with no fill. `Lines above and below` and `One line above` draw thin lines on the terminal background. The edge of a box or an outline takes the accent color while you type.
+- `Background` shows only for `Band` and `Box`, the two looks with a fill, and works as before.
+- `Band background` on the Prompt page, under `Where your prompt shows`, sets the fill of a lifted or a pinned prompt. `Theme` keeps the selected row color, `Slight tint` mixes in 7 percent of the accent, `Your own` takes a color, and `None` takes the band away. The row turns off with the reason `Where your prompt shows` gives while no prompt is read, and says so while your prompt shows in the text.
+- With `Outline`, the pinned band takes a thin edge in place of its fill, so the two read as a pair.
+- The three settings are `input_line_look`, `prompt_band_background` and `prompt_band_background_color` in the `[ui]` table. A value Vosh does not know reads as the first choice. They go out with the rest of the command line look in `vosh://input-line-look-changed`, so every window follows a change.
+- The page draws the fill through `--prompt-band`, which `tokens.css` sets to the selected row color and `src/prompt/promptBandLook.ts` sets on the root. The native Mac renderer takes the same fill as its `selrow` token, and a band set to `None` draws no ring on a light theme.
+- HELP 2.1 gains a paragraph on `Look`, and 4.7 a line on `Band background`. Settings search finds both rows.
+- Renders in Foxberry Night and Foxberry show each look, the focused edge, `None` and `Slight tint`. Renders of both Settings rows at 820 and 1200 wide showed nothing past an edge and no page error.
+- The new fields made the future of the Vosh import past the clippy size limit, so `apply.rs` boxes it.
+
+At the close every gate passed. The build, the type check after one fix to a new test, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4573 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3177 passed.
+
+Your first try in the dev window that day found two faults, both fixed on the branch.
+
+- A mode, such as password, walk or the editor, set its own edge on the command line and so took away the edge of `Box` and `Outline` and the lines of the two line looks. An outline with no edge left nothing to see. Each look now keeps its edge in `--look-edge`, and the mode draws its bar over it. In a box or an outline the whole edge takes the color of the mode instead, since a bar at the left does not follow a rounded corner.
+- The preview on the Prompt page kept the selected row color, since the fill was set only in the main window. The Settings window now sets it too, and a pinned preview band takes the outline of the `Outline` look as the pinned band does.
+- The mark at the start of the command line kept the tertiary tone whatever `Mark color` you chose, as it had since the switch was built. It now takes your `Mark color`, read as the echo reads it, and keeps the tertiary tone until you choose one. HELP 2.1 and 6.3 say so.
+
+You approved V1 that day after your check in the dev window, and it went into main.
+
+#### December 16. V2, a band behind the commands you send
+
+You asked for the echo of each command you send to look like the messages you send Claude Code, a band behind the command and a `❯` mark, with a color you can set for each. You chose the band layer that follows a resize and a theme switch, and then the card path to build it, since the cards of `#help` and the `#triggers` lists already paint rows by rule in both renderers.
+
+- `Background` in Settings under Input, then Sent commands, has four choices. `None` stays the first choice and keeps the old look. `Theme` takes the selected row color, `Slight tint` carries the terminal ground 14 percent toward the accent, as the mockup did, and `Your own` takes a color, or the theme band while you have none.
+- `Mark before your commands` gains `❯` beside the other marks. With `Use the same mark in the command line` on, the command line starts with it too.
+- The band runs from the mark to the last column of the text. The padding around the terminal stays clear. When your command echoes on the line of your prompt, the band starts at the mark and the prompt keeps the terminal ground. A command that wraps takes the band on every row.
+- The echo carries a signal background, `ECHO_TINT` in the trigger crate, on its mark and on its command, only while you give it a band. No theme shows the signal. xterm paints it through the wash painter, which now opens a band partway along a row where an echo starts. The native grid paints it in the frame, from the first column that carries it. Both take the band color the page works out in `echoBandFor`, xterm as a wash field and the native grid through `native_surface_set_echo_band`.
+- Turning the band on gives it to the commands you send from then on. Turning it off clears the band from the echoes on screen, and xterm fills the pane anew from the scrollback when the band changes, as the native grid redraws it.
+- The two settings are `input_echo_band` and `input_echo_band_color` in the `[ui]` table. A value Vosh does not know reads as `none`. They go out with the rest of the echo options in `vosh://input-echo-mark-changed`. The echo builders in Rust and on the page give the same bytes, and `fixtures/input/echo-marks.json` holds both to four new cases.
+- A saved scene shows an echo on the plain ground, never the signal.
+- HELP 2.1 names `❯` and gains a paragraph on `Background`. Settings search finds the row.
+- Renders of a real xterm in Foxberry Night with each choice, and in Foxberry with your own band, mark and command colors, showed the band from the mark to the last column, the padding clear, a prompt on its ground and a wrapped command banded on both rows.
+- The two new fields made one more test future past the clippy size limit, so `tests/sessions.rs` boxes it.
+
+At the build every gate passed. The build, the type check, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4587 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3180 passed.
+
+You approved V2 that day after your check in the dev window, and it went into main.
+
+#### December 16. V3, the looks of the first vitals, in the panel, the status bar and the prompt
+
+Players asked for the vitals styles of the first versions of Vosh, and you approved all four looks of the mockup, then the same looks in the prompt.
+
+- `Classic` and `Inset` join the vitals gallery after Ledger and the status bar styles after Dashboard. Classic writes each short label and percent in its color before a bar, with the numbers under the bar, as the status bar of May 8 did, and makes the status bar 44 pixels tall. Inset writes the numbers inside the bar, the text color over the track and the ground color over the fill, with the change since the last update after it in green or red, as May 9 to 15 did. Inset keeps the 32 pixel bar. In the panel each drops the maxes where the numbers do not fit, and on the status bar each gives way in the order of Strip, Inset dropping the change after the maxes.
+- `Color by how full` under Edit the vitals colors each vital green from 80 percent, yellow from 60, orange from 40, red from 20 and dark red under that, from the play palette. It is `vitals_by_fill` in the `[ui]` table, off until you turn it on. Compact keeps its quiet labels, so the switch rests there.
+- `Glyphs` under Edit the vitals lets Blocks draw with shade, medium shade, braille, thin braille or a line, as the June client did. It is `vitals_glyphs`, `blocks` until you pick another, and a value Vosh does not know reads as `blocks`.
+- In the prompt a bar takes its glyphs as a third word, `%{hp:bar:10:shade}`, with `smooth`, `medium`, `braille`, `braille_thin` and `line` beside it. Smooth ends in an eighth of a cell. `%{hp:inset:13}` writes the numbers inside a bar and `%{hp:classic:10}` writes the percent, a thin line and the numbers.
+- By how full in the prompt now takes the same five steps as the vitals, in text and in bars alike, so the default design turns orange and dark red between its old three colors. Orange is 256 color 173 and dark red 124, since the theme's sixteen colors have neither.
+- The card gives a bar a `Look` row beside Width with the seven glyph pairs, Inset and Classic. Insert value lists Inset and Classic as forms.
+- HELP 4.4 names the two styles, the switch and the glyphs. HELP 9.3 gains the new bar codes and the five steps. Settings search finds both rows.
+
+Where V3 departs from the mockup, for you to check.
+
+- The mockup put Inset and Classic in Show as beside Bar. Seven forms ran past the 560 pixel card, so Show as keeps Bar pressed for both and the Look row picks them, with the glyphs.
+- The mockup drew the empty part of Inset and Smooth on a track mixed from the text and ground colors. A prompt is ANSI, and the theme's bright black is light in Foxberry Night and dark in Foxberry, so a shaded track hid the numbers on both. The empty part sits over an underline in the dim color instead, which reads on every theme.
+- Inset holds its width as the value drops. It is as wide as the max over the max with a cell each side, and the current number takes as many cells as the max, so the slash stays put. Classic gives its percent four cells for the same reason.
+- Dark red text on a dark theme is quiet. Health under 20 percent in the default design reads in it. If it reads too dim in a fight, the lowest step could take the theme's bright red for text and keep dark red for bars.
+- The two new settings made the future of a profile restore too large for clippy on Windows, so `profile_restore` boxes it.
+
+Renders of the pinned band and a real xterm in Foxberry Night and Foxberry showed every look, and the card in both themes showed Show as inside the card. The panel and status bar overflow checks at every width and both text sizes came back clean. The fake play digest moved for the new colors alone. With the old three colors it matched again.
+
+At the build every gate passed. The build, the type check, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4603 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3186 passed.
+
+In the dev window your vitals in the status line kept the status line's own style when you picked Classic or Inset in the gallery, since the two are separate settings. While your vitals sit in the status line, a pick of Classic or Inset in the gallery or the vitals menu, or a move there with one picked, now sets the status line style too, and the Vitals tab shows Status line style under Show your vitals in. You approved V3 that day after your check in the dev window, and it went into main.
+
+#### December 16. E5, Lua types for your editor
+
+You approved E1 to E5 that day, from a look at what Blightmud has that Vosh does not, to build in the order E5, E4, E3, E1 and E2, each on its own branch. E5 was built that day on feat/lua-types. E2 was built last, that day, on feat/line-marks.
+
+`crates/script/types/vosh.d.lua` describes every `mud` function, the pane and its blocks, gauges and buttons, `json`, `regex` and `plugins` in the annotations the Lua language server reads. The script crate holds it as `EDITOR_TYPES`, and two tests keep it in step with the engine. One builds the `mud`, `json` and `regex` tables and the methods of a pane and checks that the file names each function and names no other.
+
+Each launch writes the file to `types/` in the app data folder when it differs from the build's copy, and writes a `.luarc.json` into `scripts/` and `plugins/` when the folder has none. That file sets Lua 5.4, turns off `io` and `package`, and adds `../types` to the library. A `.luarc.json` of your own stays. Plugin discovery skips files, so the one in `plugins/` lists no plugin. Help 3.8 and the data files doc say where the files are and how to use them from the folder of one plugin.
+
+The check of the file in a real language server did not run, since fetching the server here was refused, so your check in VS Code or Zed is the first.
+
+You approved E5 that day with the dev window open, and it went into main.
+
+#### December 16. E4, keep lines out of the log from Lua
+
+E4 was built that day on feat/log-control, the second of E1 to E5.
+
+`mud.skip_log()` in a trigger keeps the line it matched out of the log, and the line still shows. Anywhere else it stops with an error, as `mud.gag` does. `mud.pause_log()` stops the session writing rows until `mud.resume_log()`, and each says so once in a dim `[log paused]` or `[log resumed]` line, only when the state changes. The pause sits on the connection, so a reconnect keeps it, and closing the session or quitting ends it. The line step and the prompt step take the skip from the apply result and leave the row out, and the lines a session lets go as it ends follow the pause. Scrollback still keeps the line, since it is the screen and not the log. The type file names the three calls.
+
+You approved E4 that day with the dev window open, and it went into main.
+
+#### December 16. E3, words for Tab completion from Lua
+
+You picked that day that Vosh asks the scripts on Tab, the first of two ways, over a list the scripts hand over ahead of time. E3 was built that day on feat/tab-complete, the third of E1 to E5.
+
+`mud.on_complete(callback)` adds a function the engine keeps for its owner, as a GMCP handler, so a reload drops it and a stopped `#lua` handler goes. On the first Tab of a cycle the page calls `lua_complete` with the word before the caret and the whole line. The session runs each function as one event under the usual limits, takes the text and numbers of the list it gives, drops words that do not start with the word or came already, and keeps 200 at most. What a function prints or fails with shows in the terminal, and a function that gives something other than a list or nil shows an error and adds nothing. The page waits 50 ms at most for the answer, puts the words first, then history, the room and recent names, and drops an answer a key or another Tab made stale. Help 2.3 and 3.8 and the type file name the call.
+
+You approved E3 that day, and it went into main.
+
+#### December 16. E1, sound files and music from Lua
+
+E1 was built that day on feat/script-audio, the fourth of E1 to E5. It adds the rodio crate, with playback and the wav, mp3, ogg and flac decoders only, and no recording. It sends nothing over the network. On Linux it needs the ALSA headers, so CI, the release build, the README and CONTRIBUTING name `libasound2-dev`.
+
+`mud.play_sound(file, options)` plays a file once over any other sound, sixteen at most at a time, and the oldest stops past that. `mud.play_music(file, options)` plays one track in place of the last, over again from the start unless `loop = false`, and `mud.stop_music()` stops it. Both take a `volume` from 0 to 1. Lua refuses a path that is absolute, holds `..` or a backslash, or ends in another kind, and the app checks the path again before it reads. A plugin plays from its own folder and all other Lua from `scripts`, files of 50 MB at most. A file Vosh cannot find shows a red `[lua]` line. One thread owns the output device, and it opens the device with the first sound, so Vosh never touches it while no script plays. Music stops when its plugin turns off, stops or loads again, and when its session closes.
+
+Settings, Scripts gains a Sound section with Play sounds from scripts, on by default, and Volume, 100 by default. Each profile keeps both, written only off their defaults, and a change reaches what plays at once. Off drops every play and stops the music. Help 3.8 and the type file name the three calls.
+
+You approved E1 that day, and it went into main.
+
+#### December 16. E2, line marks
+
+E2 was built that day on feat/line-marks, the last of E1 to E5, from the mockup you approved. You asked at the same time for hex colors in a replace, such as `{#123456}blah{reset}`. They already worked in Replace with, in `#trigger ... replace` and in `mud.replace`, with `{#f80}`, `{fg:244}`, `{bg#102030}` and `{bg:17}` too. A test now pins the `#trigger` form, and Help and `#help trigger` name every form.
+
+A trigger takes a `mark`, a theme color by name or a hex color, and Lua takes `mud.mark(color)` in a trigger, which errors anywhere else as `mud.gag` does. The first marking trigger in priority order marks a line, and a mark from Lua wins over it. The session writes two private marks around a shown line, `ESC ] 7717 ; m ; color ; kind ; name ; place BEL` before it and `ESC ] 7717 ; n BEL` after its last byte, so the terminal and the scrollback carry them and a restart brings them back. The log, a routed pane and the screen reader get the line with no mark. The marks hold no id, so two marked lines with the same words still join as a repeat.
+
+Both renderers draw a 3 px bar 11 px left of the first column, beside every row of the line and 2 px short of its ends. The native grid tags the cells of a marked line with a hyperlink, as it tags a lift, so a reflow keeps the mark, and its band pass reaches 13 px left into the padding for the bars. On xterm a tracker keeps a marker per marked line, the newest 1000, as lifts do, in the live pane and in the history pane, and a layer draws the bars in the padding. Pointing at a bar draws it 5 px wide and shows one label after the line with the trigger's name and where it lives, such as "says, a trigger in chat". The label covers no other line, and on a line that reaches the right edge it sits over that line's own end.
+
+Settings shows the row as Line mark, with None, six theme colors and Your own, because Linux names the Bounce row of an alert Mark. A mark you give a preset trigger stays yours as a row of its edits. Help 3.2 and 3.8 and the type file describe both. The mockup named a preset Healing basics. Its real name is Cures and heals, and the label reads the real name.
+
+The pointer test `a_drag_from_the_live_half_maps_the_pointer_as_before` failed in three runs of the native tests together and passes alone, on one thread, beside any two of the three native groups, and in every run of the whole workspace. It reads shared statics, so it races another test, and nothing in E2 runs on its drag path.
+
+You approved E2 that day from its page, and it went into main. Your check of it in the app waits.
 
 ## Part 5. Decisions for you
 

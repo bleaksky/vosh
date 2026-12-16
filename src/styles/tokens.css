@@ -13,6 +13,9 @@
   --sep: #1b1a19;
   --divider: #100f0e;
   --selrow: #121110;
+  /* The fill of a lifted or pinned prompt. Band background in Settings
+     sets it on the root, and it is the selected row color until then. */
+  --prompt-band: var(--selrow);
   --hover: rgba(255, 255, 255, 0.081);
   --inputband: #080807;
   --text: #c0bdbb;

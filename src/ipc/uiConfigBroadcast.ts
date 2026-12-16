@@ -47,7 +47,12 @@ import {
   VITALS_TEXT_CHANGED,
 } from './events';
 import { screenReaderOf } from './screenReader';
-import { fetchUiConfig, subscribeUiConfigReplaced, type UiConfig } from './uiConfig';
+import {
+  fetchUiConfig,
+  subscribeUiConfigReplaced,
+  type StatusStyle,
+  type UiConfig,
+} from './uiConfig';
 import { type FontChange } from './uiConfigEvents';
 import { echoMarkOptionsOf, lineLookOf, typeColorsOf } from './uiConfigInput';
 import {
@@ -234,6 +239,12 @@ export async function broadcastUiConfigChanges(config: UiConfig, before?: UiConf
  *  Settings follow at once. */
 export async function broadcastVitalsOptions(options: VitalsOptions): Promise<void> {
   await emitChanged(VITALS_OPTIONS_CHANGED, options, undefined);
+}
+
+/** Tell every window, this one included, the status line style a
+ *  vitals menu pick of Classic or Inset set. */
+export async function broadcastStatusStyle(style: StatusStyle): Promise<void> {
+  await emitChanged(STATUS_STYLE_CHANGED, style, undefined);
 }
 
 /** Tell every window, this one included, your vitals text after the

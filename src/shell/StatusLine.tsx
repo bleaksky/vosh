@@ -15,7 +15,7 @@ import { useTarget } from '../stores/session/targetStore';
 import { useTickCount } from '../stores/config/tickCountStore';
 import { shownTick, useTick } from '../stores/session/tickStore';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
-import { useVitals, type Vitals } from '../stores/gmcp/vitalsStore';
+import { useVitals, useVitalsHistory, type Vitals } from '../stores/gmcp/vitalsStore';
 import { useVitalsText } from '../stores/session/vitalsTextStore';
 import { useWorld } from '../stores/gmcp/worldStore';
 import type { BandEnv } from '../terminal/bandCells';
@@ -31,6 +31,8 @@ import {
   sameMob,
   vitalRows,
   vitalsOn,
+  inksByFill,
+  vitalChanges,
   vitalInks,
   widestVital,
   VITAL_LABELS,
@@ -137,7 +139,8 @@ export function StatusLine({ connected, character, showVitals, textColors }: Pro
   const compact = style === 'compact';
   const fit = useStatusFit(lineRef, items, clock, connected, roundTrip, compact);
   const room = useRoom().info;
-  const inks = useBarInks(options.colors);
+  const history = useVitalsHistory();
+  const inks = useBarInks(options.colors, options.by_fill ? items.rows : null);
   const faceVersion = usePanelFaceVersion();
   const vitalsMenu = useVitalsMenu();
 
@@ -175,6 +178,7 @@ export function StatusLine({ connected, character, showVitals, textColors }: Pro
             rows: items.rows,
             foe: items.foe,
             target: items.target,
+            changes: style === 'inset' ? vitalChanges(history) : {},
           }}
           inks={inks}
           tick={clock.tick}
@@ -197,16 +201,22 @@ const BAR_SLOTS = {
   light: { hp: 1, mana: 4, move: 2 },
 } as const;
 
-/** The color of each vital on the Strip, Dashboard and Meters bars,
- *  lifted on the ground as the panel lifts them. */
-function useBarInks(colors: VitalsOptions['colors']): Required<VitalInks> {
+/** The color of each vital on the styled bars, lifted on the ground as
+ *  the panel lifts them, or each of `byFill` in its Color by how full
+ *  step. */
+function useBarInks(
+  colors: VitalsOptions['colors'],
+  byFill: readonly ShownVital[] | null,
+): Required<VitalInks> {
   const theme = useActiveTheme();
   const palette = usePlayPalette();
-  return useMemo(() => {
+  const picked = useMemo(() => {
     const tokens = themeTokens(theme);
     const slots = BAR_SLOTS[tokens.appearance === 'dark' ? 'dark' : 'light'];
     return vitalInks({ ...slots, ...colors }, palette, tokens) as Required<VitalInks>;
   }, [theme, palette, colors]);
+  if (byFill === null) return picked;
+  return inksByFill(picked, byFill, true, palette, themeTokens(theme)) as Required<VitalInks>;
 }
 
 const NOT_CONNECTED = 'Not connected';

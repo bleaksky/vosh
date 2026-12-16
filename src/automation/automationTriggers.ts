@@ -344,6 +344,12 @@ export const HIGHLIGHT_COLORS: readonly { value: NamedColor; label: string }[] =
  *  shape, a blank group left out, color codes in send and replace
  *  templates shown as `{red}` tokens, and the alert table read as Rust
  *  reads it. */
+/** A mark Vosh draws: one of the theme's sixteen colors by its snake case
+ *  name, or a hex color, as MarkColor in
+ *  crates/automation/src/trigger/color.rs reads it. */
+const MARK_TEXT =
+  /^(#[0-9a-f]{3}|#[0-9a-f]{6}|(bright_)?(black|red|green|yellow|blue|magenta|cyan|white))$/;
+
 export function normalizeTrigger(raw: unknown): TriggerRecord {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out: TriggerRecord = {
@@ -368,6 +374,8 @@ export function normalizeTrigger(raw: unknown): TriggerRecord {
   }
   const alert = normalizeAlert(r.alert);
   if (alert) out.alert = alert;
+  const mark = typeof r.mark === 'string' ? r.mark.trim().toLowerCase() : '';
+  if (MARK_TEXT.test(mark)) out.mark = mark;
   return out;
 }
 

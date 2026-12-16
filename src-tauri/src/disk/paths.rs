@@ -120,6 +120,11 @@ pub(crate) fn plugins_dir(app_data: &Path) -> PathBuf {
     app_data.join("plugins")
 }
 
+/// The Lua types for your editor, which launch writes.
+pub(crate) fn types_dir(app_data: &Path) -> PathBuf {
+    app_data.join("types")
+}
+
 /// Where a file you export lands in `dir`, your Downloads folder:
 /// `<stem>.<ext>`, or `<stem> (2).<ext>` and on when that file is there,
 /// so an export never replaces a file you have. Settings has no save

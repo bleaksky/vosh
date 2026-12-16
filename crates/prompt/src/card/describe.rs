@@ -20,7 +20,7 @@ use serde::Serialize;
 use crate::card::edit::{
     self, bar_choice, choice, ColorChoice, Doc, EditOp, FormatChoice, FormatName, StyleChoice, When,
 };
-use crate::design::{FieldRef, Format, PieceKind, Template, TokenKind};
+use crate::design::{BarStyle, FieldRef, Format, PieceKind, Template, TokenKind};
 use crate::render::{render, RenderOptions, Rendered};
 use crate::values::format::{Resolved, Value};
 use crate::values::{self, Group, Kind, Values};
@@ -58,6 +58,8 @@ pub struct PieceView {
     pub format: Option<FormatName>,
     /// A bar's width in cells.
     pub width: Option<u8>,
+    /// The glyphs a Bar draws with, none for any other form.
+    pub glyphs: Option<BarStyle>,
     /// When it shows: inside `%{if:fight}`, `%{ifnot:fight}`, or always.
     pub when: When,
     /// A fight condition outside another condition holds it, so When
@@ -182,6 +184,12 @@ pub fn describe(template: &Template, values: &dyn Values, preview: bool) -> Desc
                 label,
                 format,
                 width,
+                glyphs: match edited.value().map(|v| &v.format) {
+                    Some(Format::Bar { style, .. }) if format == Some(FormatName::Bar) => {
+                        Some(*style)
+                    }
+                    _ => None,
+                },
                 when,
                 when_fixed,
                 color,
@@ -221,6 +229,12 @@ pub fn forms(field: &FieldRef, values: &dyn Values) -> Vec<FormView> {
 /// The forms Show as offers for a value shown in `now`, which is among
 /// them even when only the picker offers it.
 fn show_as(field: &FieldRef, now: FormatName, values: &dyn Values) -> Vec<FormView> {
+    // Inset and Classic are looks of a bar. Show as presses Bar for them,
+    // and the Look row picks between them.
+    let now = match now {
+        FormatName::Inset | FormatName::Classic => FormatName::Bar,
+        other => other,
+    };
     let list = form_list(edit::kind_of(field));
     let mut out: Vec<FormView> = list
         .iter()
@@ -252,7 +266,9 @@ fn form(
         // The game's percent reads as the rounded one most of the time,
         // so it goes by its name, as a bar does. The name says it has no
         // sign, since picking it on a Percent drops the sign.
-        FormatName::Bar | FormatName::PctGame => label.to_string(),
+        FormatName::Bar | FormatName::Inset | FormatName::Classic | FormatName::PctGame => {
+            label.to_string()
+        }
         FormatName::Game if edit::kind_of(field) == Some(Kind::TankPct) => label.to_string(),
         _ if sample.plain.is_empty() || sample.plain.chars().count() > 16 => label.to_string(),
         _ => sample.plain.clone(),
@@ -268,7 +284,8 @@ fn form(
 
 /// Each form a kind of field takes, its name, and whether Show as offers
 /// it. A gauge's max changes what the piece reads, so only the picker
-/// offers it. A gauge takes five forms and the percent the game works
+/// offers it. Inset and Classic are looks of a bar, so the picker offers
+/// them and Show as offers Bar. A gauge takes five forms and the percent the game works
 /// out. Grouped, short and thousands are a number's forms.
 fn form_list(kind: Option<Kind>) -> &'static [(FormatName, &'static str, bool)] {
     use FormatName as F;
@@ -283,6 +300,8 @@ fn form_list(kind: Option<Kind>) -> &'static [(FormatName, &'static str, bool)] 
             (F::Percent, "Percent", true),
             (F::PctGame, "Game percent, no sign", true),
             (F::Bar, "Bar", true),
+            (F::Inset, "Inset", false),
+            (F::Classic, "Classic", false),
         ],
         Kind::Num => &[
             (F::Value, "Number", true),
@@ -290,11 +309,18 @@ fn form_list(kind: Option<Kind>) -> &'static [(FormatName, &'static str, bool)] 
             (F::Short, "Short", true),
             (F::Thousands, "Thousands", true),
         ],
-        Kind::Pct => &[(F::Percent, "Percent", true), (F::Bar, "Bar", true)],
+        Kind::Pct => &[
+            (F::Percent, "Percent", true),
+            (F::Bar, "Bar", true),
+            (F::Inset, "Inset", false),
+            (F::Classic, "Classic", false),
+        ],
         Kind::TankPct => &[
             (F::Percent, "Percent", true),
             (F::Game, "Game bar", true),
             (F::Bar, "Bar", true),
+            (F::Inset, "Inset", false),
+            (F::Classic, "Classic", false),
         ],
         Kind::Text => &[(F::Value, "Text", true), (F::Trunc, "First 20", true)],
         Kind::Raw => &[(F::Value, "As sent", true)],
@@ -367,6 +393,8 @@ fn format_label(format: FormatName) -> &'static str {
         FormatName::PctGame => "Game percent, no sign",
         FormatName::Percent => "Percent",
         FormatName::Bar => "Bar",
+        FormatName::Inset => "Inset",
+        FormatName::Classic => "Classic",
         FormatName::Game => "Game style",
         FormatName::Word => "Word",
         FormatName::Ampm => "Compact clock",
@@ -402,7 +430,14 @@ fn shown_as(value: &crate::design::ValueRef) -> (FieldRef, FormatName, Option<u8
         Format::Max => (FormatName::Max, None),
         Format::Pct => (FormatName::Pct, None),
         Format::PctGame => (FormatName::PctGame, None),
-        Format::Bar { width, .. } => (FormatName::Bar, Some(*width)),
+        Format::Bar { width, style, .. } => (
+            match style {
+                BarStyle::Inset => FormatName::Inset,
+                BarStyle::Classic => FormatName::Classic,
+                _ => FormatName::Bar,
+            },
+            Some(*width),
+        ),
         Format::Game => (FormatName::Game, None),
         Format::Word => (FormatName::Word, None),
         Format::Ampm => (FormatName::Ampm, None),

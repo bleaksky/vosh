@@ -121,7 +121,9 @@ function rowLook(look: LineLook): { classes: string; style: CSSProperties | unde
   if (ground) vars['--line-ground'] = ground;
   if (look.size > 0) vars.fontSize = `${look.size}px`;
   return {
-    classes: look.background === 'tint' ? ' is-tint' : own ? ' is-own' : '',
+    classes:
+      (look.shape === 'band' ? '' : ` is-look-${look.shape}`) +
+      (look.background === 'tint' ? ' is-tint' : own ? ' is-own' : ''),
     style: Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined,
   };
 }
@@ -175,12 +177,14 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
     typeColors,
     knownWords,
     lineMark,
+    lineMarkColor,
     keepLastRef,
     pasteDelayRef,
     echoColorRef,
     echoMacrosRef,
     echoMarkRef,
     echoDimRef,
+    echoBandRef,
   } = useInputPreferences();
   const look = rowLook(lineLook);
   // A size of the line's own moves the metrics just as your terminal
@@ -323,6 +327,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
       echoColor: echoColorRef.current,
       echoMark: echoMarkRef.current,
       echoDim: echoDimRef.current,
+      echoBand: echoBandRef.current,
     });
     // A line for the game's editor is text for a note, not a command, so
     // it stays out of history.
@@ -478,6 +483,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
           echoColor: echoColorRef.current,
           echoMark: echoMarkRef.current,
           echoDim: echoDimRef.current,
+          echoBand: echoBandRef.current,
         });
         if (echo !== null) onLocalEcho?.(echo, session);
         try {
@@ -707,6 +713,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
           <span
             className={[...lineMark].length > 1 ? 'prompt input-mark-wide' : 'prompt'}
             aria-hidden="true"
+            style={lineMarkColor ? { color: lineMarkColor } : undefined}
           >
             {lineMark}
           </span>

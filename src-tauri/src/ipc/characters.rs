@@ -176,7 +176,9 @@ pub(crate) async fn profile_restore<R: tauri::Runtime>(
     name: String,
     file: String,
 ) -> Result<(), String> {
-    restore_profile(&app, state.inner(), &name, &file).await
+    // Boxed, since the profile it reads back is too large a future to keep
+    // on the stack.
+    Box::pin(restore_profile(&app, state.inner(), &name, &file)).await
 }
 
 /// Show the profile `name`'s file in the file manager, or the profiles

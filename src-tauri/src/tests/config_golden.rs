@@ -412,6 +412,8 @@ fn full_ui() -> UiConfig {
         input_echo_mark_text: "T>".into(),
         input_echo_mark_color: Some("#c6a46a".into()),
         input_echo_dim: true,
+        input_echo_band: "own".into(),
+        input_echo_band_color: Some("#e6e1f4".into()),
         input_line_mark: false,
         side_panels_fill_height: true,
         paste_line_delay_ms: 250,
@@ -426,6 +428,9 @@ fn full_ui() -> UiConfig {
         input_line_color: Some("#d8dee9".into()),
         input_line_background: "own".into(),
         input_line_background_color: Some("#1d1f21".into()),
+        input_line_look: "box".into(),
+        prompt_band_background: "own".into(),
+        prompt_band_background_color: Some("#2b303b".into()),
         input_line_size: TextPx::from_px(15.5),
         input_type_colors: true,
         input_type_alias_color: Some("#8abeb7".into()),
@@ -454,6 +459,8 @@ fn full_ui() -> UiConfig {
         vitals_text: String::new(),
         vitals_text_previous: Vec::new(),
         vitals_hit: false,
+        vitals_by_fill: false,
+        vitals_glyphs: "blocks".into(),
         moons_position: "before-time".into(),
         chip_style: "icon_value".into(),
         status_style: "strip".into(),
@@ -464,6 +471,8 @@ fn full_ui() -> UiConfig {
         affects_style: "chips".into(),
         affects_marker: "plus_minus".into(),
         affects_tint: true,
+        script_sound: false,
+        script_volume: 40,
         affects_running_out_hours: 5,
         affects_almost_gone_hours: 2,
         // Written only off their defaults, so the defaults keep the
@@ -533,6 +542,7 @@ fn full_aliases() -> Vec<Alias> {
 fn full_triggers() -> Vec<Trigger> {
     vec![
         Trigger {
+            mark: vosh_automation::trigger::MarkColor::parse("magenta"),
             name: "tells".into(),
             patterns: vec![
                 TriggerPattern::regex(r"^(\w+) tells you '(.*)'$"),
@@ -587,6 +597,7 @@ fn full_triggers() -> Vec<Trigger> {
             }),
         },
         Trigger {
+            mark: None,
             name: "spam".into(),
             patterns: vec![
                 TriggerPattern::regex("^You are hungry\\.$"),
@@ -606,6 +617,7 @@ fn full_triggers() -> Vec<Trigger> {
         // A Room trigger, which goes under `room_triggers`, so a
         // rollback still reads the file.
         Trigger {
+            mark: None,
             name: "room-items".into(),
             patterns: vec![TriggerPattern::regex("^.+$")],
             priority: 4,

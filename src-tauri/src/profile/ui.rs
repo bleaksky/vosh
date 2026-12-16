@@ -340,7 +340,8 @@ pub(crate) struct UiConfig {
     pub input_echo_caret: bool,
     /// The mark the echo of each command you send starts with, so your
     /// commands stand apart from the game's lines. `off`, `chevron` for
-    /// `›`, `gt` for `>`, or `own` for `input_echo_mark_text`. Written
+    /// `›`, `heavy` for `❯`, `gt` for `>`, or `own` for
+    /// `input_echo_mark_text`. Written
     /// only once it is not `chevron`. Unknown values coerce to `chevron`.
     #[serde(
         default = "default_input_echo_mark",
@@ -359,6 +360,20 @@ pub(crate) struct UiConfig {
     /// own color. Off by default.
     #[serde(default, skip_serializing_if = "is_false")]
     pub input_echo_dim: bool,
+    /// The band behind the echo of each command you send, from its mark
+    /// to the edge of the text. `none`, `theme` for the selected row
+    /// color, `tint` for a touch of the accent, or `own` for
+    /// `input_echo_band_color`. Written only once it is not `none`.
+    /// Unknown values coerce to `none`.
+    #[serde(
+        default = "default_input_echo_band",
+        skip_serializing_if = "is_default_input_echo_band"
+    )]
+    pub input_echo_band: String,
+    /// CSS hex color of your own band. Without one, `own` draws the theme
+    /// band.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_echo_band_color: Option<String>,
     /// Start the line you type in with the same mark. On by default.
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub input_line_mark: bool,
@@ -430,6 +445,28 @@ pub(crate) struct UiConfig {
     /// picked, so picking `own` again brings it back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_line_background_color: Option<String>,
+    /// The command line's look: `band` (the default) fills the width,
+    /// `box` and `outline` round it and set it in to line up with the
+    /// prompt band, `lines` draws a line above and below it, and `rule`
+    /// one line above. Written only once it is not `band`. Unknown values
+    /// coerce to `band`.
+    #[serde(
+        default = "default_input_line_look",
+        skip_serializing_if = "is_default_input_line_look"
+    )]
+    pub input_line_look: String,
+    /// The fill of your prompt's band, pinned or lifted: `theme` (the
+    /// default, the selected row color), `tint`, `own` for
+    /// `prompt_band_background_color`, or `none`. Written only once it is
+    /// not `theme`. Unknown values coerce to `theme`.
+    #[serde(
+        default = "default_input_line_background",
+        skip_serializing_if = "is_default_input_line_background"
+    )]
+    pub prompt_band_background: String,
+    /// Your own band color, kept while another fill is picked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_band_background_color: Option<String>,
     /// Size in px of the text you type, on half steps. 0, the default,
     /// follows the terminal size. Anything else is held to 6 to 64.
     #[serde(
@@ -573,6 +610,22 @@ pub(crate) struct UiConfig {
     /// only once you turn it on.
     #[serde(default, skip_serializing_if = "is_false")]
     pub vitals_hit: bool,
+    /// Color by how full: each vital draws in green, yellow, orange, red
+    /// or dark red by how full it is, as the first status bar did, in
+    /// place of the colors picked for it. Off by default and written only
+    /// once you turn it on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub vitals_by_fill: bool,
+    /// The glyphs Blocks draws its bars with. `blocks` (the default)
+    /// fills cells and draws the last in eighths, and `shade`, `medium`,
+    /// `braille`, `braille_thin` and `line` draw a filled glyph and an
+    /// empty one, as the June client did. Written only once it differs
+    /// from the default, and unknown values coerce back to `blocks`.
+    #[serde(
+        default = "default_vitals_glyphs",
+        skip_serializing_if = "is_default_vitals_glyphs"
+    )]
+    pub vitals_glyphs: String,
     /// Where the old status bar drew the moons. The status line places
     /// them itself, so nothing reads this. Every save writes back the
     /// value it loaded, so 0.7.2 keeps it on a downgrade.
@@ -591,10 +644,13 @@ pub(crate) struct UiConfig {
     /// How the status bar draws. `compact` (the default) is the quiet
     /// line that `chip_style` labels, `meters` fills the bar with a zone
     /// for each vital and the tick, `strip` adds gauges on a raised
-    /// ground, and `dashboard` puts a caption over each value on a
-    /// taller bar. A profile that never picked one keeps the line it
-    /// had before the styles came. Written only once it differs from
-    /// the default, and unknown values coerce back to `compact` on save.
+    /// ground, `dashboard` puts a caption over each value on a taller
+    /// bar, `classic` draws each vital's label and percent before its bar
+    /// with the numbers under it, as the first status bar did, and
+    /// `inset` writes the numbers inside each bar. A profile that never
+    /// picked one keeps the line it had before the styles came. Written
+    /// only once it differs from the default, and unknown values coerce
+    /// back to `compact` on save.
     #[serde(
         default = "default_status_style",
         skip_serializing_if = "is_default_status_style"
@@ -653,6 +709,19 @@ pub(crate) struct UiConfig {
     /// countdown layouts. Off by default. The chips layout always does.
     #[serde(default)]
     pub affects_tint: bool,
+    /// Play the sound files Lua asks for with `mud.play_sound` and
+    /// `mud.play_music`. On by default and written only once you turn it
+    /// off.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub script_sound: bool,
+    /// How loud the sound files Lua plays are, from 0 to 100. 100, the
+    /// default, plays each file as loud as it asks, and the number is
+    /// written only once it differs. A larger number saves as 100.
+    #[serde(
+        default = "default_script_volume",
+        skip_serializing_if = "is_default_script_volume"
+    )]
+    pub script_volume: u32,
     /// At or under this many hours an affect you track turns yellow in
     /// the Affects pane and counts as running out. Whole hours, 0 to 99,
     /// and never under `affects_almost_gone_hours`. Written only once it
@@ -1090,7 +1159,14 @@ pub(crate) fn coerce_tick_count(value: String) -> String {
 
 /// The ways the status bar draws. Anything else saves as the default,
 /// Compact.
-pub(crate) const STATUS_STYLES: [&str; 4] = ["compact", "meters", "strip", "dashboard"];
+pub(crate) const STATUS_STYLES: [&str; 6] = [
+    "compact",
+    "meters",
+    "strip",
+    "dashboard",
+    "classic",
+    "inset",
+];
 
 fn default_status_style() -> String {
     "compact".to_string()
@@ -1681,6 +1757,8 @@ impl Default for UiConfig {
             input_echo_mark_text: String::new(),
             input_echo_mark_color: None,
             input_echo_dim: false,
+            input_echo_band: default_input_echo_band(),
+            input_echo_band_color: None,
             input_line_mark: true,
             side_panels_fill_height: false,
             paste_line_delay_ms: default_paste_line_delay_ms(),
@@ -1695,6 +1773,9 @@ impl Default for UiConfig {
             input_line_color: None,
             input_line_background: default_input_line_background(),
             input_line_background_color: None,
+            input_line_look: default_input_line_look(),
+            prompt_band_background: default_input_line_background(),
+            prompt_band_background_color: None,
             input_line_size: default_input_line_size(),
             input_type_colors: false,
             input_type_alias_color: None,
@@ -1720,6 +1801,8 @@ impl Default for UiConfig {
             vitals_text: String::new(),
             vitals_text_previous: Vec::new(),
             vitals_hit: false,
+            vitals_by_fill: false,
+            vitals_glyphs: default_vitals_glyphs(),
             moons_position: default_moons_position(),
             chip_style: default_chip_style(),
             status_style: default_status_style(),
@@ -1730,6 +1813,8 @@ impl Default for UiConfig {
             affects_style: default_affects_style(),
             affects_marker: default_affects_marker(),
             affects_tint: false,
+            script_sound: true,
+            script_volume: default_script_volume(),
             affects_running_out_hours: DEFAULT_AFFECTS_RUNNING_OUT_HOURS,
             affects_almost_gone_hours: DEFAULT_AFFECTS_ALMOST_GONE_HOURS,
             snoop_share: DEFAULT_SNOOP_SHARE,
@@ -1836,7 +1921,28 @@ pub(crate) fn set_follow_system_appearance(ui: &mut UiConfig, on: bool) {
 
 /// The marks the echo of a command you send can start with. Anything
 /// else saves as `chevron`.
-pub(crate) const INPUT_ECHO_MARKS: [&str; 4] = ["off", "chevron", "gt", "own"];
+pub(crate) const INPUT_ECHO_MARKS: [&str; 5] = ["off", "chevron", "heavy", "gt", "own"];
+
+/// The bands the echo of a command you send can sit on. Anything else
+/// saves as `none`.
+pub(crate) const INPUT_ECHO_BANDS: [&str; 4] = ["none", "theme", "tint", "own"];
+
+fn default_input_echo_band() -> String {
+    "none".to_string()
+}
+
+fn is_default_input_echo_band(value: &str) -> bool {
+    value == "none"
+}
+
+/// Keep a known band and turn anything else into `none`.
+pub(crate) fn coerce_input_echo_band(value: String) -> String {
+    if INPUT_ECHO_BANDS.contains(&value.as_str()) {
+        value
+    } else {
+        default_input_echo_band()
+    }
+}
 
 /// The most characters your own mark keeps.
 pub(crate) const INPUT_ECHO_MARK_TEXT_MAX: usize = 4;
@@ -1983,10 +2089,37 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 13] = [
-    "ledger", "gauges", "pips", "bands", "ladders", "blocks", "traces", "dials", "rings", "vials",
-    "orbs", "candles", "text",
+pub(crate) const VITALS_STYLES: [&str; 15] = [
+    "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
+    "dials", "rings", "vials", "orbs", "candles", "text",
 ];
+
+/// The glyphs Blocks can draw with. Anything else saves as `blocks`.
+pub(crate) const VITALS_GLYPHS: [&str; 6] = [
+    "blocks",
+    "shade",
+    "medium",
+    "braille",
+    "braille_thin",
+    "line",
+];
+
+fn default_vitals_glyphs() -> String {
+    "blocks".to_string()
+}
+
+fn is_default_vitals_glyphs(value: &str) -> bool {
+    value == "blocks"
+}
+
+/// Keep known glyphs and turn anything else into `blocks`.
+pub(crate) fn coerce_vitals_glyphs(value: String) -> String {
+    if VITALS_GLYPHS.contains(&value.as_str()) {
+        value
+    } else {
+        default_vitals_glyphs()
+    }
+}
 
 /// Keep a known style and turn anything else into None.
 pub(crate) fn coerce_vitals_style(value: Option<String>) -> Option<String> {
@@ -2307,6 +2440,38 @@ pub(crate) fn coerce_input_line_background(value: String) -> String {
     }
 }
 
+/// The looks the command line can take. `band` is the default.
+pub(crate) const INPUT_LINE_LOOKS: [&str; 5] = ["band", "box", "outline", "lines", "rule"];
+
+fn default_input_line_look() -> String {
+    "band".to_string()
+}
+
+fn is_default_input_line_look(value: &str) -> bool {
+    value == "band"
+}
+
+/// Keep a known look and turn anything else into `band`.
+pub(crate) fn coerce_input_line_look(value: String) -> String {
+    if INPUT_LINE_LOOKS.contains(&value.as_str()) {
+        value
+    } else {
+        default_input_line_look()
+    }
+}
+
+/// The fills your prompt's band can take. `theme` is the default.
+pub(crate) const PROMPT_BAND_BACKGROUNDS: [&str; 4] = ["theme", "tint", "own", "none"];
+
+/// Keep a known band fill and turn anything else into `theme`.
+pub(crate) fn coerce_prompt_band_background(value: String) -> String {
+    if PROMPT_BAND_BACKGROUNDS.contains(&value.as_str()) {
+        value
+    } else {
+        default_input_line_background()
+    }
+}
+
 /// What the command line Size row saves to follow the terminal size.
 pub(crate) const INPUT_LINE_SIZE_TERMINAL: TextPx = TextPx::whole(0);
 
@@ -2330,6 +2495,14 @@ pub(crate) fn coerce_input_line_size(size: TextPx) -> TextPx {
 
 pub(crate) fn default_true() -> bool {
     true
+}
+
+fn default_script_volume() -> u32 {
+    100
+}
+
+fn is_default_script_volume(volume: &u32) -> bool {
+    *volume == 100
 }
 
 /// Leave a switch that is on by default out of the file while it is on.
@@ -2562,6 +2735,9 @@ name = "haste"
             "input_line_color",
             "input_line_background",
             "input_line_background_color",
+            "input_line_look",
+            "prompt_band_background",
+            "prompt_band_background_color",
             "input_line_size",
         ] {
             assert!(!text.contains(&format!("{key} =")), "{key}: {text}");
@@ -2572,6 +2748,9 @@ name = "haste"
         assert_eq!(back.input_line_color, None);
         assert_eq!(back.input_line_background, "theme");
         assert_eq!(back.input_line_background_color, None);
+        assert_eq!(back.input_line_look, "band");
+        assert_eq!(back.prompt_band_background, "theme");
+        assert_eq!(back.prompt_band_background_color, None);
         assert_eq!(back.input_line_size, TextPx::whole(0));
         let ui = UiConfig {
             input_caret_blink: false,
@@ -2595,6 +2774,26 @@ name = "haste"
                 ..UiConfig::default()
             };
             assert_eq!(through_toml(&ui).input_line_background, pick);
+        }
+        for pick in INPUT_LINE_LOOKS {
+            let ui = UiConfig {
+                input_line_look: pick.into(),
+                ..UiConfig::default()
+            };
+            assert_eq!(through_toml(&ui).input_line_look, pick);
+        }
+        for pick in PROMPT_BAND_BACKGROUNDS {
+            let ui = UiConfig {
+                prompt_band_background: pick.into(),
+                prompt_band_background_color: Some("#2b303b".into()),
+                ..UiConfig::default()
+            };
+            let back = through_toml(&ui);
+            assert_eq!(back.prompt_band_background, pick);
+            assert_eq!(
+                back.prompt_band_background_color.as_deref(),
+                Some("#2b303b")
+            );
         }
     }
 
@@ -2645,6 +2844,33 @@ name = "haste"
         for value in ["", "Tint", "glass"] {
             assert_eq!(coerce_input_line_background(value.into()), "theme");
         }
+    }
+
+    #[test]
+    fn an_unknown_line_look_or_band_fill_reads_as_the_default() {
+        for value in INPUT_LINE_LOOKS {
+            assert_eq!(coerce_input_line_look(value.into()), value);
+        }
+        for value in ["", "Box", "pill"] {
+            assert_eq!(coerce_input_line_look(value.into()), "band");
+        }
+        for value in PROMPT_BAND_BACKGROUNDS {
+            assert_eq!(coerce_prompt_band_background(value.into()), value);
+        }
+        for value in ["", "None", "glass"] {
+            assert_eq!(coerce_prompt_band_background(value.into()), "theme");
+        }
+    }
+
+    #[test]
+    fn an_unknown_echo_band_reads_as_none() {
+        for value in INPUT_ECHO_BANDS {
+            assert_eq!(coerce_input_echo_band(value.into()), value);
+        }
+        for value in ["", "Theme", "glass"] {
+            assert_eq!(coerce_input_echo_band(value.into()), "none");
+        }
+        assert_eq!(coerce_input_echo_mark("heavy".into()), "heavy");
     }
 
     #[test]
@@ -2889,6 +3115,27 @@ name = "haste"
         let back = through_toml(&ui);
         assert!(back.vitals_hit);
         assert_eq!(back.vitals_style.as_deref(), Some("candles"));
+    }
+
+    #[test]
+    fn color_by_fill_and_the_glyphs_stay_out_of_the_file_at_their_defaults() {
+        let written = ProfileConfig::default().to_toml().unwrap();
+        assert!(!written.contains("vitals_by_fill"), "{written}");
+        assert!(!written.contains("vitals_glyphs"), "{written}");
+        let ui = UiConfig {
+            vitals_by_fill: true,
+            vitals_glyphs: "braille".into(),
+            vitals_style: Some("classic".into()),
+            ..UiConfig::default()
+        };
+        let back = through_toml(&ui);
+        assert!(back.vitals_by_fill);
+        assert_eq!(back.vitals_glyphs, "braille");
+        assert_eq!(back.vitals_style.as_deref(), Some("classic"));
+        for glyphs in VITALS_GLYPHS {
+            assert_eq!(coerce_vitals_glyphs(glyphs.into()), glyphs);
+        }
+        assert_eq!(coerce_vitals_glyphs("hearts".into()), "blocks");
     }
 
     #[test]

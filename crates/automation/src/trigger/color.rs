@@ -27,6 +27,12 @@ pub fn wash_field(mark: (u8, u8, u8), ground: (u8, u8, u8)) -> (u8, u8, u8) {
 /// theme shows it: each renderer paints the row in [`card_field`].
 pub const CARD_TINT: (u8, u8, u8) = (9, 19, 29);
 
+/// The background the echo of a command you send carries while you give
+/// it a band, a signal as a card's is. No theme shows it: each renderer
+/// paints the echo from its first cell to the edge in the band you chose,
+/// or as plain ground once you take the band away.
+pub const ECHO_TINT: (u8, u8, u8) = (29, 9, 19);
+
 /// How far a card's fill carries from a dark ground toward the theme's
 /// blue, and from a light ground toward white.
 pub const CARD_MIX_DARK: f32 = 0.16;
@@ -92,6 +98,48 @@ impl<'de> Deserialize<'de> for HexColor {
     }
 }
 
+/// The color of a line mark: one of the sixteen, which takes its color
+/// from your theme, or a hex color of your own. It reads and writes as
+/// text, such as `magenta` or `#e0a0ff`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkColor {
+    Named(NamedColor),
+    Hex(HexColor),
+}
+
+impl MarkColor {
+    /// A hex color, `#rrggbb` or `#rgb`, or the name of one of the sixteen.
+    pub fn parse(text: &str) -> Option<Self> {
+        let text = text.trim();
+        HexColor::parse(text)
+            .map(Self::Hex)
+            .or_else(|| NamedColor::parse(text).map(Self::Named))
+    }
+}
+
+impl std::fmt::Display for MarkColor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Named(color) => f.write_str(color.key()),
+            Self::Hex(color) => color.fmt(f),
+        }
+    }
+}
+
+impl Serialize for MarkColor {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for MarkColor {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(d)?;
+        Self::parse(&text)
+            .ok_or_else(|| serde::de::Error::custom(format!("`{text}` is not a mark color")))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NamedColor {
@@ -134,6 +182,28 @@ impl NamedColor {
         Self::BrightCyan,
         Self::BrightWhite,
     ];
+
+    /// The name the color reads and writes as, such as `bright_red`.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Black => "black",
+            Self::Red => "red",
+            Self::Green => "green",
+            Self::Yellow => "yellow",
+            Self::Blue => "blue",
+            Self::Magenta => "magenta",
+            Self::Cyan => "cyan",
+            Self::White => "white",
+            Self::BrightBlack => "bright_black",
+            Self::BrightRed => "bright_red",
+            Self::BrightGreen => "bright_green",
+            Self::BrightYellow => "bright_yellow",
+            Self::BrightBlue => "bright_blue",
+            Self::BrightMagenta => "bright_magenta",
+            Self::BrightCyan => "bright_cyan",
+            Self::BrightWhite => "bright_white",
+        }
+    }
 
     pub fn parse(name: &str) -> Option<Self> {
         match name.to_ascii_lowercase().as_str() {

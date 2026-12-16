@@ -45,7 +45,7 @@ pub(crate) const TOPICS: &[Topic] = &[
     Topic {
         heads: &["#trigger", "#untrigger", "#triggers"],
         also: &[],
-        about: "A trigger watches the lines the game sends and acts when its pattern matches. The pattern is a regular expression in braces. The actions are highlight, gag, replace, send and route. A send can hold a # command, which Vosh runs. With on or off after the name, the trigger turns on or off, for good, for a time, or for this connection.",
+        about: "A trigger watches the lines the game sends and acts when its pattern matches. The pattern is a regular expression in braces. The actions are highlight, gag, replace, send and route. A replace colors its text with tokens such as {red}, {#123456} or {fg:244}, then {reset}. A send can hold a # command, which Vosh runs. With on or off after the name, the trigger turns on or off, for good, for a time, or for this connection.",
         example: "#trigger tell-glow {tells you} highlight bright_yellow bold",
         see: &["#highlight", "#group", "#help create trigger"],
     },

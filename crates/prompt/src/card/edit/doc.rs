@@ -319,7 +319,7 @@ impl Doc {
                 kind:
                     TokenKind::Value(ValueRef {
                         field,
-                        format: Format::Bar { width, .. },
+                        format: Format::Bar { width, style, .. },
                     }),
                 ..
             }] = piece.content.as_slice()
@@ -345,6 +345,7 @@ impl Doc {
                     format: Format::Bar {
                         width: *width,
                         color,
+                        style: *style,
                     },
                 };
                 self.pieces[index].content = vec![Item::new(TokenKind::Value(value))];

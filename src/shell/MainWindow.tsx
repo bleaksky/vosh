@@ -75,6 +75,8 @@ import { useScrollbackSplit } from './useScrollbackSplit';
 import { useSessionTerminals } from './useSessionTerminals';
 import { useSessionsSidebar } from './useSessionsSidebar';
 import { useUiConfigFollow } from './useUiConfigFollow';
+import { useLineLook } from '../stores/config/lineLookStore';
+import { applyPromptBandLook } from '../prompt/promptBandLook';
 import { useWindowNotices } from './useWindowNotices';
 import { useWindowFocus } from './useWindowFocus';
 
@@ -428,6 +430,13 @@ function MainWindow() {
     cardBand,
     focusInput,
   });
+
+  // The fill of your prompt's band and the look of the command line go
+  // on the root, where prompt.css draws the bands from them.
+  const lineLook = useLineLook();
+  useEffect(() => {
+    applyPromptBandLook(lineLook);
+  }, [lineLook]);
 
   // The tones, toasts and notices the window raises on its own.
   useWindowNotices(writeLive);

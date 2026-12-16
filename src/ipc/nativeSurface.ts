@@ -7,7 +7,9 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { LineMarkInfo } from '../terminal/lineMarks';
 import {
+  LINE_MARK_HOVER,
   NATIVE_COPIED,
   NATIVE_GRID_SIZE,
   NATIVE_SCROLL,
@@ -70,6 +72,11 @@ export function nativeSurfaceSetTheme(theme: {
   ansi: string[];
 }): Promise<void> {
   return invoke('native_surface_set_theme', { ...theme });
+}
+
+/** The band your echoes sit on, #rrggbb, or null for none. */
+export function nativeSurfaceSetEchoBand(color: string | null): Promise<void> {
+  return invoke('native_surface_set_echo_band', { color });
 }
 
 /** The split divider's color setting. Null restores the default. */
@@ -181,6 +188,20 @@ export function onNativeCopied(cb: (payload: unknown) => void): Promise<Unlisten
 /** A click the page forwarded to the grid ended. */
 export function onTerminalClicked(cb: () => void): Promise<UnlistenFn> {
   return listen(TERMINAL_CLICKED, () => cb());
+}
+
+/** The bar of a marked line the pointer is on: what marked the line,
+ *  and where its last row ends, in CSS px from the pane's corner. */
+export interface LineMarkHover {
+  info: LineMarkInfo;
+  x: number;
+  y: number;
+  rowHeight: number;
+}
+
+/** The pointer came onto the bar of a marked line, or left it (null). */
+export function onLineMarkHover(cb: (hover: LineMarkHover | null) => void): Promise<UnlistenFn> {
+  return listen<LineMarkHover | null>(LINE_MARK_HOVER, (event) => cb(event.payload));
 }
 
 /** The pointer over the grid wants another cursor, by its CSS name. */

@@ -27,8 +27,8 @@ pub use sgr::{Color, SgrState};
 use serde::Serialize;
 
 use crate::design::{
-    BarColor, Code, ColorSpec, FieldRef, Format, Layer, Own, PieceKind, Scale, Template, TokenKind,
-    ValueRef,
+    BarColor, BarStyle, Code, ColorSpec, FieldRef, Format, Layer, Own, PieceKind, Scale, Template,
+    TokenKind, ValueRef,
 };
 use crate::values::format::{
     h_band, how_full, p_band, step_color, tank_bar_cells, Band, Resolved, Value,
@@ -577,9 +577,7 @@ fn color_params(spec: &ColorSpec, layer: Layer, values: &dyn Values) -> Option<S
                 Resolved::Unknown => None,
                 Resolved::Value(value) => match scale {
                     Scale::Game => value.game_percent().map(h_band).and_then(band),
-                    Scale::Thirds => value
-                        .fraction()
-                        .and_then(|f| color(Color::Ansi(how_full(f)))),
+                    Scale::Thirds => value.fraction().and_then(|f| color(how_full(f))),
                     Scale::Steps => value
                         .game_percent()
                         .and_then(|pct| color(Color::Index(step_color(pct)))),
@@ -643,11 +641,18 @@ fn write_formatted(
     label: &str,
 ) -> bool {
     match (format, value) {
-        (Format::Bar { width, color }, _) => {
+        (
+            Format::Bar {
+                width,
+                color,
+                style,
+            },
+            _,
+        ) => {
             if !value.has_bar() {
                 return false;
             }
-            write_bar(w, value, usize::from(*width), color, values);
+            write_bar(w, value, usize::from(*width), color, *style, values);
         }
         (Format::Game, Value::TankHp(pct)) => write_tank_bar(w, *pct),
         (Format::Game, Value::Level { word, level }) => {
@@ -700,30 +705,171 @@ fn write_change(w: &mut Writer, n: i64, text: &str) {
     }
 }
 
-fn write_bar(w: &mut Writer, value: &Value, width: usize, color: &BarColor, values: &dyn Values) {
+/// The track under the empty cells of Smooth and Inset, an underline in
+/// the dim color. A ground color reads on one theme and hides the text on
+/// the next, since bright black is dark in some themes and light in
+/// others, but the dim color reads on every ground.
+const TRACK: &str = "4;58:5:8";
+
+/// The left eighths of a cell, one to seven, for Smooth's last cell.
+const EIGHTHS: [&str; 8] = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
+
+fn write_bar(
+    w: &mut Writer,
+    value: &Value,
+    width: usize,
+    color: &BarColor,
+    style: BarStyle,
+    values: &dyn Values,
+) {
     let before = w.state;
     let fraction = value.fraction();
-    let filled = fraction.map_or(0, |f| (f * width as f64).round() as usize);
-    let empty = width.saturating_sub(filled);
-    if filled > 0 {
-        let fill = match color {
-            BarColor::Auto => Color::Ansi(how_full(fraction.unwrap_or(0.0))).params(false),
-            BarColor::Game => value
-                .game_percent()
-                .map_or(Band::Plain, p_band)
-                .fg()
-                .to_string(),
-            BarColor::Color(spec) => color_params(spec, Layer::Fg, values)
-                .unwrap_or_else(|| Color::Ansi(2).params(false)),
-        };
-        w.sgr(&fill);
-        w.text(&"█".repeat(filled), false);
-    }
-    if empty > 0 {
-        w.sgr(DIM_FG);
-        w.text(&"░".repeat(empty), false);
+    let fill = match color {
+        BarColor::Auto => how_full(fraction.unwrap_or(0.0)).params(false),
+        BarColor::Game => value
+            .game_percent()
+            .map_or(Band::Plain, p_band)
+            .fg()
+            .to_string(),
+        BarColor::Color(spec) => {
+            color_params(spec, Layer::Fg, values).unwrap_or_else(|| Color::Ansi(2).params(false))
+        }
+    };
+    match style {
+        BarStyle::Smooth => write_smooth(w, fraction, width, &fill),
+        BarStyle::Inset => write_inset(w, value, fraction, width, &fill),
+        BarStyle::Classic => {
+            // The percent takes four cells, so the line holds still as
+            // the value drops from 100 to 9.
+            let pct = fraction.map_or(0, |f| (f * 100.0).round() as i64);
+            w.sgr(&fill);
+            w.text(&format!("{:>4} ", format!("{pct}%")), false);
+            w.restore(before);
+            write_pair(w, fraction, width, &fill, ("━", "─"));
+            if let Some((text, _)) = bar_numbers(value) {
+                w.dim(&format!(" {text}"));
+            }
+        }
+        glyphs => {
+            let pair = glyphs.pair().unwrap_or(("█", "░"));
+            write_pair(w, fraction, width, &fill, pair);
+        }
     }
     w.restore(before);
+}
+
+/// A lit glyph in `fill` for each whole cell of `fraction`, rounded, and
+/// an empty glyph in the dim color for the rest.
+fn write_pair(
+    w: &mut Writer,
+    fraction: Option<f64>,
+    width: usize,
+    fill: &str,
+    (lit, empty): (&str, &str),
+) {
+    let before = w.state;
+    let filled = fraction.map_or(0, |f| (f * width as f64).round() as usize);
+    if filled > 0 {
+        w.sgr(fill);
+        w.text(&lit.repeat(filled), false);
+    }
+    let rest = width.saturating_sub(filled);
+    if rest > 0 {
+        w.sgr(DIM_FG);
+        w.text(&empty.repeat(rest), false);
+    }
+    w.restore(before);
+}
+
+/// Whole blocks in `fill`, then an eighth for the last cell and spaces
+/// on the track, as btop draws a meter.
+fn write_smooth(w: &mut Writer, fraction: Option<f64>, width: usize, fill: &str) {
+    let before = w.state;
+    let exact = fraction.unwrap_or(0.0) * width as f64;
+    let whole = (exact.floor() as usize).min(width);
+    let eighth = if whole < width {
+        EIGHTHS[((exact - whole as f64) * 8.0).floor() as usize % 8]
+    } else {
+        ""
+    };
+    if whole > 0 {
+        w.sgr(fill);
+        w.text(&"█".repeat(whole), false);
+    }
+    let mut rest = width - whole;
+    if rest > 0 {
+        w.restore(before);
+        w.sgr(TRACK);
+        if !eighth.is_empty() {
+            w.sgr(fill);
+            w.text(eighth, false);
+            rest -= 1;
+        }
+        w.text(&" ".repeat(rest), false);
+    }
+    w.restore(before);
+}
+
+/// The value's numbers centered in a bar `width` cells wide, or as wide
+/// as the numbers at their widest with a cell each side, so the bar
+/// holds its width as the value changes. The cells it fills take `fill`
+/// behind the ground color, and the rest the text color on the track.
+fn write_inset(w: &mut Writer, value: &Value, fraction: Option<f64>, width: usize, fill: &str) {
+    let before = w.state;
+    let (text, widest) = bar_numbers(value).unwrap_or_default();
+    let len = text.chars().count();
+    let cells = width.max(widest + 2).max(len + 2);
+    let left = (cells - len) / 2;
+    let row: Vec<char> = format!(
+        "{}{text}{}",
+        " ".repeat(left),
+        " ".repeat(cells - left - len)
+    )
+    .chars()
+    .collect();
+    let filled = fraction.map_or(0, |f| (f * cells as f64).round() as usize);
+    if filled > 0 {
+        w.sgr(fill);
+        w.sgr("7");
+        w.text(&row[..filled].iter().collect::<String>(), false);
+        w.restore(before);
+    }
+    if filled < cells {
+        w.sgr(TRACK);
+        w.text(&row[filled..].iter().collect::<String>(), false);
+    }
+    w.restore(before);
+}
+
+/// The numbers Inset and Classic write, current and max or the percent
+/// of a value with no max, and how many cells they take at their widest.
+/// The current number takes as many cells as the max, so the slash holds
+/// still as it drops.
+fn bar_numbers(value: &Value) -> Option<(String, usize)> {
+    let pair = |cur: &str, max: &str| {
+        let cells = max.chars().count();
+        (format!("{cur:>cells$}/{max}"), format!("{max}/{max}"))
+    };
+    let (text, widest) = match value {
+        Value::Gauge {
+            cur,
+            max: Some(max),
+            ..
+        } => pair(&cur.to_string(), &max.to_string()),
+        Value::Gauge { cur, .. } => (cur.to_string(), cur.to_string()),
+        Value::Decimal {
+            text,
+            max: Some(max),
+            ..
+        } => pair(text, &max.to_string()),
+        Value::Decimal { text, .. } => (text.clone(), text.clone()),
+        Value::Pct(pct) | Value::TankHp(pct) | Value::Member { pct, .. } => {
+            (format!("{pct:>3}%"), "100%".to_string())
+        }
+        _ => return None,
+    };
+    let widest = widest.chars().count();
+    Some((text, widest))
 }
 
 /// The game's `%P` bar, drawn from the integer percent as `health_prompt`

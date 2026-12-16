@@ -2,6 +2,33 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.0, December 14, 2026
+
+`#loop` repeats commands, Lua can hide or change a line, and the history slides smoothly.
+
+### New
+
+- `#loop` runs a command more than one time, such as `#loop 3 {kick;look}`. `#3 {kick;look}` does the same. Vosh sends all the commands at one time and does not wait for the game.
+- Braces keep the commands in them together. `#alias kb {kick;bash}` saves `kick;bash`, and `look;#2 {kick;bash}` sends `look`, then `kick` and `bash` two times.
+- `#gag` hides each line that has your words, such as `#gag You are hungry`. `#ungag` stops it, and `#gags` lists your words.
+- In the Lua of a trigger, `mud.gag()` hides the line, and `mud.replace(text)` shows your text in its place. The text takes color tokens such as `{red}`.
+- Foxberry, a light theme, and Foxberry Night, a dark theme made from Foxberry and Nord, are in the theme gallery.
+
+### Changed
+
+- The history in the scrollback split slides smoothly when you scroll, on macOS, Windows and Linux. With reduce motion on in your system, it moves a line at a time as before.
+- On Windows and Linux, the scrollback split opens at once. Vosh loads the history a short time after a session shows.
+- Vosh answers a command on a dim line in brackets, such as `[alias gc set]`. Thus you can tell its answers from the lines of the game.
+- `#highlight` and `#gag` find their words only in the case you type. The name of your target still matches in any case. A highlight you made before ignores case until you make it again.
+- Menus and buttons use plainer words, such as `Make a copy`, `Close the pane`, `Use this profile` and `Edit the prompt…`. In the command palette, `show panel` still finds `Show the panel`.
+
+### Fixed
+
+- The `Room, time, and weather colors` preset colors the time of day, sky and weather lines that the game changed on November 3.
+- `#trigger ... replace` saves the colors of tokens such as `{red}`, as the trigger form in Settings does. Before, it saved them as text.
+- An alias made with `#alias kb {kick;bash}` sends `kick` and then `bash`. Before, the alias kept the braces and sent them to the game with the commands.
+- Help shows the subheadings of a topic. Before, they showed as `####`.
+
 ## 0.98.2, December 12, 2026
 
 On Windows and Linux, the scrollback split opens at the divider, and the mouse wheel moves the history three lines.

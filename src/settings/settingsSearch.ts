@@ -357,6 +357,19 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('vitals', 'customize-vitals', 'show-each-hit'),
   },
   {
+    label: 'Color by how full',
+    description:
+      'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.',
+    keywords: 'vitals color fill percent green yellow orange red ramp classic health mana moves',
+    target: at('vitals', 'customize-vitals', 'color-by-fill'),
+  },
+  {
+    label: 'Glyphs',
+    description: 'The characters Blocks draws each bar with.',
+    keywords: 'vitals blocks glyphs characters shade braille line bar',
+    target: at('vitals', 'customize-vitals', 'vitals-glyphs'),
+  },
+  {
     label: 'Divider color',
     keywords: 'split terminal scrollback divider line',
     target: at('layout', 'split', 'divider-color'),
@@ -450,6 +463,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('input', 'sent', 'sent-color'),
   },
   {
+    label: 'Background',
+    description: 'A band runs behind each command you send, from your mark to the edge.',
+    keywords: 'echo band background fill highlight sent command',
+    target: at('input', 'sent', 'sent-band'),
+  },
+  {
     label: 'Dim sent commands',
     description: 'Your commands draw faint, so the game’s lines stand out.',
     keywords: 'echo faint dim grey sent',
@@ -485,6 +504,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     label: 'Text color',
     keywords: 'command line input typed color foreground',
     target: at('input', 'command-line', 'line-color'),
+  },
+  {
+    label: 'Look',
+    description: 'Fills the width of the terminal.',
+    keywords: 'command line input look style box outline lines rule border edge band',
+    target: at('input', 'command-line', 'line-look'),
   },
   {
     label: 'Background',
@@ -561,6 +586,11 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     keywords: 'prompt pin pinned lift lifted raise band chip bottom',
     target: at('prompt', undefined, 'prompt-show'),
   },
+  {
+    label: 'Band background',
+    keywords: 'prompt band background fill color none tint pinned lifted',
+    target: at('prompt', undefined, 'prompt-band'),
+  },
 
   // Automation.
   {
@@ -636,6 +666,16 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     label: 'Plugins',
     keywords: 'lua script plugin install new',
     target: at('scripts', undefined, 'plugins'),
+  },
+  {
+    label: 'Play sounds from scripts',
+    keywords: 'lua sound music audio play mute',
+    target: at('scripts', undefined, 'script-sound'),
+  },
+  {
+    label: 'Script sound volume',
+    keywords: 'lua sound music audio loud quiet',
+    target: at('scripts', undefined, 'script-volume'),
   },
   {
     label: 'Console',

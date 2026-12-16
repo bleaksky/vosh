@@ -77,7 +77,11 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("input", owned(lua, owner.as_ref(), mud_input)?)?;
     mud.set("echo", lua.create_function(mud_echo)?)?;
     mud.set("gag", lua.create_function(mud_gag)?)?;
+    mud.set("mark", lua.create_function(mud_mark)?)?;
     mud.set("replace", lua.create_function(mud_replace)?)?;
+    mud.set("skip_log", lua.create_function(mud_skip_log)?)?;
+    mud.set("pause_log", lua.create_function(mud_pause_log)?)?;
+    mud.set("resume_log", lua.create_function(mud_resume_log)?)?;
     mud.set("log", lua.create_function(mud_log)?)?;
 
     mud.set("alias", owned(lua, owner.as_ref(), mud_alias)?)?;
@@ -111,6 +115,11 @@ pub(crate) fn mud_table(lua: &Lua, owner: Option<Owner>) -> LuaResult<Table> {
     mud.set("untrigger", owned(lua, owner.as_ref(), mud_untrigger)?)?;
 
     mud.set("on_gmcp", owned(lua, owner.as_ref(), mud_on_gmcp)?)?;
+    mud.set("on_complete", owned(lua, owner.as_ref(), mud_on_complete)?)?;
+
+    mud.set("play_sound", lua.create_function(mud_play_sound)?)?;
+    mud.set("play_music", lua.create_function(mud_play_music)?)?;
+    mud.set("stop_music", lua.create_function(mud_stop_music)?)?;
 
     mud.set("alert", owned(lua, owner.as_ref(), mud_alert)?)?;
     mud.set("pane", owned(lua, owner.as_ref(), crate::pane::mud_pane)?)?;
@@ -218,6 +227,57 @@ fn mud_gag(lua: &Lua, (): ()) -> LuaResult<()> {
             return Err(off_line("gag"));
         }
         s.queue(Action::Gag);
+        Ok(())
+    })
+}
+
+/// `mud.mark(color)`, in a trigger: a bar of `color`, one of the sixteen
+/// names or `#rrggbb`, beside the line it matched.
+fn mud_mark(lua: &Lua, color: mlua::String) -> LuaResult<()> {
+    with_state(lua, |s| {
+        if !s.on_line {
+            return Err(off_line("mark"));
+        }
+        let color = color
+            .to_str()
+            .ok()
+            .and_then(|text| vosh_automation::trigger::MarkColor::parse(&text))
+            .ok_or_else(|| {
+                mlua::Error::RuntimeError(
+                    "mud.mark needs a color, such as \"cyan\" or \"#e0a0ff\"".into(),
+                )
+            })?;
+        let owner = s.owner();
+        s.queue(Action::Mark { owner, color });
+        Ok(())
+    })
+}
+
+/// `mud.skip_log()`, in a trigger: the line it matched shows but stays
+/// out of the log.
+fn mud_skip_log(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        if !s.on_line {
+            return Err(off_line("skip_log"));
+        }
+        s.queue(Action::SkipLog);
+        Ok(())
+    })
+}
+
+/// `mud.pause_log()`: the session writes no lines to the log until
+/// `mud.resume_log()`.
+fn mud_pause_log(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        s.queue(Action::PauseLog);
+        Ok(())
+    })
+}
+
+/// `mud.resume_log()`: the session writes its lines to the log again.
+fn mud_resume_log(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        s.queue(Action::ResumeLog);
         Ok(())
     })
 }
@@ -552,6 +612,118 @@ fn mud_on_gmcp(
             package,
             callback_id: id,
         });
+        Ok(())
+    })
+}
+
+/// The kinds of sound file Vosh plays.
+const SOUND_KINDS: [&str; 4] = ["wav", "mp3", "ogg", "flac"];
+
+/// `file` when it names a sound file inside a folder: a relative path of
+/// plain names that ends in a kind Vosh plays. Anything else stops the
+/// call of `mud.<name>` with an error.
+fn sound_file(name: &str, file: &mlua::String) -> LuaResult<String> {
+    let fail = || {
+        mlua::Error::RuntimeError(format!(
+            "mud.{name} needs a .wav, .mp3, .ogg or .flac file in the folder of the plugin, \
+             or in scripts, such as \"sounds/rain.ogg\""
+        ))
+    };
+    let text = file.to_str().map_err(|_| fail())?.to_string();
+    if text.is_empty() || text.len() > NAME_BYTES {
+        return Err(fail());
+    }
+    let path = std::path::Path::new(&text);
+    let plain = path
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)));
+    let kind = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    match kind {
+        Some(kind) if plain && !text.contains('\\') && SOUND_KINDS.contains(&kind.as_str()) => {
+            Ok(text)
+        }
+        _ => Err(fail()),
+    }
+}
+
+/// The `volume` an options table gives, from 0 to 1, or 1 with none.
+fn sound_volume(name: &str, options: Option<&Table>) -> LuaResult<f32> {
+    let volume: Option<f64> = match options {
+        Some(o) => o.get("volume").map_err(|_| {
+            mlua::Error::RuntimeError(format!("mud.{name} needs a volume from 0 to 1"))
+        })?,
+        None => None,
+    };
+    match volume {
+        None => Ok(1.0),
+        Some(v) if v.is_finite() => Ok(v.clamp(0.0, 1.0) as f32),
+        Some(_) => Err(mlua::Error::RuntimeError(format!(
+            "mud.{name} needs a volume from 0 to 1"
+        ))),
+    }
+}
+
+/// `mud.play_sound(file, options)`: play `file` once, over any other
+/// sound, at `options.volume`.
+fn mud_play_sound(lua: &Lua, (file, options): (mlua::String, Option<Table>)) -> LuaResult<()> {
+    let file = sound_file("play_sound", &file)?;
+    let volume = sound_volume("play_sound", options.as_ref())?;
+    with_state(lua, |s| {
+        let owner = s.owner();
+        s.queue(Action::PlaySound {
+            owner,
+            file,
+            volume,
+        });
+        Ok(())
+    })
+}
+
+/// `mud.play_music(file, options)`: play `file` in place of the music
+/// that plays, at `options.volume`, again from the start unless
+/// `options.loop` is false.
+fn mud_play_music(lua: &Lua, (file, options): (mlua::String, Option<Table>)) -> LuaResult<()> {
+    let file = sound_file("play_music", &file)?;
+    let volume = sound_volume("play_music", options.as_ref())?;
+    let looped: Option<bool> = match options.as_ref() {
+        Some(o) => o.get("loop").map_err(|_| {
+            mlua::Error::RuntimeError("mud.play_music needs loop to be true or false".into())
+        })?,
+        None => None,
+    };
+    with_state(lua, |s| {
+        let owner = s.owner();
+        s.queue(Action::PlayMusic {
+            owner,
+            file,
+            volume,
+            looped: looped.unwrap_or(true),
+        });
+        Ok(())
+    })
+}
+
+/// `mud.stop_music()`: the music stops.
+fn mud_stop_music(lua: &Lua, (): ()) -> LuaResult<()> {
+    with_state(lua, |s| {
+        s.queue(Action::StopMusic);
+        Ok(())
+    })
+}
+
+/// `mud.on_complete(callback)`: on each Tab, Vosh calls `callback` with
+/// the word to complete and the whole line, and offers the words it
+/// gives first.
+fn mud_on_complete(lua: &Lua, owner: Option<&Owner>, callback: Function) -> LuaResult<()> {
+    let key = lua.create_registry_value(callback)?;
+    let id = alloc_callback_id();
+    with_state(lua, |s| {
+        let owner = registrant(s, owner);
+        hold(s, id, key, owner);
+        s.queue(Action::SubscribeComplete { callback_id: id });
         Ok(())
     })
 }

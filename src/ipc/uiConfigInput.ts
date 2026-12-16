@@ -44,6 +44,35 @@ export function normalizeInputLineBackground(value: unknown): InputLineBackgroun
   return INPUT_LINE_BACKGROUNDS.find((pick) => pick === value) ?? 'theme';
 }
 
+/** The command line's look. A band fills the width, a box and an
+ *  outline round it and set it in to line up with your prompt's band,
+ *  lines draws a line above and below it, and rule one line above. */
+export const INPUT_LINE_LOOKS = ['band', 'box', 'outline', 'lines', 'rule'] as const;
+
+export type InputLineLook = (typeof INPUT_LINE_LOOKS)[number];
+
+/** Coerce an unknown look back to the band. */
+export function normalizeInputLineLook(value: unknown): InputLineLook {
+  return INPUT_LINE_LOOKS.find((pick) => pick === value) ?? 'band';
+}
+
+/** Whether a look fills the command line, so Background applies. */
+export function lookHasFill(look: InputLineLook): boolean {
+  return look === 'band' || look === 'box';
+}
+
+/** The fill of your prompt's band, pinned or lifted: the theme's
+ *  selected row color, a slight tint of the accent, your own color, or
+ *  none. */
+export const PROMPT_BAND_BACKGROUNDS = ['theme', 'tint', 'own', 'none'] as const;
+
+export type PromptBandBackground = (typeof PROMPT_BAND_BACKGROUNDS)[number];
+
+/** Coerce an unknown band fill back to the theme's. */
+export function normalizePromptBandBackground(value: unknown): PromptBandBackground {
+  return PROMPT_BAND_BACKGROUNDS.find((pick) => pick === value) ?? 'theme';
+}
+
 /** What the command line Size row saves to follow your terminal size. */
 export const INPUT_LINE_SIZE_TERMINAL = 0;
 
@@ -60,8 +89,8 @@ export function optionalColor(value: unknown): string | null {
 }
 
 /** The mark the echo of a command you send starts with: none, `›`,
- *  `>`, or your own text. */
-export const INPUT_ECHO_MARKS = ['off', 'chevron', 'gt', 'own'] as const;
+ *  `❯`, `>`, or your own text. */
+export const INPUT_ECHO_MARKS = ['off', 'chevron', 'heavy', 'gt', 'own'] as const;
 
 export type InputEchoMark = (typeof INPUT_ECHO_MARKS)[number];
 
@@ -70,8 +99,19 @@ export function normalizeInputEchoMark(value: unknown): InputEchoMark {
   return INPUT_ECHO_MARKS.find((mark) => mark === value) ?? 'chevron';
 }
 
-/** The mark your echo starts with and whether the command after it
- *  draws faint, sent to every window as one. */
+/** The band behind the echo of a command you send: none, the selected
+ *  row color of your theme, a touch of its accent, or your own color. */
+export const INPUT_ECHO_BANDS = ['none', 'theme', 'tint', 'own'] as const;
+
+export type InputEchoBand = (typeof INPUT_ECHO_BANDS)[number];
+
+/** Coerce an unknown band back to none. */
+export function normalizeInputEchoBand(value: unknown): InputEchoBand {
+  return INPUT_ECHO_BANDS.find((band) => band === value) ?? 'none';
+}
+
+/** The mark your echo starts with, whether the command after it draws
+ *  faint, and the band behind it, sent to every window as one. */
 export interface EchoMarkOptions {
   mark: InputEchoMark;
   /** Your own text, drawn only while `mark` is `own`. */
@@ -79,6 +119,9 @@ export interface EchoMarkOptions {
   /** Hex color of the mark, or null for the theme's bright black. */
   color: string | null;
   dim: boolean;
+  band: InputEchoBand;
+  /** Your own band color, read only while `band` is `own`. */
+  bandColor: string | null;
 }
 
 /** Your own mark keeps at most four characters, as Rust does. */
@@ -96,7 +139,12 @@ export function coerceEchoMarkText(text: string): string {
 export function echoMarkOptionsOf(
   config: Pick<
     UiConfig,
-    'input_echo_mark' | 'input_echo_mark_text' | 'input_echo_mark_color' | 'input_echo_dim'
+    | 'input_echo_mark'
+    | 'input_echo_mark_text'
+    | 'input_echo_mark_color'
+    | 'input_echo_dim'
+    | 'input_echo_band'
+    | 'input_echo_band_color'
   >,
 ): EchoMarkOptions {
   return {
@@ -104,6 +152,8 @@ export function echoMarkOptionsOf(
     text: coerceEchoMarkText(config.input_echo_mark_text),
     color: config.input_echo_mark_color,
     dim: config.input_echo_dim,
+    band: config.input_echo_band,
+    bandColor: config.input_echo_band_color,
   };
 }
 
@@ -116,6 +166,8 @@ export function normalizeEchoMarkOptions(raw: unknown): EchoMarkOptions {
     text: typeof o.text === 'string' ? coerceEchoMarkText(o.text) : '',
     color: typeof o.color === 'string' && o.color.length > 0 ? o.color : null,
     dim: o.dim === true,
+    band: normalizeInputEchoBand(o.band),
+    bandColor: optionalColor(o.bandColor),
   };
 }
 
@@ -136,6 +188,13 @@ export interface LineLook {
   backgroundColor: string | null;
   /** Size in px of what you type, 0 for your terminal size. */
   size: number;
+  /** The look of the command line. */
+  shape: InputLineLook;
+  /** The fill of your prompt's band. It goes out with the command line
+   *  look, so the pair never mixes an old look with a new one. */
+  band: PromptBandBackground;
+  /** Your own band color, kept while another fill is picked. */
+  bandColor: string | null;
 }
 
 /** The command line look as UiConfig keeps it. */
@@ -148,6 +207,9 @@ export function lineLookOf(
     | 'input_line_background'
     | 'input_line_background_color'
     | 'input_line_size'
+    | 'input_line_look'
+    | 'prompt_band_background'
+    | 'prompt_band_background_color'
   >,
 ): LineLook {
   return {
@@ -157,6 +219,9 @@ export function lineLookOf(
     background: config.input_line_background,
     backgroundColor: config.input_line_background_color,
     size: config.input_line_size,
+    shape: config.input_line_look,
+    band: config.prompt_band_background,
+    bandColor: config.prompt_band_background_color,
   };
 }
 
@@ -171,6 +236,9 @@ function normalizeLineLook(raw: unknown): LineLook {
     background: normalizeInputLineBackground(o.background),
     backgroundColor: optionalColor(o.backgroundColor),
     size: normalizeInputLineSize(o.size),
+    shape: normalizeInputLineLook(o.shape),
+    band: normalizePromptBandBackground(o.band),
+    bandColor: optionalColor(o.bandColor),
   };
 }
 

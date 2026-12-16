@@ -74,6 +74,20 @@ pub struct LineResult {
     /// The alert of each trigger that matched, once for each trigger, in
     /// priority order. A gagged line rings too.
     pub alerts: Vec<TriggerAlert>,
+    /// The mark of the first trigger with one that matched, in priority
+    /// order, which the terminal draws beside the line. None for a line
+    /// no marking trigger matched, and for a hidden line.
+    pub mark: Option<LineMark>,
+}
+
+/// The mark a line takes, and the trigger that gave it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LineMark {
+    pub color: super::color::MarkColor,
+    /// The trigger's name, its group and its preset.
+    pub trigger: String,
+    pub group: Option<String>,
+    pub preset: Option<String>,
 }
 
 /// The alert of a trigger that matched a line.
@@ -223,6 +237,7 @@ pub fn process_pass(
     let mut routes = Vec::new();
     let mut scripts: Vec<ScriptCall> = Vec::new();
     let mut alerts: Vec<TriggerAlert> = Vec::new();
+    let mut mark: Option<LineMark> = None;
     let mut any_match = false;
     // The SGR open of the first base style that matched, in priority
     // order. See [`HighlightStyle::base`].
@@ -260,6 +275,15 @@ pub fn process_pass(
                 continue;
             }
             any_match = true;
+            // The first trigger with a mark, in priority order, marks the line.
+            if let (None, Some(color)) = (&mark, compiled.trigger.mark) {
+                mark = Some(LineMark {
+                    color,
+                    trigger: compiled.trigger.name.clone(),
+                    group: compiled.trigger.group.clone(),
+                    preset: compiled.trigger.preset.clone(),
+                });
+            }
             // A trigger rings once for the line, however many of its
             // patterns match.
             if let Some(parts) = &compiled.trigger.alert {
@@ -390,6 +414,7 @@ pub fn process_pass(
             routes,
             scripts,
             alerts,
+            mark: None,
         };
     }
 
@@ -462,6 +487,7 @@ pub fn process_pass(
         routes,
         scripts,
         alerts,
+        mark,
     }
 }
 
@@ -926,6 +952,38 @@ mod tests {
         assert!(text.contains("\x1b[0m"));
     }
 
+    #[test]
+    fn the_first_marking_trigger_marks_the_line_and_a_hidden_line_has_none() {
+        use crate::trigger::color::MarkColor;
+        let marked = |name: &str, pattern: &str, color: &str, priority: i32| Trigger {
+            mark: MarkColor::parse(color),
+            priority,
+            group: Some("combat".into()),
+            ..highlight(name, pattern, NamedColor::Cyan)
+        };
+        let s = store(vec![
+            marked("parry", r"^You parry", "green", 5),
+            marked("attack", r"attack\.$", "#e0a0ff", 1),
+            highlight("plain", r"Maren", NamedColor::Red),
+        ]);
+        let r = process(&s, b"You parry Maren's attack.", SESSION);
+        let mark = r.mark.expect("a mark");
+        assert_eq!(mark.color, MarkColor::parse("green").unwrap());
+        assert_eq!(mark.trigger, "parry");
+        assert_eq!(mark.group.as_deref(), Some("combat"));
+        assert!(r.display.is_some());
+        // No marking trigger matched.
+        assert_eq!(process(&s, b"Maren walks in.", SESSION).mark, None);
+        // A hidden line shows no bar.
+        let s = store(vec![
+            marked("parry", r"^You parry", "green", 5),
+            Trigger::new("hide", r"^You parry", TriggerAction::Gag),
+        ]);
+        let r = process(&s, b"You parry Maren's attack.", SESSION);
+        assert!(r.display.is_none());
+        assert_eq!(r.mark, None);
+    }
+
     /// A trigger on `$n walks in.`, from `act_move.c:1053`, that rings `parts`.
     fn visitor(parts: crate::alert::AlertParts) -> Trigger {
         Trigger {
@@ -1291,6 +1349,7 @@ mod tests {
     #[test]
     fn a_trigger_that_draws_nothing_keeps_the_line_as_sent() {
         let s = store(vec![Trigger {
+            mark: None,
             name: "away".into(),
             patterns: vec![crate::trigger::store::TriggerPattern::regex(
                 r"^\[AFK\] (\w+) is resting here\.$",
@@ -1609,6 +1668,7 @@ mod tests {
     #[test]
     fn multi_pattern_matches_either_row() {
         let s = store(vec![Trigger {
+            mark: None,
             name: "mobs".into(),
             patterns: vec![
                 crate::trigger::store::TriggerPattern::regex("goblin"),
@@ -1636,6 +1696,7 @@ mod tests {
     #[test]
     fn disabled_pattern_row_is_skipped() {
         let s = store(vec![Trigger {
+            mark: None,
             name: "mobs".into(),
             patterns: vec![
                 crate::trigger::store::TriggerPattern::regex("goblin"),

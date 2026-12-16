@@ -35,6 +35,7 @@ command logs_keep_set(days?)
 command logs_list_sessions(limit, scope, session?)
 command logs_save(scope, session?, options, name)
 command logs_search_page(pattern, caseSensitive, maxResults, scope, session?, beforeLineId?, withTotal)
+command lua_complete(word, line, session?)
 command lua_output_clear(owner?, session?)
 command lua_output_get(session?)
 command lua_pane_click(click, session?)
@@ -60,6 +61,7 @@ command native_surface_set_bounds(x, y, width, height, dpr, lent?)
 command native_surface_set_bright_bold(on)
 command native_surface_set_cell_metrics(width, height, charHeight?)
 command native_surface_set_divider_color(color?)
+command native_surface_set_echo_band(color?)
 command native_surface_set_font(family, size)
 command native_surface_set_prompt_bands(on, session?)
 command native_surface_set_prompt_reach(px)
@@ -255,6 +257,7 @@ event vosh://input-line-look-changed page heard
 event vosh://input-line-mark-changed page heard
 event vosh://input-type-colors-changed page heard
 event vosh://keep-last-changed page heard
+event vosh://line-mark-hover app heard
 event vosh://loadouts-changed app heard
 event vosh://macro-groups-changed app heard
 event vosh://macros-changed app heard

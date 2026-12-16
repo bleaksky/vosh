@@ -166,6 +166,7 @@ async function mountLine(enabled = false, onOpenWriting?: (kind: string) => void
     findAll(host, (el) => (el.getAttribute('class') ?? '').split(' ').includes(name))[0];
   return {
     mark,
+    markStyle: () => styleOf(byClass('prompt')),
     row: () => byClass('input-row')?.getAttribute('class'),
     rowStyle: () => styleOf(byClass('input-row')),
     caret: () => byClass('input-caret')?.getAttribute('class'),
@@ -233,6 +234,15 @@ describe('the mark at the start of the command line', () => {
     expect(line.mark()).toBeNull();
     await pick({ mark: 'own', text: '' });
     expect(line.mark()).toBeNull();
+    await line.unmount();
+  });
+
+  it('takes your Mark color, and the theme tone without one', async () => {
+    const line = await mountLine();
+    await pick({ mark: 'chevron', color: '#ebcb8b' });
+    expect(line.markStyle()).toBe('color:rgb(235, 203, 139)');
+    await pick({ mark: 'chevron', color: null });
+    expect(line.markStyle()).toBe('');
     await line.unmount();
   });
 

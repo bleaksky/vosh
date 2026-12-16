@@ -311,3 +311,54 @@ html[data-underlay] .terminal-pane-live .terminal-sizer {
     0 0 0 1px var(--edge),
     0 4px 12px rgb(60 40 10 / 22%);
 }
+
+/* Line marks. A strip of the left padding holds a bar beside each line
+   a trigger marked (src/terminal/xterm/lineMarkBars.ts). The strip takes
+   no pointer and its bars do, so pointing at a bar names what marked
+   the line in a label after it, one row tall, that covers no other
+   line. The native renderer draws its own bars and shows the same
+   label (src/terminal/native/lineMarkHover.ts). */
+.line-mark-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.line-mark-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+}
+
+.line-mark-tip.ov-toast {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-in-pane);
+  gap: 8px;
+  max-width: none;
+  min-height: 22px;
+  height: 22px;
+  padding: 0 10px 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.line-mark-tip i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.line-mark-tip b {
+  font-weight: 600;
+}
+
+.line-mark-tip span {
+  color: var(--secondary);
+}

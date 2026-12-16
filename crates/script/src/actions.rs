@@ -25,6 +25,21 @@ pub enum Action {
     Echo(String),
     /// Hide the line the trigger that runs now matched, from `mud.gag`.
     Gag,
+    /// Draw a bar of `color` beside the line the trigger that runs now
+    /// matched, from `mud.mark`, naming `owner` as the one that marked it.
+    Mark {
+        owner: Owner,
+        color: vosh_automation::trigger::MarkColor,
+    },
+    /// Keep the line the trigger that runs now matched out of the log,
+    /// from `mud.skip_log`. The line still shows.
+    SkipLog,
+    /// Stop writing this session's lines to the log, from
+    /// `mud.pause_log`, until `mud.resume_log`.
+    PauseLog,
+    /// Write this session's lines to the log again, from
+    /// `mud.resume_log`.
+    ResumeLog,
     /// Show this text in place of the line the trigger that runs now
     /// matched, from `mud.replace`. Its color tokens, like `{red}`, turn
     /// to colors as it shows.
@@ -101,6 +116,30 @@ pub enum Action {
         package: String,
         callback_id: i64,
     },
+    /// Add a Lua callback that gives words for Tab completion, from
+    /// `mud.on_complete`. The engine keeps it, so the session never sees
+    /// this action.
+    SubscribeComplete {
+        callback_id: i64,
+    },
+    /// Play a sound file once, over any others that play, from
+    /// `mud.play_sound`. `file` names a file in the folder of the plugin
+    /// that asked, or in `scripts`, and `volume` runs from 0 to 1.
+    PlaySound {
+        owner: Owner,
+        file: String,
+        volume: f32,
+    },
+    /// Play a music file in place of the one that plays, from
+    /// `mud.play_music`, over again from the start when `looped`.
+    PlayMusic {
+        owner: Owner,
+        file: String,
+        volume: f32,
+        looped: bool,
+    },
+    /// Stop the music, from `mud.stop_music`.
+    StopMusic,
     /// Schedule a one-shot Lua callback after a duration.
     Timer {
         delay: Duration,
@@ -295,7 +334,16 @@ impl Action {
             }
             Action::SetLuaTrigger { name, pattern, .. } => name.len() + pattern.len(),
             Action::SubscribeGmcp { package, .. } => package.len(),
-            Action::Timer { .. } | Action::CancelTimer(_) | Action::Gag => 0,
+            Action::PlaySound { file, .. } | Action::PlayMusic { file, .. } => file.len(),
+            Action::SubscribeComplete { .. }
+            | Action::StopMusic
+            | Action::Timer { .. }
+            | Action::CancelTimer(_)
+            | Action::Gag
+            | Action::Mark { .. }
+            | Action::SkipLog
+            | Action::PauseLog
+            | Action::ResumeLog => 0,
             Action::Alert {
                 title, text, parts, ..
             } => {
@@ -320,6 +368,7 @@ impl Action {
             Action::SetLuaTrigger { .. }
                 | Action::RemoveLuaTrigger { .. }
                 | Action::SubscribeGmcp { .. }
+                | Action::SubscribeComplete { .. }
                 | Action::Timer { .. }
                 | Action::SetPluginAlias { .. }
                 | Action::RemovePluginAlias { .. }

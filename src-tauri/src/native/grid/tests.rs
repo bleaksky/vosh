@@ -2070,3 +2070,81 @@ fn new_output_holds_a_slide_still_and_a_whole_line_scroll_ends_it() {
     grid.scroll_to_bottom();
     assert_eq!((grid.display_offset(), grid.slide()), (0, 0.0));
 }
+
+fn line_mark(name: &str, inner: &[u8]) -> Vec<u8> {
+    use vosh_prompt::stage::{line_mark_end, line_mark_start, MarkKind};
+    [
+        line_mark_start("cyan", MarkKind::Trigger, name, "chat").as_slice(),
+        inner,
+        &line_mark_end(),
+    ]
+    .concat()
+}
+
+/// Each marked row on the grid, as (line, the trigger that marked it).
+fn marks(g: &TermGrid) -> Vec<(i32, String)> {
+    let top = g.term.grid().topmost_line().0;
+    g.mark_rows(top, g.screen_lines() as i32)
+        .into_iter()
+        .map(|(line, id)| (line, g.line_mark(id).expect("a kept mark").name))
+        .collect()
+}
+
+#[test]
+fn a_line_mark_tags_every_row_of_its_line_and_holds_through_a_reflow() {
+    let mut g = TermGrid::new(10, 6);
+    let mut out = b"plain\r\n".to_vec();
+    out.extend(line_mark("says", b"one two three four"));
+    out.extend_from_slice(b"\r\nafter\r\n");
+    g.session_output(&text(&out));
+    assert_eq!(screen(&g), ["plain", "one two", "three four", "after"]);
+    assert_eq!(marks(&g), [(1, "says".into()), (2, "says".into())]);
+    let info = g.line_mark(g.mark_rows(1, 1)[0].1).expect("a mark");
+    assert_eq!(
+        (info.color.as_str(), info.kind.as_str(), info.place.as_str()),
+        ("cyan", "t", "chat")
+    );
+    // The rows keep the mark through a resize, both ways.
+    g.resize(30, 6);
+    let wide = screen(&g);
+    let rows: Vec<i32> = marks(&g).into_iter().map(|(line, _)| line).collect();
+    assert!(
+        rows.iter()
+            .all(|&line| !wide[line as usize].is_empty() && wide[line as usize] != "after"),
+        "{wide:?} {rows:?}"
+    );
+    assert_eq!(
+        rows.len(),
+        wide.iter()
+            .filter(|r| r.contains("one") || r.contains("four"))
+            .count(),
+        "{wide:?}"
+    );
+    g.resize(6, 8);
+    let narrow = screen(&g);
+    let marked: Vec<String> = marks(&g)
+        .into_iter()
+        .map(|(line, _)| narrow[line as usize].clone())
+        .collect();
+    assert_eq!(
+        marked.concat().replace(' ', ""),
+        "onetwothreefour",
+        "{narrow:?}"
+    );
+}
+
+#[test]
+fn two_marked_lines_keep_their_own_marks_and_a_restored_one_comes_back() {
+    let mut g = TermGrid::new(40, 6);
+    let mut out = line_mark("parry", b"You parry the blow.");
+    out.extend_from_slice(b"\r\n");
+    out.extend(line_mark("sick", b"You feel sick."));
+    out.extend_from_slice(b"\r\n");
+    g.session_output(&text(&out));
+    assert_eq!(marks(&g), [(0, "parry".into()), (1, "sick".into())]);
+    // A launch restores the scrollback with a local write, marks and all.
+    let mut restored = TermGrid::new(40, 6);
+    restored.local_write(&out);
+    assert_eq!(marks(&restored), [(0, "parry".into()), (1, "sick".into())]);
+    assert_eq!(screen(&restored), ["You parry the blow.", "You feel sick."]);
+}

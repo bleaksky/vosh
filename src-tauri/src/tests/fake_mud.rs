@@ -2059,6 +2059,10 @@ async fn a_delayed_command_runs_after_its_time() {
         "{screen:#?}"
     );
     h.until_shown("You are now in AFK mode.").await;
+    // A wait in milliseconds runs too.
+    h.type_line("#delay 300ms afk").await;
+    h.until_shown("afk runs in 300ms").await;
+    h.until_shown("AFK mode removed.").await;
     h.finish(grid).await;
 }
 

@@ -26,6 +26,7 @@ import { CHAT_COLORS_CHANGED, UI_CONFIG_REPLACED, WRITING_ASK_POST_CHANGED } fro
 import { THEME_PREFS_FIELDS, type CustomTheme, type ThemeChoice } from './theme';
 import {
   normalizeVitalsColors,
+  normalizeVitalsGlyphs,
   normalizeVitalsHex,
   normalizeVitalsDensity,
   normalizeVitalsMeter,
@@ -41,6 +42,7 @@ import {
   type Vital,
   type VitalOff,
   type VitalsColors,
+  type VitalsGlyphs,
   type VitalsHex,
   type VitalsDensity,
   type VitalsMeter,
@@ -52,13 +54,19 @@ import {
 import {
   coerceEchoMarkText,
   normalizeInputCursorStyle,
+  normalizeInputEchoBand,
   normalizeInputEchoMark,
   normalizeInputLineBackground,
+  normalizeInputLineLook,
   normalizeInputLineSize,
+  normalizePromptBandBackground,
   optionalColor,
   type InputCursorStyle,
+  type InputEchoBand,
   type InputEchoMark,
   type InputLineBackground,
+  type InputLineLook,
+  type PromptBandBackground,
 } from './uiConfigInput';
 
 export interface SystemFontEntry {
@@ -229,6 +237,11 @@ export interface UiConfig {
   /** Draw the echo of each command faint, the mark unchanged. Off by
    *  default. */
   input_echo_dim: boolean;
+  /** The band behind the echo of each command, from its mark to the edge
+   *  of the text. None by default. */
+  input_echo_band: InputEchoBand;
+  /** Your own band color, or null to take the theme band. */
+  input_echo_band_color: string | null;
   /** Start the line you type in with the same mark. On by default. */
   input_line_mark: boolean;
   /** Milliseconds to wait between lines when sending a multi-line
@@ -264,6 +277,12 @@ export interface UiConfig {
   /** Your own background color, kept while another background is
    *  picked. */
   input_line_background_color: string | null;
+  /** The command line's look, one of INPUT_LINE_LOOKS. */
+  input_line_look: InputLineLook;
+  /** The fill of your prompt's band, one of PROMPT_BAND_BACKGROUNDS. */
+  prompt_band_background: PromptBandBackground;
+  /** Your own band color, kept while another fill is picked. */
+  prompt_band_background_color: string | null;
   /** Size in px of what you type. 0 follows your terminal size. */
   input_line_size: number;
   /** Color the command line as you type, by what Vosh knows the first
@@ -317,6 +336,10 @@ export interface UiConfig {
   vitals_text_previous: string[];
   /** Show each hit, on every style with a fill. */
   vitals_hit: boolean;
+  /** Color by how full, in place of the colors picked for each vital. */
+  vitals_by_fill: boolean;
+  /** The glyphs Blocks draws its bars with. */
+  vitals_glyphs: VitalsGlyphs;
   /** The style your 0.7 vitals grew into, which the gallery marks
    *  Yours in 0.7, or null when they give no clue. Read only, nothing
    *  saves it. */
@@ -345,6 +368,10 @@ export interface UiConfig {
   affects_marker: AffectsMarker;
   /** Tint what to recast in the timers and countdown layouts. */
   affects_tint: boolean;
+  /** Play the sound files Lua asks for. */
+  script_sound: boolean;
+  /** How loud the sound files Lua plays are, from 0 to 100. */
+  script_volume: number;
   /** At or under this many hours an affect you track turns yellow and
    *  counts as running out. Whole hours from 0 to 99. */
   affects_running_out_hours: number;
@@ -393,12 +420,29 @@ export function normalizeChipStyle(raw: unknown): ChipStyle {
  *  profile that never picked a style keeps it. `meters` fills the bar
  *  with a zone for each vital and the tick. `strip` adds gauges on a
  *  raised ground, and `dashboard` puts a caption over each value on a
- *  taller bar. */
-export const STATUS_STYLES = ['compact', 'meters', 'strip', 'dashboard'] as const;
+ *  taller bar. `classic` draws each vital's label and percent before its
+ *  bar with the numbers under it, as the first status bar did, and
+ *  `inset` writes the numbers inside each bar. */
+export const STATUS_STYLES = [
+  'compact',
+  'meters',
+  'strip',
+  'dashboard',
+  'classic',
+  'inset',
+] as const;
 export type StatusStyle = (typeof STATUS_STYLES)[number];
 
 /** Read a stored or broadcast status bar style. Anything unknown is
  *  Compact, the default. */
+/** A volume for the sound files Lua plays, a whole number from 0 to 100,
+ *  or 100 when `raw` is not a number. */
+export function scriptVolumeOf(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw)
+    ? Math.min(100, Math.max(0, Math.round(raw)))
+    : 100;
+}
+
 export function normalizeStatusStyle(raw: unknown): StatusStyle {
   return STATUS_STYLES.find((style) => style === raw) ?? 'compact';
 }
@@ -508,6 +552,8 @@ export interface RawUiConfig {
   input_echo_mark_text?: string;
   input_echo_mark_color?: string | null;
   input_echo_dim?: boolean;
+  input_echo_band?: string;
+  input_echo_band_color?: string | null;
   input_line_mark?: boolean;
   paste_line_delay_ms?: number;
   send_pace?: boolean;
@@ -521,6 +567,9 @@ export interface RawUiConfig {
   input_line_color?: string | null;
   input_line_background?: string;
   input_line_background_color?: string | null;
+  input_line_look?: string;
+  prompt_band_background?: string;
+  prompt_band_background_color?: string | null;
   input_line_size?: number;
   input_type_colors?: boolean;
   input_type_alias_color?: string | null;
@@ -543,6 +592,8 @@ export interface RawUiConfig {
   vitals_text?: string;
   vitals_text_previous?: unknown;
   vitals_hit?: boolean;
+  vitals_by_fill?: boolean;
+  vitals_glyphs?: string;
   vitals_legacy_style?: string | null;
   vitals_legacy_text?: unknown;
   chip_style?: string;
@@ -554,6 +605,8 @@ export interface RawUiConfig {
   affects_style?: string;
   affects_marker?: string;
   affects_tint?: boolean;
+  script_sound?: boolean;
+  script_volume?: number;
   affects_running_out_hours?: number;
   affects_almost_gone_hours?: number;
   snoop_share?: number;
@@ -671,6 +724,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
         ? cfg.input_echo_mark_color
         : null,
     input_echo_dim: cfg.input_echo_dim === true,
+    input_echo_band: normalizeInputEchoBand(cfg.input_echo_band),
+    input_echo_band_color: optionalColor(cfg.input_echo_band_color),
     input_line_mark: cfg.input_line_mark !== false,
     paste_line_delay_ms:
       typeof cfg.paste_line_delay_ms === 'number' && cfg.paste_line_delay_ms >= 0
@@ -690,6 +745,9 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     input_line_color: optionalColor(cfg.input_line_color),
     input_line_background: normalizeInputLineBackground(cfg.input_line_background),
     input_line_background_color: optionalColor(cfg.input_line_background_color),
+    input_line_look: normalizeInputLineLook(cfg.input_line_look),
+    prompt_band_background: normalizePromptBandBackground(cfg.prompt_band_background),
+    prompt_band_background_color: optionalColor(cfg.prompt_band_background_color),
     input_line_size: normalizeInputLineSize(cfg.input_line_size),
     input_type_colors: cfg.input_type_colors === true,
     input_type_alias_color: optionalColor(cfg.input_type_alias_color),
@@ -712,6 +770,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_text: typeof cfg.vitals_text === 'string' ? cfg.vitals_text : '',
     vitals_text_previous: normalizeVitalsTextPrevious(cfg.vitals_text_previous),
     vitals_hit: cfg.vitals_hit === true,
+    vitals_by_fill: cfg.vitals_by_fill === true,
+    vitals_glyphs: normalizeVitalsGlyphs(cfg.vitals_glyphs),
     vitals_legacy_style: VITALS_STYLES.find((style) => style === cfg.vitals_legacy_style) ?? null,
     vitals_legacy_text:
       typeof cfg.vitals_legacy_text === 'string' && cfg.vitals_legacy_text !== ''
@@ -726,6 +786,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     affects_style: normalizeAffectsStyle(cfg.affects_style),
     affects_marker: normalizeAffectsMarker(cfg.affects_marker),
     affects_tint: cfg.affects_tint === true,
+    script_sound: cfg.script_sound !== false,
+    script_volume: scriptVolumeOf(cfg.script_volume),
     affects_running_out_hours: thresholds.running_out,
     affects_almost_gone_hours: thresholds.almost_gone,
     snoop_share: normalizeSnoopShare(cfg.snoop_share),

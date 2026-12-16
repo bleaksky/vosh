@@ -17,25 +17,36 @@ pub(crate) enum Hold {
 }
 
 impl Hold {
-    /// `30`, `30s`, `5m` or `2h`, or `session`. None for anything else,
-    /// and for no time at all.
+    /// `30`, `30s`, `5m` or `2h`, or `session`. A number can have a
+    /// decimal point, as `0.5` or `1.5m`, and `500ms` counts in
+    /// milliseconds. None for anything else, and for a time that rounds
+    /// to no milliseconds at all.
     pub(crate) fn parse(word: &str) -> Option<Self> {
         let word = word.to_ascii_lowercase();
         if word == "session" {
             return Some(Self::Session);
         }
-        let (digits, unit) = match word.char_indices().find(|(_, c)| !c.is_ascii_digit()) {
-            Some((at, _)) => word.split_at(at),
-            None => (word.as_str(), "s"),
-        };
-        let per = match unit {
-            "s" => 1,
-            "m" => 60,
-            "h" => 3600,
+        let at = word
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(word.len());
+        let (number, unit) = word.split_at(at);
+        let per_ms = match unit {
+            "ms" => 1.0,
+            "" | "s" => 1000.0,
+            "m" => 60_000.0,
+            "h" => 3_600_000.0,
             _ => return None,
         };
-        let secs = digits.parse::<u64>().ok()?.checked_mul(per)?;
-        (secs > 0).then(|| Self::For(Duration::from_secs(secs)))
+        // Digits with at most one point, so no sign, exponent or NaN.
+        if !number.bytes().any(|b| b.is_ascii_digit()) || number.matches('.').count() > 1 {
+            return None;
+        }
+        let ms = (number.parse::<f64>().ok()? * per_ms).round();
+        // A u64 of milliseconds holds far more than any wait you mean.
+        if !(1.0..=1e15).contains(&ms) {
+            return None;
+        }
+        Some(Self::For(Duration::from_millis(ms as u64)))
     }
 
     /// The end of a message that says when `back`, `on` or `off`, comes.
@@ -43,17 +54,33 @@ impl Hold {
         match self {
             Self::Session => format!("back {back} when you disconnect"),
             Self::For(d) => {
-                let secs = d.as_secs();
-                let time = match (secs / 3600, secs / 60 % 60, secs % 60) {
-                    (0, 0, s) => format!("{s}s"),
-                    (0, m, 0) => format!("{m}m"),
-                    (0, m, s) => format!("{m}m {s}s"),
-                    (h, 0, _) => format!("{h}h"),
-                    (h, m, _) => format!("{h}h {m}m"),
-                };
+                let time = time_text(d);
                 format!("back {back} in {time}")
             }
         }
+    }
+}
+
+/// A wait as Vosh says it, such as `500ms`, `1.5s`, `1m 30s` or `2h`.
+pub(crate) fn time_text(d: Duration) -> String {
+    let ms = d.as_millis();
+    if ms < 1000 {
+        return format!("{ms}ms");
+    }
+    let secs = ms / 1000;
+    let rest = ms % 60_000;
+    let seconds = if rest % 1000 == 0 {
+        (rest / 1000).to_string()
+    } else {
+        let text = format!("{}.{:03}", rest / 1000, rest % 1000);
+        text.trim_end_matches('0').to_string()
+    };
+    match (secs / 3600, secs / 60 % 60, rest) {
+        (0, 0, _) => format!("{seconds}s"),
+        (0, m, 0) => format!("{m}m"),
+        (0, m, _) => format!("{m}m {seconds}s"),
+        (h, 0, _) => format!("{h}h"),
+        (h, m, _) => format!("{h}h {m}m"),
     }
 }
 
@@ -147,6 +174,11 @@ impl Delays {
         due
     }
 
+    /// When the soonest command comes due, None with nothing waiting.
+    pub(crate) fn next_at(&self) -> Option<Instant> {
+        self.0.iter().map(|d| d.at).min()
+    }
+
     /// Each command that waits, soonest first.
     pub(crate) fn waiting(&self) -> Vec<&Delay> {
         let mut all: Vec<&Delay> = self.0.iter().collect();
@@ -172,8 +204,27 @@ mod tests {
         assert_eq!(Hold::parse("5M"), secs(300));
         assert_eq!(Hold::parse("2h"), secs(7200));
         assert_eq!(Hold::parse("session"), Some(Hold::Session));
-        for bad in ["", "0", "soon", "5d", "-3", "m"] {
+        let ms = |n| Some(Hold::For(Duration::from_millis(n)));
+        assert_eq!(Hold::parse("0.5"), ms(500));
+        assert_eq!(Hold::parse("1.5s"), ms(1500));
+        assert_eq!(Hold::parse(".25"), ms(250));
+        assert_eq!(Hold::parse("500ms"), ms(500));
+        assert_eq!(Hold::parse("1.5m"), secs(90));
+        for bad in [
+            "", "0", "soon", "5d", "-3", "m", "0.0001", ".", "1.2.3", "1e3", "nan", "inf", "0ms",
+            "5 s",
+        ] {
             assert_eq!(Hold::parse(bad), None, "{bad}");
+        }
+        for (wait, said) in [
+            (500, "500ms"),
+            (1500, "1.5s"),
+            (1250, "1.25s"),
+            (30_000, "30s"),
+            (90_500, "1m 30.5s"),
+            (3_600_000, "1h"),
+        ] {
+            assert_eq!(time_text(Duration::from_millis(wait)), said, "{wait}");
         }
         assert_eq!(
             Hold::For(Duration::from_secs(90)).says("on"),

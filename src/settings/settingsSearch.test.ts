@@ -88,7 +88,8 @@ describe('searchSettingsRows', () => {
     });
     // Two Accessibility rows say faint too.
     expect(inputHits('faint')).toEqual(['Dim sent commands']);
-    expect(labels('glyph')).toEqual(['Use the same mark in the command line']);
+    // Glyphs under Edit the vitals names its characters too.
+    expect(labels('glyph')).toEqual(['Glyphs', 'Use the same mark in the command line']);
     expect(labels('mark color')[0]).toBe('Mark color');
     expect(searchSettingsRows('mark color', mac)[0].target).toEqual({
       group: 'input',
@@ -163,13 +164,23 @@ describe('searchSettingsRows', () => {
     expect(labels('thème')[0]).toBe('Theme');
   });
 
-  it('finds Plugins and Console on the Scripts list by lua', () => {
-    expect(labels('lua')).toEqual(['Plugins', 'Console']);
+  it('finds the rows of the Scripts list by lua', () => {
+    const scripts = ['Plugins', 'Play sounds from scripts', 'Script sound volume', 'Console'];
+    expect(labels('lua')).toEqual(scripts);
     expect(labels('install plugin')).toEqual(['Plugins']);
     expect(labels('print')).toEqual(['Console']);
-    expect(labels('scripts')).toEqual(['Plugins', 'Console']);
+    // A label that names scripts comes first.
+    expect(labels('scripts')).toEqual([
+      'Play sounds from scripts',
+      'Plugins',
+      'Script sound volume',
+      'Console',
+    ]);
+    expect(labels('music')).toEqual(['Play sounds from scripts', 'Script sound volume']);
     expect(searchSettingsRows('lua', mac).map(settingsRowKey)).toEqual([
       'scripts#plugins',
+      'scripts#script-sound',
+      'scripts#script-volume',
       'scripts#console',
     ]);
   });
@@ -316,8 +327,13 @@ describe('searchSettingsRows', () => {
     expect(labels('meter')[0]).toBe('Meter');
     expect(labels('bar')).toContain('Meter');
     expect(labels('warn')[0]).toBe('Warn before you run low');
-    // Running out at turns hours yellow, which holds both words too.
-    expect(labels('run low')).toEqual(['Warn before you run low', 'Running out at']);
+    // Color by how full runs down through yellow, and Running out at
+    // turns hours yellow, which hold both words too.
+    expect(labels('run low')).toEqual([
+      'Warn before you run low',
+      'Color by how full',
+      'Running out at',
+    ]);
     const targets = ['values', 'meter', 'warn-low'].map(
       (anchor) => SETTINGS_ROWS.find((r) => r.target.anchor === anchor)?.target,
     );
