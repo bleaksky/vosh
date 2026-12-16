@@ -31,6 +31,7 @@ mod strings;
 mod test_support;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
+mod types;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -49,6 +50,7 @@ use limits::{Limits, Stop};
 pub use owner::Owner;
 use owner::Site;
 use state::{CallInfo, EngineState};
+pub use types::EDITOR_TYPES;
 
 /// One Lua-defined trigger: a regex matched against incoming MUD lines and
 /// the registry id of the Lua callback to invoke when it fires. Its name

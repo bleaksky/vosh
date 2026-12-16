@@ -2673,6 +2673,16 @@ At the build every gate passed. The build, the type check, lint with no errors a
 
 In the dev window your vitals in the status line kept the status line's own style when you picked Classic or Inset in the gallery, since the two are separate settings. While your vitals sit in the status line, a pick of Classic or Inset in the gallery or the vitals menu, or a move there with one picked, now sets the status line style too, and the Vitals tab shows Status line style under Show your vitals in. You approved V3 that day after your check in the dev window, and it went into main.
 
+#### December 16. E5, Lua types for your editor
+
+You approved E1 to E5 that day, from a look at what Blightmud has that Vosh does not, to build in the order E5, E4, E3, E1 and E2, each on its own branch. E5 was built that day on feat/lua-types.
+
+`crates/script/types/vosh.d.lua` describes every `mud` function, the pane and its blocks, gauges and buttons, `json`, `regex` and `plugins` in the annotations the Lua language server reads. The script crate holds it as `EDITOR_TYPES`, and two tests keep it in step with the engine. One builds the `mud`, `json` and `regex` tables and the methods of a pane and checks that the file names each function and names no other.
+
+Each launch writes the file to `types/` in the app data folder when it differs from the build's copy, and writes a `.luarc.json` into `scripts/` and `plugins/` when the folder has none. That file sets Lua 5.4, turns off `io` and `package`, and adds `../types` to the library. A `.luarc.json` of your own stays. Plugin discovery skips files, so the one in `plugins/` lists no plugin. Help 3.8 and the data files doc say where the files are and how to use them from the folder of one plugin.
+
+The check of the file in a real language server did not run, since fetching the server here was refused, so your check in VS Code or Zed is the first.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

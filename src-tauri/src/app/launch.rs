@@ -43,6 +43,9 @@ pub(crate) fn setup(app: &tauri::App, state: &SharedState) {
         if let Err(e) = create_scripts_dir(path) {
             error!(error = %e, "scripts folder could not be created");
         }
+        if let Err(e) = write_editor_types(path) {
+            tracing::warn!(error = %e, "the Lua types for your editor could not be written");
+        }
     }
     if let Ok(path) = data {
         // How full each affect was cast, per character, for the
@@ -467,6 +470,37 @@ fn create_scripts_dir(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(paths::scripts_dir(dir))
 }
 
+/// What a `.luarc.json` in `scripts/` or `plugins/` tells the Lua
+/// language server: Lua 5.4, the types beside it, and no `io` or
+/// `package`, which the sandbox takes away.
+const LUARC: &str = r#"{
+  "runtime.version": "Lua 5.4",
+  "runtime.builtin": { "io": "disable", "package": "disable" },
+  "workspace.library": ["../types"]
+}
+"#;
+
+/// Write the Lua types for your editor to `types/vosh.d.lua` when they
+/// differ from this build's, and a `.luarc.json` that points at them
+/// into `scripts/` and `plugins/` when that folder has none. A file of
+/// your own there stays as you wrote it.
+fn write_editor_types(dir: &Path) -> std::io::Result<()> {
+    let types = paths::types_dir(dir);
+    std::fs::create_dir_all(&types)?;
+    let file = types.join("vosh.d.lua");
+    if std::fs::read_to_string(&file).ok().as_deref() != Some(vosh_script::EDITOR_TYPES) {
+        std::fs::write(&file, vosh_script::EDITOR_TYPES)?;
+    }
+    for folder in [paths::scripts_dir(dir), paths::plugins_dir(dir)] {
+        std::fs::create_dir_all(&folder)?;
+        let luarc = folder.join(".luarc.json");
+        if !luarc.exists() {
+            std::fs::write(luarc, LUARC)?;
+        }
+    }
+    Ok(())
+}
+
 fn open_log_store(dir: &std::path::Path) -> Result<LogStore, Box<dyn std::error::Error>> {
     std::fs::create_dir_all(dir)?;
     let path = paths::log_db_path(dir);
@@ -763,5 +797,24 @@ mod tests {
             .expect("the second session closes");
         assert!(!paths::scrollback_path(root, two).exists());
         assert!(paths::scrollback_path(root, first).exists());
+    }
+    #[test]
+    fn launch_writes_the_lua_types_and_keeps_a_luarc_of_your_own() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let data = dir.path();
+        std::fs::create_dir_all(paths::plugins_dir(data)).unwrap();
+        std::fs::write(paths::plugins_dir(data).join(".luarc.json"), "{}").unwrap();
+        std::fs::create_dir_all(paths::types_dir(data)).unwrap();
+        std::fs::write(paths::types_dir(data).join("vosh.d.lua"), "old").unwrap();
+
+        super::write_editor_types(data).unwrap();
+
+        let types = std::fs::read_to_string(paths::types_dir(data).join("vosh.d.lua")).unwrap();
+        assert_eq!(types, vosh_script::EDITOR_TYPES);
+        let luarc = std::fs::read_to_string(paths::scripts_dir(data).join(".luarc.json")).unwrap();
+        assert!(luarc.contains(r#""workspace.library": ["../types"]"#));
+        let theirs = std::fs::read_to_string(paths::plugins_dir(data).join(".luarc.json")).unwrap();
+        assert_eq!(theirs, "{}");
+        serde_json::from_str::<serde_json::Value>(super::LUARC).expect("LUARC is JSON");
     }
 }
