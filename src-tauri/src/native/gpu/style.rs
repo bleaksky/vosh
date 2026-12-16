@@ -322,7 +322,8 @@ pub(super) fn resolve_chrome(
         selrow: t
             .selrow
             .unwrap_or_else(|| Paint::tint(fg, SELROW_FALLBACK_ALPHA)),
-        ring: t.light.then_some(LIGHT_RING),
+        // A band you set to None is clear, and it draws no ring either.
+        ring: (t.light && !matches!(t.selrow, Some(p) if p.a <= 0.0)).then_some(LIGHT_RING),
     }
 }
 

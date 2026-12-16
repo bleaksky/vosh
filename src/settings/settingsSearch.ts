@@ -487,6 +487,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('input', 'command-line', 'line-color'),
   },
   {
+    label: 'Look',
+    description: 'Fills the width of the terminal.',
+    keywords: 'command line input look style box outline lines rule border edge band',
+    target: at('input', 'command-line', 'line-look'),
+  },
+  {
     label: 'Background',
     keywords: 'command line input band tint background',
     target: at('input', 'command-line', 'line-bg'),
@@ -560,6 +566,11 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     description: 'Your prompt shows in the text, where the game sends it.',
     keywords: 'prompt pin pinned lift lifted raise band chip bottom',
     target: at('prompt', undefined, 'prompt-show'),
+  },
+  {
+    label: 'Band background',
+    keywords: 'prompt band background fill color none tint pinned lifted',
+    target: at('prompt', undefined, 'prompt-band'),
   },
 
   // Automation.

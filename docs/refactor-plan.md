@@ -2604,6 +2604,30 @@ At the close every gate passed. cargo fmt, clippy on macOS and for Windows, the 
 
 You approved D2 at the close that day without a try in the app, and it went into main.
 
+#### December 16. V1, a look for the command line and a fill for the prompt band
+
+You asked whether the command line could look more like the box you type in when you talk to Claude, and you liked all five looks on the mockup page. You also asked whether the band of your prompt can change, and it could not. You approved both that day.
+
+- `Look` in Settings under Input, then Command line, has five choices. `Band` fills the width of the terminal, as before, and stays the first choice. `Box` is set in 12 px to line up with your prompt, with 8 px corners, a thin edge and the band fill. `Outline` is the box with no fill. `Lines above and below` and `One line above` draw thin lines on the terminal background. The edge of a box or an outline takes the accent color while you type.
+- `Background` shows only for `Band` and `Box`, the two looks with a fill, and works as before.
+- `Band background` on the Prompt page, under `Where your prompt shows`, sets the fill of a lifted or a pinned prompt. `Theme` keeps the selected row color, `Slight tint` mixes in 7 percent of the accent, `Your own` takes a color, and `None` takes the band away. The row turns off with the reason `Where your prompt shows` gives while no prompt is read, and says so while your prompt shows in the text.
+- With `Outline`, the pinned band takes a thin edge in place of its fill, so the two read as a pair.
+- The three settings are `input_line_look`, `prompt_band_background` and `prompt_band_background_color` in the `[ui]` table. A value Vosh does not know reads as the first choice. They go out with the rest of the command line look in `vosh://input-line-look-changed`, so every window follows a change.
+- The page draws the fill through `--prompt-band`, which `tokens.css` sets to the selected row color and `src/prompt/promptBandLook.ts` sets on the root. The native Mac renderer takes the same fill as its `selrow` token, and a band set to `None` draws no ring on a light theme.
+- HELP 2.1 gains a paragraph on `Look`, and 4.7 a line on `Band background`. Settings search finds both rows.
+- Renders in Foxberry Night and Foxberry show each look, the focused edge, `None` and `Slight tint`. Renders of both Settings rows at 820 and 1200 wide showed nothing past an edge and no page error.
+- The new fields made the future of the Vosh import past the clippy size limit, so `apply.rs` boxes it.
+
+At the close every gate passed. The build, the type check after one fix to a new test, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4573 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3177 passed.
+
+Your first try in the dev window that day found two faults, both fixed on the branch.
+
+- A mode, such as password, walk or the editor, set its own edge on the command line and so took away the edge of `Box` and `Outline` and the lines of the two line looks. An outline with no edge left nothing to see. Each look now keeps its edge in `--look-edge`, and the mode draws its bar over it. In a box or an outline the whole edge takes the color of the mode instead, since a bar at the left does not follow a rounded corner.
+- The preview on the Prompt page kept the selected row color, since the fill was set only in the main window. The Settings window now sets it too, and a pinned preview band takes the outline of the `Outline` look as the pinned band does.
+- The mark at the start of the command line kept the tertiary tone whatever `Mark color` you chose, as it had since the switch was built. It now takes your `Mark color`, read as the echo reads it, and keeps the tertiary tone until you choose one. HELP 2.1 and 6.3 say so.
+
+You approved V1 that day after your check in the dev window, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

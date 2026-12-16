@@ -430,6 +430,28 @@ pub(crate) struct UiConfig {
     /// picked, so picking `own` again brings it back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_line_background_color: Option<String>,
+    /// The command line's look: `band` (the default) fills the width,
+    /// `box` and `outline` round it and set it in to line up with the
+    /// prompt band, `lines` draws a line above and below it, and `rule`
+    /// one line above. Written only once it is not `band`. Unknown values
+    /// coerce to `band`.
+    #[serde(
+        default = "default_input_line_look",
+        skip_serializing_if = "is_default_input_line_look"
+    )]
+    pub input_line_look: String,
+    /// The fill of your prompt's band, pinned or lifted: `theme` (the
+    /// default, the selected row color), `tint`, `own` for
+    /// `prompt_band_background_color`, or `none`. Written only once it is
+    /// not `theme`. Unknown values coerce to `theme`.
+    #[serde(
+        default = "default_input_line_background",
+        skip_serializing_if = "is_default_input_line_background"
+    )]
+    pub prompt_band_background: String,
+    /// Your own band color, kept while another fill is picked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_band_background_color: Option<String>,
     /// Size in px of the text you type, on half steps. 0, the default,
     /// follows the terminal size. Anything else is held to 6 to 64.
     #[serde(
@@ -1695,6 +1717,9 @@ impl Default for UiConfig {
             input_line_color: None,
             input_line_background: default_input_line_background(),
             input_line_background_color: None,
+            input_line_look: default_input_line_look(),
+            prompt_band_background: default_input_line_background(),
+            prompt_band_background_color: None,
             input_line_size: default_input_line_size(),
             input_type_colors: false,
             input_type_alias_color: None,
@@ -2307,6 +2332,38 @@ pub(crate) fn coerce_input_line_background(value: String) -> String {
     }
 }
 
+/// The looks the command line can take. `band` is the default.
+pub(crate) const INPUT_LINE_LOOKS: [&str; 5] = ["band", "box", "outline", "lines", "rule"];
+
+fn default_input_line_look() -> String {
+    "band".to_string()
+}
+
+fn is_default_input_line_look(value: &str) -> bool {
+    value == "band"
+}
+
+/// Keep a known look and turn anything else into `band`.
+pub(crate) fn coerce_input_line_look(value: String) -> String {
+    if INPUT_LINE_LOOKS.contains(&value.as_str()) {
+        value
+    } else {
+        default_input_line_look()
+    }
+}
+
+/// The fills your prompt's band can take. `theme` is the default.
+pub(crate) const PROMPT_BAND_BACKGROUNDS: [&str; 4] = ["theme", "tint", "own", "none"];
+
+/// Keep a known band fill and turn anything else into `theme`.
+pub(crate) fn coerce_prompt_band_background(value: String) -> String {
+    if PROMPT_BAND_BACKGROUNDS.contains(&value.as_str()) {
+        value
+    } else {
+        default_input_line_background()
+    }
+}
+
 /// What the command line Size row saves to follow the terminal size.
 pub(crate) const INPUT_LINE_SIZE_TERMINAL: TextPx = TextPx::whole(0);
 
@@ -2562,6 +2619,9 @@ name = "haste"
             "input_line_color",
             "input_line_background",
             "input_line_background_color",
+            "input_line_look",
+            "prompt_band_background",
+            "prompt_band_background_color",
             "input_line_size",
         ] {
             assert!(!text.contains(&format!("{key} =")), "{key}: {text}");
@@ -2572,6 +2632,9 @@ name = "haste"
         assert_eq!(back.input_line_color, None);
         assert_eq!(back.input_line_background, "theme");
         assert_eq!(back.input_line_background_color, None);
+        assert_eq!(back.input_line_look, "band");
+        assert_eq!(back.prompt_band_background, "theme");
+        assert_eq!(back.prompt_band_background_color, None);
         assert_eq!(back.input_line_size, TextPx::whole(0));
         let ui = UiConfig {
             input_caret_blink: false,
@@ -2595,6 +2658,26 @@ name = "haste"
                 ..UiConfig::default()
             };
             assert_eq!(through_toml(&ui).input_line_background, pick);
+        }
+        for pick in INPUT_LINE_LOOKS {
+            let ui = UiConfig {
+                input_line_look: pick.into(),
+                ..UiConfig::default()
+            };
+            assert_eq!(through_toml(&ui).input_line_look, pick);
+        }
+        for pick in PROMPT_BAND_BACKGROUNDS {
+            let ui = UiConfig {
+                prompt_band_background: pick.into(),
+                prompt_band_background_color: Some("#2b303b".into()),
+                ..UiConfig::default()
+            };
+            let back = through_toml(&ui);
+            assert_eq!(back.prompt_band_background, pick);
+            assert_eq!(
+                back.prompt_band_background_color.as_deref(),
+                Some("#2b303b")
+            );
         }
     }
 
@@ -2644,6 +2727,22 @@ name = "haste"
         }
         for value in ["", "Tint", "glass"] {
             assert_eq!(coerce_input_line_background(value.into()), "theme");
+        }
+    }
+
+    #[test]
+    fn an_unknown_line_look_or_band_fill_reads_as_the_default() {
+        for value in INPUT_LINE_LOOKS {
+            assert_eq!(coerce_input_line_look(value.into()), value);
+        }
+        for value in ["", "Box", "pill"] {
+            assert_eq!(coerce_input_line_look(value.into()), "band");
+        }
+        for value in PROMPT_BAND_BACKGROUNDS {
+            assert_eq!(coerce_prompt_band_background(value.into()), value);
+        }
+        for value in ["", "None", "glass"] {
+            assert_eq!(coerce_prompt_band_background(value.into()), "theme");
         }
     }
 

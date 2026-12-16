@@ -234,7 +234,7 @@ describe('Draw your own prompt', () => {
 });
 
 describe('the preview', () => {
-  const view = (ansi: string, band = false, forsaken = true) =>
+  const view = (ansi: string, band = false, forsaken = true, pinned = false) =>
     renderToStaticMarkup(
       <PreviewView
         rows={previewRows(ansi)}
@@ -242,6 +242,7 @@ describe('the preview', () => {
         options={previewOptions(forsaken)}
         onPreview={() => undefined}
         band={band}
+        pinned={pinned}
         env={NORD}
         cellW={7.8}
         meta="Right click your prompt in the terminal to change it there."
@@ -303,5 +304,10 @@ describe('the preview', () => {
     expect(band).toContain('top:3.25px');
     expect(band).toContain('width:93.8px');
     expect(band).toContain('height:21.5px');
+  });
+
+  it('marks a pinned band, which the Outline look draws as an outline', () => {
+    expect(view('1020/1020hp ', true)).toContain('class="prompt-band"');
+    expect(view('1020/1020hp ', true, true, true)).toContain('class="prompt-band is-pinned"');
   });
 });

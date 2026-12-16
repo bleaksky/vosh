@@ -9,7 +9,7 @@ import { createConfigStore } from './configStore';
 
 // How the command line looks, from Settings, Input: whether the caret
 // blinks, its color, the color of what you type, the background and
-// the size.
+// the size, with its look and the fill of your prompt's band.
 
 function same(a: LineLook, b: LineLook): boolean {
   return (
@@ -18,7 +18,10 @@ function same(a: LineLook, b: LineLook): boolean {
     a.textColor === b.textColor &&
     a.background === b.background &&
     a.backgroundColor === b.backgroundColor &&
-    a.size === b.size
+    a.size === b.size &&
+    a.shape === b.shape &&
+    a.band === b.band &&
+    a.bandColor === b.bandColor
   );
 }
 

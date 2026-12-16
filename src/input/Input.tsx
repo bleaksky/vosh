@@ -121,7 +121,9 @@ function rowLook(look: LineLook): { classes: string; style: CSSProperties | unde
   if (ground) vars['--line-ground'] = ground;
   if (look.size > 0) vars.fontSize = `${look.size}px`;
   return {
-    classes: look.background === 'tint' ? ' is-tint' : own ? ' is-own' : '',
+    classes:
+      (look.shape === 'band' ? '' : ` is-look-${look.shape}`) +
+      (look.background === 'tint' ? ' is-tint' : own ? ' is-own' : ''),
     style: Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined,
   };
 }
@@ -175,6 +177,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
     typeColors,
     knownWords,
     lineMark,
+    lineMarkColor,
     keepLastRef,
     pasteDelayRef,
     echoColorRef,
@@ -707,6 +710,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
           <span
             className={[...lineMark].length > 1 ? 'prompt input-mark-wide' : 'prompt'}
             aria-hidden="true"
+            style={lineMarkColor ? { color: lineMarkColor } : undefined}
           >
             {lineMark}
           </span>

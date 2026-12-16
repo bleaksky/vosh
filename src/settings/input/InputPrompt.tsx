@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { savedForName } from '../../prompt/cardRules';
 import {
   drawDescription,
@@ -12,7 +12,7 @@ import {
   promptWorld,
   shownPreview,
 } from '../../prompt/promptSettings';
-import { usePromptShow } from '../../prompt/showState';
+import { promptShowLock, usePromptShow } from '../../prompt/showState';
 import {
   sessionIdentityGet,
   subscribeSessionIdentity,
@@ -174,12 +174,28 @@ async function saveTable(
 /** No catalog yet, before the prompt state is read. */
 const NO_FIELDS: readonly PromptFieldState[] = [];
 
+/** Why your prompt has no band to fill: the reason Where your prompt
+ *  shows is off, or that your prompt shows in the text. Null while it is
+ *  lifted or pinned, and locked with no reason while the state loads. */
+export type NoBand = { locked: true; why: string | null } | null;
+
+function noBand(state: PromptShowState | null, place: PromptShow): NoBand {
+  const lock = promptShowLock(state);
+  if (lock.locked) return { locked: true, why: lock.why };
+  if (place === 'text')
+    return { locked: true, why: 'Your prompt shows in the text, so it has no band.' };
+  return null;
+}
+
 interface PromptSectionProps {
   /** The terminal face, which the codes and the preview are set in. */
   fontFamily: string;
   themeTerminalColors: boolean;
   brightBold: boolean;
   onError: (message: string | null) => void;
+  /** The Band background row under Where your prompt shows, told why
+   *  your prompt has no band, or null while it is lifted or pinned. */
+  bandRow?: (noBand: NoBand) => ReactNode;
 }
 
 export function PromptSection({
@@ -187,6 +203,7 @@ export function PromptSection({
   themeTerminalColors,
   brightBold,
   onError,
+  bandRow,
 }: PromptSectionProps) {
   const data = usePromptData();
   const game = useGamePrompt();
@@ -299,6 +316,7 @@ export function PromptSection({
         state={show}
         onChange={(next: PromptShow) => save((c) => ({ ...c, show: next }))}
       />
+      {bandRow?.(noBand(show, config.show))}
       {reads && (
         <PreviewBlock
           template={config.template}
@@ -308,6 +326,7 @@ export function PromptSection({
           options={previews}
           onPreview={setPreview}
           band={config.show !== 'text'}
+          pinned={config.show === 'pinned'}
           env={env}
           cellW={cellW}
           meta={previewMeta(connected)}
