@@ -2628,6 +2628,23 @@ Your first try in the dev window that day found two faults, both fixed on the br
 
 You approved V1 that day after your check in the dev window, and it went into main.
 
+#### December 16. V2, a band behind the commands you send
+
+You asked for the echo of each command you send to look like the messages you send Claude Code, a band behind the command and a `❯` mark, with a color you can set for each. You chose the band layer that follows a resize and a theme switch, and then the card path to build it, since the cards of `#help` and the `#triggers` lists already paint rows by rule in both renderers.
+
+- `Background` in Settings under Input, then Sent commands, has four choices. `None` stays the first choice and keeps the old look. `Theme` takes the selected row color, `Slight tint` carries the terminal ground 14 percent toward the accent, as the mockup did, and `Your own` takes a color, or the theme band while you have none.
+- `Mark before your commands` gains `❯` beside the other marks. With `Use the same mark in the command line` on, the command line starts with it too.
+- The band runs from the mark to the last column of the text. The padding around the terminal stays clear. When your command echoes on the line of your prompt, the band starts at the mark and the prompt keeps the terminal ground. A command that wraps takes the band on every row.
+- The echo carries a signal background, `ECHO_TINT` in the trigger crate, on its mark and on its command, only while you give it a band. No theme shows the signal. xterm paints it through the wash painter, which now opens a band partway along a row where an echo starts. The native grid paints it in the frame, from the first column that carries it. Both take the band color the page works out in `echoBandFor`, xterm as a wash field and the native grid through `native_surface_set_echo_band`.
+- Turning the band on gives it to the commands you send from then on. Turning it off clears the band from the echoes on screen, and xterm fills the pane anew from the scrollback when the band changes, as the native grid redraws it.
+- The two settings are `input_echo_band` and `input_echo_band_color` in the `[ui]` table. A value Vosh does not know reads as `none`. They go out with the rest of the echo options in `vosh://input-echo-mark-changed`. The echo builders in Rust and on the page give the same bytes, and `fixtures/input/echo-marks.json` holds both to four new cases.
+- A saved scene shows an echo on the plain ground, never the signal.
+- HELP 2.1 names `❯` and gains a paragraph on `Background`. Settings search finds the row.
+- Renders of a real xterm in Foxberry Night with each choice, and in Foxberry with your own band, mark and command colors, showed the band from the mark to the last column, the padding clear, a prompt on its ground and a wrapped command banded on both rows.
+- The two new fields made one more test future past the clippy size limit, so `tests/sessions.rs` boxes it.
+
+At the build every gate passed. The build, the type check, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4587 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3180 passed.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
