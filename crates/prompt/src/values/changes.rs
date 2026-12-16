@@ -456,11 +456,12 @@ mod tests {
             draw(&vars, "%c_gray(%c_cyan%hp_change)"),
             "\x1b[90m(\x1b[36m+34)\x1b[0m"
         );
-        // A By value color is its own color, red for a gain at low health.
+        // A By value color is its own color, dark red for a gain at low
+        // health.
         let mut low = Vars::new(true);
         pulse(&mut low, 100, 700, 900);
         pulse(&mut low, 134, 700, 900);
-        assert_eq!(draw(&low, "%{c:hp}%hp_change"), "\x1b[31m+34\x1b[0m");
+        assert_eq!(draw(&low, "%{c:hp}%hp_change"), "\x1b[38;5;124m+34\x1b[0m");
         // Its own dim keeps the sign color, dimmed.
         assert_eq!(
             draw(&vars, "(%s_dim%hp_change)"),

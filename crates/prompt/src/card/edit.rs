@@ -25,7 +25,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::design::{
-    self, BarColor, ColorSpec, FieldRef, Format, Item, PieceKind, Scale, Style, Template,
+    self, BarColor, BarStyle, ColorSpec, FieldRef, Format, Item, PieceKind, Scale, Style, Template,
     TokenKind, UnderlineStyle, ValueRef, BAR_MAX_WIDTH,
 };
 use crate::values::{self, Kind};
@@ -93,6 +93,9 @@ pub struct FormatChoice {
     /// How many characters `trunc` keeps.
     #[serde(default)]
     pub chars: Option<usize>,
+    /// The glyphs a Bar draws with. A bar keeps its glyphs without it.
+    #[serde(default)]
+    pub glyphs: Option<BarStyle>,
 }
 
 impl FormatChoice {
@@ -102,6 +105,7 @@ impl FormatChoice {
             width: None,
             color: None,
             chars: None,
+            glyphs: None,
         }
     }
 }
@@ -118,6 +122,8 @@ pub enum FormatName {
     PctGame,
     Percent,
     Bar,
+    Inset,
+    Classic,
     Game,
     Word,
     Ampm,
@@ -351,7 +357,7 @@ fn content_for(
             FormatName::Value => F::Value,
             FormatName::Pct => F::Pct,
             FormatName::PctGame => F::PctGame,
-            FormatName::Bar => F::Bar,
+            FormatName::Bar | FormatName::Inset | FormatName::Classic => F::Bar,
             FormatName::Game => F::Game,
             FormatName::Word => F::Word,
             FormatName::Ampm => F::Ampm,
@@ -412,10 +418,30 @@ fn content_for(
             PieceKind::Percent,
             vec![value(Format::Pct), Item::new(TokenKind::Percent)],
         )),
-        FormatName::Bar => {
-            let (old_width, old_color) = match was {
-                Some(Format::Bar { width, color }) => (*width, color.clone()),
-                _ => (crate::design::BAR_DEFAULT_WIDTH, BarColor::Auto),
+        FormatName::Bar | FormatName::Inset | FormatName::Classic => {
+            let (old_width, old_color, old_style) = match was {
+                Some(Format::Bar {
+                    width,
+                    color,
+                    style,
+                }) => (*width, color.clone(), *style),
+                _ => (
+                    crate::design::BAR_DEFAULT_WIDTH,
+                    BarColor::Auto,
+                    BarStyle::Blocks,
+                ),
+            };
+            let style = match (choice.format, choice.glyphs) {
+                (FormatName::Inset, _) => BarStyle::Inset,
+                (FormatName::Classic, _) => BarStyle::Classic,
+                (_, Some(BarStyle::Inset | BarStyle::Classic)) => {
+                    return error("Pick Inset or Classic in Show as.");
+                }
+                (_, Some(glyphs)) => glyphs,
+                (_, None) if matches!(old_style, BarStyle::Inset | BarStyle::Classic) => {
+                    BarStyle::Blocks
+                }
+                (_, None) => old_style,
             };
             let width = choice.width.unwrap_or(old_width);
             if !(1..=BAR_MAX_WIDTH).contains(&width) {
@@ -434,7 +460,11 @@ fn content_for(
                 Some(ColorChoice::ByValue { steps: true, .. }) => return error(BAR_STEPS),
                 Some(other) => BarColor::Color(color_spec(other, Some(field))?),
             };
-            one(Format::Bar { width, color })
+            one(Format::Bar {
+                width,
+                color,
+                style,
+            })
         }
         FormatName::Game => one(Format::Game),
         FormatName::Word => one(Format::Word),

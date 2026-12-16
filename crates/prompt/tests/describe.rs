@@ -165,6 +165,17 @@ fn a_bar_in_a_fight_section_reads_in_a_fight_with_its_own_color() {
     assert_eq!(bar.label, "Opponent health");
     assert_eq!(bar.format, Some(FormatName::Bar));
     assert_eq!(bar.width, Some(10));
+    assert_eq!(bar.glyphs, Some(vosh_prompt::design::BarStyle::Blocks));
+    // Inset is a look of a bar. Show as offers Bar for it, as for a bar.
+    let inset = describe(
+        &Template::parse("%{opponent_hp:inset:12}"),
+        &Sampled { fight: true },
+        true,
+    );
+    let inset = &inset.pieces[0];
+    assert_eq!(inset.format, Some(FormatName::Inset));
+    assert_eq!((inset.width, inset.glyphs), (Some(12), None));
+    assert_eq!(segments(inset), ["60%", "Bar"]);
     assert_eq!((bar.when, bar.when_fixed), (When::Fight, false));
     assert_eq!(
         bar.color,
@@ -251,6 +262,10 @@ fn the_picker_offers_every_form_with_a_live_sample() {
             ("Percent", "100%".to_string()),
             ("Game percent, no sign", "100".to_string()),
             ("Bar", "██████████".to_string()),
+            // Inset is as wide as the numbers at their widest and a cell
+            // each side, and Classic keeps four cells for its percent.
+            ("Inset", " 1020/1020 ".to_string()),
+            ("Classic", "100% ━━━━━━━━━━ 1020/1020".to_string()),
         ]
     );
     // Gold, a number, groups its thousands, shortens, and reads in

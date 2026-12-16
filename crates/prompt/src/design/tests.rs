@@ -43,7 +43,11 @@ fn by_scale(name: &str, scale: Scale) -> ColorSpec {
 }
 
 fn bar(width: u8, color: BarColor) -> Format {
-    Format::Bar { width, color }
+    Format::Bar {
+        width,
+        color,
+        style: BarStyle::Blocks,
+    }
 }
 
 #[test]
@@ -257,6 +261,11 @@ fn new_style_codes_write_back_as_they_read() {
         "%{c:hp:steps}",
         "%{bg:mana:steps}",
         "%{ul:move:steps}",
+        "%{hp:bar:4:shade}",
+        "%{hp:bar:12:braille_thin:red}",
+        "%{hp:bar:6:smooth:game}",
+        "%{hp:inset:14}",
+        "%{hp:classic:10:yellow}",
     ] {
         let tokens = kinds(source);
         assert_eq!(write_tokens(&tokens), source, "{source}");

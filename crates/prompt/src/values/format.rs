@@ -12,6 +12,7 @@ use chrono::{Datelike, NaiveDateTime, Timelike};
 
 use crate::aabahran::codes::{Position, PHASES};
 use crate::design::Format;
+use crate::render::Color;
 
 /// What a resolver knows about a field right now.
 #[derive(Debug, Clone, PartialEq)]
@@ -277,15 +278,22 @@ pub(crate) fn p_band(pct: i64) -> Band {
     }
 }
 
-/// The ANSI color for how full a share is. Green from two thirds, yellow
-/// from one third, red below.
-pub(crate) fn how_full(fraction: f64) -> u8 {
-    if fraction >= 0.66 {
-        2
-    } else if fraction >= 0.33 {
-        3
+/// The color for how full a share is, in the five steps the first status
+/// bar drew a vital in and the vitals pane draws By how full in: green
+/// from 80 percent, yellow from 60, orange from 40, red from 20, and a
+/// dark red under that. Orange and dark red come from the 256 palette,
+/// since the theme's sixteen colors have neither.
+pub(crate) fn how_full(fraction: f64) -> Color {
+    if fraction >= 0.8 {
+        Color::Ansi(2)
+    } else if fraction >= 0.6 {
+        Color::Ansi(3)
+    } else if fraction >= 0.4 {
+        Color::Index(173)
+    } else if fraction >= 0.2 {
+        Color::Ansi(1)
     } else {
-        1
+        Color::Index(124)
     }
 }
 
@@ -719,11 +727,16 @@ mod tests {
         assert_eq!(p_band(74), Band::Yellow);
         assert_eq!(p_band(24), Band::Red);
         assert_eq!(p_band(4), Band::BoldRed);
-        assert_eq!(how_full(1.0), 2);
-        assert_eq!(how_full(0.66), 2);
-        assert_eq!(how_full(0.5), 3);
-        assert_eq!(how_full(0.33), 3);
-        assert_eq!(how_full(0.2), 1);
+        assert_eq!(how_full(1.0), Color::Ansi(2));
+        assert_eq!(how_full(0.8), Color::Ansi(2));
+        assert_eq!(how_full(0.79), Color::Ansi(3));
+        assert_eq!(how_full(0.6), Color::Ansi(3));
+        assert_eq!(how_full(0.59), Color::Index(173));
+        assert_eq!(how_full(0.4), Color::Index(173));
+        assert_eq!(how_full(0.39), Color::Ansi(1));
+        assert_eq!(how_full(0.2), Color::Ansi(1));
+        assert_eq!(how_full(0.19), Color::Index(124));
+        assert_eq!(how_full(0.0), Color::Index(124));
     }
 
     #[test]

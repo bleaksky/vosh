@@ -978,13 +978,13 @@ fn only_your_numbers_and_the_tank_gauge_carry_color() {
         .expect("the desperate state");
     let rows = cells(&draw(&st).ansi);
     // The tank's name in the terminal's color, then the gauge by how
-    // full, red at 14 percent, its empty cells dim.
-    assert_eq!(runs(&rows[0]), "⟨39⟩Tester: ⟨31⟩█⟨90⟩░░░░░░░░░");
+    // full, dark red at 14 percent, its empty cells dim.
+    assert_eq!(runs(&rows[0]), "⟨39⟩Tester: ⟨38;5;124⟩█⟨90⟩░░░░░░░░░");
     // Your three numbers by how full, and the quiet gray of every label,
     // max and tag.
     assert_eq!(
         runs(&rows[1]),
-        "⟨31⟩150⟨38;5;245⟩/1020hp⟨39⟩ ⟨31⟩90⟨38;5;245⟩/800mn⟨39⟩ \
+        "⟨38;5;124⟩150⟨38;5;245⟩/1020hp⟨39⟩ ⟨38;5;124⟩90⟨38;5;245⟩/800mn⟨39⟩ \
          ⟨33⟩610⟨38;5;245⟩/930mv⟨39⟩  ⟨38;5;245⟩[⟨39⟩S⟨38;5;245⟩]⟨39⟩  \
          1,250⟨38;5;245⟩g⟨39⟩ "
     );
@@ -994,7 +994,7 @@ fn only_your_numbers_and_the_tank_gauge_carry_color() {
         .find(|(st, _)| st.name == "group")
         .expect("another tank");
     let rows = cells(&draw(&st).ansi);
-    assert_eq!(runs(&rows[0]), "⟨39⟩Ally: ⟨32⟩████████⟨90⟩░░");
+    assert_eq!(runs(&rows[0]), "⟨39⟩Ally: ⟨33⟩████████⟨90⟩░░");
     assert!(runs(&rows[1]).starts_with("⟨32⟩1020⟨38;5;245⟩/1020hp"));
 }
 
@@ -1009,7 +1009,7 @@ fn low_health_turns_your_health_red_and_nothing_else() {
     let rows = cells(&drawn.ansi);
     assert_eq!(
         runs(&rows[0]),
-        "⟨31⟩180⟨38;5;245⟩/1020hp⟨39⟩ ⟨32⟩800⟨38;5;245⟩/800mn⟨39⟩ \
+        "⟨38;5;124⟩180⟨38;5;245⟩/1020hp⟨39⟩ ⟨32⟩800⟨38;5;245⟩/800mn⟨39⟩ \
          ⟨32⟩930⟨38;5;245⟩/930mv⟨39⟩  ⟨38;5;245⟩[⟨39⟩S⟨38;5;245⟩]⟨39⟩  \
          1,250⟨38;5;245⟩g⟨39⟩ "
     );
@@ -1126,11 +1126,11 @@ fn the_band_mirrors_the_gallery_mockup() {
     let ours = cells(&drawn.ansi);
     let theirs = cells(&mockup.ansi);
     // The vitals row matches the mockup cell for cell and color for
-    // color: 864 and 636 green, 522 yellow, every max and label gray.
+    // color: 864 and 636 green, 522 orange, every max and label gray.
     assert_eq!(ours[1], theirs[1]);
     assert_eq!(
         runs(&ours[1]),
-        "⟨32⟩864⟨38;5;245⟩/982hp⟨39⟩ ⟨33⟩522⟨38;5;245⟩/1199mn⟨39⟩ \
+        "⟨32⟩864⟨38;5;245⟩/982hp⟨39⟩ ⟨38;5;173⟩522⟨38;5;245⟩/1199mn⟨39⟩ \
          ⟨32⟩636⟨38;5;245⟩/636mv⟨39⟩  ⟨38;5;245⟩[⟨39⟩S⟨38;5;245⟩]⟨39⟩  \
          45,000⟨38;5;245⟩g⟨39⟩ "
     );

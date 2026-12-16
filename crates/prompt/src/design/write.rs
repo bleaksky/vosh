@@ -1,7 +1,7 @@
 //! Tokens written back as template text.
 
 use super::tokens::{color_name, name_char, ColorSpec, Scale, Style, UnderlineStyle};
-use super::tokens::{BarColor, Code, Format, TokenKind, ValueRef};
+use super::tokens::{BarColor, BarStyle, Code, Format, TokenKind, ValueRef};
 
 /// A color spec as a braced body writes it, `green`, `42`, `#80c8ff`,
 /// `default`, `hp` or `hp:game`.
@@ -69,11 +69,26 @@ fn format_body(format: &Format) -> Option<String> {
         Format::Max => "max".into(),
         Format::Pct => "pct".into(),
         Format::PctGame => "pct:game".into(),
-        Format::Bar { width, color } => match color {
-            BarColor::Auto => format!("bar:{width}"),
-            BarColor::Game => format!("bar:{width}:game"),
-            BarColor::Color(spec) => format!("bar:{width}:{}", color_body(spec)),
-        },
+        Format::Bar {
+            width,
+            color,
+            style,
+        } => {
+            let mut body = match style {
+                BarStyle::Inset | BarStyle::Classic => format!("{}:{width}", style.word()),
+                BarStyle::Blocks => format!("bar:{width}"),
+                glyphs => format!("bar:{width}:{}", glyphs.word()),
+            };
+            match color {
+                BarColor::Auto => {}
+                BarColor::Game => body.push_str(":game"),
+                BarColor::Color(spec) => {
+                    body.push(':');
+                    body.push_str(&color_body(spec));
+                }
+            }
+            body
+        }
         Format::Game => "game".into(),
         Format::Word => "word".into(),
         Format::Ampm => "ampm".into(),
@@ -148,6 +163,7 @@ fn write_value(value: &ValueRef, braced: bool) -> String {
             Format::Bar {
                 width,
                 color: BarColor::Auto,
+                style: BarStyle::Blocks,
             },
             false,
         ) if plain => format!("%{}_bar:{width}", field.name),
