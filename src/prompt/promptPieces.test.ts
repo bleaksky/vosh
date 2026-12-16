@@ -46,6 +46,7 @@ function piece(index: number, kind: PromptPieceKind, literal: string | null = nu
     label: '',
     format: kind === 'value' ? 'value' : null,
     width: null,
+    glyphs: null,
     when: 'always',
     when_fixed: false,
     color: { kind: 'default' },
@@ -239,6 +240,7 @@ describe('the rows of a part', () => {
       showAs: true,
       text: false,
       width: false,
+      look: false,
       color: true,
       background: true,
       style: true,
@@ -246,15 +248,25 @@ describe('the rows of a part', () => {
     });
     expect(rowsOf({ ...value, format: 'bar' })).toMatchObject({
       width: true,
+      look: true,
       background: true,
       style: false,
     });
+    // Inset and Classic are looks of a bar, with its Width and Look.
+    for (const format of ['inset', 'classic'] as const) {
+      expect(rowsOf({ ...value, format })).toMatchObject({
+        width: true,
+        look: true,
+        style: false,
+      });
+    }
     expect(rowsOf(piece(0, 'text', '['))).toMatchObject({ text: true, showAs: false });
     for (const kind of ['nl', 'right'] as const) {
       expect(rowsOf(piece(4, kind))).toEqual({
         showAs: false,
         text: false,
         width: false,
+        look: false,
         color: false,
         background: false,
         style: false,
