@@ -619,20 +619,31 @@ describe('stores on the event bus', () => {
       text: 'you:',
       color: null,
       dim: false,
+      band: 'none',
+      bandColor: null,
     });
-    const sent = { mark: 'gt', text: 'you:', color: '#c6a46a', dim: true };
+    const sent = {
+      mark: 'heavy',
+      text: 'you:',
+      color: '#c6a46a',
+      dim: true,
+      band: 'tint',
+      bandColor: null,
+    };
     fire('vosh://input-echo-mark-changed', sent);
     const heard = s.echoMark.getEchoMarkOptions();
     expect(heard).toEqual(sent);
     // The same options again keep the snapshot.
     fire('vosh://input-echo-mark-changed', { ...sent });
     expect(s.echoMark.getEchoMarkOptions()).toBe(heard);
-    fire('vosh://input-echo-mark-changed', { mark: 'caret' });
+    fire('vosh://input-echo-mark-changed', { mark: 'caret', band: 'glass' });
     expect(s.echoMark.getEchoMarkOptions()).toEqual({
       mark: 'chevron',
       text: '',
       color: null,
       dim: false,
+      band: 'none',
+      bandColor: null,
     });
     commands.set('ui_get_config', { tracked_affects: [], input_echo_mark: 'off' });
     fire('vosh://profile-switched', 'Orla');

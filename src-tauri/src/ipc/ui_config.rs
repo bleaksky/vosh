@@ -68,6 +68,8 @@ pub(crate) struct UiConfigPayload {
     pub input_echo_mark_text: String,
     pub input_echo_mark_color: Option<String>,
     pub input_echo_dim: bool,
+    pub input_echo_band: String,
+    pub input_echo_band_color: Option<String>,
     pub input_line_mark: bool,
     pub paste_line_delay_ms: u32,
     pub send_pace: bool,
@@ -195,6 +197,8 @@ impl UiConfigPayload {
             input_echo_mark_text: ui.input_echo_mark_text.clone(),
             input_echo_mark_color: ui.input_echo_mark_color.clone(),
             input_echo_dim: ui.input_echo_dim,
+            input_echo_band: ui.input_echo_band.clone(),
+            input_echo_band_color: ui.input_echo_band_color.clone(),
             input_line_mark: ui.input_line_mark,
             paste_line_delay_ms: ui.paste_line_delay_ms,
             send_pace: ui.send_pace,
@@ -319,6 +323,8 @@ pub(crate) enum UiField {
     InputEchoMarkText(String),
     InputEchoMarkColor(Option<String>),
     InputEchoDim(bool),
+    InputEchoBand(String),
+    InputEchoBandColor(Option<String>),
     InputLineMark(bool),
     PasteLineDelayMs(u32),
     SendPace(bool),
@@ -522,6 +528,10 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
                 ui.input_echo_mark_color = cfg::normalize_optional_color(v);
             }
             UiField::InputEchoDim(v) => ui.input_echo_dim = v,
+            UiField::InputEchoBand(v) => ui.input_echo_band = cfg::coerce_input_echo_band(v),
+            UiField::InputEchoBandColor(v) => {
+                ui.input_echo_band_color = cfg::normalize_optional_color(v);
+            }
             UiField::InputLineMark(v) => ui.input_line_mark = v,
             UiField::PasteLineDelayMs(v) => {
                 ui.paste_line_delay_ms = cfg::coerce_paste_line_delay_ms(v);

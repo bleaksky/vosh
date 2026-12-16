@@ -7,13 +7,20 @@ import {
 } from '../../ipc/uiConfigInput';
 import { createConfigStore } from './configStore';
 
-// The mark the echo of each command you send starts with, its color and
-// Dim sent commands, from Settings, Input. The command line builds your
+// The mark the echo of each command you send starts with, its color, Dim
+// sent commands and the band behind the echo, from Settings, Input. The command line builds your
 // echo from it and the terminal leaves the same mark out after a prompt
 // that ends in >.
 
 function same(a: EchoMarkOptions, b: EchoMarkOptions): boolean {
-  return a.mark === b.mark && a.text === b.text && a.color === b.color && a.dim === b.dim;
+  return (
+    a.mark === b.mark &&
+    a.text === b.text &&
+    a.color === b.color &&
+    a.dim === b.dim &&
+    a.band === b.band &&
+    a.bandColor === b.bandColor
+  );
 }
 
 const store = createConfigStore<EchoMarkOptions>({

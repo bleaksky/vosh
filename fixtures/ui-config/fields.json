@@ -63,6 +63,8 @@
     "input_echo_mark_text": "T>",
     "input_echo_mark_color": "#c6a46a",
     "input_echo_dim": true,
+    "input_echo_band": "own",
+    "input_echo_band_color": "#e6e1f4",
     "input_line_mark": false,
     "paste_line_delay_ms": 250,
     "send_pace": false,

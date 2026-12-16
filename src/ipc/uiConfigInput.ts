@@ -89,8 +89,8 @@ export function optionalColor(value: unknown): string | null {
 }
 
 /** The mark the echo of a command you send starts with: none, `›`,
- *  `>`, or your own text. */
-export const INPUT_ECHO_MARKS = ['off', 'chevron', 'gt', 'own'] as const;
+ *  `❯`, `>`, or your own text. */
+export const INPUT_ECHO_MARKS = ['off', 'chevron', 'heavy', 'gt', 'own'] as const;
 
 export type InputEchoMark = (typeof INPUT_ECHO_MARKS)[number];
 
@@ -99,8 +99,19 @@ export function normalizeInputEchoMark(value: unknown): InputEchoMark {
   return INPUT_ECHO_MARKS.find((mark) => mark === value) ?? 'chevron';
 }
 
-/** The mark your echo starts with and whether the command after it
- *  draws faint, sent to every window as one. */
+/** The band behind the echo of a command you send: none, the selected
+ *  row color of your theme, a touch of its accent, or your own color. */
+export const INPUT_ECHO_BANDS = ['none', 'theme', 'tint', 'own'] as const;
+
+export type InputEchoBand = (typeof INPUT_ECHO_BANDS)[number];
+
+/** Coerce an unknown band back to none. */
+export function normalizeInputEchoBand(value: unknown): InputEchoBand {
+  return INPUT_ECHO_BANDS.find((band) => band === value) ?? 'none';
+}
+
+/** The mark your echo starts with, whether the command after it draws
+ *  faint, and the band behind it, sent to every window as one. */
 export interface EchoMarkOptions {
   mark: InputEchoMark;
   /** Your own text, drawn only while `mark` is `own`. */
@@ -108,6 +119,9 @@ export interface EchoMarkOptions {
   /** Hex color of the mark, or null for the theme's bright black. */
   color: string | null;
   dim: boolean;
+  band: InputEchoBand;
+  /** Your own band color, read only while `band` is `own`. */
+  bandColor: string | null;
 }
 
 /** Your own mark keeps at most four characters, as Rust does. */
@@ -125,7 +139,12 @@ export function coerceEchoMarkText(text: string): string {
 export function echoMarkOptionsOf(
   config: Pick<
     UiConfig,
-    'input_echo_mark' | 'input_echo_mark_text' | 'input_echo_mark_color' | 'input_echo_dim'
+    | 'input_echo_mark'
+    | 'input_echo_mark_text'
+    | 'input_echo_mark_color'
+    | 'input_echo_dim'
+    | 'input_echo_band'
+    | 'input_echo_band_color'
   >,
 ): EchoMarkOptions {
   return {
@@ -133,6 +152,8 @@ export function echoMarkOptionsOf(
     text: coerceEchoMarkText(config.input_echo_mark_text),
     color: config.input_echo_mark_color,
     dim: config.input_echo_dim,
+    band: config.input_echo_band,
+    bandColor: config.input_echo_band_color,
   };
 }
 
@@ -145,6 +166,8 @@ export function normalizeEchoMarkOptions(raw: unknown): EchoMarkOptions {
     text: typeof o.text === 'string' ? coerceEchoMarkText(o.text) : '',
     color: typeof o.color === 'string' && o.color.length > 0 ? o.color : null,
     dim: o.dim === true,
+    band: normalizeInputEchoBand(o.band),
+    bandColor: optionalColor(o.bandColor),
   };
 }
 
