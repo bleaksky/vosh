@@ -23,6 +23,8 @@ import {
   vitalsFooterHeight,
   vitalsOn,
   vitalsGeometry,
+  inksByFill,
+  vitalChanges,
   vitalInks,
   vitalsFlame,
   VITAL_LABELS,
@@ -37,6 +39,7 @@ import { panelWidthOf, usePanelLayout } from './panelLayoutStore';
 import { textPx, usePaneText } from './paneTextSize';
 import { ledgerHeight, type MeasureText } from './vitalsLedgerFit';
 import { VitalsLedger } from './VitalsLedger';
+import { VitalsClassic, VitalsInset } from './VitalsEarly';
 import { VitalsGauges } from './VitalsGauges';
 import { VitalsPips } from './VitalsPips';
 import { DrawnSection } from './VitalsDrawnSection';
@@ -115,7 +118,7 @@ export function VitalsFooter({
   const options = useVitalsOptions();
   const theme = useActiveTheme();
   const palette = usePlayPalette();
-  const inks = useMemo(
+  const picked = useMemo(
     () => vitalInks(options.colors, palette, themeTokens(theme)),
     [options.colors, palette, theme],
   );
@@ -139,6 +142,7 @@ export function VitalsFooter({
       : shownRows(vitals, vitalsOn(options.order, options.off), options);
   // Gauges and Pips measure your opponent's health with your values.
   const foe = combat && !options.off.includes('opponent') ? combat : null;
+  const inks = inksByFill(picked, rows, options.by_fill, palette, themeTokens(theme));
   const fillOf = (vital: Vital) => rows.find((row) => row.key === vital)?.pct ?? null;
   const hits = useVitalsHits(
     {
@@ -259,6 +263,26 @@ export function VitalsBlock({
       </section>
     );
   }
+  if (fit.style === 'classic' || fit.style === 'inset') {
+    const early = {
+      rows,
+      waiting,
+      combat: foe,
+      place: options.opponent,
+      inks,
+      hits,
+      fit: fit.fit,
+    };
+    return (
+      <section ref={sectionRef} className={`panel-vitals panel-vitals-early`} aria-label={label}>
+        {fit.style === 'classic' ? (
+          <VitalsClassic {...early} />
+        ) : (
+          <VitalsInset {...early} changes={vitalChanges(history)} />
+        )}
+      </section>
+    );
+  }
   if (fit.style === 'gauges' || fit.style === 'pips') {
     const marked = {
       rows,
@@ -301,6 +325,7 @@ export function VitalsBlock({
         history={history}
         values={options.values}
         flame={flame}
+        glyphs={options.glyphs}
       />
     );
   }

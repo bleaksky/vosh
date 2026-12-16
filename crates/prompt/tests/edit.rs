@@ -557,6 +557,7 @@ fn a_bar_by_how_full_writes_its_short_form_and_braces_before_a_name() {
                     width: Some(10),
                     color: None,
                     chars: None,
+                    glyphs: None,
                 }),
             },
         )
@@ -1402,4 +1403,63 @@ fn a_change_takes_a_color_or_dim_you_give_it_over_the_same_before_it() {
     assert_eq!(dimmed, "%s_dim[%s_dim%hp_change");
     assert_eq!(ansi(&dimmed), "\x1b[2m[\x1b[2m\x1b[32m+34\x1b[39m\x1b[0m");
     assert_eq!(dim(&dimmed, 1, false), "%s_dim[%hp_change");
+}
+
+#[test]
+fn a_bar_takes_its_glyphs_and_inset_and_classic_keep_its_width_and_color() {
+    use vosh_prompt::design::BarStyle;
+    let set = |template: &str, format: FormatChoice| {
+        edit(template, &EditOp::SetFormat { piece: 1, format })
+    };
+    let glyphs = |glyphs| FormatChoice {
+        glyphs: Some(glyphs),
+        ..FormatChoice::of(FormatName::Bar)
+    };
+    // Glyphs keep the bar's width and color.
+    assert_eq!(
+        set("x %{hp:bar:6:red} y", glyphs(BarStyle::Shade)),
+        "x %{hp:bar:6:shade:red} y"
+    );
+    assert_eq!(
+        set("x %hp_bar:6 y", glyphs(BarStyle::BrailleThin)),
+        "x %{hp:bar:6:braille_thin} y"
+    );
+    // Blocks goes back to the short form.
+    assert_eq!(
+        set("x %{hp:bar:6:line} y", glyphs(BarStyle::Blocks)),
+        "x %hp_bar:6 y"
+    );
+    // Inset and Classic keep the width and color and drop the glyphs.
+    assert_eq!(
+        set(
+            "x %{hp:bar:6:line:red} y",
+            FormatChoice::of(FormatName::Inset)
+        ),
+        "x %{hp:inset:6:red} y"
+    );
+    assert_eq!(
+        set("x %{hp:inset:14} y", FormatChoice::of(FormatName::Classic)),
+        "x %{hp:classic:14} y"
+    );
+    // Back to Bar from Inset draws blocks.
+    assert_eq!(
+        set("x %{hp:inset:14} y", FormatChoice::of(FormatName::Bar)),
+        "x %hp_bar:14 y"
+    );
+    // A width on Inset stays Inset.
+    let wide = FormatChoice {
+        width: Some(16),
+        ..FormatChoice::of(FormatName::Inset)
+    };
+    assert_eq!(set("x %{hp:inset:14} y", wide), "x %{hp:inset:16} y");
+    // Inset and Classic are forms, never glyphs.
+    assert!(apply(
+        "x %hp_bar:6 y",
+        &EditOp::SetFormat {
+            piece: 1,
+            format: glyphs(BarStyle::Inset)
+        },
+        &|_: &FieldRef| true,
+    )
+    .is_err());
 }

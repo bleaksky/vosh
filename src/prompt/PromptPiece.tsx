@@ -20,6 +20,7 @@ import {
   WHEN_FIXED_HINT,
 } from './promptPieces';
 import type {
+  PromptBarGlyphs,
   PromptColorChoice,
   PromptEditOp,
   PromptFormatName,
@@ -38,7 +39,9 @@ import {
   NumberField,
   PlusIcon,
   Segmented,
+  Select,
   type SegmentedOption,
+  type SelectOption,
 } from '../ui';
 import { MenuSeparator } from '../ui/MenuSurface';
 import { focusUnderPointer } from '../ui/menuAim';
@@ -48,7 +51,9 @@ import { CardMenu } from './CardMenu';
 // what it reads now, with the part's own codes as you wrote them. The
 // rows show its effective look, so an italic it inherits reads as on. A
 // value has Show as, each segment labeled with what it draws now, a bar
-// Width in place of Style, text its words, and a line break only When.
+// Width and Look in place of Style, text its words, and a line break only
+// When. Look picks the glyphs a bar draws with, or Inset or Classic,
+// which Show as presses Bar for.
 // Every change goes through prompt_edit, which keeps every other part's
 // look.
 //
@@ -60,6 +65,25 @@ import { CardMenu } from './CardMenu';
 // own line, and its color, empty for the text color. A color by value
 // that no swatch shows, such as one typed in Edit as text, names itself
 // in the Custom field.
+
+/** The looks of a bar, each named with a short sample. Inset and
+ *  Classic are forms of their own, the rest the glyphs a bar draws with. */
+const LOOK_OPTIONS: SelectOption[] = [
+  { value: 'blocks', label: 'Blocks  ███░░' },
+  { value: 'smooth', label: 'Smooth  ██▌' },
+  { value: 'shade', label: 'Shade  ▓▓▓░░' },
+  { value: 'medium', label: 'Medium shade  ███▒▒' },
+  { value: 'braille', label: 'Braille  ⣿⣿⣿⣀⣀' },
+  { value: 'braille_thin', label: 'Thin braille  ⠿⠿⠿⠤⠤' },
+  { value: 'line', label: 'Line  ━━━──' },
+  { value: 'inset', label: 'Inset, numbers in the bar' },
+  { value: 'classic', label: 'Classic, percent and line' },
+];
+
+/** The value Show as presses: Bar for a bar in any look. */
+function shownForm(format: PromptFormatName | null): PromptFormatName | null {
+  return format === 'inset' || format === 'classic' ? 'bar' : format;
+}
 
 const WHEN_OPTIONS: SegmentedOption<PromptWhen>[] = [
   { value: 'always', label: 'Always' },
@@ -148,7 +172,7 @@ export function PromptPieceBody({ piece, env, onEdit, onInsertValue }: PromptPie
               // is, so you can say what you see to pick it.
               ...(f.segment === f.label ? {} : { name: `${f.segment}, ${f.label}` }),
             }))}
-            value={piece.format}
+            value={shownForm(piece.format)}
             onChange={(format: PromptFormatName) =>
               onEdit({ op: 'set_format', piece: at, format: { format } })
             }
@@ -176,7 +200,35 @@ export function PromptPieceBody({ piece, env, onEdit, onInsertValue }: PromptPie
             max={80}
             unit="cells"
             onChange={(width) =>
-              onEdit({ op: 'set_format', piece: at, format: { format: 'bar', width } })
+              onEdit({
+                op: 'set_format',
+                piece: at,
+                format: { format: piece.format ?? 'bar', width },
+              })
+            }
+          />
+        </PieceRow>
+      )}
+      {rows.look && (
+        <PieceRow label="Look" htmlFor={`pc-look-${at}`}>
+          <Select
+            id={`pc-look-${at}`}
+            value={
+              piece.format === 'inset' || piece.format === 'classic'
+                ? piece.format
+                : (piece.glyphs ?? 'blocks')
+            }
+            options={LOOK_OPTIONS}
+            width={208}
+            onChange={(look) =>
+              onEdit({
+                op: 'set_format',
+                piece: at,
+                format:
+                  look === 'inset' || look === 'classic'
+                    ? { format: look }
+                    : { format: 'bar', glyphs: look as PromptBarGlyphs },
+              })
             }
           />
         </PieceRow>

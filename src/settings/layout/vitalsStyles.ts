@@ -69,6 +69,10 @@ const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
   rows: 'Rows. Each vital gets a row of its own, its value at the right and a line under it.',
   line: 'One line. Health, Mana and Moves share one row and keep their lines.',
   ledger: 'Ledger. Each vital is a column, its name over a large figure and a line under it.',
+  classic:
+    'Classic. Each vital shows its label and percent before a bar, with its numbers under the bar, as the first status bar did.',
+  inset:
+    'Inset. Each vital writes its numbers inside its bar, with the change since the last update beside it.',
   gauges:
     'Gauges. Each vital fills a pill between its label and its value, as the Group pane shows your group.',
   pips: 'Pips. Ten discs beside each value light up a tenth at a time, the way the moons light up the status line.',
@@ -125,7 +129,9 @@ export function customDiffers(config: Pick<UiConfig, CustomFields>): boolean {
     config.vitals_values !== d.vitals_values ||
     config.vitals_meter !== d.vitals_meter ||
     config.vitals_warn_thirds !== d.vitals_warn_thirds ||
-    config.vitals_hit !== d.vitals_hit
+    config.vitals_hit !== d.vitals_hit ||
+    config.vitals_by_fill !== d.vitals_by_fill ||
+    config.vitals_glyphs !== d.vitals_glyphs
   );
 }
 

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import type { VitalsValues } from '../ipc/uiConfigVitals';
+import type { VitalsGlyphs, VitalsValues } from '../ipc/uiConfigVitals';
 import type { Fight } from '../stores/gmcp/combatStore';
 import type { VitalSample } from '../stores/gmcp/vitalsStore';
 import { VitalsBands } from './VitalsBands';
@@ -37,6 +37,7 @@ export function DrawnSection({
   history,
   values,
   flame,
+  glyphs = 'blocks',
   ...props
 }: DrawnVitalsProps & {
   fit: DrawnFit;
@@ -53,6 +54,8 @@ export function DrawnSection({
   values: VitalsValues;
   /** The color the Candles flame burns in (vitalsFlame). */
   flame: string | undefined;
+  /** The glyphs Blocks draws its bars with. */
+  glyphs?: VitalsGlyphs;
 }) {
   let body: ReactNode;
   let height: number;
@@ -79,7 +82,7 @@ export function DrawnSection({
       under = fit.fit === 'under';
       break;
     case 'blocks':
-      body = <VitalsBlocks {...props} fit={fit.fit} />;
+      body = <VitalsBlocks {...props} fit={fit.fit} glyphs={glyphs} />;
       height = marksHeight(size, mine);
       under = fit.fit === 'under';
       break;

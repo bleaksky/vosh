@@ -1739,6 +1739,185 @@ body.is-arranging-drag * {
   display: flex;
 }
 
+/* Classic and Inset (VitalsEarly.tsx), on the Gauges pads. Classic
+   writes the short label and percent in the vital's color before a
+   bar with a hairline edge, and the value under the bar. Inset writes
+   them quiet, the value inside a taller bar, and the change after it
+   in green or red. The bars line up in one column. */
+.panel-vitals-early {
+  min-height: 0;
+  padding: round(9px * var(--mud-scale), 1px) 0 round(9px * var(--mud-scale), 1px);
+}
+
+.vitals-early {
+  display: grid;
+  align-items: center;
+  column-gap: 7px;
+  padding: 0 12px 0 18px;
+  font-size: var(--mud-text);
+  line-height: var(--mud-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.vitals-early.is-classic {
+  grid-template-columns: max-content max-content minmax(48px, 1fr);
+  row-gap: 1px;
+}
+
+.vitals-early.is-inset {
+  grid-template-columns: max-content max-content minmax(max-content, 1fr) max-content;
+  row-gap: round(5px * var(--mud-scale), 1px);
+}
+
+.vitals-early-row {
+  display: contents;
+}
+
+.vitals-early-label {
+  grid-column: 1;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.vitals-early-pct {
+  grid-column: 2;
+  min-width: 4ch;
+  text-align: right;
+}
+
+.is-classic .vitals-early-label,
+.is-classic .vitals-early-pct {
+  color: var(--vital-mark);
+}
+
+.is-inset .vitals-early-label,
+.is-inset .vitals-early-pct {
+  color: var(--secondary);
+}
+
+.is-inset .vitals-early-label {
+  font-weight: 700;
+}
+
+.is-inset .vitals-early-pct {
+  font-size: round(11px * var(--mud-scale), 1px);
+}
+
+.vitals-early-track {
+  position: relative;
+  grid-column: 3;
+  height: round(13px * var(--mud-scale), 1px);
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  overflow: hidden;
+}
+
+.is-inset .vitals-early-track {
+  height: round(17px * var(--mud-scale), 1px);
+  border-radius: 3px;
+}
+
+.vitals-early-fill,
+.vitals-early-gone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.vitals-early-fill {
+  background: var(--vital-mark);
+}
+
+.vitals-early-gone {
+  background: var(--vital-ghost);
+}
+
+.is-classic .vitals-early-row > .vitals-early-value {
+  grid-column: 3;
+  padding-bottom: round(4px * var(--mud-scale), 1px);
+  color: var(--tertiary);
+  font-size: round(11px * var(--mud-scale), 1px);
+  text-align: center;
+}
+
+.is-classic .vitals-tone.is-hidden > .vitals-early-value {
+  color: var(--tertiary);
+}
+
+/* The widest the value inside an Inset bar reads, unseen, which holds
+   the bar open, and the value over it, in the text color over the track
+   and the ground color over the fill, cut to the fill. */
+.vitals-early-widest {
+  display: block;
+  padding: 0 6px;
+  font-size: round(11px * var(--mud-scale), 1px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.vitals-early-inside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-size: round(11px * var(--mud-scale), 1px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.vitals-early-inside.is-on-fill {
+  color: var(--bg);
+}
+
+.vitals-early-change {
+  grid-column: 4;
+  min-width: 6ch;
+  font-size: round(11px * var(--mud-scale), 1px);
+  font-weight: 700;
+}
+
+.vitals-early-change.is-up {
+  color: var(--success);
+}
+
+.vitals-early-change.is-down {
+  color: var(--danger-text);
+}
+
+.vitals-early > .panel-vitals-empty,
+.vitals-early-foe {
+  grid-column: 1 / -1;
+}
+
+.vitals-early-foe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  height: var(--mud-row);
+}
+
+.vitals-early-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vitals-early-foe > .vitals-early-value {
+  flex: none;
+  margin-left: 8px;
+  color: var(--vital-value);
+}
+
 /* The Gauges pill, 6 px on the divider tone, filled in the vital's
    tone with at least its round end showing. */
 .vitals-gauge {
@@ -2014,6 +2193,16 @@ body.is-arranging-drag * {
   position: absolute;
   top: -3px;
   left: 0;
+}
+
+/* A glyph pair runs in line, its lit, pale and empty glyphs side by
+   side, whole and unclipped, so braille keeps its dots. */
+.vitals-blocks.is-glyphs {
+  height: auto;
+}
+
+.vitals-blocks.is-glyphs > span {
+  position: static;
 }
 
 .vitals-blocks-unlit {

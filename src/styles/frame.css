@@ -706,14 +706,17 @@
 
 /* ── Status bar styles ─────────────────────────────────────────────── */
 
-/* Strip and Meters stand 32 px tall and Dashboard 44, scaled by your
+/* Strip, Inset and Meters stand 32 px tall and Dashboard and Classic
+   44, scaled by your
    panel size over 12 as Compact's 28 is. The row and the bar read the
    same --status-line. */
 .shell[data-status-style='strip'],
+.shell[data-status-style='inset'],
 .shell[data-status-style='meters'] {
   --status-line: round(32px * var(--panel-text-px, 12) / 12, 1px);
 }
 
+.shell[data-status-style='classic'],
 .shell[data-status-style='dashboard'] {
   --status-line: round(44px * var(--panel-text-px, 12) / 12, 1px);
 }
@@ -876,7 +879,9 @@
 /* Strip. Items 4 apart on the raised ground, a hairline 14 px tall
    between groups. Each vital reads its label, a 4 px gauge in its
    color and its value, and the tick a 72 px bar. */
-.shell-bar.is-strip {
+.shell-bar.is-strip,
+.shell-bar.is-classic,
+.shell-bar.is-inset {
   align-items: center;
   gap: 4px;
   padding: 0 8px;
@@ -904,14 +909,18 @@
 .shell-bar-room,
 .shell-bar-target,
 .shell-bar-item.shell-bar-foe,
-.is-strip > .shell-status-text {
+.is-strip > .shell-status-text,
+.is-classic > .shell-status-text,
+.is-inset > .shell-status-text {
   flex: none;
   min-width: 0;
   overflow: hidden;
 }
 
 .shell-bar[data-squeeze] .shell-bar-room,
-.shell-bar.is-strip[data-squeeze] > .shell-status-text {
+.shell-bar.is-strip[data-squeeze] > .shell-status-text,
+.shell-bar.is-classic[data-squeeze] > .shell-status-text,
+.shell-bar.is-inset[data-squeeze] > .shell-status-text {
   flex: 0 1 auto;
   min-width: 72px;
 }
@@ -943,7 +952,11 @@
 /* A hairline divides two items, so none leads the bar once your name
    has gone. */
 .shell-bar.is-strip > .shell-bar-seam:first-child,
-.shell-bar.is-strip > .shell-bar-group:first-child > .shell-bar-seam {
+.shell-bar.is-strip > .shell-bar-group:first-child > .shell-bar-seam,
+.shell-bar.is-classic > .shell-bar-seam:first-child,
+.shell-bar.is-classic > .shell-bar-group:first-child > .shell-bar-seam,
+.shell-bar.is-inset > .shell-bar-seam:first-child,
+.shell-bar.is-inset > .shell-bar-group:first-child > .shell-bar-seam {
   display: none;
 }
 
@@ -974,6 +987,165 @@
 
 .shell-bar-item.shell-bar-tick.is-warn {
   background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+/* Classic and Inset. Your vitals share the room between your name
+   and the tick, each up to 320 px and down to what its bar needs, and
+   the spring takes what they leave. */
+.shell-bar.is-classic > .shell-bar-spring,
+.shell-bar.is-inset > .shell-bar-spring {
+  flex-grow: 0.01;
+}
+
+.shell-bar-item.shell-bar-classic,
+.shell-bar-item.shell-bar-inset {
+  flex: 1 1 0;
+  max-width: 320px;
+  height: auto;
+}
+
+/* Classic writes the short label and percent in the vital's color
+   before a bar with a hairline edge, and the value under the bar. */
+.shell-bar-item.shell-bar-classic {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(max-content, 1fr);
+  grid-template-areas:
+    'label pct track'
+    '. . value';
+  column-gap: 7px;
+  row-gap: 2px;
+  align-items: center;
+}
+
+.shell-bar-classic .shell-bar-early-label {
+  grid-area: label;
+}
+
+.shell-bar-classic .shell-bar-early-pct {
+  grid-area: pct;
+}
+
+.shell-bar-classic .shell-bar-early-track {
+  grid-area: track;
+  min-width: 48px;
+  height: round(11px * var(--panel-text-px, 12) / 12, 1px);
+  border-radius: 2px;
+}
+
+.shell-bar-classic .shell-bar-early-value {
+  grid-area: value;
+  color: var(--tertiary);
+  font-size: round(11px * var(--panel-text-px, 12) / 12, 1px);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.shell-bar-classic .shell-bar-early-label,
+.shell-bar-classic .shell-bar-early-pct {
+  color: var(--bar-ink);
+  line-height: 1.1;
+}
+
+.shell-bar-classic.is-low .shell-bar-early-label,
+.shell-bar-classic.is-low .shell-bar-early-pct {
+  color: var(--danger-text);
+}
+
+.shell-bar-early-label {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.shell-bar-early-pct {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.shell-bar-early-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  overflow: hidden;
+}
+
+.shell-bar-early-track > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--bar-ink);
+}
+
+.shell-bar-early-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inset writes a quiet label and percent, the value inside a 17 px
+   bar, and the change after it in green or red. */
+.shell-bar-item.shell-bar-inset {
+  gap: 6px;
+}
+
+.shell-bar-inset .shell-bar-early-label {
+  font-weight: 700;
+}
+
+.shell-bar-inset .shell-bar-early-pct {
+  font-size: 0.92em;
+}
+
+.shell-bar-inset .shell-bar-early-track {
+  min-width: max-content;
+  height: round(17px * var(--panel-text-px, 12) / 12, 1px);
+  border-radius: 3px;
+}
+
+/* The widest the value reads, unseen, which holds the bar open. */
+.shell-bar-inset .shell-bar-early-track > i,
+.shell-bar-inset .shell-bar-early-track > b {
+  font-size: round(11px * var(--panel-text-px, 12) / 12, 1px);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.shell-bar-inset .shell-bar-early-track > i {
+  display: block;
+  padding: 0 6px;
+  visibility: hidden;
+}
+
+.shell-bar-inset .shell-bar-early-track > b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.shell-bar-inset .shell-bar-early-track > b.is-on-fill {
+  color: var(--bg);
+}
+
+.shell-bar-change {
+  flex: none;
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.shell-bar-change.is-up {
+  color: var(--success);
+}
+
+.shell-bar-change.is-down {
+  color: var(--danger-text);
 }
 
 /* Dashboard. Segments cut by hairlines, each a 10 px caption over a
@@ -1162,12 +1334,16 @@
   padding: 0 8px;
 }
 
-.shell-bar.is-strip.is-tight {
+.shell-bar.is-strip.is-tight,
+.shell-bar.is-classic.is-tight,
+.shell-bar.is-inset.is-tight {
   gap: 2px;
   padding: 0 4px;
 }
 
-.shell-bar.is-strip.is-tight .shell-bar-item {
+.shell-bar.is-strip.is-tight .shell-bar-item,
+.shell-bar.is-classic.is-tight .shell-bar-item,
+.shell-bar.is-inset.is-tight .shell-bar-item {
   gap: 6px;
   padding: 0 5px;
 }

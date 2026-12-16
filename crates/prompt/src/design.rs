@@ -50,7 +50,7 @@ mod tokens;
 mod write;
 
 pub use pieces::{PieceKind, Template};
-pub use tokens::{Code, ColorSpec, FieldRef, Format, Scale, TokenKind, UnderlineStyle};
+pub use tokens::{BarStyle, Code, ColorSpec, FieldRef, Format, Scale, TokenKind, UnderlineStyle};
 
 pub(crate) use look::{bg, code, color, fg, restore, transition, underline_color, Item, Look, Own};
 pub(crate) use pieces::Piece;

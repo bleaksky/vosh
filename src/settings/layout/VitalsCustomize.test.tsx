@@ -134,7 +134,13 @@ describe('CustomizeVitalsSection', () => {
       'Meter',
       'Warn before you run low',
       'Show each hit',
+      'Color by how full',
+      'Glyphs',
     ]);
+    expect(html).toContain(
+      'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.',
+    );
+    expect(html).toContain('Blocks draws its bars with these. Pick Blocks to use them.');
     expect(html).toContain(
       'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.',
     );
@@ -156,6 +162,18 @@ describe('CustomizeVitalsSection', () => {
     expect(html).toContain('Bar is easier to read in a fight. None keeps only the numbers.');
   });
 
+  it('turns Glyphs on for Blocks and quiets Color by how full on Compact', () => {
+    const blocks = draw({ vitals_style: 'blocks' });
+    expect(blocks).toContain('The characters Blocks draws each bar with.');
+    expect(blocks).toContain('Braille  ⣿⣿⣿⣀⣀');
+    const compact = draw({ vitals_place: 'status', status_style: 'compact' });
+    expect(compact).toContain(
+      'Compact keeps quiet labels, so this waits for the panel or another status bar style.',
+    );
+    const classic = draw({ vitals_place: 'status', status_style: 'classic' });
+    expect(classic).not.toContain('Compact keeps quiet labels');
+  });
+
   it('rests Reset to default until something differs', () => {
     expect(resting(draw())).toBe(true);
     expect(resting(draw({ vitals_colors: { mana: 12 } }))).toBe(false);
@@ -165,6 +183,8 @@ describe('CustomizeVitalsSection', () => {
     expect(resting(draw({ vitals_hit: true }))).toBe(false);
     expect(resting(draw({ vitals_hex: { hp: '#3b6fd4' } }))).toBe(false);
     expect(resting(draw({ vitals_theme_only: true }))).toBe(false);
+    expect(resting(draw({ vitals_by_fill: true }))).toBe(false);
+    expect(resting(draw({ vitals_glyphs: 'line' }))).toBe(false);
     // Your style and where your vitals show sit above, so they never wake it.
     expect(resting(draw({ vitals_style: 'gauges', vitals_place: 'status' }))).toBe(true);
   });

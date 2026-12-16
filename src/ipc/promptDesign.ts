@@ -116,6 +116,8 @@ export type PromptFormatName =
   | 'pct_game'
   | 'percent'
   | 'bar'
+  | 'inset'
+  | 'classic'
   | 'game'
   | 'word'
   | 'ampm'
@@ -146,13 +148,26 @@ export type PromptColorChoice =
   | { kind: 'rgb'; r: number; g: number; b: number }
   | { kind: 'by_value'; field?: string; game?: boolean; steps?: boolean };
 
-/** How a value shows. A bar takes a width of 1 to 80 cells and a color,
- *  `trunc` how many characters it keeps. */
+/** The glyphs a bar draws with. Smooth ends in an eighth of a cell on a
+ *  quiet track. */
+export type PromptBarGlyphs =
+  | 'blocks'
+  | 'smooth'
+  | 'shade'
+  | 'medium'
+  | 'braille'
+  | 'braille_thin'
+  | 'line';
+
+/** How a value shows. A bar, an inset or a classic takes a width of 1 to
+ *  80 cells and a color, a bar its glyphs, and `trunc` how many
+ *  characters it keeps. */
 export interface PromptFormatChoice {
   format: PromptFormatName;
   width?: number;
   color?: PromptColorChoice;
   chars?: number;
+  glyphs?: PromptBarGlyphs;
 }
 
 /** The kinds of underline: `underline` is the single line (SGR 4), and
@@ -255,6 +270,8 @@ export interface PromptPiece {
   label: string;
   format: PromptFormatName | null;
   width: number | null;
+  /** The glyphs a bar draws with, null for any other form. */
+  glyphs: PromptBarGlyphs | null;
   when: PromptWhen;
   when_fixed: boolean;
   color: PromptColorChoice;

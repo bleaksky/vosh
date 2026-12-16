@@ -220,7 +220,7 @@ fn legacy_forms_render_as_before_with_theme_colors() {
             mixed(),
             "%hp_bar|%bar_mana:6|%hp_bar::red|%move_bar:0:yellow|%hp_bar:x",
             "\x1b[38;5;196m███\x1b[38;5;240m░░░░░░░\x1b[0m|\x1b[38;5;220m███\x1b[38;5;240m░░░\x1b[0m|\x1b[38;5;196m███\x1b[38;5;240m░░░░░░░\x1b[0m|\x1b[38;5;220m█\x1b[38;5;240m░░░░░░░░░\x1b[0m|\x1b[38;5;196m███\x1b[38;5;240m░░░░░░░\x1b[0mx\x1b[0m",
-            "\x1b[31m███\x1b[90m░░░░░░░\x1b[39m|\x1b[33m███\x1b[90m░░░\x1b[39m|\x1b[31m███\x1b[90m░░░░░░░\x1b[39m|\x1b[33m█\x1b[90m░░░░░░░░░\x1b[39m|\x1b[31m███\x1b[90m░░░░░░░\x1b[39mx\x1b[0m",
+            "\x1b[31m███\x1b[90m░░░░░░░\x1b[39m|\x1b[38;5;173m███\x1b[90m░░░\x1b[39m|\x1b[31m███\x1b[90m░░░░░░░\x1b[39m|\x1b[33m█\x1b[90m░░░░░░░░░\x1b[39m|\x1b[31m███\x1b[90m░░░░░░░\x1b[39mx\x1b[0m",
         ),
         (
             zero(),
@@ -294,7 +294,7 @@ fn legacy_forms_render_as_before_with_theme_colors() {
             mixed(),
             "%{c:hp}%{bg:mana}%{s:bold}%{c_red}%{bg_blue}%c_042%c_300%c_ff8800%{c:1,2}",
             "\x1b[38;5;196m\x1b[48;5;220m\x1b[1m\x1b[38;5;196m\x1b[48;5;39m\x1b[38;5;42m%c_300\x1b[38;2;255;136;0m%{c:1,2}\x1b[0m",
-            "\x1b[31m\x1b[43m\x1b[1m\x1b[31m\x1b[44m\x1b[38;5;42m%c_300\x1b[38;2;255;136;0m%{c:1,2}\x1b[0m",
+            "\x1b[31m\x1b[48;5;173m\x1b[1m\x1b[31m\x1b[44m\x1b[38;5;42m%c_300\x1b[38;2;255;136;0m%{c:1,2}\x1b[0m",
         ),
         (
             legacy(),
@@ -372,13 +372,17 @@ fn named_colors_use_the_theme_palette() {
 }
 
 #[test]
-fn color_by_how_full_steps_at_two_thirds_and_one_third() {
+fn color_by_how_full_steps_at_80_60_40_and_20_percent() {
     let at = |hp| draw("%c_hp", &vitals(hp, 800, 930)).ansi;
     assert_eq!(at(1020), "\x1b[32m\x1b[0m");
-    assert_eq!(at(674), "\x1b[32m\x1b[0m");
-    assert_eq!(at(673), "\x1b[33m\x1b[0m");
-    assert_eq!(at(337), "\x1b[33m\x1b[0m");
-    assert_eq!(at(336), "\x1b[31m\x1b[0m");
+    assert_eq!(at(816), "\x1b[32m\x1b[0m");
+    assert_eq!(at(815), "\x1b[33m\x1b[0m");
+    assert_eq!(at(612), "\x1b[33m\x1b[0m");
+    assert_eq!(at(611), "\x1b[38;5;173m\x1b[0m");
+    assert_eq!(at(408), "\x1b[38;5;173m\x1b[0m");
+    assert_eq!(at(407), "\x1b[31m\x1b[0m");
+    assert_eq!(at(204), "\x1b[31m\x1b[0m");
+    assert_eq!(at(203), "\x1b[38;5;124m\x1b[0m");
     // With no value the color is the terminal's own.
     for state in [Resolved::Hidden, Resolved::Absent, Resolved::Missing] {
         let values = Fixed::default().with("hp", state);
@@ -1271,5 +1275,89 @@ fn a_restore_writes_the_underline_kind_and_color_back_whole() {
     assert_eq!(
         draw("%s_dashed%{ul:cyan}%hp", &values).ansi,
         "\x1b[4:5m\x1b[58:5:6m\x1b[90m?\x1b[39m\x1b[0m"
+    );
+}
+
+#[test]
+fn a_bar_draws_in_each_glyph_pair_its_lit_cells_by_how_full() {
+    let at = |template: &str| draw(template, &vitals(510, 800, 930));
+    for (template, plain) in [
+        ("%{hp:bar:4}", "██░░"),
+        ("%{hp:bar:4:shade}", "▓▓░░"),
+        ("%{hp:bar:4:medium}", "██▒▒"),
+        ("%{hp:bar:4:braille}", "⣿⣿⣀⣀"),
+        ("%{hp:bar:4:braille_thin}", "⠿⠿⠤⠤"),
+        ("%{hp:bar:4:line}", "━━──"),
+    ] {
+        let drawn = at(template);
+        assert_eq!(drawn.plain, plain, "{template}");
+        // Half full is orange, and the empty cells are dim.
+        let lit = plain.chars().next().map(String::from).unwrap_or_default();
+        assert!(
+            drawn
+                .ansi
+                .starts_with(&format!("\x1b[38;5;173m{lit}{lit}\x1b[90m")),
+            "{template}: {:?}",
+            drawn.ansi
+        );
+    }
+    // A glyph pair takes a color after it, as a plain bar does.
+    assert_eq!(
+        at("%{hp:bar:4:shade:red}").ansi,
+        "\x1b[31m▓▓\x1b[90m░░\x1b[39m\x1b[0m"
+    );
+}
+
+#[test]
+fn a_smooth_bar_ends_in_an_eighth_over_a_dim_underline() {
+    // 510 of 1020 is two cells of four. 600 is 2.35 cells, so two whole
+    // blocks and two eighths of the third.
+    assert_eq!(
+        draw("%{hp:bar:4:smooth}", &vitals(510, 800, 930)).plain,
+        "██  "
+    );
+    let drawn = draw("%{hp:bar:4:smooth}", &vitals(600, 800, 930));
+    assert_eq!(drawn.plain, "██▎ ");
+    assert_eq!(
+        drawn.ansi,
+        "\x1b[38;5;173m██\x1b[39m\x1b[4;58:5:8m\x1b[38;5;173m▎ \x1b[24;39;59m\x1b[0m"
+    );
+    // A full bar has no underline.
+    assert_eq!(
+        draw("%{hp:bar:4:smooth}", &vitals(1020, 800, 930)).plain,
+        "████"
+    );
+}
+
+#[test]
+fn inset_writes_the_numbers_inside_a_bar_that_holds_its_width() {
+    let at = |hp| draw("%{hp:inset:4}", &vitals(hp, 800, 930));
+    // As wide as 1020/1020 and a cell each side, whatever the width says,
+    // and the current number as wide as the max, so the slash holds still.
+    assert_eq!(at(1020).plain, " 1020/1020 ");
+    assert_eq!(at(510).plain, "  510/1020 ");
+    assert_eq!(at(5).plain, "    5/1020 ");
+    // The filled cells draw in the fill color with the ground's color on
+    // them, the rest in the text color over a dim underline.
+    assert_eq!(
+        at(510).ansi,
+        "\x1b[38;5;173m\x1b[7m  510/\x1b[27;39m\x1b[4;58:5:8m1020 \x1b[24;59m\x1b[0m"
+    );
+    // A width past the numbers centers them.
+    assert_eq!(
+        draw("%{hp:inset:15}", &vitals(1020, 800, 930)).plain,
+        "   1020/1020   "
+    );
+}
+
+#[test]
+fn classic_writes_the_percent_a_thin_line_and_the_numbers() {
+    let at = |hp| draw("%{hp:classic:4}", &vitals(hp, 800, 930));
+    assert_eq!(at(1020).plain, "100% ━━━━ 1020/1020");
+    // The percent keeps four cells, so the line holds still.
+    assert_eq!(at(510).plain, " 50% ━━──  510/1020");
+    assert_eq!(
+        at(510).ansi,
+        "\x1b[38;5;173m 50% \x1b[39m\x1b[38;5;173m━━\x1b[90m──\x1b[39m\x1b[90m  510/1020\x1b[39m\x1b[0m"
     );
 }

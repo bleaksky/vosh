@@ -112,7 +112,9 @@ fn digest_play(template: &str, draw: bool) -> u64 {
 /// c740298 before `[prompt] show` existed. A change to any payload, log
 /// row or kept line in the default moves one of them. The play and fake
 /// digests were taken again when the tell in those plays came from an
-/// invented name of the same length, which moves no other byte.
+/// invented name of the same length, which moves no other byte. The fake
+/// draw digest was taken again when By how full went from three colors
+/// to five, which moves only the color of a value under 80 percent.
 const TODAY: &[(&str, u64)] = &[
     ("quiet/draw", 0x6b7a_023c_8b04_abfd),
     ("quiet/off", 0x2b93_76d7_c674_7515),
@@ -137,7 +139,7 @@ const TODAY: &[(&str, u64)] = &[
     ("play/draw", 0xb6b1_2efa_a899_905a),
     ("play/off", 0xa85b_aac6_79e2_64ee),
     ("play/wide", 0x3540_8029_97dc_bbd7),
-    ("fake/draw", 0x3bef_33ab_eb32_df7b),
+    ("fake/draw", 0xd2d1_64c8_9e61_19d7),
     ("fake/off", 0x4ce7_97fb_5fe8_d121),
 ];
 

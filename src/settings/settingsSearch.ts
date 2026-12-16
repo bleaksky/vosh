@@ -357,6 +357,19 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('vitals', 'customize-vitals', 'show-each-hit'),
   },
   {
+    label: 'Color by how full',
+    description:
+      'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.',
+    keywords: 'vitals color fill percent green yellow orange red ramp classic health mana moves',
+    target: at('vitals', 'customize-vitals', 'color-by-fill'),
+  },
+  {
+    label: 'Glyphs',
+    description: 'The characters Blocks draws each bar with.',
+    keywords: 'vitals blocks glyphs characters shade braille line bar',
+    target: at('vitals', 'customize-vitals', 'vitals-glyphs'),
+  },
+  {
     label: 'Divider color',
     keywords: 'split terminal scrollback divider line',
     target: at('layout', 'split', 'divider-color'),

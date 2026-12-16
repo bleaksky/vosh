@@ -610,6 +610,22 @@ pub(crate) struct UiConfig {
     /// only once you turn it on.
     #[serde(default, skip_serializing_if = "is_false")]
     pub vitals_hit: bool,
+    /// Color by how full: each vital draws in green, yellow, orange, red
+    /// or dark red by how full it is, as the first status bar did, in
+    /// place of the colors picked for it. Off by default and written only
+    /// once you turn it on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub vitals_by_fill: bool,
+    /// The glyphs Blocks draws its bars with. `blocks` (the default)
+    /// fills cells and draws the last in eighths, and `shade`, `medium`,
+    /// `braille`, `braille_thin` and `line` draw a filled glyph and an
+    /// empty one, as the June client did. Written only once it differs
+    /// from the default, and unknown values coerce back to `blocks`.
+    #[serde(
+        default = "default_vitals_glyphs",
+        skip_serializing_if = "is_default_vitals_glyphs"
+    )]
+    pub vitals_glyphs: String,
     /// Where the old status bar drew the moons. The status line places
     /// them itself, so nothing reads this. Every save writes back the
     /// value it loaded, so 0.7.2 keeps it on a downgrade.
@@ -628,10 +644,13 @@ pub(crate) struct UiConfig {
     /// How the status bar draws. `compact` (the default) is the quiet
     /// line that `chip_style` labels, `meters` fills the bar with a zone
     /// for each vital and the tick, `strip` adds gauges on a raised
-    /// ground, and `dashboard` puts a caption over each value on a
-    /// taller bar. A profile that never picked one keeps the line it
-    /// had before the styles came. Written only once it differs from
-    /// the default, and unknown values coerce back to `compact` on save.
+    /// ground, `dashboard` puts a caption over each value on a taller
+    /// bar, `classic` draws each vital's label and percent before its bar
+    /// with the numbers under it, as the first status bar did, and
+    /// `inset` writes the numbers inside each bar. A profile that never
+    /// picked one keeps the line it had before the styles came. Written
+    /// only once it differs from the default, and unknown values coerce
+    /// back to `compact` on save.
     #[serde(
         default = "default_status_style",
         skip_serializing_if = "is_default_status_style"
@@ -1127,7 +1146,14 @@ pub(crate) fn coerce_tick_count(value: String) -> String {
 
 /// The ways the status bar draws. Anything else saves as the default,
 /// Compact.
-pub(crate) const STATUS_STYLES: [&str; 4] = ["compact", "meters", "strip", "dashboard"];
+pub(crate) const STATUS_STYLES: [&str; 6] = [
+    "compact",
+    "meters",
+    "strip",
+    "dashboard",
+    "classic",
+    "inset",
+];
 
 fn default_status_style() -> String {
     "compact".to_string()
@@ -1762,6 +1788,8 @@ impl Default for UiConfig {
             vitals_text: String::new(),
             vitals_text_previous: Vec::new(),
             vitals_hit: false,
+            vitals_by_fill: false,
+            vitals_glyphs: default_vitals_glyphs(),
             moons_position: default_moons_position(),
             chip_style: default_chip_style(),
             status_style: default_status_style(),
@@ -2046,10 +2074,37 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 13] = [
-    "ledger", "gauges", "pips", "bands", "ladders", "blocks", "traces", "dials", "rings", "vials",
-    "orbs", "candles", "text",
+pub(crate) const VITALS_STYLES: [&str; 15] = [
+    "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
+    "dials", "rings", "vials", "orbs", "candles", "text",
 ];
+
+/// The glyphs Blocks can draw with. Anything else saves as `blocks`.
+pub(crate) const VITALS_GLYPHS: [&str; 6] = [
+    "blocks",
+    "shade",
+    "medium",
+    "braille",
+    "braille_thin",
+    "line",
+];
+
+fn default_vitals_glyphs() -> String {
+    "blocks".to_string()
+}
+
+fn is_default_vitals_glyphs(value: &str) -> bool {
+    value == "blocks"
+}
+
+/// Keep known glyphs and turn anything else into `blocks`.
+pub(crate) fn coerce_vitals_glyphs(value: String) -> String {
+    if VITALS_GLYPHS.contains(&value.as_str()) {
+        value
+    } else {
+        default_vitals_glyphs()
+    }
+}
 
 /// Keep a known style and turn anything else into None.
 pub(crate) fn coerce_vitals_style(value: Option<String>) -> Option<String> {
@@ -3037,6 +3092,27 @@ name = "haste"
         let back = through_toml(&ui);
         assert!(back.vitals_hit);
         assert_eq!(back.vitals_style.as_deref(), Some("candles"));
+    }
+
+    #[test]
+    fn color_by_fill_and_the_glyphs_stay_out_of_the_file_at_their_defaults() {
+        let written = ProfileConfig::default().to_toml().unwrap();
+        assert!(!written.contains("vitals_by_fill"), "{written}");
+        assert!(!written.contains("vitals_glyphs"), "{written}");
+        let ui = UiConfig {
+            vitals_by_fill: true,
+            vitals_glyphs: "braille".into(),
+            vitals_style: Some("classic".into()),
+            ..UiConfig::default()
+        };
+        let back = through_toml(&ui);
+        assert!(back.vitals_by_fill);
+        assert_eq!(back.vitals_glyphs, "braille");
+        assert_eq!(back.vitals_style.as_deref(), Some("classic"));
+        for glyphs in VITALS_GLYPHS {
+            assert_eq!(coerce_vitals_glyphs(glyphs.into()), glyphs);
+        }
+        assert_eq!(coerce_vitals_glyphs("hearts".into()), "blocks");
     }
 
     #[test]

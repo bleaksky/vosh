@@ -3,7 +3,7 @@ import { emit } from '@tauri-apps/api/event';
 import { isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { VITALS_OPTIONS_CHANGED } from '../ipc/events';
+import { STATUS_STYLE_CHANGED, VITALS_OPTIONS_CHANGED } from '../ipc/events';
 import { DEFAULT_VITALS_OPTIONS, VITALS_STYLES, type VitalsOptions } from '../ipc/uiConfigVitals';
 import { openSettingsTab } from '../lib/settingsLink';
 import { VitalsChoiceItems, VitalsMenu } from './VitalsMenu';
@@ -114,7 +114,7 @@ describe('vitals menu', () => {
     );
     expect(families).toEqual([
       ['Rows', 'One line', 'Ledger'],
-      ['Gauges', 'Pips', 'Bands', 'Ladders', 'Blocks', 'Traces'],
+      ['Classic', 'Inset', 'Gauges', 'Pips', 'Bands', 'Ladders', 'Blocks', 'Traces'],
       ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles'],
       ['Text'],
     ]);
@@ -136,6 +136,8 @@ describe('vitals menu', () => {
       'Rows',
       'One line',
       'Ledger',
+      'Classic',
+      'Inset',
       'Gauges',
       'Pips',
       'Bands',
@@ -173,6 +175,19 @@ describe('vitals menu', () => {
       ...DEFAULT_VITALS_OPTIONS,
       style: 'pips',
     });
+  });
+
+  it('sets the status line style too when Classic or Inset is picked there', async () => {
+    shown.options = { ...DEFAULT_VITALS_OPTIONS, place: 'status' };
+    await pickVitalsStyle('classic');
+    expect(invoke).toHaveBeenCalledWith('ui_set_fields', {
+      fields: [
+        { field: 'vitals_style', value: 'classic' },
+        { field: 'status_style', value: 'classic' },
+      ],
+      profile: null,
+    });
+    expect(emit).toHaveBeenCalledWith(STATUS_STYLE_CHANGED, 'classic');
   });
 
   it('puts Rows back in the density and clears the style', async () => {

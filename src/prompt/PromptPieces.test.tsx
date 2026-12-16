@@ -103,6 +103,7 @@ const HP: PromptPiece = {
   label: 'Health',
   format: 'value',
   width: null,
+  glyphs: null,
   when: 'always',
   when_fixed: false,
   color: { kind: 'default' },
@@ -202,6 +203,32 @@ describe('a picked part', () => {
     expect(html).toMatch(/aria-label="By value"[^>]*aria-pressed="true"/);
     // By value's rule wraps in the control column.
     expect(html).toContain(`class="pc-piece-hint">${BY_VALUE_HINT.replace(/'/g, '&#x27;')}<`);
+  });
+
+  it('gives a bar a Look, and presses Bar for Inset and Classic', () => {
+    const bar = draw({
+      ...HP,
+      text: '%{hp:bar:10:shade}',
+      format: 'bar',
+      width: 10,
+      glyphs: 'shade',
+      color: { kind: 'by_value' },
+    });
+    expect(bar).toContain('>Look<');
+    expect(bar).toContain('<option value="shade" selected="">Shade  ▓▓▓░░</option>');
+    for (const format of ['inset', 'classic'] as const) {
+      const html = draw({
+        ...HP,
+        text: `%{hp:${format}:14}`,
+        format,
+        width: 14,
+        color: { kind: 'by_value' },
+      });
+      expect(pressed(html, 'Show as')).toEqual(['Bar']);
+      expect(html).toContain('value="14"');
+      expect(html).toMatch(new RegExp(`<option value="${format}" selected="">`));
+      expect(html).not.toContain('aria-label="Italic"');
+    }
   });
 
   it('gives a line break only When, with what it means (P10)', () => {

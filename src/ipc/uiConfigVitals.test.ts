@@ -63,6 +63,8 @@ describe('vitals style', () => {
       'rows',
       'line',
       'ledger',
+      'classic',
+      'inset',
       'gauges',
       'pips',
       'bands',
@@ -173,6 +175,8 @@ describe('vitals options', () => {
       warn_thirds: false,
       hide_when_pinned: true,
       hit: false,
+      by_fill: false,
+      glyphs: 'blocks',
     });
     expect(normalizeVitalsOptions(null)).toEqual(DEFAULT_VITALS_OPTIONS);
     expect(
@@ -188,6 +192,8 @@ describe('vitals options', () => {
         warn_thirds: 'yes',
         hide_when_pinned: 'no',
         hit: 'on',
+        by_fill: 'yes',
+        glyphs: 'hearts',
       }),
     ).toEqual({
       style: 'rows',
@@ -201,8 +207,14 @@ describe('vitals options', () => {
       warn_thirds: false,
       hide_when_pinned: true,
       hit: false,
+      by_fill: false,
+      glyphs: 'blocks',
     });
     expect(normalizeVitalsOptions({ hide_when_pinned: false }).hide_when_pinned).toBe(false);
+    expect(normalizeVitalsOptions({ by_fill: true, glyphs: 'braille_thin' })).toMatchObject({
+      by_fill: true,
+      glyphs: 'braille_thin',
+    });
     expect(normalizeVitalsOptions({ style: 'text', place: 'status' })).toMatchObject({
       style: 'text',
       place: 'status',

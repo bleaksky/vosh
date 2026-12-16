@@ -1,13 +1,19 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import {
+  changeClass,
+  changeText,
   formatVital,
   opponentHealth,
+  percentText,
   VITAL_LABELS,
+  VITAL_SHORT,
+  widestCurrent,
   type ShownVital,
   type VitalInks,
   type VitalTone,
 } from '../panel/vitalsView';
+import type { Vital } from '../ipc/uiConfigVitals';
 import { VisuallyHidden } from '../ui';
 import { SunPathIcon } from './icons';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
@@ -16,7 +22,7 @@ import { roundTripText, roundTripTone, type RoundTripTone } from './roundTrip';
 import { useGiveWay } from '../lib/useGiveWay';
 import { partsGone, tickShare, BAR_GIVE_WAY, type BarStyle } from './statusBarFit';
 
-// The Strip, Dashboard and Meters styles of the status bar, drawn from
+// The Strip, Classic, Inset, Dashboard and Meters styles of the status bar, drawn from
 // plain values so a test can render every case. StatusLine reads the
 // stores and hands them in. Compact stays in StatusLine.
 //
@@ -30,6 +36,13 @@ import { partsGone, tickShare, BAR_GIVE_WAY, type BarStyle } from './statusBarFi
 // Strip sits on the raised ground, 32 px tall. Each vital reads its
 // label, a gauge and its value, and the tick a bar that fills toward
 // the next one. The round trip shows as signal bars.
+//
+// Classic and Inset follow Strip, and your vitals share the room
+// between your name and the tick, each up to 320 px. Classic, from the
+// first status bar, stands 44 px tall and writes each vital's short
+// label and percent in its color before a bar, with the numbers under
+// the bar. Inset stands 32 px tall and writes the numbers inside the
+// bar, then the change since your last update in green or red.
 //
 // Dashboard is 44 px tall, cut into segments by hairlines. Each
 // segment holds a caption over its value, and your vitals and your
@@ -56,6 +69,8 @@ export interface BarItems {
   foe: CombatOpponent | null;
   /** A target on no mob the bar already names. */
   target: string | null;
+  /** How much each vital moved in your last update, which Inset shows. */
+  changes?: Partial<Record<Vital, number>>;
 }
 
 export interface BarProps {
@@ -119,7 +134,9 @@ function barKey(p: BarProps): string {
 type StyleProps = BarProps & { gone: ReadonlySet<string> };
 
 const STYLES: Record<BarStyle, (props: StyleProps) => ReactNode> = {
-  strip: Strip,
+  strip: (p) => <Line {...p} vital={StripVital} />,
+  classic: (p) => <Line {...p} vital={ClassicVital} />,
+  inset: (p) => <Line {...p} vital={InsetVital} />,
   dashboard: Dashboard,
   meters: Meters,
 };
@@ -282,12 +299,91 @@ function inkStyle(ink: string): CSSProperties {
   return { '--bar-ink': ink } as CSSProperties;
 }
 
-/* ── Strip ──────────────────────────────────────────────────────────── */
+/* ── Strip, Classic and Inset ───────────────────────────────────────── */
 
-function Strip(p: StyleProps) {
+interface VitalProps {
+  row: ShownVital;
+  ink: string;
+  gone: ReadonlySet<string>;
+  change: number | undefined;
+}
+
+/** A Strip vital: its label, a gauge in its color and its value. */
+function StripVital({ row, ink, gone }: VitalProps) {
+  const gauge = gone.has('narrow') ? 28 : 44;
+  return (
+    <span className="shell-bar-item shell-bar-vital" style={inkStyle(ink)} title={vitalTitle(row)}>
+      <Shown shown={!gone.has('labels')}>{VITAL_LABELS[row.key]}</Shown>
+      {!gone.has('gauges') && (
+        <span className="shell-bar-gauge" style={{ width: gauge }} aria-hidden="true">
+          <span style={{ width: `${row.pct ?? 0}%` }} />
+        </span>
+      )}
+      <span className={`shell-bar-value${toneClass(row.tone)}`}>{vitalValue(row, gone)}</span>
+    </span>
+  );
+}
+
+/** A Classic vital: its short label and percent in its color, a bar,
+ *  and its value under the bar. */
+function ClassicVital({ row, ink, gone }: VitalProps) {
+  return (
+    <span
+      className={`shell-bar-item shell-bar-vital shell-bar-classic${toneClass(row.tone)}`}
+      style={inkStyle(ink)}
+      title={vitalTitle(row)}
+    >
+      <Shown shown={!gone.has('labels')}>
+        <span className="shell-bar-early-label">{VITAL_SHORT[row.key]}</span>
+      </Shown>
+      <span className="shell-bar-early-pct">{percentText(row)}</span>
+      <span className="shell-bar-early-track" aria-hidden="true">
+        <span style={{ width: `${row.pct ?? 0}%` }} />
+      </span>
+      <span className="shell-bar-early-value">{vitalValue(row, gone)}</span>
+    </span>
+  );
+}
+
+/** An Inset vital: a quiet label and percent, the value inside a bar,
+ *  and the change since your last update. */
+function InsetVital({ row, ink, gone, change }: VitalProps) {
+  return (
+    <span
+      className={`shell-bar-item shell-bar-vital shell-bar-inset${toneClass(row.tone)}`}
+      style={inkStyle(ink)}
+      title={vitalTitle(row)}
+    >
+      <Shown shown={!gone.has('labels')}>
+        <span className="shell-bar-early-label">{VITAL_SHORT[row.key]}</span>
+      </Shown>
+      <span className="shell-bar-early-pct">{percentText(row)}</span>
+      <span className="shell-bar-early-track">
+        <span style={{ width: `${row.pct ?? 0}%` }} aria-hidden="true" />
+        <i aria-hidden="true">{gone.has('maxes') ? widestCurrent(row) : row.widest}</i>
+        <b>{vitalValue(row, gone)}</b>
+        <b
+          className="is-on-fill"
+          style={{ clipPath: `inset(0 ${100 - (row.pct ?? 0)}% 0 0)` }}
+          aria-hidden="true"
+        >
+          {vitalValue(row, gone)}
+        </b>
+      </span>
+      {!gone.has('changes') && (
+        <span className={`shell-bar-change${changeClass(change)}`}>{changeText(change)}</span>
+      )}
+    </span>
+  );
+}
+
+/** Strip, Classic and Inset: your name or the room, your vitals drawn
+ *  by `vital`, your opponent and your target, then the tick, the time,
+ *  the moons and the round trip. */
+function Line(p: StyleProps & { vital: (props: VitalProps) => ReactNode }) {
   const { items, gone } = p;
   const tick = p.tick ? tickParts(p.tick) : null;
-  const gauge = gone.has('narrow') ? 28 : 44;
+  const VitalView = p.vital;
   return (
     <>
       {!p.connected && <span className="shell-bar-item">{NOT_CONNECTED}</span>}
@@ -316,19 +412,12 @@ function Strip(p: StyleProps) {
       {items.rows.map((row) => (
         <span key={row.key} className="shell-bar-group">
           <Seam />
-          <span
-            className="shell-bar-item shell-bar-vital"
-            style={inkStyle(p.inks[row.key])}
-            title={vitalTitle(row)}
-          >
-            <Shown shown={!gone.has('labels')}>{VITAL_LABELS[row.key]}</Shown>
-            {!gone.has('gauges') && (
-              <span className="shell-bar-gauge" style={{ width: gauge }} aria-hidden="true">
-                <span style={{ width: `${row.pct ?? 0}%` }} />
-              </span>
-            )}
-            <span className={`shell-bar-value${toneClass(row.tone)}`}>{vitalValue(row, gone)}</span>
-          </span>
+          <VitalView
+            row={row}
+            ink={p.inks[row.key]}
+            gone={gone}
+            change={items.changes?.[row.key]}
+          />
         </span>
       ))}
       {items.foe && (

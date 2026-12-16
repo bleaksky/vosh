@@ -55,6 +55,8 @@
     "vitals:customize-vitals#vitals-theme-only",
     "vitals:customize-vitals#warn-low",
     "vitals:customize-vitals#show-each-hit",
+    "vitals:customize-vitals#color-by-fill",
+    "vitals:customize-vitals#vitals-glyphs",
     "layout:split#divider-color",
     "layout:status#tick-time",
     "layout:status#game-time",
@@ -300,6 +302,7 @@
       "tick-time"
     ],
     "vitals": [
+      "color-by-fill",
       "customize-vitals",
       "hide-pinned",
       "meter",
@@ -309,6 +312,7 @@
       "style",
       "values",
       "vitals",
+      "vitals-glyphs",
       "vitals-order",
       "vitals-theme-only",
       "warn-low"

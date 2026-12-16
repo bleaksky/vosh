@@ -276,13 +276,13 @@ fn numbers_with_a_decimal_point_draw_as_gauges() {
     let template = "%pct_hp %c_hp%hp%c_default %hp_bar:4 %hp/%{maxhp}";
     let drawn = render_str(template, &vars.resolver(&client), RenderOptions::default());
     assert_eq!(drawn.plain, "50 1.5 ██░░ 1.5/3");
-    // Half full is yellow, in the text and in the bar.
+    // Half full is orange, in the text and in the bar.
     assert!(
-        drawn.ansi.contains("\x1b[33m1.5\x1b[39m"),
+        drawn.ansi.contains("\x1b[38;5;173m1.5\x1b[39m"),
         "{:?}",
         drawn.ansi
     );
-    assert!(drawn.ansi.contains("\x1b[33m██"), "{:?}", drawn.ansi);
+    assert!(drawn.ansi.contains("\x1b[38;5;173m██"), "{:?}", drawn.ansi);
     // The first renderer's reading of the same values agrees.
     let first: BTreeMap<String, String> = [("hp", "1.5"), ("maxhp", "3")]
         .iter()

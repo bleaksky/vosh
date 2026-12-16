@@ -45,6 +45,8 @@ export const VITALS_STYLES = [
   'rows',
   'line',
   'ledger',
+  'classic',
+  'inset',
   'gauges',
   'pips',
   'bands',
@@ -67,6 +69,8 @@ export type VitalsStyle = (typeof VITALS_STYLES)[number];
  *  Mirrors VITALS_STYLES in src-tauri/src/profile/ui.rs. */
 const SAVED_VITALS_STYLES = [
   'ledger',
+  'classic',
+  'inset',
   'gauges',
   'pips',
   'bands',
@@ -237,11 +241,36 @@ export interface VitalsOptions {
   hide_when_pinned: boolean;
   /** Show each hit: the part a hit took stays pale for a moment. */
   hit: boolean;
+  /** Color by how full, in place of the colors picked for each vital. */
+  by_fill: boolean;
+  /** The glyphs Blocks draws its bars with. */
+  glyphs: VitalsGlyphs;
+}
+
+/** The glyphs Blocks can draw its bars with. `blocks` fills cells and
+ *  draws the last in eighths. The others draw a filled glyph and an
+ *  empty one, as the June client did. Mirrors VITALS_GLYPHS in
+ *  src-tauri/src/profile/ui.rs. */
+export const VITALS_GLYPHS = [
+  'blocks',
+  'shade',
+  'medium',
+  'braille',
+  'braille_thin',
+  'line',
+] as const;
+
+export type VitalsGlyphs = (typeof VITALS_GLYPHS)[number];
+
+/** Coerce unknown glyphs back to blocks. */
+export function normalizeVitalsGlyphs(value: unknown): VitalsGlyphs {
+  return VITALS_GLYPHS.find((glyphs) => glyphs === value) ?? 'blocks';
 }
 
 /** What Reset to default under Edit the vitals puts back. Every vital
  *  on in today's order with Default colors, your opponent on top,
- *  Current and max, Line, and the warning and Show each hit off. Your style, where your
+ *  Current and max, Line, and the warning, Show each hit and Color by
+ *  how full off, with Blocks in full blocks. Your style, where your
  *  vitals show and Hide vitals while your prompt is pinned stay as they
  *  are. */
 export const DEFAULT_VITALS_CUSTOM: Pick<
@@ -256,6 +285,8 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   | 'vitals_meter'
   | 'vitals_warn_thirds'
   | 'vitals_hit'
+  | 'vitals_by_fill'
+  | 'vitals_glyphs'
 > = {
   vitals_order: [...VITALS],
   vitals_off: [],
@@ -267,6 +298,8 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   vitals_meter: 'line',
   vitals_warn_thirds: false,
   vitals_hit: false,
+  vitals_by_fill: false,
+  vitals_glyphs: 'blocks',
 };
 
 /** The fields of the config VitalsOptions reads. */
@@ -284,7 +317,9 @@ type VitalsFields =
   | 'vitals_meter'
   | 'vitals_warn_thirds'
   | 'vitals_hide_when_pinned'
-  | 'vitals_hit';
+  | 'vitals_hit'
+  | 'vitals_by_fill'
+  | 'vitals_glyphs';
 
 /** The vitals options a config holds. */
 export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOptions {
@@ -300,6 +335,8 @@ export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOpt
     warn_thirds: config.vitals_warn_thirds,
     hide_when_pinned: config.vitals_hide_when_pinned,
     hit: config.vitals_hit,
+    by_fill: config.vitals_by_fill,
+    glyphs: config.vitals_glyphs,
   };
 }
 
@@ -327,6 +364,8 @@ export function normalizeVitalsOptions(raw: unknown): VitalsOptions {
     warn_thirds: o.warn_thirds === true,
     hide_when_pinned: o.hide_when_pinned !== false,
     hit: o.hit === true,
+    by_fill: o.by_fill === true,
+    glyphs: normalizeVitalsGlyphs(o.glyphs),
   };
 }
 

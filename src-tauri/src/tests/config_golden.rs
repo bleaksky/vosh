@@ -459,6 +459,8 @@ fn full_ui() -> UiConfig {
         vitals_text: String::new(),
         vitals_text_previous: Vec::new(),
         vitals_hit: false,
+        vitals_by_fill: false,
+        vitals_glyphs: "blocks".into(),
         moons_position: "before-time".into(),
         chip_style: "icon_value".into(),
         status_style: "strip".into(),

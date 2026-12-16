@@ -1,4 +1,5 @@
-import type { StatusStyle } from '../../ipc/uiConfig';
+import { STATUS_STYLES, type StatusStyle } from '../../ipc/uiConfig';
+import type { SelectOption } from '../../ui';
 
 /** The name Settings gives each status bar style. */
 export const STATUS_STYLE_LABELS: Readonly<Record<StatusStyle, string>> = {
@@ -6,4 +7,24 @@ export const STATUS_STYLE_LABELS: Readonly<Record<StatusStyle, string>> = {
   compact: 'Compact',
   strip: 'Strip',
   dashboard: 'Dashboard',
+  classic: 'Classic',
+  inset: 'Inset',
 };
+
+/** What each status bar style draws, under its row. */
+export const STATUS_STYLE_DESCRIPTIONS: Readonly<Record<StatusStyle, string>> = {
+  meters:
+    'Your vitals and the tick fill the bar from edge to edge, so you can read them at a glance.',
+  compact: 'A quiet line of values in small text. Tick and time below picks its labels.',
+  strip: 'Each vital and the tick get a small gauge on a raised bar.',
+  dashboard: 'A taller bar with a caption over each value and a bar under each vital.',
+  classic:
+    'Your vitals share the bar, each with its label and percent before a bar and its numbers under it.',
+  inset:
+    'Your vitals share the bar, each with its numbers inside its bar and the change beside it.',
+};
+
+export const STATUS_STYLE_OPTIONS: readonly SelectOption[] = STATUS_STYLES.map((value) => ({
+  value,
+  label: STATUS_STYLE_LABELS[value],
+}));

@@ -1156,10 +1156,10 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 
 - Open Settings and choose Vitals.
 - Under Style, choose a style from the gallery. Each tile draws your own vitals in its style, so you see the look before you choose it. Use the arrow keys to move through the styles.
-- `Rows` gives each vital a row. `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns. `Gauges` fills a pill for each vital. `Pips` lights ten discs. `Bands` puts a bar over quiet bands that mark low and worn.
-- `Ladders` lights a row of segments. `Blocks` draws a bar of block characters in your game font. `Traces` draws each vital over its last minute. `Dials` fills an open dial. `Rings` puts a ring for each vital inside one glyph.
+- `Rows` gives each vital a row. `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns. `Classic` writes `HP 50%` before a bar, with the numbers under the bar, as the first versions of Vosh did. `Inset` writes the numbers inside the bar, with the change since the last update after it, a green ▲ for a gain and a red ▼ for a loss. `Gauges` fills a pill for each vital. `Pips` lights ten discs. `Bands` puts a bar over quiet bands that mark low and worn.
+- `Ladders` lights a row of segments. `Blocks` draws a bar of block characters in your game font. To draw its bars with other characters, such as shade, braille, or a line, choose them in `Glyphs`. `Traces` draws each vital over its last minute. `Dials` fills an open dial. `Rings` puts a ring for each vital inside one glyph.
 - `Vials` fills a small vial. `Orbs` fills a round orb from the bottom up. `Candles` burns down like a candle, and the flame gets dim when you get low. `Text` writes the vitals with the codes of your prompt.
-- To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel.
+- To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel. The status line draws your vitals in its own style. To change that style, use `Status line style`, which shows below `Show your vitals in`. When you pick `Classic` or `Inset` in the gallery, the status line uses that style too.
 - Leave `Hide vitals while your prompt is pinned` on, and the panel removes its vitals while `Where your prompt shows` is `Pinned`. The panes then take their space. In a fight, your opponent keeps its row at the foot of the panel.
 - To keep the vitals, turn it off, or choose another place for your prompt. They then come back at once. They also come back while prompts are off in the game, because the band then has no prompt to show.
 - To change the order in which every style draws your vitals, drag a vital by its grip under `Edit the vitals`. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
@@ -1171,9 +1171,11 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 - Set `Values` to `Current and max` to read `186 / 1020`. Set it to `Current` to read `186`, or to `Percent` to read `18%`.
 - Set `Meter` to `Line` for the thin meter. Set it to `Bar` for a thicker meter that is easy to read in a fight. Set it to `None` to keep only the numbers, on smaller rows. Every style from `Gauges` to `Candles` draws its own mark, so it takes no meter.
 - Turn on `Warn before you run low` to make a vital yellow under two thirds and red under one third. The Group pane shows the health of your group in the same way.
+- Turn on `Color by how full` to color each vital by how much of it is left, in place of its color. A vital is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. The colors come from your theme. The first versions of Vosh colored their bars this way. In `Compact` on the status line, the labels stay quiet, so this has no effect there.
+- `Glyphs` sets the characters that `Blocks` draws each bar with. `Blocks` is the default. `Shade`, `Medium shade`, `Braille`, `Thin braille`, and `Line` each draw a full character for each lit cell and an empty one for the rest. The row is dim until you choose `Blocks` as your style.
 - Turn on `Show each hit` to keep the part that a hit takes pale for a moment before it drains away. A heal first shows the part it gains as pale, and then the fill follows. `Ladders` also keeps the segment you were at before the hit lit for a moment.
 - `Show each hit` works in every style with a fill, and for your opponent too. `Traces` already draws each hit in its line. The status line and `Text` don't show it. When Reduce motion is on in your system settings, the pale part goes away after it holds.
-- `Reset to default` puts every vital back on in the usual order, with your opponent on top. It sets `Current and max` and `Line`, and turns the warning and `Show each hit` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
+- `Reset to default` puts every vital back on in the usual order, with your opponent on top. It sets `Current and max`, `Line`, and full blocks, and turns the warning, `Show each hit`, and `Color by how full` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
 - With `Text`, your text decides all of this. So the `Edit the vitals` section holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
 - `Edit…` beside your text opens `Your vitals text` over the terminal, beside the panel. It works like the `Edit the prompt` card. To change a part of your text, click it in the footer. Or use `Insert value…` and `Edit as text`. Command Z takes a change back. Every change saves when you make it.
 - `Presets` holds the text of Vosh and the text you opened the card with. It also holds the text before that, and your 0.7 text if you had one.
@@ -1190,10 +1192,12 @@ When you turn off `Show the panel` under Layout, your vitals move to the status 
 - `Meters` gives your vitals, your opponent, and the tick each a part of the line that fills as wide as the value. Low health gets a stronger fill.
 - `Strip` puts a small gauge beside each vital and a bar beside the tick, on a raised background.
 - `Dashboard` makes the line taller. It puts a small caption over each value and a thin bar under each vital.
+- `Classic` makes the line taller, as the first status line of Vosh was. Each vital writes its short label and percent in its color before a bar, with its numbers under the bar.
+- `Inset` writes the numbers of each vital inside its bar, with the change since the last update after it.
 
-Every style follows `Values` and `Warn before you run low`. Meters, Strip, and Dashboard draw each vital in the color you pick under `Edit the vitals`. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, Meters, Strip, and Dashboard show the room you are in. Strip and Dashboard also show your character.
+Every style follows `Values` and `Warn before you run low`. Every style but `Compact` draws each vital in the color you pick under `Edit the vitals`, or by how full it is when `Color by how full` is on. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, every style but `Compact` shows the room you are in. All of them but `Meters` also show your character. In `Classic` and `Inset`, your vitals share the space between your character and the tick.
 
-When the line is too short, things give way. In `Compact`, the name of your opponent goes first, then the labels. Then each value falls back to the current number. Then the moons, a round trip under 300 ms, and the game time go. The other styles remove one thing at a time, and each thing goes fully. First they remove your character, the area, the moons, and your target. Then they remove the labels, a round trip under 300 ms, and the game time. Then each vital shows only its current number, and a slower round trip shows only its colored dot. Put the pointer on the dot to read the time. Only after all of this can a long room name or the name of your opponent end in `…`. If the line is still too short, the name of your opponent goes, and its health stays in yellow. The tick always stays.
+When the line is too short, things give way. In `Compact`, the name of your opponent goes first, then the labels. Then each value falls back to the current number. Then the moons, a round trip under 300 ms, and the game time go. The other styles remove one thing at a time, and each thing goes fully. First they remove your character, the area, the moons, and your target. Then they remove the labels, a round trip under 300 ms, and the game time. Then each vital shows only its current number, and a slower round trip shows only its colored dot. `Inset` then removes the change after each bar. Put the pointer on the dot to read the time. Only after all of this can a long room name or the name of your opponent end in `…`. If the line is still too short, the name of your opponent goes, and its health stays in yellow. The tick always stays.
 
 When the game hides your vitals, as it does under lamented tears, every value reads `?` in dim text over an empty meter. This is the same in the panel and on the status line. Nothing turns yellow or red while they are hidden. Your numbers come back with the next update that the game sends. In a fight, the opponent row reads `?` in the same way when the game hides its health or sends none. Its health on the status line does the same.
 
@@ -1869,36 +1873,39 @@ Your own prompt is a design of text and codes. The `Edit the prompt` card writes
 
 Until you change it, your design follows the game. Vosh writes it from your PROMPT and fight prompt, so it draws as the game does. It writes it again each time you change them in the game. Your first change makes the design yours. `Same as the game` among the starts follows the game again.
 
-| Code                                           | What it does                                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `%hp` `%mana` `%move`                          | Your current Health, Mana or Moves.                                                 |
-| `%maxhp` `%maxmana` `%maxmove`                 | The most you can have.                                                              |
-| `%pct_hp`                                      | Health as a percent with no sign. Add %% for the sign.                              |
-| `%{hp:pct:game}`                               | Health as a percent with no sign, rounded down as the game does, so 37.5 reads 37.  |
-| `%hp_bar:10:auto`                              | A bar ten cells wide, colored by how full it is.                                    |
-| `%{gold:grouped}`                              | Any value from the picker, in any of its forms.                                     |
-| `%{gold:thousands}`                            | Gold in thousands with one decimal, as 12.3K.                                       |
-| `%{hour:ampm}`                                 | The game hour as 3PM, with 12AM for midnight and 12PM for noon.                     |
-| `%{tick:since}`                                | The seconds since the last tick, as 16s.                                            |
-| `%hp_change` `%mana_change` `%move_change`     | How much Health, Mana or Moves changed since your last prompt, as +34 or -12.       |
-| `%hp_tick` `%mana_tick` `%move_tick`           | How much it changed over the last tick. It stays until the next tick.               |
-| `%{hp_change:zero}` `%{hp_tick:plusminus}`     | Shows 0 or ±0 when nothing changed. Without them, no change shows nothing.          |
-| `%c_green` `%c_hp`                             | A theme color, or Health's color by how full it is.                                 |
-| `%{c:hp:steps}`                                | Colors by how full Health is in eleven steps from red to green, one for each tenth. |
-| `%{c:#80c8ff}` `%{c:128,200,255}`              | Any color you choose, as hex or as red, green and blue.                             |
-| `%bg_blue` `%{bg:#3b4252}`                     | The ground behind the text, in any form a text color takes.                         |
-| `%c_default`                                   | Back to the terminal text color. Bold and italic stay on.                           |
-| `%c_reset`                                     | Back to plain text with every color and style off.                                  |
-| `%s_italic` `%s_bold` `%s_underline` `%s_off`  | Turns a style on, or every style off.                                               |
-| `%s_strike` `%s_dim` `%s_inverse`              | Strikes the text through, dims it, or swaps its color and ground.                   |
-| `%s_blink`                                     | Makes the text blink.                                                               |
-| `%s_double` `%s_curly` `%s_dotted` `%s_dashed` | Underlines with two lines, a wave, dots or dashes.                                  |
-| `%{ul:#bf616a}` `%{ul:default}`                | Colors the underline, or gives it the text color again.                             |
-| `%nl`                                          | Starts a new line.                                                                  |
-| `%{right}`                                     | Pushes the rest of its line to the right edge of the terminal.                      |
-| `%{if:fight}` `%{ifnot:fight}` `%{end}`        | Shows what sits between them only in a fight, or only out of one.                   |
-| `%{raw}`                                       | Your prompt exactly as the game sent it.                                            |
-| `%%`                                           | A percent sign.                                                                     |
+| Code                                           | What it does                                                                                                                                          |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `%hp` `%mana` `%move`                          | Your current Health, Mana or Moves.                                                                                                                   |
+| `%maxhp` `%maxmana` `%maxmove`                 | The most you can have.                                                                                                                                |
+| `%pct_hp`                                      | Health as a percent with no sign. Add %% for the sign.                                                                                                |
+| `%{hp:pct:game}`                               | Health as a percent with no sign, rounded down as the game does, so 37.5 reads 37.                                                                    |
+| `%hp_bar:10:auto`                              | A bar ten cells wide, colored by how full it is.                                                                                                      |
+| `%{hp:bar:10:shade}`                           | A bar drawn in shade. You can also use `smooth`, `medium`, `braille`, `braille_thin` or `line`.                                                       |
+| `%{hp:inset:12}`                               | Health and its max written in a bar twelve cells wide. The bar grows to fit the numbers.                                                              |
+| `%{hp:classic:10}`                             | The percent, a thin bar ten cells wide, then Health and its max, as the first status line of Vosh drew them.                                          |
+| `%{gold:grouped}`                              | Any value from the picker, in any of its forms.                                                                                                       |
+| `%{gold:thousands}`                            | Gold in thousands with one decimal, as 12.3K.                                                                                                         |
+| `%{hour:ampm}`                                 | The game hour as 3PM, with 12AM for midnight and 12PM for noon.                                                                                       |
+| `%{tick:since}`                                | The seconds since the last tick, as 16s.                                                                                                              |
+| `%hp_change` `%mana_change` `%move_change`     | How much Health, Mana or Moves changed since your last prompt, as +34 or -12.                                                                         |
+| `%hp_tick` `%mana_tick` `%move_tick`           | How much it changed over the last tick. It stays until the next tick.                                                                                 |
+| `%{hp_change:zero}` `%{hp_tick:plusminus}`     | Shows 0 or ±0 when nothing changed. Without them, no change shows nothing.                                                                            |
+| `%c_green` `%c_hp`                             | A theme color, or Health's color by how full it is. Health is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. |
+| `%{c:hp:steps}`                                | Colors by how full Health is in eleven steps from red to green, one for each tenth.                                                                   |
+| `%{c:#80c8ff}` `%{c:128,200,255}`              | Any color you choose, as hex or as red, green and blue.                                                                                               |
+| `%bg_blue` `%{bg:#3b4252}`                     | The ground behind the text, in any form a text color takes.                                                                                           |
+| `%c_default`                                   | Back to the terminal text color. Bold and italic stay on.                                                                                             |
+| `%c_reset`                                     | Back to plain text with every color and style off.                                                                                                    |
+| `%s_italic` `%s_bold` `%s_underline` `%s_off`  | Turns a style on, or every style off.                                                                                                                 |
+| `%s_strike` `%s_dim` `%s_inverse`              | Strikes the text through, dims it, or swaps its color and ground.                                                                                     |
+| `%s_blink`                                     | Makes the text blink.                                                                                                                                 |
+| `%s_double` `%s_curly` `%s_dotted` `%s_dashed` | Underlines with two lines, a wave, dots or dashes.                                                                                                    |
+| `%{ul:#bf616a}` `%{ul:default}`                | Colors the underline, or gives it the text color again.                                                                                               |
+| `%nl`                                          | Starts a new line.                                                                                                                                    |
+| `%{right}`                                     | Pushes the rest of its line to the right edge of the terminal.                                                                                        |
+| `%{if:fight}` `%{ifnot:fight}` `%{end}`        | Shows what sits between them only in a fight, or only out of one.                                                                                     |
+| `%{raw}`                                       | Your prompt exactly as the game sent it.                                                                                                              |
+| `%%`                                           | A percent sign.                                                                                                                                       |
 
 A gain shows in the green of your theme and a loss in its red, at full brightness. A color that you give the value itself replaces the green or red, and a dim that you give it replaces the full brightness. A color or dim from the parts before the value doesn't change it, and the parts after it keep their look. A change shows nothing until Vosh has two prompts to compare, or two ticks. It starts again when you connect or switch profiles. `%{if:hp_change}` shows what sits before `%{end}` only when Health changed.
 
