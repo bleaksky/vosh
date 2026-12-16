@@ -131,7 +131,8 @@ impl StateInner {
     pub(crate) fn forget_registration(&mut self, action: &Action) {
         match action {
             Action::SetLuaTrigger { callback_id, .. }
-            | Action::SubscribeGmcp { callback_id, .. } => {
+            | Action::SubscribeGmcp { callback_id, .. }
+            | Action::SubscribeComplete { callback_id } => {
                 self.callbacks.remove(callback_id);
             }
             Action::Timer {

@@ -53,6 +53,8 @@ pub(crate) const PANE_BLOCKS: usize = 200;
 pub(crate) const PANE_BUTTONS: usize = 60;
 /// The most clicks on a session's buttons Vosh runs in one second.
 pub(crate) const CLICKS_PER_SECOND: usize = 10;
+/// The most words the `mud.on_complete` functions give one Tab.
+pub(crate) const COMPLETE_WORDS: usize = 200;
 /// The most characters one piece of text in a pane block may hold. The
 /// rest is cut.
 pub(crate) const PANE_LINE_CHARS: usize = 500;

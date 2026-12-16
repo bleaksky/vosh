@@ -143,6 +143,13 @@ export function luaPaneClick(click: number, session?: number): Promise<void> {
   return invoke('lua_pane_click', { click, session });
 }
 
+/** The words the `mud.on_complete` functions of `session` give for
+ *  `word`, the word before the caret, in `line`, the whole command line,
+ *  which Tab offers first. */
+export function luaComplete(word: string, line: string, session?: number): Promise<string[]> {
+  return invoke('lua_complete', { word, line, session });
+}
+
 /** What changed in a session's Lua panes since the last send: each pane
  *  that changed, whole, and each one that went. */
 export interface LuaPanesChange {

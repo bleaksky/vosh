@@ -33,6 +33,8 @@ pub(crate) enum Event {
     Replay,
     /// A click on a button of a pane.
     Click,
+    /// A Tab on the command line, which asks for words to complete.
+    Complete,
 }
 
 /// The time each owner spent on one event, and whose handlers it skipped.

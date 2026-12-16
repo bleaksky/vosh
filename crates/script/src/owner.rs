@@ -117,6 +117,8 @@ pub(crate) enum Site {
     Timer { callback_id: i64 },
     /// A button of a pane.
     Button { callback_id: i64 },
+    /// A function that gives words for Tab completion.
+    Complete { callback_id: i64 },
 }
 
 impl Site {
@@ -127,7 +129,8 @@ impl Site {
             Site::LuaTrigger { callback_id, .. }
             | Site::Gmcp { callback_id, .. }
             | Site::Timer { callback_id }
-            | Site::Button { callback_id } => Some(*callback_id),
+            | Site::Button { callback_id }
+            | Site::Complete { callback_id } => Some(*callback_id),
         }
     }
 }

@@ -129,6 +129,12 @@ function mud.untrigger(name) end
 ---@param callback fun(data: any)
 function mud.on_gmcp(package, callback) end
 
+---Give words for Tab completion. On each Tab, Vosh calls the function
+---with the word before the caret and the whole line, and offers the
+---words it gives first. Words that do not start with the word drop.
+---@param callback fun(word: string, line: string): string[]|nil
+function mud.on_complete(callback) end
+
 ---Run a function once, after a number of seconds.
 ---@param secs number
 ---@param callback fun()

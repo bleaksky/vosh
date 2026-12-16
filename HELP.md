@@ -288,8 +288,9 @@ Tab completion finishes a word you started to type in the command line. It uses 
 
 On an empty line, `Tab` moves to the panel and `Shift+Tab` moves back to the terminal.
 
-Candidates come from three sources, in this order.
+Candidates come from four sources, in this order.
 
+- Words that your scripts and plugins give with `mud.on_complete`, as Script Vosh with Lua at 3.8 shows.
 - Words from commands you typed, most recent first.
 - Characters in your room, when the server sends `Room.Chars` over GMCP.
 - Names with a capital letter that Vosh saw in the output during the last 30 minutes.
@@ -762,6 +763,8 @@ In a trigger, `mud.skip_log()` keeps the line that the trigger matched out of yo
 `mud.pause_log()` stops the log of the session. The lines still show, but the log keeps none of them until `mud.resume_log()`. A dim `[log paused]` line and a dim `[log resumed]` line tell you when the log stops and starts again. The pause continues after a reconnect. It stops when you close the session or quit Vosh. If a plugin paused the log and you turned the plugin off, type `#lua mud.resume_log()`.
 
 `mud.var(name)` reads a variable, `mud.set_var(name, value)` sets a session variable, `mud.set_profile_var(name, value)` sets a profile variable, and `mud.unset_var(name)` removes one. `mud.list(name)` gives a copy of a list as a table. `mud.set_list(name, items)` and `mud.set_profile_list(name, items)` put a list in place from a table of text, and `mud.unset_list(name)` removes one.
+
+`mud.on_complete(callback)` adds words to Tab completion. On the first `Tab` of a cycle, Vosh calls each `callback` with the word before the caret and the full line. The callback gives a table of words, or nil. Vosh shows these words before its own words. It skips each word that does not start with the letters you typed. So a callback can give its full list. If the callbacks do not answer in 50 ms, Tab completes without their words. Example. `mud.on_complete(function(word, line) if line:match("^cast ") then return { "armor", "bless", "cure light" } end end)` adds spell names after `cast`.
 
 `mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane, gauges, and buttons with Lua at 3.10 shows.
 

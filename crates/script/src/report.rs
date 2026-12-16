@@ -144,7 +144,7 @@ pub(crate) fn stop_lines(owner: &Owner, site: &Site, stop: &Stop) -> Vec<Action>
             owner.item_label()
         ))],
         (Owner::Script(_), _) => vec![error(format!("{what} It stays off until #script reload."))],
-        (Owner::Typed, Site::LuaTrigger { .. } | Site::Gmcp { .. }) => {
+        (Owner::Typed, Site::LuaTrigger { .. } | Site::Gmcp { .. } | Site::Complete { .. }) => {
             vec![error(format!("{what} Vosh removed it."))]
         }
         (Owner::Typed, Site::Entry | Site::Timer { .. } | Site::Button { .. }) => {
@@ -215,6 +215,7 @@ pub(crate) fn budget_line(owner: &Owner, event: &Event) -> String {
             "{used} on the last packets, so the rest of its new handlers wait for the next packet."
         ),
         Event::Click => format!("{used} for this click, so Vosh skipped it."),
+        Event::Complete => format!("{used} for this Tab, so Vosh completed without it."),
     }
 }
 
@@ -230,6 +231,7 @@ fn subject(owner: &Owner, site: &Site) -> String {
             Site::Gmcp { package, .. } => format!("a {package} handler"),
             Site::Timer { .. } => "a timer".to_string(),
             Site::Button { .. } => "a button".to_string(),
+            Site::Complete { .. } => "a completion handler".to_string(),
         },
     }
 }

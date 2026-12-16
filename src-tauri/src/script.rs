@@ -127,6 +127,20 @@ pub(crate) fn run_click(profile: &mut Profile, c: &mut Connection, click: i64) -
     apply_actions(profile, c, outcome)
 }
 
+/// The words the `mud.on_complete` functions of the session of `c` give
+/// for `word`, the word before the caret, in `line`, with the
+/// connection's variables fresh, and what they queued, such as an error.
+pub(crate) fn run_complete(
+    profile: &mut Profile,
+    c: &mut Connection,
+    word: &str,
+    line: &str,
+) -> (Vec<String>, ApplyResult) {
+    refresh_vars(profile, c);
+    let done = c.script.complete(word, line);
+    (done.words, apply_actions(profile, c, done.outcome))
+}
+
 /// Turn off each trigger and alias whose Lua Vosh stopped in `outcome`,
 /// in the session whose stops `key` names, until you save it again or
 /// restart Vosh. The engine holds a stopped plugin or loose script off
@@ -415,7 +429,8 @@ pub(crate) fn apply_actions(
             // drain loop, so they should not reach here.
             Action::SetLuaTrigger { .. }
             | Action::RemoveLuaTrigger { .. }
-            | Action::SubscribeGmcp { .. } => {}
+            | Action::SubscribeGmcp { .. }
+            | Action::SubscribeComplete { .. } => {}
             Action::Timer {
                 delay,
                 callback_id,
@@ -701,6 +716,29 @@ mod tests {
             }],
             ..ScriptOutcome::default()
         }
+    }
+
+    #[test]
+    fn run_complete_gives_the_words_and_shows_what_the_handler_prints() {
+        let mut p = Profile::default();
+        let mut c = Connection::default();
+        let made = c.script.eval(
+            r#"mud.on_complete(function(word) print("asked for " .. word) return { "Orla", "orb" } end)"#,
+            "=#lua",
+        );
+        apply_actions(&mut p, &mut c, made);
+        let (words, apply) = run_complete(&mut p, &mut c, "Or", "kill Or");
+        assert_eq!(words, ["Orla", "orb"]);
+        assert!(
+            apply
+                .echoes
+                .iter()
+                .any(|line| line.ends_with("asked for Or")),
+            "{:?}",
+            apply.echoes
+        );
+        let (words, _) = run_complete(&mut p, &mut c, "zz", "zz");
+        assert_eq!(words, Vec::<String>::new());
     }
 
     #[test]
