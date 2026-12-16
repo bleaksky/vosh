@@ -1448,6 +1448,14 @@
   gap: 12px;
 }
 
+/* The Mark row of a trigger: its color, then your own hex beside it. */
+.st-mark-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .st-color-cell {
   display: flex;
   flex-direction: column;

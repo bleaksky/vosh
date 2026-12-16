@@ -60,8 +60,8 @@ const isListKey = (key: string) => key.startsWith(PATTERN) || key.startsWith(ALS
 
 /** What a row in a list holds where the list has no such row: the
  *  preset's value of a row you added, and your value of a row you took
- *  out. Then send, Send to pane, Lua, Group and the alert hold it while
- *  they are empty too. */
+ *  out. Then send, Send to pane, Lua, Group, the alert and the mark hold
+ *  it while they are empty too. */
 export const NO_ROW = '';
 
 /** Each row of a trigger by its key. */
@@ -131,6 +131,7 @@ export function triggerRows(trigger: PresetTrigger): Rows {
     route: effectOf(t.actions, 'route'),
     script: effectOf(t.actions, 'script'),
     alert: t.alert ? plain(t.alert) : NO_ROW,
+    mark: t.mark ?? NO_ROW,
   };
   for (const effect of extraEffects(t.actions)) {
     if (effect.kind === 'send') rows[alsoKey(effect.value)] = effect.value;
@@ -215,6 +216,10 @@ export function applyRows(trigger: PresetTrigger, values: Readonly<Rows>): Prese
   if (has('alert')) {
     if (values.alert === NO_ROW) delete out.alert;
     else out.alert = values.alert as unknown as AlertParts;
+  }
+  if (has('mark')) {
+    if (values.mark === NO_ROW) delete out.mark;
+    else out.mark = String(values.mark);
   }
   return asPreset(out);
 }

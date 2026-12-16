@@ -33,6 +33,8 @@ import {
   type TriggerAction,
   type TriggerRecord,
 } from '../../ipc/automation';
+import { MarkRow } from './MarkRow';
+import { markWords } from '../../automation/markColors';
 import {
   Button,
   Card,
@@ -262,6 +264,7 @@ const ROW_LABELS: Readonly<Record<string, string>> = {
   route: 'Send to pane',
   script: 'Lua script',
   alert: 'Alert',
+  mark: 'Line mark',
 };
 
 /** The rows `flags` names, as a fix note lists them, each once. */
@@ -457,6 +460,19 @@ export function TriggerDetail({
             </UnderField>
           </Row>
         )}
+        <MarkRow
+          mark={t.mark}
+          disabled={locked}
+          description={changed('mark', markWords)}
+          onChange={(mark) =>
+            update((v) => {
+              const next = { ...v };
+              if (mark === undefined) delete next.mark;
+              else next.mark = mark;
+              return next;
+            })
+          }
+        />
         <Row label="Then send">
           <UnderField changed={changed('send', presetText)}>
             <FieldArea
