@@ -25,6 +25,15 @@ pub enum Action {
     Echo(String),
     /// Hide the line the trigger that runs now matched, from `mud.gag`.
     Gag,
+    /// Keep the line the trigger that runs now matched out of the log,
+    /// from `mud.skip_log`. The line still shows.
+    SkipLog,
+    /// Stop writing this session's lines to the log, from
+    /// `mud.pause_log`, until `mud.resume_log`.
+    PauseLog,
+    /// Write this session's lines to the log again, from
+    /// `mud.resume_log`.
+    ResumeLog,
     /// Show this text in place of the line the trigger that runs now
     /// matched, from `mud.replace`. Its color tokens, like `{red}`, turn
     /// to colors as it shows.
@@ -295,7 +304,12 @@ impl Action {
             }
             Action::SetLuaTrigger { name, pattern, .. } => name.len() + pattern.len(),
             Action::SubscribeGmcp { package, .. } => package.len(),
-            Action::Timer { .. } | Action::CancelTimer(_) | Action::Gag => 0,
+            Action::Timer { .. }
+            | Action::CancelTimer(_)
+            | Action::Gag
+            | Action::SkipLog
+            | Action::PauseLog
+            | Action::ResumeLog => 0,
             Action::Alert {
                 title, text, parts, ..
             } => {

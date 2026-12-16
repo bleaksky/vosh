@@ -154,6 +154,13 @@ pub(super) fn run_trigger_scripts(
     acc
 }
 
+/// The log row a line writes to: none when its trigger's Lua called
+/// `mud.skip_log`, which this takes, or while Lua paused the log.
+fn logged(c: &Connection, apply: &mut ApplyResult, log_session_id: Option<i64>) -> Option<i64> {
+    let skip = std::mem::take(&mut apply.skip_log);
+    log_session_id.filter(|_| !skip && !c.log_paused)
+}
+
 /// Hide or change the line as a trigger's Lua asked, with `mud.gag` or
 /// `mud.replace`. A line a trigger or Lua hides stays hidden, so no
 /// replace brings back a line a gag hid, and the last replace wins.
@@ -320,6 +327,7 @@ pub(super) fn end_held(
 ) -> (Vec<vosh_log::LogEntry>, Vec<Vec<u8>>) {
     let mut log = Vec::new();
     let mut kept = Vec::new();
+    let log_session_id = log_session_id.filter(|_| !c.log_paused);
     for line in c.prompt.stage.release() {
         let playing = c.log_kinds.in_play(c.link.playing());
         let kind = c.log_kinds.line(&line.plain, playing);
@@ -441,6 +449,9 @@ fn text_line_step(
         tick_step,
         mut apply,
     } = line_pass(p, c, &bytes, &plain, scope, now);
+    // A line Lua kept out with `mud.skip_log`, or any line while Lua
+    // paused the log, shows but writes no row.
+    let log_session_id = logged(c, &mut apply, log_session_id);
     if result.display.is_none() {
         note_gag_without_reader(p, c, batch, &plain, scope);
     }
@@ -683,7 +694,7 @@ fn prompt_block(
     // login outside play.
     let prompt_kind =
         super::log_kinds::LogKinds::prompt_line(c.log_kinds.in_play(c.link.playing()));
-    let log = log_session_id.map(|sid| (sid, &prompt_kind));
+    let log = logged(c, &mut apply, log_session_id).map(|sid| (sid, &prompt_kind));
     // Pinned, the prompt leaves the text for the band above the command
     // line. It is logged and kept exactly as it is in the text.
     let pinned = c.prompt.show() == vosh_prompt::PromptShow::Pinned;

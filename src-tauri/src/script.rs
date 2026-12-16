@@ -209,6 +209,9 @@ pub(crate) struct ApplyResult {
     pub panes_changed: bool,
     /// A trigger's Lua hid the line it matched, with `mud.gag`.
     pub gag: bool,
+    /// A trigger's Lua kept the line it matched out of the log, with
+    /// `mud.skip_log`.
+    pub skip_log: bool,
     /// What a trigger's Lua showed in place of the line it matched, with
     /// `mud.replace`, its color tokens not yet turned to colors. The
     /// last replace wins.
@@ -238,6 +241,7 @@ impl ApplyResult {
         self.plugin_stopped |= later.plugin_stopped;
         self.panes_changed |= later.panes_changed;
         self.gag |= later.gag;
+        self.skip_log |= later.skip_log;
         if later.replace.is_some() {
             self.replace = later.replace;
         }
@@ -299,6 +303,17 @@ pub(crate) fn apply_actions(
             // Only a trigger's Lua queues these, and the step of its line
             // reads them, see `change_line` in `session::steps`.
             Action::Gag => result.gag = true,
+            Action::SkipLog => result.skip_log = true,
+            // The log pauses for the session, and says so only when it
+            // changes, so a script that pauses on each line prints once.
+            Action::PauseLog | Action::ResumeLog => {
+                let pause = matches!(action, Action::PauseLog);
+                if c.log_paused != pause {
+                    c.log_paused = pause;
+                    let note = if pause { "log paused" } else { "log resumed" };
+                    result.echoes.push(crate::input::said(note));
+                }
+            }
             Action::Replace(text) => result.replace = Some(text),
             Action::Log { owner, text } => {
                 result.echoes.extend(lua_lines(&text));

@@ -47,6 +47,9 @@ pub(crate) struct Connection {
     pub(crate) switches: super::switches::Switches,
     /// The commands `#delay` holds for this connection.
     pub(crate) delays: super::switches::Delays,
+    /// Lua paused the log with `mud.pause_log`, so the session writes no
+    /// lines to it until `mud.resume_log`. A reconnect keeps the pause.
+    pub(crate) log_paused: bool,
     /// Your target plus the quick keys that aim at it. The target clears
     /// on disconnect. The quick keys live in memory only. No profile file
     /// holds them, so a restart, like a new session, brings back the

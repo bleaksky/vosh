@@ -757,6 +757,10 @@ Scripts talk to Vosh through the global `mud` table. `mud.send(text)` goes direc
 
 In a trigger, `mud.gag()` hides the line that the trigger matched. `mud.replace(text)` shows the text in place of that line. The text can have the color tokens that `Replace with` takes, such as `{red}` and `{reset}`. The text takes the place of the full line, so the colors that the game sent go away. A line that a trigger or `mud.gag` hides stays hidden. When two triggers replace one line, the last one shows. Both work in a `mud.trigger` callback and in the `Lua script` of a trigger under `Advanced`. Anywhere else they stop with an error, because no line waits for them. Example. `mud.trigger('fly', '^(.+) flies (\\w+)\\.$', function(c) mud.replace(c[2] .. ' flies {red}' .. c[3] .. '{reset}.') end)` shows only the direction in red.
 
+In a trigger, `mud.skip_log()` keeps the line that the trigger matched out of your log. The line still shows in the terminal. Use it for lines that you do not want to search or save, such as a line that shows a code. Anywhere else it stops with an error, as `mud.gag` does.
+
+`mud.pause_log()` stops the log of the session. The lines still show, but the log keeps none of them until `mud.resume_log()`. A dim `[log paused]` line and a dim `[log resumed]` line tell you when the log stops and starts again. The pause continues after a reconnect. It stops when you close the session or quit Vosh. If a plugin paused the log and you turned the plugin off, type `#lua mud.resume_log()`.
+
 `mud.var(name)` reads a variable, `mud.set_var(name, value)` sets a session variable, `mud.set_profile_var(name, value)` sets a profile variable, and `mud.unset_var(name)` removes one. `mud.list(name)` gives a copy of a list as a table. `mud.set_list(name, items)` and `mud.set_profile_list(name, items)` put a list in place from a table of text, and `mud.unset_list(name)` removes one.
 
 `mud.on_gmcp(package, callback)` gives you server data as a table. `mud.timer(secs, callback)` schedules work that you can cancel with `mud.cancel_timer`. A plugin can draw a pane of its own with `mud.pane`, as Make a pane, gauges, and buttons with Lua at 3.10 shows.
@@ -1616,7 +1620,7 @@ Triggers from other clients go in no group. They replace your triggers with the 
 
 <!-- id: characters-and-data.search-logs -->
 
-Vosh logs every session automatically. You can search the logs with regular expressions. A log is the record of one connection, so a session that connects three times saves three logs. The search is in Settings under Logs.
+Vosh logs every session automatically. You can search the logs with regular expressions. A script can keep lines out of the log, as Script Vosh with Lua at 3.8 shows. A log is the record of one connection, so a session that connects three times saves three logs. The search is in Settings under Logs.
 
 - Open Settings, choose Logs, and click `Search logs…` in the Session logs section. The row counts your saved logs and lines.
 - Type a pattern in the search field. Patterns are regular expressions, and the view searches as you type.

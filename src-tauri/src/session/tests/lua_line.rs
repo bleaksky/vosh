@@ -113,3 +113,52 @@ fn the_lua_script_of_a_trigger_you_keep_changes_its_line() {
         "{out:?}"
     );
 }
+
+/// What one line shows and the rows it logs, through the line step.
+fn shown_and_logged(p: &mut Profile, c: &mut Connection, line: &str) -> (String, Vec<String>) {
+    let mut batch = ReadBatch::new(false);
+    let _ = line_step(
+        p,
+        c,
+        &mut batch,
+        Line {
+            bytes: line.as_bytes().to_vec(),
+            painted: None,
+        },
+        vosh_protocol::ansi::plain_text(line.as_bytes()),
+        Instant::now(),
+        Some(1),
+    );
+    let shown = plain(&batch.out.bytes);
+    (shown, batch.log.into_iter().map(|row| row.text).collect())
+}
+
+#[test]
+fn skip_log_keeps_a_line_that_shows_out_of_the_log_and_only_that_line() {
+    let (mut p, mut c) =
+        with_plugin(r#"mud.trigger("quiet", "hungry", function() mud.skip_log() end)"#);
+    let (out, log) = shown_and_logged(&mut p, &mut c, HUNGRY);
+    assert!(out.contains(HUNGRY), "{out:?}");
+    assert!(log.is_empty(), "{log:?}");
+    let (_, log) = shown_and_logged(&mut p, &mut c, RAVEN);
+    assert_eq!(log, [RAVEN]);
+}
+
+#[test]
+fn pause_log_stops_the_rows_until_resume_log_and_says_so_once() {
+    let (mut p, mut c) = (Profile::default(), Connection::default());
+    let paused = c.script.eval("mud.pause_log() mud.pause_log()", "=#lua");
+    let apply = script::apply_actions(&mut p, &mut c, paused);
+    assert_eq!(apply.echoes, [crate::input::said("log paused")]);
+    let (out, log) = shown_and_logged(&mut p, &mut c, RAVEN);
+    assert!(
+        out.contains(RAVEN),
+        "a paused log still shows the line: {out:?}"
+    );
+    assert!(log.is_empty(), "{log:?}");
+    let resumed = c.script.eval("mud.resume_log()", "=#lua");
+    let apply = script::apply_actions(&mut p, &mut c, resumed);
+    assert_eq!(apply.echoes, [crate::input::said("log resumed")]);
+    let (_, log) = shown_and_logged(&mut p, &mut c, RAVEN);
+    assert_eq!(log, [RAVEN]);
+}
