@@ -236,7 +236,7 @@ When `Keep last command` is on in Settings under Input, then Command line, a com
 
 Each command you send echoes in the text after a grey `›`. So your commands are easy to tell apart from the lines the game sends. To choose another mark, use `Mark before your commands` in Settings under Input, then Sent commands. Choose `>`, your own text of up to four characters such as `you:`, or Off to echo your commands with no mark.
 
-When `Use the same mark in the command line` is on, the line you type in starts with the same mark. It is on at first. When the mark is Off, the line starts with your text.
+When `Use the same mark in the command line` is on, the line you type in starts with the same mark, in your `Mark color`. It is on at first. When the mark is Off, the line starts with your text.
 
 Turn on `Dim sent commands` to draw your commands faint, so the lines of the game are easier to see. The mark keeps its color. A quick key and a macro echo in the same way. Right after a prompt that ends in `>`, such as `Account name>` at login, a command echoes without its mark. This is true for every mark, because the prompt already marks the command.
 
@@ -1434,7 +1434,7 @@ Keep highlight colors readable covers the exact colors that a trigger or a prese
 
 This switch never changes the colors of the game or the sixteen colors of the theme. Fit game colors covers those. A change of theme reaches the lines that come in after it. Earlier lines keep the color they were drawn in.
 
-Other colors are with the rows they belong to. `Command color` under Input, then Sent commands, changes the color of the local echo of every command you send. `Mark color` above it changes the color of the mark before each command. The mark stays the grey of the bright black of your theme until you choose a color.
+Other colors are with the rows they belong to. `Command color` under Input, then Sent commands, changes the color of the local echo of every command you send. `Mark color` above it changes the color of the mark before each command, and of the mark at the start of the command line. The mark stays the grey of the bright black of your theme until you choose a color.
 
 `Text color` and `Caret color` under Input, then Command line, change the color of what you type and of the caret. They keep the text and accent colors of your theme until you choose a color. While `Color commands as you type` is on, four more rows are under it. `Aliases` start in the cyan of your theme, `Vosh commands` in its magenta, `Chat` in its yellow, and `A # command Vosh doesn't know` in its danger color.
 

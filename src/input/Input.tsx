@@ -177,6 +177,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
     typeColors,
     knownWords,
     lineMark,
+    lineMarkColor,
     keepLastRef,
     pasteDelayRef,
     echoColorRef,
@@ -709,6 +710,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
           <span
             className={[...lineMark].length > 1 ? 'prompt input-mark-wide' : 'prompt'}
             aria-hidden="true"
+            style={lineMarkColor ? { color: lineMarkColor } : undefined}
           >
             {lineMark}
           </span>

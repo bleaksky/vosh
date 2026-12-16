@@ -52,6 +52,14 @@ export function echoMark({
   return `\x1b[${rgb ? `38;2;${rgb}` : '90'}m${glyph} \x1b[0m`;
 }
 
+/** Your Mark color as a CSS color for the mark at the start of the
+ *  command line, or null to keep the theme's tone. It reads the color as
+ *  the echo does, so the two marks always match. */
+export function markCss(color: string | null): string | null {
+  const rgb = echoRgb(color);
+  return rgb ? `rgb(${rgb.split(';').join(', ')})` : null;
+}
+
 /** The mark of a profile that never changed it, the grey `›`. */
 export const DEFAULT_ECHO_MARK = echoMark(DEFAULT_ECHO_MARK_OPTIONS);
 

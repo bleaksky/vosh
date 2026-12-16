@@ -13,7 +13,7 @@ import {
   subscribeSpellcheckPromptChanged,
 } from '../ipc/uiConfigEvents';
 import { useTauriEvent } from '../ipc/useTauriEvent';
-import { echoMark, markText } from './maskedInput';
+import { echoMark, markCss, markText } from './maskedInput';
 import {
   getEchoMarkOptions,
   subscribeEchoMarkOptions,
@@ -119,6 +119,7 @@ export function useInputPreferences() {
     typeColors,
     knownWords,
     lineMark: lineMarkOn ? markText(markOptions) : '',
+    lineMarkColor: markCss(markOptions.color),
     keepLastRef,
     pasteDelayRef,
     echoColorRef,
