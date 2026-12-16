@@ -984,6 +984,8 @@ describe('stores on the event bus', () => {
       warn_thirds: false,
       hide_when_pinned: true,
       hit: false,
+      by_fill: false,
+      glyphs: 'blocks',
     });
     const sent = {
       style: 'gauges',
@@ -997,6 +999,8 @@ describe('stores on the event bus', () => {
       warn_thirds: true,
       hide_when_pinned: false,
       hit: true,
+      by_fill: false,
+      glyphs: 'blocks',
     };
     fire('vosh://vitals-options-changed', sent);
     const heard = s.vitalsOptions.getVitalsOptions();
@@ -1026,6 +1030,8 @@ describe('stores on the event bus', () => {
       warn_thirds: true,
       hide_when_pinned: true,
       hit: false,
+      by_fill: false,
+      glyphs: 'blocks',
     });
   });
 });

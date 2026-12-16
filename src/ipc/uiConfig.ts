@@ -26,6 +26,7 @@ import { CHAT_COLORS_CHANGED, UI_CONFIG_REPLACED, WRITING_ASK_POST_CHANGED } fro
 import { THEME_PREFS_FIELDS, type CustomTheme, type ThemeChoice } from './theme';
 import {
   normalizeVitalsColors,
+  normalizeVitalsGlyphs,
   normalizeVitalsHex,
   normalizeVitalsDensity,
   normalizeVitalsMeter,
@@ -41,6 +42,7 @@ import {
   type Vital,
   type VitalOff,
   type VitalsColors,
+  type VitalsGlyphs,
   type VitalsHex,
   type VitalsDensity,
   type VitalsMeter,
@@ -334,6 +336,10 @@ export interface UiConfig {
   vitals_text_previous: string[];
   /** Show each hit, on every style with a fill. */
   vitals_hit: boolean;
+  /** Color by how full, in place of the colors picked for each vital. */
+  vitals_by_fill: boolean;
+  /** The glyphs Blocks draws its bars with. */
+  vitals_glyphs: VitalsGlyphs;
   /** The style your 0.7 vitals grew into, which the gallery marks
    *  Yours in 0.7, or null when they give no clue. Read only, nothing
    *  saves it. */
@@ -410,8 +416,17 @@ export function normalizeChipStyle(raw: unknown): ChipStyle {
  *  profile that never picked a style keeps it. `meters` fills the bar
  *  with a zone for each vital and the tick. `strip` adds gauges on a
  *  raised ground, and `dashboard` puts a caption over each value on a
- *  taller bar. */
-export const STATUS_STYLES = ['compact', 'meters', 'strip', 'dashboard'] as const;
+ *  taller bar. `classic` draws each vital's label and percent before its
+ *  bar with the numbers under it, as the first status bar did, and
+ *  `inset` writes the numbers inside each bar. */
+export const STATUS_STYLES = [
+  'compact',
+  'meters',
+  'strip',
+  'dashboard',
+  'classic',
+  'inset',
+] as const;
 export type StatusStyle = (typeof STATUS_STYLES)[number];
 
 /** Read a stored or broadcast status bar style. Anything unknown is
@@ -565,6 +580,8 @@ export interface RawUiConfig {
   vitals_text?: string;
   vitals_text_previous?: unknown;
   vitals_hit?: boolean;
+  vitals_by_fill?: boolean;
+  vitals_glyphs?: string;
   vitals_legacy_style?: string | null;
   vitals_legacy_text?: unknown;
   chip_style?: string;
@@ -739,6 +756,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_text: typeof cfg.vitals_text === 'string' ? cfg.vitals_text : '',
     vitals_text_previous: normalizeVitalsTextPrevious(cfg.vitals_text_previous),
     vitals_hit: cfg.vitals_hit === true,
+    vitals_by_fill: cfg.vitals_by_fill === true,
+    vitals_glyphs: normalizeVitalsGlyphs(cfg.vitals_glyphs),
     vitals_legacy_style: VITALS_STYLES.find((style) => style === cfg.vitals_legacy_style) ?? null,
     vitals_legacy_text:
       typeof cfg.vitals_legacy_text === 'string' && cfg.vitals_legacy_text !== ''

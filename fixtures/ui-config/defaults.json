@@ -77,6 +77,8 @@
     "vitals_text": "",
     "vitals_text_previous": [],
     "vitals_hit": false,
+    "vitals_by_fill": false,
+    "vitals_glyphs": "blocks",
     "chip_style": "value_only",
     "status_style": "compact",
     "panel_side": "right",
