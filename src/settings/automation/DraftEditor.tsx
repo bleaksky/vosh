@@ -98,6 +98,8 @@ interface DraftEditorProps<T> {
   /** The list rows that carry the warn ring while they are on, by name,
    *  each with why, for a reader. */
   warnNotes?: ReadonlyMap<string, string>;
+  /** Copy to other profiles… shows, for a kind that copies. */
+  canCopy?: boolean;
 }
 
 const SAVED_MS = 2000;
@@ -175,6 +177,7 @@ export function DraftEditor<T>({
   filterTo = null,
   barExtra,
   warnNotes,
+  canCopy = true,
 }: DraftEditorProps<T>) {
   const [draft, setDraftState] = useState<Draft<T> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -193,6 +196,9 @@ export function DraftEditor<T>({
   /** The items Copy to other profiles… asks about, as the JSON view writes
    *  them, and the profiles that can take them. */
   const [copying, setCopying] = useState<{
+    /** The rows you asked to copy, joined, which the line after names. */
+    key: string;
+    /** The rows that copy, which leaves out what a preset added. */
     uids: readonly string[];
     json: string;
     targets: CopyTarget[];
@@ -646,18 +652,23 @@ export function DraftEditor<T>({
   // Each copy lands right below its original. Copies of the rows you
   // checked are what you have checked after, and the copy of one row
   // opens, leaving your checks as they were while you pick.
-  const copyText = spec.json?.toText;
+  const copyJson = canCopy ? spec.copy : undefined;
+  /** Whether `value` copies. What a preset added is what you can't
+   *  delete, and its preset brings it to any profile that turns it on. */
+  const copies = (value: T) => spec.canDelete?.(value) ?? true;
   /** Ask which profiles take copies of `uids`, as the draft has them. */
   const copyItems = (uids: readonly string[]) => {
     const d = draftRef.current;
-    if (!d || !copyText) return;
-    const values = uids.flatMap((uid) => {
+    if (!d || !copyJson) return;
+    const picked = uids.flatMap((uid) => {
       const item = findDraftItem(d, uid);
-      return item ? [item.value] : [];
+      return item && copies(item.value) ? [item] : [];
     });
-    const json = copyText(values);
+    if (picked.length === 0) return;
+    const json = copyJson(picked.map((item) => item.value));
     copyTargets(spec.id, json, getShownProfile()).then(
-      (targets) => setCopying({ uids, json, targets }),
+      (targets) =>
+        setCopying({ key: uids.join(' '), uids: picked.map((i) => i.uid), json, targets }),
       (e: unknown) => onError(`Vosh couldn't read your other profiles. ${String(e)}`),
     );
   };
@@ -668,7 +679,7 @@ export function DraftEditor<T>({
     copyToProfiles(spec.id, ask.json, profiles, replace).then(
       (counts) =>
         setCopied({
-          key: ask.uids.join(' '),
+          key: ask.key,
           text: copiedLine(profiles, counts, ask.uids.length),
         }),
       (e: unknown) => onError(`Vosh couldn't copy them. ${String(e)}`),
@@ -943,6 +954,7 @@ export function DraftEditor<T>({
         spec.deleteLabel === undefined
           ? 0
           : items.filter((i) => spec.canDelete?.(i.value) ?? true).length,
+      copyable: copyJson ? items.filter((i) => copies(i.value)).length : 0,
       shared: sharedGroup(items.map((i) => entryByUid.get(i.uid)?.group ?? '')),
     };
   };
@@ -985,7 +997,7 @@ export function DraftEditor<T>({
         onMove={(group) => moveItems(uids, group)}
         onTurn={(on) => turnItems(uids, on)}
         onDuplicate={spec.duplicate ? () => duplicateItems(uids) : null}
-        onCopy={copyText ? () => copyItems(uids) : null}
+        onCopy={f.copyable > 0 ? () => copyItems(uids) : null}
         copied={copied?.key === uids.join(' ') ? copied.text : null}
         onDelete={() => deleteItems(uids)}
         onDone={() => setPick(NO_PICK)}
@@ -998,6 +1010,7 @@ export function DraftEditor<T>({
     const canDelete =
       spec.deleteLabel !== undefined && (spec.canDelete?.(selectedItem.value) ?? true);
     const canDuplicate = spec.duplicateLabel !== undefined && spec.duplicate !== undefined;
+    const canCopyItem = copyJson !== undefined && copies(selectedItem.value);
     detail = (
       <div key={uid} className="st-auto-detail-inner">
         {spec.renderDetail({
@@ -1009,12 +1022,14 @@ export function DraftEditor<T>({
           note: rowNotes.get(uid),
           groups,
         })}
-        {(canDelete || canDuplicate || copyText) && (
+        {(canDelete || canDuplicate || canCopyItem) && (
           <div className="st-auto-detail-actions">
             {canDuplicate && (
               <Button onClick={() => onDuplicate(uid)}>{spec.duplicateLabel}</Button>
             )}
-            {copyText && <Button onClick={() => copyItems([uid])}>Copy to other profiles…</Button>}
+            {canCopyItem && (
+              <Button onClick={() => copyItems([uid])}>Copy to other profiles…</Button>
+            )}
             {canDelete && (
               <Button variant="danger" onClick={() => onDelete(uid)}>
                 {spec.deleteLabel}
@@ -1208,7 +1223,7 @@ export function DraftEditor<T>({
         canTurnOn={f.turnableOn < f.turnable}
         canTurnOff={f.turnableOn > 0}
         canDuplicate={spec.duplicate !== undefined}
-        canCopy={copyText !== undefined}
+        canCopy={f.copyable > 0}
         deletable={f.deletable}
         picking={pick.on}
         onMove={(group) => moveItems(uids, group)}

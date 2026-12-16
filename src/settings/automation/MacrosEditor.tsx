@@ -61,6 +61,7 @@ const MACROS_SPEC: KindSpec<MacroRecord> = {
     toText: jsonListText,
     fromText: (text) => parseJsonList(text, normalizeMacro),
   },
+  copy: (values) => JSON.stringify(values),
   subscribe: (onChange) => subscribeMacrosChanged(() => onChange()),
   renderDetail: (props) => <MacroDetail {...props} />,
   monoName: true,

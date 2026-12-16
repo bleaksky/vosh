@@ -18,6 +18,7 @@ import {
   saveTriggerDraft,
   TRIGGER_STYLE_OPTIONS,
   triggerKey,
+  triggerForSave,
   triggerStore,
   triggerStyle,
   validateTriggers,
@@ -187,6 +188,7 @@ function triggersSpec(): KindSpec<TriggerCard> {
     // name is its own, so the first of the name is the one.
     linkKeyOf: (t) => t.name,
     blank: blankTrigger,
+    copy: (values) => JSON.stringify(values.map(triggerForSave)),
     json: {
       toText: (values) => jsonListText(values.filter((t) => !t.preset)),
       fromText: (text, current) => {

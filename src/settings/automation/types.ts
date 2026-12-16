@@ -72,6 +72,9 @@ export interface KindSpec<T> {
   canDelete?: (value: T) => boolean;
   /** `Make a copy`. Leave out for kinds you cannot copy. */
   duplicateLabel?: string;
+  /** The items Copy to other profiles… sends, as JSON in the form Save
+   *  writes them. Leave out for a kind that does not copy. */
+  copy?: (values: T[]) => string;
   /** A copy of `value` to add below it, given every value, named so it
    *  saves beside the original as it is. */
   duplicate?: (value: T, values: readonly T[]) => T;
@@ -141,6 +144,9 @@ export interface EditorProps {
   onJson: (open: boolean) => void;
   onDirty: (report: DirtyReport | null) => void;
   onError: (message: string | null) => void;
+  /** Copy to other profiles… shows. Loadout mode turns it off for the
+   *  kinds every character shares. On when left out. */
+  canCopy?: boolean;
 }
 
 /** Where a link on a preset's card opens Triggers: on one trigger, by

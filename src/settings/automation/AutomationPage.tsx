@@ -207,6 +207,7 @@ export function AutomationPage({
           <TriggersEditor
             key="triggers"
             json={json}
+            canCopy={!pathB}
             onJson={openJson}
             onDirty={onDirty}
             onError={onError}
@@ -220,6 +221,7 @@ export function AutomationPage({
           <AliasesEditor
             key="aliases"
             json={json}
+            canCopy={!pathB}
             onJson={openJson}
             onDirty={onDirty}
             onError={onError}
@@ -231,6 +233,7 @@ export function AutomationPage({
           <MacrosEditor
             key="macros"
             json={json}
+            canCopy={!pathB}
             onJson={openJson}
             onDirty={onDirty}
             onError={onError}

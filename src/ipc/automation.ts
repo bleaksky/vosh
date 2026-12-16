@@ -520,11 +520,11 @@ export async function applyImport(
   return invoke('import_apply', { format, text, presetTriggers, profile });
 }
 
-/** Another profile you can copy items to, and the items it already has
- *  in the same group under the same name, by the name the list shows. */
+/** Another profile you can copy items to, and the items it has already,
+ *  by their place in the list you copy. */
 export interface CopyTarget {
   name: string;
-  taken: string[];
+  taken: number[];
 }
 
 /** The profiles other than `from` that can take copies of `json`, the

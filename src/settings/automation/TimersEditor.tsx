@@ -52,6 +52,7 @@ const TIMERS_SPEC: KindSpec<TimerRecord> = {
     toText: jsonListText,
     fromText: (text) => parseJsonList(text, normalizeTimer),
   },
+  copy: (values) => JSON.stringify(values),
   subscribe: (onChange) => subscribeTimersChanged(() => onChange()),
   renderDetail: (props) => <TimerDetail {...props} />,
 };

@@ -23,10 +23,11 @@ interface Props {
 type Taken = 'keep' | 'replace';
 
 /** What a profile already has of the items, under its name. */
-function takenNote(taken: readonly string[], count: number): string | null {
+function takenNote(taken: readonly number[], labels: readonly string[]): string | null {
   if (taken.length === 0) return null;
-  if (count === 1) return 'Has one with this name';
-  if (taken.length === 1) return `Has ${taken[0]} already`;
+  if (labels.length === 1) return 'Has one with this name';
+  const only = taken.length === 1 ? labels[taken[0] ?? -1] : undefined;
+  if (only !== undefined) return `Has ${only} already`;
   return `Has ${taken.length} of them already`;
 }
 
@@ -56,7 +57,7 @@ export function CopyDialog({ noun, labels, targets, onCopy, onCancel }: Props) {
       <div className="ov-pick-list" role="group" aria-label="Profiles">
         {targets.map((t) => {
           const on = picked.includes(t.name);
-          const note = takenNote(t.taken, count);
+          const note = takenNote(t.taken, labels);
           return (
             <button
               key={t.name}
