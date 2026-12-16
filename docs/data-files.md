@@ -84,6 +84,7 @@ it the same way.
 | `history.txt`, `history-<n>.txt`            | Text, one per line  | `src-tauri/src/input/history.rs`                               |
 | `scripts/`                                  | A folder            | `create_scripts_dir` in `src-tauri/src/app/launch.rs`          |
 | `plugins/<name>/manifest.toml` and its Lua  | TOML and Lua        | `src-tauri/src/app/plugins.rs` and its folder                  |
+| `types/vosh.d.lua`, `.luarc.json`           | Lua and JSON        | `write_editor_types` in `src-tauri/src/app/launch.rs`          |
 | `maps.sqlite`                               | SQLite              | Nothing now                                                    |
 
 ### profiles.toml
@@ -256,13 +257,24 @@ a session deletes its file.
 ### scripts/ and plugins/
 
 Launch creates `scripts/`, where `#script load` reads Lua files. Vosh
-never writes into it.
+writes no Lua into it.
 
 Each plugin is a folder in `plugins/` with a `manifest.toml` (a
 `[plugin]` table with `name`, `version`, `description`, `author` and
 `entry`) and its Lua files. Launch seeds the `vitals_alert` example
 when its folder is missing. New plugin, the editor's saves and an
 install from a .zip write here, and Remove deletes the folder.
+
+### types/ and .luarc.json
+
+Launch writes `types/vosh.d.lua`, the `mud`, `json`, `regex` and pane
+calls in the annotations the Lua language server reads, when it differs
+from the build's copy (`crates/script/types/vosh.d.lua`). Vosh never
+runs it. Launch also writes a `.luarc.json` into `scripts/` and
+`plugins/` when the folder has none. It sets Lua 5.4, turns off `io`
+and `package`, and adds `../types` to the library, so an editor opened
+on either folder knows the calls. A `.luarc.json` of your own stays as
+you wrote it.
 
 ### maps.sqlite
 
