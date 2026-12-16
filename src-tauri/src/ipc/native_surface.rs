@@ -175,6 +175,22 @@ pub(crate) fn native_surface_set_theme(
     }
 }
 
+/// Native renderer: the band the echo of each command you send sits on,
+/// `#rrggbb`, or None for no band. The page works it out from Settings,
+/// Input, Sent commands and the theme.
+#[tauri::command]
+pub(crate) fn native_surface_set_echo_band(color: Option<String>) {
+    #[cfg(native_surface)]
+    {
+        crate::native::gpu::style::set_echo_band(color.as_deref().and_then(parse_hex));
+        crate::native::surface::request_redraw();
+    }
+    #[cfg(not(native_surface))]
+    {
+        let _ = color;
+    }
+}
+
 /// Native renderer: apply the split divider color setting to the
 /// surface renderer (hex or `rgb()`/`rgba()`; None restores the default).
 #[tauri::command]

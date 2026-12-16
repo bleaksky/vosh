@@ -184,6 +184,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
     echoMacrosRef,
     echoMarkRef,
     echoDimRef,
+    echoBandRef,
   } = useInputPreferences();
   const look = rowLook(lineLook);
   // A size of the line's own moves the metrics just as your terminal
@@ -326,6 +327,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
       echoColor: echoColorRef.current,
       echoMark: echoMarkRef.current,
       echoDim: echoDimRef.current,
+      echoBand: echoBandRef.current,
     });
     // A line for the game's editor is text for a note, not a command, so
     // it stays out of history.
@@ -481,6 +483,7 @@ export const Input = forwardRef<InputHandle, Props>(function Input(
           echoColor: echoColorRef.current,
           echoMark: echoMarkRef.current,
           echoDim: echoDimRef.current,
+          echoBand: echoBandRef.current,
         });
         if (echo !== null) onLocalEcho?.(echo, session);
         try {

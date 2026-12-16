@@ -23,7 +23,7 @@ pub mod store;
 pub mod tokens;
 
 pub use action::{HighlightStyle, TriggerAction};
-pub use color::{card_field, HexColor, NamedColor, CARD_TINT};
+pub use color::{card_field, HexColor, NamedColor, CARD_TINT, ECHO_TINT};
 pub use engine::{
     matching, process_on_ground, process_pass, LineResult, MatchScope, Pass, TriggerAlert,
 };

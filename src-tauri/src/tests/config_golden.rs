@@ -412,6 +412,8 @@ fn full_ui() -> UiConfig {
         input_echo_mark_text: "T>".into(),
         input_echo_mark_color: Some("#c6a46a".into()),
         input_echo_dim: true,
+        input_echo_band: "own".into(),
+        input_echo_band_color: Some("#e6e1f4".into()),
         input_line_mark: false,
         side_panels_fill_height: true,
         paste_line_delay_ms: 250,

@@ -272,6 +272,8 @@ describe('a replaced UI config', () => {
     const loaded = raw({
       echo_macros: false,
       input_echo_mark: 'off',
+      input_echo_band: 'own',
+      input_echo_band_color: '#e6e1f4',
       paste_line_delay_ms: 200,
       spellcheck_prompt: true,
       input_cursor_style: 'underline',
@@ -307,6 +309,8 @@ describe('a replaced UI config', () => {
       text: '',
       color: null,
       dim: false,
+      band: 'own',
+      bandColor: '#e6e1f4',
     });
     expect(payloads.get('vosh://paste-line-delay-changed')).toBe(200);
     expect(payloads.get('vosh://spellcheck-prompt-changed')).toBe(true);

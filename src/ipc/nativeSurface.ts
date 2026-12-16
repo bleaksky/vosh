@@ -72,6 +72,11 @@ export function nativeSurfaceSetTheme(theme: {
   return invoke('native_surface_set_theme', { ...theme });
 }
 
+/** The band your echoes sit on, #rrggbb, or null for none. */
+export function nativeSurfaceSetEchoBand(color: string | null): Promise<void> {
+  return invoke('native_surface_set_echo_band', { color });
+}
+
 /** The split divider's color setting. Null restores the default. */
 export function nativeSurfaceSetDividerColor(color: string | null): Promise<void> {
   return invoke('native_surface_set_divider_color', { color });

@@ -3,9 +3,11 @@ import { Terminal } from '@xterm/xterm';
 import fixture from '../../../fixtures/wash/fields.json';
 import { OutputShaper } from '../outputShaper';
 import { decodeOutputPayload } from '../../ipc/terminal';
+import { commandEcho, echoMark } from '../../input/maskedInput';
 import {
   CARD_TINT,
   cardField,
+  ECHO_TINT,
   refillsWashes,
   WashPainter,
   washFields,
@@ -63,6 +65,58 @@ describe('washFields', () => {
 
   it('moves a card on a light ground toward white', () => {
     expect(cardField([0, 0, 238], [0xef, 0xe4, 0xd0])).toEqual([246, 240, 229]);
+  });
+});
+
+describe('the band of a sent command', () => {
+  const BAND = '#e6e1f4';
+  const banded = washFields(ember.palette, ember.ground, BAND);
+  const mark = echoMark({ mark: 'heavy', text: '', color: null, band: 'own' });
+  const echo = commandEcho('look', null, mark, false, true);
+
+  it('gives the band a field only while you have one', () => {
+    expect(banded.get(ECHO_TINT)).toBe(BAND);
+    expect(fields.has(ECHO_TINT)).toBe(false);
+  });
+
+  it('paints an echo on its own row from the mark to the last column', async () => {
+    const out = WashPainter.whole(echo, banded);
+    expect(out).not.toContain('48;2;29;9;19');
+    const term = await screen(out, 30);
+    expect(grounds(term, 0)).toEqual(Array(30).fill(0xe6e1f4));
+    expect(term.buffer.active.getLine(0)!.translateToString(true)).toBe('\u276f look');
+    expect(grounds(term, 1)).toEqual(Array(30).fill(null));
+    term.dispose();
+  });
+
+  it('starts the band at the mark when the echo follows a prompt on its row', async () => {
+    const out = WashPainter.whole(`<100hp 80m> ${echo}`, banded);
+    const term = await screen(out, 30);
+    const row = grounds(term, 0);
+    expect(row.slice(0, 12)).toEqual(Array(12).fill(null));
+    expect(row.slice(12)).toEqual(Array(18).fill(0xe6e1f4));
+    term.dispose();
+  });
+
+  it('shows an old echo on the plain ground once you take the band away', async () => {
+    const out = WashPainter.whole(`<100hp 80m> ${echo}${echo}`, fields);
+    expect(out).not.toContain('48;2;29;9;19');
+    expect(out).not.toContain('\x1b[K');
+    const term = await screen(out, 30);
+    expect(grounds(term, 0)).toEqual(Array(30).fill(null));
+    expect(grounds(term, 1)).toEqual(Array(30).fill(null));
+    term.dispose();
+  });
+
+  it('paints the band the same when an output splits the echo anywhere', () => {
+    const text = `<100hp 80m> ${echo}${echo}`;
+    const whole = WashPainter.whole(text, banded);
+    for (let cut = 1; cut < text.length; cut++) {
+      const painter = new WashPainter(() => banded);
+      expect(painter.paint(text.slice(0, cut)) + painter.paint(text.slice(cut)), `${cut}`).toBe(
+        whole,
+      );
+    }
   });
 });
 

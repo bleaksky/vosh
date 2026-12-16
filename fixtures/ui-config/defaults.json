@@ -37,6 +37,8 @@
     "input_echo_mark_text": "",
     "input_echo_mark_color": null,
     "input_echo_dim": false,
+    "input_echo_band": "none",
+    "input_echo_band_color": null,
     "input_line_mark": true,
     "paste_line_delay_ms": 500,
     "send_pace": true,

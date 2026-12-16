@@ -340,7 +340,8 @@ pub(crate) struct UiConfig {
     pub input_echo_caret: bool,
     /// The mark the echo of each command you send starts with, so your
     /// commands stand apart from the game's lines. `off`, `chevron` for
-    /// `›`, `gt` for `>`, or `own` for `input_echo_mark_text`. Written
+    /// `›`, `heavy` for `❯`, `gt` for `>`, or `own` for
+    /// `input_echo_mark_text`. Written
     /// only once it is not `chevron`. Unknown values coerce to `chevron`.
     #[serde(
         default = "default_input_echo_mark",
@@ -359,6 +360,20 @@ pub(crate) struct UiConfig {
     /// own color. Off by default.
     #[serde(default, skip_serializing_if = "is_false")]
     pub input_echo_dim: bool,
+    /// The band behind the echo of each command you send, from its mark
+    /// to the edge of the text. `none`, `theme` for the selected row
+    /// color, `tint` for a touch of the accent, or `own` for
+    /// `input_echo_band_color`. Written only once it is not `none`.
+    /// Unknown values coerce to `none`.
+    #[serde(
+        default = "default_input_echo_band",
+        skip_serializing_if = "is_default_input_echo_band"
+    )]
+    pub input_echo_band: String,
+    /// CSS hex color of your own band. Without one, `own` draws the theme
+    /// band.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_echo_band_color: Option<String>,
     /// Start the line you type in with the same mark. On by default.
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub input_line_mark: bool,
@@ -1703,6 +1718,8 @@ impl Default for UiConfig {
             input_echo_mark_text: String::new(),
             input_echo_mark_color: None,
             input_echo_dim: false,
+            input_echo_band: default_input_echo_band(),
+            input_echo_band_color: None,
             input_line_mark: true,
             side_panels_fill_height: false,
             paste_line_delay_ms: default_paste_line_delay_ms(),
@@ -1861,7 +1878,28 @@ pub(crate) fn set_follow_system_appearance(ui: &mut UiConfig, on: bool) {
 
 /// The marks the echo of a command you send can start with. Anything
 /// else saves as `chevron`.
-pub(crate) const INPUT_ECHO_MARKS: [&str; 4] = ["off", "chevron", "gt", "own"];
+pub(crate) const INPUT_ECHO_MARKS: [&str; 5] = ["off", "chevron", "heavy", "gt", "own"];
+
+/// The bands the echo of a command you send can sit on. Anything else
+/// saves as `none`.
+pub(crate) const INPUT_ECHO_BANDS: [&str; 4] = ["none", "theme", "tint", "own"];
+
+fn default_input_echo_band() -> String {
+    "none".to_string()
+}
+
+fn is_default_input_echo_band(value: &str) -> bool {
+    value == "none"
+}
+
+/// Keep a known band and turn anything else into `none`.
+pub(crate) fn coerce_input_echo_band(value: String) -> String {
+    if INPUT_ECHO_BANDS.contains(&value.as_str()) {
+        value
+    } else {
+        default_input_echo_band()
+    }
+}
 
 /// The most characters your own mark keeps.
 pub(crate) const INPUT_ECHO_MARK_TEXT_MAX: usize = 4;
@@ -2744,6 +2782,17 @@ name = "haste"
         for value in ["", "None", "glass"] {
             assert_eq!(coerce_prompt_band_background(value.into()), "theme");
         }
+    }
+
+    #[test]
+    fn an_unknown_echo_band_reads_as_none() {
+        for value in INPUT_ECHO_BANDS {
+            assert_eq!(coerce_input_echo_band(value.into()), value);
+        }
+        for value in ["", "Theme", "glass"] {
+            assert_eq!(coerce_input_echo_band(value.into()), "none");
+        }
+        assert_eq!(coerce_input_echo_mark("heavy".into()), "heavy");
     }
 
     #[test]

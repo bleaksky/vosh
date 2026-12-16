@@ -16,19 +16,37 @@ function echoRgb(color: string | null): string | null {
     .join(';');
 }
 
+/** The background an echo carries while you give it a band,
+ *  ECHO_TINT in the trigger crate. Each renderer paints it in your band
+ *  from the echo's first cell to the edge (xtermWash.ts, and the native
+ *  grid's frame), and no theme ever shows it. */
+export const ECHO_SIGNAL = '48;2;29;9;19';
+
 /** The command of an echo in the Command color when one reads, faint
- *  when `dim` is on, or as it is with neither. The reset closes before
- *  the line end. */
-function styleCommand(line: string, color: string | null, dim: boolean): string {
+ *  when `dim` is on, on the band signal when `band` is on, or as it is
+ *  with none of them. The reset closes before the line end. An empty
+ *  command takes no band, since there is nothing to draw it under. */
+function styleCommand(line: string, color: string | null, dim: boolean, band: boolean): string {
   const rgb = echoRgb(color);
-  const sgr = [dim ? '2' : '', rgb ? `38;2;${rgb}` : ''].filter(Boolean).join(';');
+  const sgr = [dim ? '2' : '', rgb ? `38;2;${rgb}` : '', band && line ? ECHO_SIGNAL : '']
+    .filter(Boolean)
+    .join(';');
   return sgr ? `\x1b[${sgr}m${line}\x1b[0m` : line;
 }
 
-/** The text of the mark you picked, `›`, `>` or your own, empty while
- *  it is off. The echo and the command line both draw it. */
+/** The glyph of each mark but your own. U+203A and U+276F are one cell
+ *  wide. */
+const MARK_GLYPHS: Record<Exclude<EchoMarkOptions['mark'], 'own'>, string> = {
+  off: '',
+  chevron: '\u203a',
+  heavy: '\u276f',
+  gt: '>',
+};
+
+/** The text of the mark you picked, `›`, `❯`, `>` or your own, empty
+ *  while it is off. The echo and the command line both draw it. */
 export function markText({ mark, text }: Pick<EchoMarkOptions, 'mark' | 'text'>): string {
-  return mark === 'off' ? '' : mark === 'gt' ? '>' : mark === 'own' ? text : '\u203a';
+  return mark === 'own' ? text : MARK_GLYPHS[mark];
 }
 
 /** The mark before each command you send, empty while it is off or your
@@ -45,11 +63,14 @@ export function echoMark({
   mark,
   text,
   color,
-}: Pick<EchoMarkOptions, 'mark' | 'text' | 'color'>): string {
+  band = 'none',
+}: Pick<EchoMarkOptions, 'mark' | 'text' | 'color'> &
+  Partial<Pick<EchoMarkOptions, 'band'>>): string {
   const glyph = markText({ mark, text });
   if (glyph.length === 0) return '';
   const rgb = echoRgb(color);
-  return `\x1b[${rgb ? `38;2;${rgb}` : '90'}m${glyph} \x1b[0m`;
+  const ink = rgb ? `38;2;${rgb}` : '90';
+  return `\x1b[${band === 'none' ? ink : `${ink};${ECHO_SIGNAL}`}m${glyph} \x1b[0m`;
 }
 
 /** Your Mark color as a CSS color for the mark at the start of the
@@ -65,15 +86,16 @@ export const DEFAULT_ECHO_MARK = echoMark(DEFAULT_ECHO_MARK_OPTIONS);
 
 /** The echo of one command, with its line end: the `mark` from
  *  echoMark, then the command in the Command color, faint when `dim` is
- *  on. A bare Enter echoes the mark alone, so you see each blank line
- *  you send. */
+ *  on, on the band signal when `band` is on. A bare Enter echoes the mark
+ *  alone, so you see each blank line you send. */
 export function commandEcho(
   line: string,
   color: string | null,
   mark: string,
   dim: boolean,
+  band = false,
 ): string {
-  return `${mark}${styleCommand(line, color, dim)}\r\n`;
+  return `${mark}${styleCommand(line, color, dim, band)}\r\n`;
 }
 
 /** What the command input does with one submitted line. */
@@ -104,6 +126,8 @@ export interface SubmitContext {
   echoMark: string;
   /** Dim sent commands from Settings. */
   echoDim: boolean;
+  /** Your echo has a band, so the command carries the band signal. */
+  echoBand?: boolean;
 }
 
 /** Whether a key press or a submitted line belongs to the masked field.
@@ -132,7 +156,13 @@ export function macroEcho(
   context: SubmitContext & { enabled: boolean },
 ): string | null {
   if (!context.enabled || context.masked || context.quickKey) return null;
-  return commandEcho(command, context.echoColor, context.echoMark, context.echoDim);
+  return commandEcho(
+    command,
+    context.echoColor,
+    context.echoMark,
+    context.echoDim,
+    context.echoBand,
+  );
 }
 
 /** The draft the input row keeps when it masks or unmasks. A flip either
@@ -157,7 +187,9 @@ export function planSubmit(line: string, context: SubmitContext): SubmitPlan {
   }
   const silent = context.quickKey;
   return {
-    echo: silent ? null : commandEcho(line, context.echoColor, context.echoMark, context.echoDim),
+    echo: silent
+      ? null
+      : commandEcho(line, context.echoColor, context.echoMark, context.echoDim, context.echoBand),
     remember: line.length > 0,
     local: /^#nativesurface\b/i.test(line),
     masked: false,

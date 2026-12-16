@@ -218,6 +218,9 @@ pub(super) struct FrameInputs {
     /// row's field mixes. The cells read theirs from the style statics.
     pub(super) wash_ground: Rgb,
     pub(super) wash_palette: [Rgb; 16],
+    /// The band the echo of each command you send sits on, or None while
+    /// you give it none.
+    pub(super) echo_band: Option<Rgb>,
     /// Your prompt shows lifted, so each lift draws on a band, and how far
     /// past its glyphs the newest band reaches, in CSS px.
     pub(super) bands: bool,
@@ -242,6 +245,15 @@ pub(super) struct FrameQuads {
 /// Lay out one frame of `grid`. Each region's cells, their underlines and
 /// strikes, the divider and scrollbar, and the bands under lifted
 /// prompts, with each glyph at the atlas place `glyph_uv` gives.
+/// The first column of `grid_line` whose ground is the signal `tint`, or
+/// None when no cell carries it.
+fn first_col_on(grid: &TermGrid, grid_line: i32, cols: usize, tint: [u8; 3]) -> Option<usize> {
+    (0..cols).find(|&col| {
+        let (_, _, bg, _) = grid.cell_at_line(grid_line, col);
+        matches!(bg, Color::Spec(rgb) if [rgb.r, rgb.g, rgb.b] == tint)
+    })
+}
+
 pub(super) fn build_frame(
     grid: &TermGrid,
     inputs: &FrameInputs,
@@ -297,6 +309,15 @@ pub(super) fn build_frame(
         );
         wash_paint.insert([tr, tg, tb], rgb_to_rgba(Rgb { r, g, b }));
     }
+    // The echo of a command you send carries a signal of its own while
+    // you give it a band, and paints in that band. Taken away, its cells
+    // show the plain ground.
+    let (et_r, et_g, et_b) = vosh_automation::trigger::ECHO_TINT;
+    let echo_tint = [et_r, et_g, et_b];
+    let echo_field = inputs.echo_band.map(rgb_to_rgba);
+    if let Some(field) = echo_field {
+        wash_paint.insert(echo_tint, field);
+    }
 
     let blink_hidden = placement.blink_hidden;
     // A cell on screen that blinks with something to hide.
@@ -345,8 +366,10 @@ pub(super) fn build_frame(
     // the row in the bytes, so a narrower terminal never wraps the
     // tint onto a row of its own. A row of signal-colored blanks is
     // the wrapped tail of an older wash that did erase its row, and
-    // paints as plain ground.
-    let mut washed: HashMap<i32, Rgba> = HashMap::new();
+    // paints as plain ground. The field starts at the first column, or at
+    // the echo of a command you send that follows a prompt on its row, so
+    // its band never covers the prompt.
+    let mut washed: HashMap<i32, (Rgba, usize)> = HashMap::new();
     // The rows of a card, which draw clear over the card under them,
     // one row past each edge of a region included, so a card the region
     // cuts runs on past the cut.
@@ -355,11 +378,21 @@ pub(super) fn build_frame(
     for reg in &regions {
         for row in -1..=reg.vis as i32 {
             let grid_line = reg.line0 + row;
+            let on_screen = row >= 0 && row < reg.vis as i32;
             let (_, _, first_bg, _) = grid.cell_at_line(grid_line, 0);
-            let Color::Spec(rgb) = first_bg else {
-                continue;
+            let first = match first_bg {
+                Color::Spec(rgb) => wash_paint
+                    .get(&[rgb.r, rgb.g, rgb.b])
+                    .map(|field| (rgb, *field)),
+                _ => None,
             };
-            let Some(&field) = wash_paint.get(&[rgb.r, rgb.g, rgb.b]) else {
+            let Some((rgb, field)) = first else {
+                // An echo with a band that follows a prompt on its row.
+                if let (true, Some(field)) = (on_screen, echo_field) {
+                    if let Some(start) = first_col_on(grid, grid_line, cols, echo_tint) {
+                        washed.insert(grid_line, (field, start));
+                    }
+                }
                 continue;
             };
             let has_text = (0..cols).any(|col| {
@@ -371,8 +404,8 @@ pub(super) fn build_frame(
             }
             if [rgb.r, rgb.g, rgb.b] == [ct_r, ct_g, ct_b] {
                 carded.insert(grid_line);
-            } else if row >= 0 && row < reg.vis as i32 {
-                washed.insert(grid_line, field);
+            } else if on_screen {
+                washed.insert(grid_line, (field, 0));
             }
         }
     }
@@ -400,9 +433,13 @@ pub(super) fn build_frame(
             // a washed row's field across its default-colored cells. Runs
             // before selection and find so both still win over a washed
             // row, the same as any other background.
-            let field = washed.get(&grid_line).copied();
-            let signal =
-                matches!(bg, Color::Spec(rgb) if wash_paint.contains_key(&[rgb.r, rgb.g, rgb.b]));
+            let field = washed
+                .get(&grid_line)
+                .filter(|(_, start)| col >= *start)
+                .map(|(field, _)| *field);
+            let signal = matches!(bg, Color::Spec(rgb)
+                if wash_paint.contains_key(&[rgb.r, rgb.g, rgb.b])
+                    || [rgb.r, rgb.g, rgb.b] == echo_tint);
             let card = carded.contains(&grid_line);
             if card {
                 // The card under the row is its ground.

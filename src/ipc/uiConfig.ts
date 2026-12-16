@@ -52,6 +52,7 @@ import {
 import {
   coerceEchoMarkText,
   normalizeInputCursorStyle,
+  normalizeInputEchoBand,
   normalizeInputEchoMark,
   normalizeInputLineBackground,
   normalizeInputLineLook,
@@ -59,6 +60,7 @@ import {
   normalizePromptBandBackground,
   optionalColor,
   type InputCursorStyle,
+  type InputEchoBand,
   type InputEchoMark,
   type InputLineBackground,
   type InputLineLook,
@@ -233,6 +235,11 @@ export interface UiConfig {
   /** Draw the echo of each command faint, the mark unchanged. Off by
    *  default. */
   input_echo_dim: boolean;
+  /** The band behind the echo of each command, from its mark to the edge
+   *  of the text. None by default. */
+  input_echo_band: InputEchoBand;
+  /** Your own band color, or null to take the theme band. */
+  input_echo_band_color: string | null;
   /** Start the line you type in with the same mark. On by default. */
   input_line_mark: boolean;
   /** Milliseconds to wait between lines when sending a multi-line
@@ -518,6 +525,8 @@ export interface RawUiConfig {
   input_echo_mark_text?: string;
   input_echo_mark_color?: string | null;
   input_echo_dim?: boolean;
+  input_echo_band?: string;
+  input_echo_band_color?: string | null;
   input_line_mark?: boolean;
   paste_line_delay_ms?: number;
   send_pace?: boolean;
@@ -684,6 +693,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
         ? cfg.input_echo_mark_color
         : null,
     input_echo_dim: cfg.input_echo_dim === true,
+    input_echo_band: normalizeInputEchoBand(cfg.input_echo_band),
+    input_echo_band_color: optionalColor(cfg.input_echo_band_color),
     input_line_mark: cfg.input_line_mark !== false,
     paste_line_delay_ms:
       typeof cfg.paste_line_delay_ms === 'number' && cfg.paste_line_delay_ms >= 0

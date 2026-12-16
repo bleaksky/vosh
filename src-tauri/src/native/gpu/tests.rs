@@ -1750,6 +1750,7 @@ fn frame_inputs(grid: &TermGrid) -> FrameInputs {
         },
         wash_ground: Rgb { r: 0, g: 0, b: 0 },
         wash_palette: ANSI_16,
+        echo_band: None,
         bands: false,
         reach: 0.0,
     }
@@ -2060,6 +2061,43 @@ fn a_card_draws_under_its_rows_with_a_shadow_and_a_ring() {
     for row in 0..4 {
         for col in [0, 3, 11] {
             assert_eq!(ground_at(&frame, col, row), [0.0; 4], "{col},{row}");
+        }
+    }
+}
+
+#[test]
+fn an_echo_band_runs_from_the_mark_to_the_edge_and_never_under_the_prompt() {
+    let (r, g, b) = vosh_automation::trigger::ECHO_TINT;
+    let open = format!("\x1b[48;2;{r};{g};{b}m");
+    let echo = format!("{open}\u{276f} \x1b[0m{open}look\x1b[0m");
+    let mut grid = TermGrid::new(12, 3);
+    grid.feed(format!("{echo}\r\n<9hp> {echo}\r\nplain").as_bytes());
+    let band = Rgb {
+        r: 230,
+        g: 225,
+        b: 244,
+    };
+    let field = rgb_to_rgba(band);
+    let mut inputs = frame_inputs(&grid);
+    inputs.echo_band = Some(band);
+    let frame = lay_out(&grid, &inputs);
+    // An echo on its own row fills the row.
+    for col in 0..12 {
+        assert_eq!(ground_at(&frame, col, 0), field, "column {col}");
+    }
+    // After a prompt the band starts at the mark.
+    let ground = ground_at(&frame, 0, 2);
+    for col in 0..6 {
+        assert_eq!(ground_at(&frame, col, 1), ground, "column {col}");
+    }
+    for col in 6..12 {
+        assert_eq!(ground_at(&frame, col, 1), field, "column {col}");
+    }
+    // With the band taken away the echoes sit on the plain ground.
+    let frame = lay_out(&grid, &frame_inputs(&grid));
+    for row in 0..2 {
+        for col in 0..12 {
+            assert_eq!(ground_at(&frame, col, row), ground, "{col},{row}");
         }
     }
 }

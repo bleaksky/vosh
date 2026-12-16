@@ -234,11 +234,13 @@ When `Enter` does something else, the command line shows a small icon where your
 
 When `Keep last command` is on in Settings under Input, then Command line, a command you send stays in the command line, fully selected. Press `Enter` again to send it again. Or start to type to replace it.
 
-Each command you send echoes in the text after a grey `›`. So your commands are easy to tell apart from the lines the game sends. To choose another mark, use `Mark before your commands` in Settings under Input, then Sent commands. Choose `>`, your own text of up to four characters such as `you:`, or Off to echo your commands with no mark.
+Each command you send echoes in the text after a grey `›`. So your commands are easy to tell apart from the lines the game sends. To choose another mark, use `Mark before your commands` in Settings under Input, then Sent commands. Choose `❯`, `>`, your own text of up to four characters such as `you:`, or Off to echo your commands with no mark.
 
 When `Use the same mark in the command line` is on, the line you type in starts with the same mark, in your `Mark color`. It is on at first. When the mark is Off, the line starts with your text.
 
 Turn on `Dim sent commands` to draw your commands faint, so the lines of the game are easier to see. The mark keeps its color. A quick key and a macro echo in the same way. Right after a prompt that ends in `>`, such as `Account name>` at login, a command echoes without its mark. This is true for every mark, because the prompt already marks the command.
+
+To put a band behind each command you send, use `Background` in Sent commands. Theme uses the selected row color of your theme. Slight tint adds a small quantity of the accent color of your theme to the terminal background. Your own uses the color that you choose. The band starts at the mark and continues to the right edge of the text. When your command echoes on the same line as your prompt, the band starts at the mark, and the prompt stays on the terminal background. At first, Background is None. When you change it to None, the commands on the screen lose their band.
 
 To change the line you type in, go to Settings under Input, then Command line. `Caret blinks` is on at first. When Reduce motion is on in your system settings, the caret doesn't blink in any case. `Caret color` changes the color of the caret. Until you choose a color, the caret has the accent color of your theme. `Text color` changes the color of what you type.
 

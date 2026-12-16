@@ -27,6 +27,12 @@ pub fn wash_field(mark: (u8, u8, u8), ground: (u8, u8, u8)) -> (u8, u8, u8) {
 /// theme shows it: each renderer paints the row in [`card_field`].
 pub const CARD_TINT: (u8, u8, u8) = (9, 19, 29);
 
+/// The background the echo of a command you send carries while you give
+/// it a band, a signal as a card's is. No theme shows it: each renderer
+/// paints the echo from its first cell to the edge in the band you chose,
+/// or as plain ground once you take the band away.
+pub const ECHO_TINT: (u8, u8, u8) = (29, 9, 19);
+
 /// How far a card's fill carries from a dark ground toward the theme's
 /// blue, and from a light ground toward white.
 pub const CARD_MIX_DARK: f32 = 0.16;

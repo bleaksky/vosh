@@ -450,6 +450,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('input', 'sent', 'sent-color'),
   },
   {
+    label: 'Background',
+    description: 'A band runs behind each command you send, from your mark to the edge.',
+    keywords: 'echo band background fill highlight sent command',
+    target: at('input', 'sent', 'sent-band'),
+  },
+  {
     label: 'Dim sent commands',
     description: 'Your commands draw faint, so the game’s lines stand out.',
     keywords: 'echo faint dim grey sent',
