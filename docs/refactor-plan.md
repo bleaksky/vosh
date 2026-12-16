@@ -2647,6 +2647,30 @@ At the build every gate passed. The build, the type check, lint with no errors a
 
 You approved V2 that day after your check in the dev window, and it went into main.
 
+#### December 16. V3, the looks of the first vitals, in the panel, the status bar and the prompt
+
+Players asked for the vitals styles of the first versions of Vosh, and you approved all four looks of the mockup, then the same looks in the prompt.
+
+- `Classic` and `Inset` join the vitals gallery after Ledger and the status bar styles after Dashboard. Classic writes each short label and percent in its color before a bar, with the numbers under the bar, as the status bar of May 8 did, and makes the status bar 44 pixels tall. Inset writes the numbers inside the bar, the text color over the track and the ground color over the fill, with the change since the last update after it in green or red, as May 9 to 15 did. Inset keeps the 32 pixel bar. In the panel each drops the maxes where the numbers do not fit, and on the status bar each gives way in the order of Strip, Inset dropping the change after the maxes.
+- `Color by how full` under Edit the vitals colors each vital green from 80 percent, yellow from 60, orange from 40, red from 20 and dark red under that, from the play palette. It is `vitals_by_fill` in the `[ui]` table, off until you turn it on. Compact keeps its quiet labels, so the switch rests there.
+- `Glyphs` under Edit the vitals lets Blocks draw with shade, medium shade, braille, thin braille or a line, as the June client did. It is `vitals_glyphs`, `blocks` until you pick another, and a value Vosh does not know reads as `blocks`.
+- In the prompt a bar takes its glyphs as a third word, `%{hp:bar:10:shade}`, with `smooth`, `medium`, `braille`, `braille_thin` and `line` beside it. Smooth ends in an eighth of a cell. `%{hp:inset:13}` writes the numbers inside a bar and `%{hp:classic:10}` writes the percent, a thin line and the numbers.
+- By how full in the prompt now takes the same five steps as the vitals, in text and in bars alike, so the default design turns orange and dark red between its old three colors. Orange is 256 color 173 and dark red 124, since the theme's sixteen colors have neither.
+- The card gives a bar a `Look` row beside Width with the seven glyph pairs, Inset and Classic. Insert value lists Inset and Classic as forms.
+- HELP 4.4 names the two styles, the switch and the glyphs. HELP 9.3 gains the new bar codes and the five steps. Settings search finds both rows.
+
+Where V3 departs from the mockup, for you to check.
+
+- The mockup put Inset and Classic in Show as beside Bar. Seven forms ran past the 560 pixel card, so Show as keeps Bar pressed for both and the Look row picks them, with the glyphs.
+- The mockup drew the empty part of Inset and Smooth on a track mixed from the text and ground colors. A prompt is ANSI, and the theme's bright black is light in Foxberry Night and dark in Foxberry, so a shaded track hid the numbers on both. The empty part sits over an underline in the dim color instead, which reads on every theme.
+- Inset holds its width as the value drops. It is as wide as the max over the max with a cell each side, and the current number takes as many cells as the max, so the slash stays put. Classic gives its percent four cells for the same reason.
+- Dark red text on a dark theme is quiet. Health under 20 percent in the default design reads in it. If it reads too dim in a fight, the lowest step could take the theme's bright red for text and keep dark red for bars.
+- The two new settings made the future of a profile restore too large for clippy on Windows, so `profile_restore` boxes it.
+
+Renders of the pinned band and a real xterm in Foxberry Night and Foxberry showed every look, and the card in both themes showed Show as inside the card. The panel and status bar overflow checks at every width and both text sizes came back clean. The fake play digest moved for the new colors alone. With the old three colors it matched again.
+
+At the build every gate passed. The build, the type check, lint with no errors and its one old warning, the format check, knip, the CSS class check, vitest with 4603 passed, cargo fmt, clippy on macOS and for Windows, and the workspace tests with 3186 passed.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
