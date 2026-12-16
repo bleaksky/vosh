@@ -116,6 +116,24 @@ pub enum Action {
     SubscribeComplete {
         callback_id: i64,
     },
+    /// Play a sound file once, over any others that play, from
+    /// `mud.play_sound`. `file` names a file in the folder of the plugin
+    /// that asked, or in `scripts`, and `volume` runs from 0 to 1.
+    PlaySound {
+        owner: Owner,
+        file: String,
+        volume: f32,
+    },
+    /// Play a music file in place of the one that plays, from
+    /// `mud.play_music`, over again from the start when `looped`.
+    PlayMusic {
+        owner: Owner,
+        file: String,
+        volume: f32,
+        looped: bool,
+    },
+    /// Stop the music, from `mud.stop_music`.
+    StopMusic,
     /// Schedule a one-shot Lua callback after a duration.
     Timer {
         delay: Duration,
@@ -310,7 +328,9 @@ impl Action {
             }
             Action::SetLuaTrigger { name, pattern, .. } => name.len() + pattern.len(),
             Action::SubscribeGmcp { package, .. } => package.len(),
+            Action::PlaySound { file, .. } | Action::PlayMusic { file, .. } => file.len(),
             Action::SubscribeComplete { .. }
+            | Action::StopMusic
             | Action::Timer { .. }
             | Action::CancelTimer(_)
             | Action::Gag

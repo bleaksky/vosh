@@ -8,7 +8,7 @@ Thanks for helping. Read this whole file before your first commit.
 - Node 20 or newer.
 - Tauri 2 system prerequisites for your OS. See the Tauri 2 prerequisites page.
 
-On Linux you also need the WebKitGTK and related dev packages. On Debian and Ubuntu these are `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, and `patchelf`.
+On Linux you also need the WebKitGTK and related dev packages. On Debian and Ubuntu these are `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `libasound2-dev` for the sounds scripts play, and `patchelf`.
 
 ## Rust Version
 

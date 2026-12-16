@@ -17,10 +17,11 @@ import { LuaConsole } from './LuaConsole';
 import { NewPluginDialog } from './NewPluginDialog';
 import { PluginList } from './PluginList';
 import { PluginPage } from './PluginPage';
+import { ScriptSoundSection } from './ScriptSoundSection';
 import type { PluginSave } from './pluginState';
 
 // Settings > Scripts. Your plugins as the selected session sees them,
-// and the Console with every [lua] line it printed. The page reads both
+// how loud the sounds they play are, and the Console with every [lua] line it printed. The page reads both
 // as it opens and again when you select another session, and follows
 // them through the plugin and Lua output events, taking the lines of
 // the selected session alone, so its own state holds them and no store
@@ -30,7 +31,14 @@ import type { PluginSave } from './pluginState';
 /** The lines the page keeps, as many as a session's Output ring. */
 const CONSOLE_LINES = 500;
 
-export function ScriptsPage({ target, onError, navigate, setLeaveGuard }: SettingsPageProps) {
+export function ScriptsPage({
+  config,
+  setConfig,
+  target,
+  onError,
+  navigate,
+  setLeaveGuard,
+}: SettingsPageProps) {
   const session = useSelected();
   const [plugins, setPlugins] = useState<PluginRow[] | null>(null);
   const [lines, setLines] = useState<LuaLine[]>([]);
@@ -90,6 +98,7 @@ export function ScriptsPage({ target, onError, navigate, setLeaveGuard }: Settin
         onNew={() => setCreating(true)}
         onOpen={open}
       />
+      <ScriptSoundSection config={config} setConfig={setConfig} onError={onError} />
       <LuaConsole lines={lines} onCleared={() => setLines([])} onError={onError} />
       {creating && (
         <NewPluginDialog

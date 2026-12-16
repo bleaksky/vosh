@@ -2701,6 +2701,16 @@ You picked that day that Vosh asks the scripts on Tab, the first of two ways, ov
 
 You approved E3 that day, and it went into main.
 
+#### December 16. E1, sound files and music from Lua
+
+E1 was built that day on feat/script-audio, the fourth of E1 to E5. It adds the rodio crate, with playback and the wav, mp3, ogg and flac decoders only, and no recording. It sends nothing over the network. On Linux it needs the ALSA headers, so CI, the release build, the README and CONTRIBUTING name `libasound2-dev`.
+
+`mud.play_sound(file, options)` plays a file once over any other sound, sixteen at most at a time, and the oldest stops past that. `mud.play_music(file, options)` plays one track in place of the last, over again from the start unless `loop = false`, and `mud.stop_music()` stops it. Both take a `volume` from 0 to 1. Lua refuses a path that is absolute, holds `..` or a backslash, or ends in another kind, and the app checks the path again before it reads. A plugin plays from its own folder and all other Lua from `scripts`, files of 50 MB at most. A file Vosh cannot find shows a red `[lua]` line. One thread owns the output device, and it opens the device with the first sound, so Vosh never touches it while no script plays. Music stops when its plugin turns off, stops or loads again, and when its session closes.
+
+Settings, Scripts gains a Sound section with Play sounds from scripts, on by default, and Volume, 100 by default. Each profile keeps both, written only off their defaults, and a change reaches what plays at once. Off drops every play and stops the music. Help 3.8 and the type file name the three calls.
+
+You approved E1 that day, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

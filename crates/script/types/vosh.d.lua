@@ -158,6 +158,29 @@ function mud.cancel_timer(id) end
 ---@param options? vosh.AlertOptions
 function mud.alert(title, options) end
 
+---@class vosh.SoundOptions
+---@field volume? number From 0 to 1. 1 unless you give one.
+
+---@class vosh.MusicOptions
+---@field volume? number From 0 to 1. 1 unless you give one.
+---@field loop? boolean Play again from the start. True unless this is false.
+
+---Play a sound file once, over any other sound. The file is in the
+---folder of the plugin, or in `scripts`, such as `"sounds/rain.ogg"`.
+---Vosh plays .wav, .mp3, .ogg and .flac files.
+---@param file string
+---@param options? vosh.SoundOptions
+function mud.play_sound(file, options) end
+
+---Play a music file in place of the music that plays. The file is in
+---the folder of the plugin, or in `scripts`.
+---@param file string
+---@param options? vosh.MusicOptions
+function mud.play_music(file, options) end
+
+---Stop the music.
+function mud.stop_music() end
+
 ---The color between `a` and `b`. When `t` is 0 it is `a`, and when `t`
 ---is 1 it is `b`. Each color is hex or a palette index from 16 to 255.
 ---@param a string|integer

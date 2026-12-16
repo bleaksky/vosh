@@ -668,6 +668,16 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('scripts', undefined, 'plugins'),
   },
   {
+    label: 'Play sounds from scripts',
+    keywords: 'lua sound music audio play mute',
+    target: at('scripts', undefined, 'script-sound'),
+  },
+  {
+    label: 'Script sound volume',
+    keywords: 'lua sound music audio loud quiet',
+    target: at('scripts', undefined, 'script-volume'),
+  },
+  {
     label: 'Console',
     keywords: 'lua print run output errors',
     target: at('scripts', undefined, 'console'),

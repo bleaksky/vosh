@@ -40,7 +40,7 @@ Tauri 2 shell. Rust backend with Tokio for async. TypeScript and React frontend.
 
 You need rustup, Node 20 or newer, and the Tauri 2 system prerequisites for your platform. See the Tauri 2 prerequisites page. `rust-toolchain.toml` pins the Rust version, and rustup installs it on your first build.
 
-On Linux you also need the WebKitGTK and related dev packages. On Debian and Ubuntu these are `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libssl-dev`, and `patchelf`.
+On Linux you also need the WebKitGTK and related dev packages. On Debian and Ubuntu these are `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libssl-dev`, `libasound2-dev` for the sounds scripts play, and `patchelf`.
 
 ```
 npm install

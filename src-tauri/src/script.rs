@@ -212,6 +212,11 @@ pub(crate) struct ApplyResult {
     /// The Lua owners whose alerts end, each a plugin that turned off,
     /// stopped or loaded again, see [`crate::alert::end_owner`].
     pub ended: Vec<String>,
+    /// The sound files Lua asked to play or stop, which play once the
+    /// locks let go, see [`crate::audio::play`].
+    pub sounds: Vec<crate::audio::Ask>,
+    /// How loud they play, from 0 to 1, from Script sound in Settings.
+    pub sound_level: f32,
     /// The lines this apply added to the session's Output ring, which
     /// the Scripts page hears on `session://lua-output`.
     pub lua_lines: Vec<LuaLine>,
@@ -251,6 +256,10 @@ impl ApplyResult {
         }
         self.alerts.extend(later.alerts);
         self.ended.extend(later.ended);
+        if !later.sounds.is_empty() {
+            self.sound_level = later.sound_level;
+        }
+        self.sounds.extend(later.sounds);
         self.lua_lines.extend(later.lua_lines);
         self.plugin_stopped |= later.plugin_stopped;
         self.panes_changed |= later.panes_changed;
@@ -295,7 +304,10 @@ pub(crate) fn apply_actions(
     c: &mut Connection,
     outcome: ScriptOutcome,
 ) -> ApplyResult {
-    let mut result = ApplyResult::default();
+    let mut result = ApplyResult {
+        sound_level: crate::audio::level_of(profile.ui.script_sound, profile.ui.script_volume),
+        ..ApplyResult::default()
+    };
     let lists_before = ListRevisions::of(profile, c);
     turn_off_stopped(profile, c.stop_key, &outcome);
     result.plugin_stopped = outcome
@@ -318,6 +330,38 @@ pub(crate) fn apply_actions(
             // reads them, see `change_line` in `session::steps`.
             Action::Gag => result.gag = true,
             Action::SkipLog => result.skip_log = true,
+            // A sound plays only while Script sound is on, and its volume
+            // scales by the one Settings gives. Stopping the music always
+            // goes through.
+            Action::PlaySound {
+                owner,
+                file,
+                volume,
+            } => {
+                if profile.ui.script_sound {
+                    result.sounds.push(crate::audio::Ask::Sound {
+                        owner,
+                        file,
+                        volume,
+                    });
+                }
+            }
+            Action::PlayMusic {
+                owner,
+                file,
+                volume,
+                looped,
+            } => {
+                if profile.ui.script_sound {
+                    result.sounds.push(crate::audio::Ask::Music {
+                        owner,
+                        file,
+                        volume,
+                        looped,
+                    });
+                }
+            }
+            Action::StopMusic => result.sounds.push(crate::audio::Ask::StopMusic),
             // The log pauses for the session, and says so only when it
             // changes, so a script that pauses on each line prints once.
             Action::PauseLog | Action::ResumeLog => {
@@ -846,6 +890,37 @@ mod tests {
         };
         let apply = apply_actions(&mut p, &mut c, outcome);
         assert_eq!(apply.new_timers.len(), 1);
+    }
+
+    #[test]
+    fn script_sound_sets_how_loud_lua_plays_and_off_lets_only_a_stop_through() {
+        let plays = || ScriptOutcome {
+            actions: vec![
+                Action::PlaySound {
+                    owner: Owner::Plugin("weather".into()),
+                    file: "rain.ogg".into(),
+                    volume: 0.5,
+                },
+                Action::PlayMusic {
+                    owner: Owner::Typed,
+                    file: "town.mp3".into(),
+                    volume: 1.0,
+                    looped: true,
+                },
+                Action::StopMusic,
+            ],
+            ..ScriptOutcome::default()
+        };
+        let mut p = Profile::default();
+        p.ui.script_volume = 40;
+        let apply = apply_actions(&mut p, &mut Connection::default(), plays());
+        assert_eq!(apply.sounds.len(), 3);
+        assert_eq!(apply.sound_level, 0.4);
+
+        p.ui.script_sound = false;
+        let apply = apply_actions(&mut p, &mut Connection::default(), plays());
+        assert_eq!(apply.sounds, vec![crate::audio::Ask::StopMusic]);
+        assert_eq!(apply.sound_level, 0.0);
     }
 
     /// What `actions`, from the plugin `weather_pane`, do to `c`.

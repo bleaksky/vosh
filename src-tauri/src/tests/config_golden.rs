@@ -471,6 +471,8 @@ fn full_ui() -> UiConfig {
         affects_style: "chips".into(),
         affects_marker: "plus_minus".into(),
         affects_tint: true,
+        script_sound: false,
+        script_volume: 40,
         affects_running_out_hours: 5,
         affects_almost_gone_hours: 2,
         // Written only off their defaults, so the defaults keep the

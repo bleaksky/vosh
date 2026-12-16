@@ -5,6 +5,7 @@ use tracing_subscriber::EnvFilter;
 mod affects;
 mod alert;
 mod app;
+mod audio;
 mod color;
 mod disk;
 mod import;
