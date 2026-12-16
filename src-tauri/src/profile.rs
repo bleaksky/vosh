@@ -7,10 +7,12 @@
 //! worlds Vosh knows. `open.rs` holds a profile the sessions play,
 //! `switch.rs` moves a session to another profile, `inactive.rs`
 //! reads and edits a profile that is not active, `export.rs` holds the
-//! table an export adds after a profile's settings, and `backups.rs`
-//! lists the backups of a profile file that a restore puts back.
+//! table an export adds after a profile's settings, `backups.rs`
+//! lists the backups of a profile file that a restore puts back, and
+//! `copy.rs` puts automation items in other profiles.
 
 pub(crate) mod backups;
+pub(crate) mod copy;
 pub(crate) mod export;
 pub(crate) mod file;
 pub(crate) mod group_rename;
