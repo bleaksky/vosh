@@ -1,5 +1,6 @@
 import type { VitalsValues } from '../ipc/uiConfigVitals';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
+import { earlyFit, type EarlyFit } from './vitalsEarlyFit';
 import { vitalsLineFit, type VitalsLineFit } from './vitalsLine';
 import { ledgerFigure, ledgerFit, type LedgerFit, type MeasureText } from './vitalsLedgerFit';
 import { gaugesFit, pipsFit, type GaugesFit, type PipsFit } from './vitalsMarksFit';
@@ -26,6 +27,7 @@ export type VitalsFit =
   | { style: 'gauges'; fit: GaugesFit }
   | { style: 'pips'; fit: PipsFit }
   | { style: 'bands' }
+  | { style: 'classic' | 'inset'; fit: EarlyFit }
   | { style: RowStyle; fit: RowMarkFit }
   | { style: 'dials' | 'vials' | 'orbs'; fit: ColumnFit }
   | { style: 'rings'; fit: RingsFit };
@@ -72,6 +74,9 @@ export function vitalsFitOf(
   if (style === 'ledger') {
     const widest = rows.map((row) => ledgerFigure(values, row.max, row.max, row.tone === 'hidden'));
     return { style, fit: ledgerFit(width, size, widest, measure) };
+  }
+  if (style === 'classic' || style === 'inset') {
+    return { style, fit: earlyFit(style, width, size, rows, measure) };
   }
   if (style === 'gauges' || style === 'pips') {
     const labels = rows.map((row) => VITAL_LABELS[row.key]);

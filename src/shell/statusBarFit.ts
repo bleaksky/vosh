@@ -1,6 +1,6 @@
 import type { StatusStyle, TickCount } from '../ipc/uiConfig';
 
-// How the Strip, Dashboard and Meters bars give way as they run short,
+// How the Strip, Classic, Inset, Dashboard and Meters bars give way as they run short,
 // and the share of the tick their bars fill. Compact keeps its own
 // measured order in statusLineFit.ts.
 //
@@ -38,6 +38,8 @@ export type BarPart =
   | 'rttText'
   /** Each vital reads its current value without its max. */
   | 'maxes'
+  /** Inset's change after each bar. */
+  | 'changes'
   /** The items draw closer together. */
   | 'tight'
   /** The room, your opponent's name and your vitals text may end in an
@@ -76,6 +78,37 @@ export const BAR_GIVE_WAY: Readonly<Record<BarStyle, readonly BarPart[]>> = {
     'time',
     'tight',
     'maxes',
+    'rttText',
+    'squeeze',
+    'foeName',
+  ],
+  classic: [
+    'name',
+    'area',
+    'dayWord',
+    'moons',
+    'target',
+    'roundTrip',
+    'time',
+    'labels',
+    'maxes',
+    'tight',
+    'rttText',
+    'squeeze',
+    'foeName',
+  ],
+  inset: [
+    'name',
+    'area',
+    'dayWord',
+    'moons',
+    'target',
+    'roundTrip',
+    'time',
+    'labels',
+    'maxes',
+    'changes',
+    'tight',
     'rttText',
     'squeeze',
     'foeName',

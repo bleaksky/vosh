@@ -11,10 +11,10 @@ import type {
   VitalsValues,
 } from '../ipc/uiConfigVitals';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
-import { vitalPercent, type Vitals } from '../stores/gmcp/vitalsStore';
+import { vitalPercent, type VitalSample, type Vitals } from '../stores/gmcp/vitalsStore';
 import { ANSI_SLOTS } from '../theme/baseAnsi';
 import type { ChromeTokens } from '../theme/chrome';
-import { liftAtHue, parseHex, toHex } from '../theme/color';
+import { liftAtHue, mix, parseHex, toHex } from '../theme/color';
 import type { XtermPalette } from '../theme/themes';
 
 // How your vitals read in the panel footer and in the status line, from
@@ -133,11 +133,17 @@ export function shownVitals(vitals: Vitals, on: readonly Vital[]): Vital[] {
 /** Each vital's name in the footer. */
 export const VITAL_LABELS: Record<Vital, string> = { hp: 'Health', mana: 'Mana', move: 'Moves' };
 
+/** The short labels Classic and Inset write, as the first status bar
+ *  did. */
+export const VITAL_SHORT: Record<Vital, string> = { hp: 'HP', mana: 'MN', move: 'MV' };
+
 /** Each style's name, as the gallery and the vitals menu write it. */
 export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
   rows: 'Rows',
   line: 'One line',
   ledger: 'Ledger',
+  classic: 'Classic',
+  inset: 'Inset',
   gauges: 'Gauges',
   pips: 'Pips',
   bands: 'Bands',
@@ -157,7 +163,7 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
  *  Together they are VITALS_STYLES in order. */
 export const VITALS_STYLE_FAMILIES: readonly (readonly VitalsStyle[])[] = [
   ['rows', 'line', 'ledger'],
-  ['gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces'],
+  ['classic', 'inset', 'gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces'],
   ['dials', 'rings', 'vials', 'orbs', 'candles'],
   ['text'],
 ];
@@ -302,6 +308,117 @@ export function vitalInks(
     inks[vital] = rgb && panel ? toHex(liftAtHue(rgb, panel, VITAL_COLOR_CONTRAST, dir)) : color;
   }
   return inks;
+}
+
+/** The step of Color by how full a vital at `pct` percent draws in, as
+ *  the first status bar did: green from 80, yellow from 60, orange from
+ *  40, red from 20 and dark red under that. */
+export type FillStep = 'green' | 'yellow' | 'orange' | 'red' | 'dark';
+
+export function fillStep(pct: number): FillStep {
+  if (pct >= 80) return 'green';
+  if (pct >= 60) return 'yellow';
+  if (pct >= 40) return 'orange';
+  if (pct >= 20) return 'red';
+  return 'dark';
+}
+
+/** The color of each `step` from the play palette, lifted to 3:1 on the
+ *  panel as vitalInks lifts a pick. Orange sits halfway between the
+ *  yellow and the red, and dark red is the red a third of the way to
+ *  the panel, so it reads quieter than red on purpose. */
+export function fillColors(
+  palette: XtermPalette,
+  ground: VitalsGround,
+): Readonly<Record<FillStep, string>> {
+  const panel = parseHex(ground.panel);
+  const dir = ground.appearance === 'dark' ? 1 : -1;
+  const lift = (color: string) => {
+    const rgb = parseHex(color);
+    return rgb && panel ? toHex(liftAtHue(rgb, panel, VITAL_COLOR_CONTRAST, dir)) : color;
+  };
+  const green = lift(palette.green);
+  const yellow = lift(palette.yellow);
+  const red = lift(palette.red);
+  const between = (a: string, b: string, t: number) => {
+    const from = parseHex(a);
+    const to = parseHex(b);
+    return from && to ? toHex(mix(from, to, t)) : a;
+  };
+  return {
+    green,
+    yellow,
+    orange: lift(between(yellow, red, 0.5)),
+    red,
+    dark: between(red, ground.panel, 0.33),
+  };
+}
+
+/** `inks` with each of `rows` in its Color by how full step while
+ *  `byFill` is on. A vital with no fill keeps its ink. */
+export function inksByFill(
+  inks: VitalInks,
+  rows: readonly Pick<ShownVital, 'key' | 'pct'>[],
+  byFill: boolean,
+  palette: XtermPalette,
+  ground: VitalsGround,
+): VitalInks {
+  if (!byFill) return inks;
+  const colors = fillColors(palette, ground);
+  const next: VitalInks = { ...inks };
+  for (const row of rows) {
+    if (row.pct !== null) next[row.key] = colors[fillStep(row.pct)];
+  }
+  return next;
+}
+
+/** How much each vital moved in your last Char.Vitals, from the one
+ *  before it. A vital that held still is left out. */
+export function vitalChanges(history: readonly VitalSample[]): Partial<Record<Vital, number>> {
+  const last = history.at(-1);
+  const before = history.at(-2);
+  if (!last || !before) return {};
+  const changes: Partial<Record<Vital, number>> = {};
+  for (const vital of ['hp', 'mana', 'move'] as const) {
+    const change = last.values[vital] - before.values[vital];
+    if (change !== 0) changes[vital] = change;
+  }
+  return changes;
+}
+
+/** A change as Inset writes it: `▲ 12` for a gain and `▼ 30` for a
+ *  loss, or nothing. */
+export function changeText(change: number | undefined): string {
+  if (!change) return '';
+  return change > 0 ? `▲ ${change}` : `▼ ${-change}`;
+}
+
+/** A vital's value without its max, as a bar out of room writes it.
+ *  Any other Values form, or a hidden vital, reads as it is. */
+export function currentOnly(row: Pick<ShownVital, 'value' | 'current' | 'max' | 'tone'>): string {
+  return row.tone !== 'hidden' && row.value === formatVital('current-max', row.current, row.max)
+    ? String(row.current)
+    : row.value;
+}
+
+/** The widest `row` reads without its max, its max alone, or its widest
+ *  form while it shows no max. */
+export function widestCurrent(
+  row: Pick<ShownVital, 'value' | 'current' | 'max' | 'tone' | 'widest'>,
+): string {
+  return row.tone !== 'hidden' && row.value === formatVital('current-max', row.current, row.max)
+    ? String(row.max)
+    : row.widest;
+}
+
+/** A vital's percent, or nothing while the game hides it. */
+export function percentText(row: Pick<ShownVital, 'pct' | 'tone'>): string {
+  return row.pct === null || row.tone === 'hidden' ? '' : `${Math.round(row.pct)}%`;
+}
+
+export function changeClass(change: number | undefined): string {
+  if (!change) return '';
+  return change > 0 ? ' is-up' : ' is-down';
 }
 
 /** The color the Candles flame burns in: the palette's yellow on a dark

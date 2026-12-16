@@ -46,6 +46,45 @@ function props(over: Partial<BarProps> = {}): BarProps {
 
 const draw = (over: Partial<BarProps> = {}) => renderToStaticMarkup(<StatusBar {...props(over)} />);
 
+describe('Classic and Inset', () => {
+  it('writes each short label and percent in Classic, then the bar and the value under it', () => {
+    const html = draw({ style: 'classic' });
+    expect(html).toContain('shell-bar is-classic');
+    expect(html).toMatch(
+      /shell-bar-classic is-low" style="--bar-ink:#ea8f80" title="Health 186 \/ 412"><span class="shell-bar-early-label">HP<\/span><span class="shell-bar-early-pct">45%/,
+    );
+    expect(html).toContain('<span class="shell-bar-early-value">186 / 412</span>');
+    expect(html).toContain('>MN</span><span class="shell-bar-early-pct">80%');
+    expect(html).toContain('a Blackwatch guard');
+  });
+
+  it('writes the value inside the bar in Inset, and the change after it', () => {
+    const html = draw({
+      style: 'inset',
+      items: { text: null, rows: ROWS, foe: null, target: null, changes: { hp: -12, mana: 4 } },
+    });
+    expect(html).toContain('shell-bar is-inset');
+    expect(html).toContain('<b>186 / 412</b>');
+    expect(html).toContain('<span class="shell-bar-change is-down">▼ 12</span>');
+    expect(html).toContain('<span class="shell-bar-change is-up">▲ 4</span>');
+    expect(html).toContain('<span class="shell-bar-change"></span>');
+  });
+
+  it('sets Classic 44 px tall and Inset 32, and lets the labels go before the maxes', () => {
+    expect(frameCss).toMatch(
+      /\[data-status-style='inset'\],\n\.shell\[data-status-style='meters'\] \{/,
+    );
+    expect(frameCss).toMatch(
+      /\[data-status-style='classic'\],\n\.shell\[data-status-style='dashboard'\] \{/,
+    );
+    for (const style of ['classic', 'inset'] as const) {
+      const order = BAR_GIVE_WAY[style];
+      expect(order.indexOf('labels')).toBeLessThan(order.indexOf('maxes'));
+      expect(order.at(-1)).toBe('foeName');
+    }
+  });
+});
+
 describe('StatusBar', () => {
   for (const style of ['meters', 'strip', 'dashboard'] as const) {
     describe(style, () => {

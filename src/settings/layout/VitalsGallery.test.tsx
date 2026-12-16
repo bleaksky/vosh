@@ -82,6 +82,8 @@ describe('the Style gallery', () => {
       'Rows',
       'One line',
       'Ledger',
+      'Classic',
+      'Inset',
       'Gauges',
       'Pips',
       'Bands',
@@ -106,6 +108,8 @@ describe('the Style gallery', () => {
       'rows',
       'line',
       'ledger',
+      'classic',
+      'inset',
       'gauges checked',
       'pips',
       'bands',
@@ -127,6 +131,8 @@ describe('the Style gallery', () => {
       'Rows',
       'One line',
       'Ledger',
+      'Classic',
+      'Inset',
       'Gauges',
       'Pips',
       'Bands',
@@ -141,7 +147,7 @@ describe('the Style gallery', () => {
       'Text Yours in 0.7',
     ]);
     expect(radios(html)).toContain('text checked');
-    expect(names(draw({ vitals_legacy_style: 'pips' }))[4]).toBe('Pips Yours in 0.7');
+    expect(names(draw({ vitals_legacy_style: 'pips' }))[6]).toBe('Pips Yours in 0.7');
     expect(draw()).not.toContain('Yours in 0.7');
   });
 
@@ -184,7 +190,7 @@ describe('the arrow keys', () => {
   it('move the pick forward with Right and Down and back with Left and Up', () => {
     expect(arrowPick('ArrowRight', 'gauges')).toBe('pips');
     expect(arrowPick('ArrowDown', 'rows')).toBe('line');
-    expect(arrowPick('ArrowLeft', 'gauges')).toBe('ledger');
+    expect(arrowPick('ArrowLeft', 'gauges')).toBe('inset');
     expect(arrowPick('ArrowUp', 'line')).toBe('rows');
   });
 

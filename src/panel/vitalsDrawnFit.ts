@@ -1,4 +1,4 @@
-import type { Vital } from '../ipc/uiConfigVitals';
+import type { Vital, VitalsGlyphs } from '../ipc/uiConfigVitals';
 import type { VitalSample } from '../stores/gmcp/vitalsStore';
 import { textPx } from './paneTextSize';
 import { maxOf } from './vitalsView';
@@ -234,6 +234,32 @@ export function blockRun(pct: number, cells: number): string {
   const exact = (pct * cells) / 100;
   const whole = Math.floor(exact);
   return FULL_BLOCK.repeat(whole) + EIGHTHS[Math.floor((exact - whole) * 8)];
+}
+
+/** The filled and empty glyph of each pair Blocks can draw with, as
+ *  the June client offered them. */
+export const GLYPH_PAIRS: Readonly<
+  Record<Exclude<VitalsGlyphs, 'blocks'>, readonly [string, string]>
+> = {
+  shade: ['▓', '░'],
+  medium: ['█', '▒'],
+  braille: ['⣿', '⣀'],
+  braille_thin: ['⠿', '⠤'],
+  line: ['━', '─'],
+};
+
+/** A glyph pair bar of `cells` cells at `fill` percent, with the cells
+ *  a hit took up to `ghost` percent: how many draw lit, how many pale,
+ *  and how many empty. Whole cells only, rounded. */
+export function glyphRun(
+  fill: number | null,
+  ghost: number | null,
+  cells: number,
+): { lit: number; gone: number; unlit: number } {
+  const lit = fill === null ? 0 : Math.min(cells, Math.round((fill * cells) / 100));
+  const upTo = ghost === null ? lit : Math.min(cells, Math.round((ghost * cells) / 100));
+  const gone = Math.max(0, upTo - lit);
+  return { lit, gone, unlit: Math.max(0, cells - lit - gone) };
 }
 
 /** The segment of `count` a Ladders peak at `peak` percent holds lit,

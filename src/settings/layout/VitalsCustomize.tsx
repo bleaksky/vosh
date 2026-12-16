@@ -2,7 +2,9 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { type UiConfig, type UiFields } from '../../ipc/uiConfig';
 import {
   DEFAULT_VITALS_CUSTOM,
+  normalizeVitalsGlyphs,
   normalizeVitalsOff,
+  VITALS_GLYPHS,
   VITALS_VALUES,
   shownStyle,
   type Vital,
@@ -26,10 +28,13 @@ import {
   Row,
   Section,
   Segmented,
+  Select,
   Toggle,
   VisuallyHidden,
   type SegmentedOption,
+  type SelectOption,
 } from '../../ui';
+import type { VitalsGlyphs } from '../../ipc/uiConfigVitals';
 import { colorMarks, hexMark, type ColorMark } from './vitalColorMarks';
 import { VitalSwatch } from './VitalSwatch';
 import { VitalsTextRows } from './VitalsTextRows';
@@ -84,6 +89,21 @@ const OWN_MARKS: Partial<Record<VitalsStyle, string>> = {
   orbs: 'Orbs draw their own glass, so they take no meter.',
   candles: 'Candles draw their own wax, so they take no meter.',
 };
+
+/** Each glyph choice for Blocks, named with a short run of it. */
+const GLYPH_NAMES: Readonly<Record<VitalsGlyphs, string>> = {
+  blocks: 'Blocks  ███▌',
+  shade: 'Shade  ▓▓▓░░',
+  medium: 'Medium shade  ███▒▒',
+  braille: 'Braille  ⣿⣿⣿⣀⣀',
+  braille_thin: 'Thin braille  ⠿⠿⠿⠤⠤',
+  line: 'Line  ━━━──',
+};
+
+const GLYPHS: readonly SelectOption[] = VITALS_GLYPHS.map((value) => ({
+  value,
+  label: GLYPH_NAMES[value],
+}));
 
 /** What Show each hit does. */
 const HIT_WORDS =
@@ -141,6 +161,11 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
   const status = config.vitals_place === 'status';
   const quiet = meterQuiet(shownStyle(config), status);
   const hitQuiet = hitQuietOf(shownStyle(config), status);
+  const byFillQuiet =
+    status && config.status_style === 'compact'
+      ? 'Compact keeps quiet labels, so this waits for the panel or another status bar style.'
+      : null;
+  const blocks = !status && shownStyle(config) === 'blocks';
   const opponentOn = !config.vitals_off.includes('opponent');
   return (
     <>
@@ -222,6 +247,37 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
           checked={config.vitals_hit}
           disabled={hitQuiet !== null}
           onChange={(on) => update({ vitals_hit: on })}
+        />
+      </Row>
+      <Row
+        label="Color by how full"
+        description={
+          byFillQuiet ??
+          'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.'
+        }
+        anchor="color-by-fill"
+      >
+        <Toggle
+          checked={config.vitals_by_fill}
+          disabled={byFillQuiet !== null}
+          onChange={(on) => update({ vitals_by_fill: on })}
+        />
+      </Row>
+      <Row
+        label="Glyphs"
+        description={
+          blocks
+            ? 'The characters Blocks draws each bar with.'
+            : 'Blocks draws its bars with these. Pick Blocks to use them.'
+        }
+        anchor="vitals-glyphs"
+      >
+        <Select
+          options={GLYPHS}
+          value={config.vitals_glyphs}
+          disabled={!blocks}
+          width={200}
+          onChange={(value) => update({ vitals_glyphs: normalizeVitalsGlyphs(value) })}
         />
       </Row>
     </>

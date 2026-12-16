@@ -37,6 +37,7 @@ import { VitalsTextBlock } from '../../panel/VitalsText';
 import { textRows, type TextLine } from '../../panel/vitalsTextFit';
 import {
   shownRows,
+  inksByFill,
   vitalInks,
   vitalsFlame,
   vitalsOn,
@@ -146,10 +147,14 @@ export function VitalsGallery({
     () => playPalette(theme, config.fit_game_colors, config.color_vision),
     [config.fit_game_colors, config.color_vision, theme],
   );
-  const inks = useMemo(
-    () => vitalInks(config.vitals_colors, palette, themeTokens(theme)),
-    [config.vitals_colors, palette, theme],
-  );
+  const inks = useMemo(() => {
+    const picked = vitalInks(config.vitals_colors, palette, themeTokens(theme));
+    const rows = shownRows(data.vitals, vitalsOn(config.vitals_order, config.vitals_off), {
+      values: config.vitals_values,
+      warn_thirds: config.vitals_warn_thirds,
+    });
+    return inksByFill(picked, rows, config.vitals_by_fill, palette, themeTokens(theme));
+  }, [config, data.vitals, palette, theme]);
   const flame = useMemo(() => vitalsFlame(palette, themeTokens(theme)), [palette, theme]);
   const { cols, env } = usePanelText(config, width);
   const text = useGalleryText(drawnVitalsText(config), data, cols);
