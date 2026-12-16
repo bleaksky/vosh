@@ -2709,6 +2709,8 @@ E1 was built that day on feat/script-audio, the fourth of E1 to E5. It adds the 
 
 Settings, Scripts gains a Sound section with Play sounds from scripts, on by default, and Volume, 100 by default. Each profile keeps both, written only off their defaults, and a change reaches what plays at once. Off drops every play and stops the music. Help 3.8 and the type file name the three calls.
 
+You approved E1 that day, and it went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
