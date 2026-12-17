@@ -2,6 +2,36 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.5, December 16, 2026
+
+The command line has five looks, a trigger can mark its lines, Lua can play sound, and you can copy items to your other profiles.
+
+### New
+
+- `Look` in Settings under Input gives the command line one of five looks. `Band` is the look you had. `Box`, `Outline`, `Lines above and below` and `One line above` are new.
+- `Band background` in Settings under Prompt sets the fill behind a lifted or pinned prompt. `None` puts your prompt on the terminal.
+- `Background` under Sent commands puts a band behind each command you send. The mark before your commands can also be `❯`.
+- The vitals have two new styles, `Classic` and `Inset`, in the panel and in the status line. `Classic` draws the label and percent in the color of the bar, with the numbers under it. `Inset` puts the numbers in the bar and shows how much each vital changed.
+- `Color by how full` under Edit the vitals colors each vital green, yellow, orange, red or dark red by how much is left. `Glyphs` picks how `Blocks` draws its bars.
+- A bar in your prompt has a `Look`, with the same glyphs and with `Inset` and `Classic`.
+- `Line mark` on a trigger puts a colored bar beside each line the trigger catches. Point at the bar to see which trigger marked the line. In Lua, `mud.mark(color)` does the same.
+- `Copy to other profiles…` under the card of an item copies aliases, triggers, macros and timers to your other profiles. You choose whether a profile that has one already keeps its own. In loadout mode every character shares your triggers, aliases and macros, so only timers copy.
+- Lua can play sound files and music with `mud.play_sound` and `mud.play_music`. `Play sounds from scripts` and `Volume` under Scripts control them.
+- Lua can add words to Tab completion with `mud.on_complete`.
+- `mud.skip_log()` keeps the line a trigger caught out of your log. `mud.pause_log()` and `mud.resume_log()` stop and start the log.
+- Vosh writes Lua types for your editor each time it starts. Open your scripts folder in VS Code or Zed with a Lua extension, and each `mud.` function completes with its arguments.
+- `#delay` and the time of a switch such as `#trigger hungry off 30s` take parts of a second, such as `#delay 0.5 kick` and `#delay 250ms look`.
+
+### Changed
+
+- Your prompt colors a value by how full it is in five steps, as the vitals do. Under 20% the text is bright red and a bar is dark red.
+- The chapters of Help have plain names, such as `Connections`, `Layout` and `Problems`, and many lines say more clearly what they mean.
+- On Linux, the package needs the ALSA sound library, which most systems have.
+
+### Fixed
+
+- The mark at the start of the command line takes your `Mark color`, as the mark before each command you send does.
+
 ## 0.99.0, December 14, 2026
 
 `#loop` repeats commands, Lua can hide or change a line, and the history slides smoothly.
