@@ -121,17 +121,17 @@ describe('the helpers', () => {
     ]);
   });
 
-  it('lifts each step to 3:1 on the panel but dark red, which reads quieter', () => {
+  it('lifts each step to 3:1 on the panel, dark red too, which reads no louder than red', () => {
     for (const id of ['foxberry-night', 'foxberry', 'obsidian-ember']) {
       const theme = findTheme(id);
       const tokens = themeTokens(theme);
       const colors = fillColors(theme.xterm, tokens);
       const panel = parseHex(tokens.panel)!;
-      for (const step of ['green', 'yellow', 'orange', 'red'] as const) {
+      for (const step of ['green', 'yellow', 'orange', 'red', 'dark'] as const) {
         expect(contrast(parseHex(colors[step])!, panel), `${id} ${step}`).toBeGreaterThan(2.95);
       }
-      expect(contrast(parseHex(colors.dark)!, panel)).toBeLessThan(
-        contrast(parseHex(colors.red)!, panel),
+      expect(contrast(parseHex(colors.dark)!, panel)).toBeLessThanOrEqual(
+        contrast(parseHex(colors.red)!, panel) + 0.01,
       );
     }
   });

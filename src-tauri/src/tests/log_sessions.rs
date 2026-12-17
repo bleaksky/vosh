@@ -52,8 +52,12 @@ async fn logs(state: &SharedState) -> usize {
         .len()
 }
 
+// The session's end writes into the shown grid, so the test holds the
+// grids' lock as every test that runs a session does.
+#[allow(clippy::await_holding_lock)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_connection_to_this_computer_logs_only_once_you_turn_it_on() {
+    let _grid = crate::native::grid::lock_shared_grid_for_test();
     let dir = tempfile::tempdir().expect("a temporary folder");
     let state: SharedState = Arc::new(AppState::default());
     state.log_this_computer.store(false, Ordering::Release);

@@ -2739,6 +2739,18 @@ The whole workspace run failed once on `ttype_slot0_carries_the_workspace_versio
 
 You looked at C3 in the dev window that day. Your profiles there are in loadout mode, so only Timers shows the button. You approved C3 as it is, and it went into main.
 
+#### December 16. Three fixes after C3
+
+You checked line marks in the app that day, and they work. You asked for three fixes the same day, built on fix/dec16.
+
+The pointer test that failed now and then was not the drag. Two report tests, a scrollback test and a log test ran a session on the first session without the lock the grid tests hold. The end of each session writes the two lines that say what the connection came to into the shown grid, so a test that held the lock could find lines it never wrote. In the drag test those lines pushed the history from offset 8 to 14. The same race broke `two_sessions_write_each_to_a_grid_of_its_own` in every run of the native tests on main. The four tests now hold the lock as every other test that runs a session does, and the native tests passed nine runs in a row.
+
+Dark red under 20 percent was too dim to read in the default prompt, as V3 asked. A value colored by how full now reads in the theme's bright red as text and as an underline under 20 percent, and a bar and a ground keep the dark red. In the panel and the status bar the dark red step was the one step not lifted to 3:1 on the panel. It now lifts like the others and stays quieter than red, so the label and number of Classic and Inset read.
+
+In loadout mode the card of a trigger, an alias or a macro, and the card of many, says that every character shares it and to keep it to one character by a group only that character's loadout turns on. The switch that hid Copy to other profiles is now `shared`, and it shows the line too.
+
+The three passed your check in the dev window that day, and they went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

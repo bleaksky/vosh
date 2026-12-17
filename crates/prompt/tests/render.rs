@@ -382,7 +382,12 @@ fn color_by_how_full_steps_at_80_60_40_and_20_percent() {
     assert_eq!(at(408), "\x1b[38;5;173m\x1b[0m");
     assert_eq!(at(407), "\x1b[31m\x1b[0m");
     assert_eq!(at(204), "\x1b[31m\x1b[0m");
-    assert_eq!(at(203), "\x1b[38;5;124m\x1b[0m");
+    // Text under 20 percent is bright red, and a ground keeps dark red.
+    assert_eq!(at(203), "\x1b[91m\x1b[0m");
+    assert_eq!(
+        draw("%bg_hp", &vitals(203, 800, 930)).ansi,
+        "\x1b[48;5;124m\x1b[0m"
+    );
     // With no value the color is the terminal's own.
     for state in [Resolved::Hidden, Resolved::Absent, Resolved::Missing] {
         let values = Fixed::default().with("hp", state);
