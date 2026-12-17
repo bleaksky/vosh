@@ -2749,6 +2749,8 @@ Dark red under 20 percent was too dim to read in the default prompt, as V3 asked
 
 In loadout mode the card of a trigger, an alias or a macro, and the card of many, says that every character shares it and to keep it to one character by a group only that character's loadout turns on. The switch that hid Copy to other profiles is now `shared`, and it shows the line too.
 
+The three passed your check in the dev window that day, and they went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
