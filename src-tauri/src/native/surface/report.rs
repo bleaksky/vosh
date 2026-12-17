@@ -442,11 +442,16 @@ mod tests {
     /// so the frame that sizes the grid finds the session busy. The
     /// frames after it see no new size, yet the game still hears the new
     /// width instead of wrapping at the old one.
+    // The session writes into the shown grid, and its end writes the
+    // lines that say what the connection came to, so the test holds the
+    // grids' lock as every test that runs a session does.
+    #[allow(clippy::await_holding_lock)]
     #[tokio::test]
     async fn a_resize_while_the_session_is_busy_still_reaches_the_game() {
         // The game's size the frames last reported, as
         // `REPORTED.game_size` holds it in the app.
         static LAST: AtomicU32 = AtomicU32::new(0);
+        let _grid = crate::native::grid::lock_shared_grid_for_test();
         let SizedGame {
             state,
             mut game,
@@ -486,11 +491,16 @@ mod tests {
     /// later frame takes the session first and sends a wider size. The
     /// task then sends the newest size, not the one its frame saw, so
     /// the game keeps the wider one.
+    // The session writes into the shown grid, and its end writes the
+    // lines that say what the connection came to, so the test holds the
+    // grids' lock as every test that runs a session does.
+    #[allow(clippy::await_holding_lock)]
     #[tokio::test]
     async fn a_size_that_waited_never_undoes_a_newer_one() {
         use vosh_protocol::telnet::codes::{option::NAWS, IAC, SB};
 
         static LAST: AtomicU32 = AtomicU32::new(0);
+        let _grid = crate::native::grid::lock_shared_grid_for_test();
         let SizedGame {
             state,
             mut game,

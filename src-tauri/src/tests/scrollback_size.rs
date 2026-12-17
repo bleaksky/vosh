@@ -87,8 +87,12 @@ async fn a_new_scrollback_size_trims_every_session_on_its_profile_and_no_other()
     );
 }
 
+// The session's end writes into the shown grid, so the test holds the
+// grids' lock as every test that runs a session does.
+#[allow(clippy::await_holding_lock)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_session_takes_its_profile_scrollback_size_as_it_connects() {
+    let _grid = crate::native::grid::lock_shared_grid_for_test();
     let state: SharedState = Arc::new(AppState::default());
     let session = state.selected_session();
     fill(&session, 1_500).await;
