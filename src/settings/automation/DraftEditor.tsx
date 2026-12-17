@@ -19,6 +19,7 @@ import {
   storeChangeAction,
   updateDraftItem,
   type Draft,
+  type KindNoun,
   type SavedWrite,
   type SaveProblem,
 } from '../../automation/automationDraft';
@@ -98,8 +99,8 @@ interface DraftEditorProps<T> {
   /** The list rows that carry the warn ring while they are on, by name,
    *  each with why, for a reader. */
   warnNotes?: ReadonlyMap<string, string>;
-  /** Copy to other profiles… shows, for a kind that copies. */
-  canCopy?: boolean;
+  /** Every character shares this list, see `EditorProps.shared`. */
+  shared?: boolean;
 }
 
 const SAVED_MS = 2000;
@@ -177,7 +178,7 @@ export function DraftEditor<T>({
   filterTo = null,
   barExtra,
   warnNotes,
-  canCopy = true,
+  shared = false,
 }: DraftEditorProps<T>) {
   const [draft, setDraftState] = useState<Draft<T> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -652,7 +653,7 @@ export function DraftEditor<T>({
   // Each copy lands right below its original. Copies of the rows you
   // checked are what you have checked after, and the copy of one row
   // opens, leaving your checks as they were while you pick.
-  const copyJson = canCopy ? spec.copy : undefined;
+  const copyJson = shared ? undefined : spec.copy;
   /** Whether `value` copies. What a preset added is what you can't
    *  delete, and its preset brings it to any profile that turns it on. */
   const copies = (value: T) => spec.canDelete?.(value) ?? true;
@@ -999,6 +1000,7 @@ export function DraftEditor<T>({
         onDuplicate={spec.duplicate ? () => duplicateItems(uids) : null}
         onCopy={f.copyable > 0 ? () => copyItems(uids) : null}
         copied={copied?.key === uids.join(' ') ? copied.text : null}
+        footnote={shared ? sharedLine(spec.noun, f.count) : null}
         onDelete={() => deleteItems(uids)}
         onDone={() => setPick(NO_PICK)}
       />
@@ -1042,6 +1044,7 @@ export function DraftEditor<T>({
             {copied.text}
           </p>
         )}
+        {shared && <p className="st-auto-batch-hint">{sharedLine(spec.noun, 1)}</p>}
       </div>
     );
   } else if (draft && (draft.items.length > 0 || pinned)) {
@@ -1260,6 +1263,14 @@ export function DraftEditor<T>({
       />
     );
   }
+}
+
+/** The line on a card while every character shares the list, which
+ *  says how to keep `count` items to one character. */
+function sharedLine(noun: KindNoun, count: number): string {
+  return count === 1
+    ? `Every character shares this ${noun.one}. To keep it to one character, put it in a group only that character's loadout turns on.`
+    : `Every character shares these ${noun.many}. To keep them to one character, put them in a group only that character's loadout turns on.`;
 }
 
 /** `A`, `A and B`, `A, B and C`. */

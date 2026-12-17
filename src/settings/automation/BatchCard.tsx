@@ -33,6 +33,9 @@ export interface BatchCardProps {
   onCopy: (() => void) | null;
   /** What the last copy of these did, or null. */
   copied: string | null;
+  /** A line under the buttons, such as how every character shares the
+   *  list, or null. */
+  footnote?: string | null;
   onDelete: () => void;
   onDone: () => void;
 }
@@ -56,6 +59,7 @@ export function BatchCard({
   onDuplicate,
   onCopy,
   copied,
+  footnote = null,
   onDelete,
   onDone,
 }: BatchCardProps) {
@@ -180,6 +184,7 @@ export function BatchCard({
           {copied}
         </p>
       )}
+      {footnote && <p className="st-auto-batch-hint">{footnote}</p>}
       {deletable < count && (
         <p className="st-auto-batch-hint">
           {countPhrase(count - deletable, noun)} from presets stay. Turn a preset off under Presets

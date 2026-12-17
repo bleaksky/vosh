@@ -5,7 +5,8 @@ import { FakeDocument, FakeElement, findAll } from '../../test/fakeDom';
 // Copy to other profiles… on the Aliases list: the dialog over the
 // profiles Rust names, the choice that shows once you check a profile
 // that has one already, what the page sends, and the line after. Loadout
-// mode leaves the button out. This mounts the editor over a fake store
+// mode leaves the button out and says how to keep an alias to one
+// character. This mounts the editor over a fake store
 // and drives it through the handlers React keeps on each element.
 
 const DS = [
@@ -88,7 +89,7 @@ afterEach(async () => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function mount(canCopy?: boolean) {
+async function mount(shared?: boolean) {
   const container = doc.createElement('div');
   doc.body.appendChild(container);
   const root = createRoot(container as unknown as HTMLElement);
@@ -102,7 +103,7 @@ async function mount(canCopy?: boolean) {
         onError={(message) => {
           top = message;
         }}
-        {...(canCopy === undefined ? {} : { canCopy })}
+        {...(shared === undefined ? {} : { shared })}
       />,
     );
     await settle();
@@ -147,6 +148,8 @@ async function mount(canCopy?: boolean) {
           .map((n) => n.textContent)
           .join(', '),
       ),
+    hints: () =>
+      findAll(container, (el) => hasClass(el, 'st-auto-batch-hint')).map((el) => el.textContent),
     status: () =>
       findAll(container, (el) => el.getAttribute('role') === 'status').map((el) => el.textContent),
     top: () => top,
@@ -182,10 +185,13 @@ describe('Copy to other profiles…', () => {
     expect(view.top()).toBeNull();
   });
 
-  it('leaves the button out where every character shares the list', async () => {
-    const view = await mount(false);
+  it('leaves the button out where every character shares the list, and says why', async () => {
+    const view = await mount(true);
     await view.pick('gg');
     expect(view.has('Copy to other profiles…')).toBe(false);
     expect(view.has('Delete alias')).toBe(true);
+    expect(view.hints()).toContain(
+      "Every character shares this alias. To keep it to one character, put it in a group only that character's loadout turns on.",
+    );
   });
 });

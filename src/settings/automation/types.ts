@@ -144,9 +144,10 @@ export interface EditorProps {
   onJson: (open: boolean) => void;
   onDirty: (report: DirtyReport | null) => void;
   onError: (message: string | null) => void;
-  /** Copy to other profiles… shows. Loadout mode turns it off for the
-   *  kinds every character shares. On when left out. */
-  canCopy?: boolean;
+  /** Every character shares this list, as triggers, aliases and macros
+   *  are in loadout mode. Copy to other profiles… then stays out, and
+   *  each card says how to keep an item to one character. */
+  shared?: boolean;
 }
 
 /** Where a link on a preset's card opens Triggers: on one trigger, by
