@@ -1194,6 +1194,11 @@ async fn walk_with_no_connection_says_so() {
 // timeout would run out at once on a paused clock. The step goes out and
 // the game never answers, so only the backstop ends the walk, ten seconds
 // after the step left.
+//
+// The count starts before the line is typed, so it can only start ahead of
+// the walk. Each 5 ms check while the test waits for the game to hear the
+// step moves the paused clock, and on a slow runner those checks once ran
+// past 100 ms. Counted from the hearing, the backstop then fell before 9.9 s.
 #[allow(clippy::await_holding_lock)]
 #[tokio::test(flavor = "current_thread")]
 async fn ten_seconds_with_no_room_lose_track_of_the_walk() {
@@ -1202,12 +1207,13 @@ async fn ten_seconds_with_no_room_lose_track_of_the_walk() {
     h.connect().await;
     tokio::time::pause();
     h.script([Answer::Silent]);
+    let typed = tokio::time::Instant::now();
     h.type_line("#walk 2w;get all").await;
     h.until_heard(&["w"]).await;
-    let left = tokio::time::Instant::now();
-    tokio::time::sleep_until(left + Duration::from_millis(9_900)).await;
+    let heard = tokio::time::Instant::now();
+    tokio::time::sleep_until(typed + Duration::from_millis(9_900)).await;
     assert!(h.walk_lines().is_empty(), "{:?}", h.walk_lines());
-    tokio::time::sleep_until(left + Duration::from_millis(10_100)).await;
+    tokio::time::sleep_until(heard + Duration::from_millis(10_100)).await;
     h.until_said(&[
         "[walk] Stopped, so Vosh did not send the rest of the line. Vosh lost track of the walk.",
     ])
