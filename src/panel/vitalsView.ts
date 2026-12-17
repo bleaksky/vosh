@@ -338,8 +338,9 @@ export function fillStep(pct: number): FillStep {
 
 /** The color of each `step` from the play palette, lifted to 3:1 on the
  *  panel as vitalInks lifts a pick. Orange sits halfway between the
- *  yellow and the red, and dark red is the red a third of the way to
- *  the panel, so it reads quieter than red on purpose. */
+ *  yellow and the red. Dark red is the red a third of the way to the
+ *  panel, lifted back to 3:1 where that took it under, so it reads
+ *  quieter than red and the label and number in it still read. */
 export function fillColors(
   palette: XtermPalette,
   ground: VitalsGround,
@@ -363,7 +364,7 @@ export function fillColors(
     yellow,
     orange: lift(between(yellow, red, 0.5)),
     red,
-    dark: between(red, ground.panel, 0.33),
+    dark: lift(between(red, ground.panel, 0.33)),
   };
 }
 

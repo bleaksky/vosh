@@ -297,6 +297,17 @@ pub(crate) fn how_full(fraction: f64) -> Color {
     }
 }
 
+/// [`how_full`] for text and its underline. Under 20 percent text takes
+/// the theme's bright red, since the dark red of a bar or a ground is too
+/// dim to read in a fight.
+pub(crate) fn how_full_text(fraction: f64) -> Color {
+    if fraction < 0.2 {
+        Color::Ansi(9)
+    } else {
+        how_full(fraction)
+    }
+}
+
 /// The 256 colors the old tt++ prompt drew a percent in, from red at 0
 /// to green at 100, one for each tenth: 196 202 208 214 220 226 190 154
 /// 118 82 46.
@@ -737,6 +748,10 @@ mod tests {
         assert_eq!(how_full(0.2), Color::Ansi(1));
         assert_eq!(how_full(0.19), Color::Index(124));
         assert_eq!(how_full(0.0), Color::Index(124));
+        // Text under 20 percent is bright red, and above it as a bar is.
+        assert_eq!(how_full_text(0.19), Color::Ansi(9));
+        assert_eq!(how_full_text(0.2), Color::Ansi(1));
+        assert_eq!(how_full_text(0.9), Color::Ansi(2));
     }
 
     #[test]

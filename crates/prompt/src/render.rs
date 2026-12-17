@@ -31,7 +31,7 @@ use crate::design::{
     TokenKind, ValueRef,
 };
 use crate::values::format::{
-    h_band, how_full, p_band, step_color, tank_bar_cells, Band, Resolved, Value,
+    h_band, how_full, how_full_text, p_band, step_color, tank_bar_cells, Band, Resolved, Value,
 };
 use crate::values::Values;
 
@@ -577,7 +577,13 @@ fn color_params(spec: &ColorSpec, layer: Layer, values: &dyn Values) -> Option<S
                 Resolved::Unknown => None,
                 Resolved::Value(value) => match scale {
                     Scale::Game => value.game_percent().map(h_band).and_then(band),
-                    Scale::Thirds => value.fraction().and_then(|f| color(how_full(f))),
+                    // A ground under text keeps the dark red of a bar.
+                    Scale::Thirds => value.fraction().and_then(|f| {
+                        color(match layer {
+                            Layer::Bg => how_full(f),
+                            Layer::Fg | Layer::Underline => how_full_text(f),
+                        })
+                    }),
                     Scale::Steps => value
                         .game_percent()
                         .and_then(|pct| color(Color::Index(step_color(pct)))),

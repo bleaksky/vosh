@@ -980,11 +980,12 @@ fn only_your_numbers_and_the_tank_gauge_carry_color() {
     // The tank's name in the terminal's color, then the gauge by how
     // full, dark red at 14 percent, its empty cells dim.
     assert_eq!(runs(&rows[0]), "⟨39⟩Tester: ⟨38;5;124⟩█⟨90⟩░░░░░░░░░");
-    // Your three numbers by how full, and the quiet gray of every label,
-    // max and tag.
+    // Your three numbers by how full, bright red under 20 percent where
+    // the gauge is dark red, and the quiet gray of every label, max and
+    // tag.
     assert_eq!(
         runs(&rows[1]),
-        "⟨38;5;124⟩150⟨38;5;245⟩/1020hp⟨39⟩ ⟨38;5;124⟩90⟨38;5;245⟩/800mn⟨39⟩ \
+        "⟨91⟩150⟨38;5;245⟩/1020hp⟨39⟩ ⟨91⟩90⟨38;5;245⟩/800mn⟨39⟩ \
          ⟨33⟩610⟨38;5;245⟩/930mv⟨39⟩  ⟨38;5;245⟩[⟨39⟩S⟨38;5;245⟩]⟨39⟩  \
          1,250⟨38;5;245⟩g⟨39⟩ "
     );
@@ -1009,7 +1010,7 @@ fn low_health_turns_your_health_red_and_nothing_else() {
     let rows = cells(&drawn.ansi);
     assert_eq!(
         runs(&rows[0]),
-        "⟨38;5;124⟩180⟨38;5;245⟩/1020hp⟨39⟩ ⟨32⟩800⟨38;5;245⟩/800mn⟨39⟩ \
+        "⟨91⟩180⟨38;5;245⟩/1020hp⟨39⟩ ⟨32⟩800⟨38;5;245⟩/800mn⟨39⟩ \
          ⟨32⟩930⟨38;5;245⟩/930mv⟨39⟩  ⟨38;5;245⟩[⟨39⟩S⟨38;5;245⟩]⟨39⟩  \
          1,250⟨38;5;245⟩g⟨39⟩ "
     );

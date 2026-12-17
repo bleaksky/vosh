@@ -258,7 +258,7 @@ export function customColor(hex: string): PromptColorChoice | null {
 export const THEME_HINT =
   'Theme colors follow your theme. A custom color stays the same everywhere.';
 export const BY_VALUE_HINT =
-  'By value is green when full. It turns yellow below 80%, orange below 60%, red below 40%, and dark red below 20%.';
+  'By value is green when full. It turns yellow below 80%, orange below 60%, red below 40%, and bright red below 20%. A bar turns dark red below 20%.';
 export const STEPS_HINT =
   'By steps runs from red to green in eleven fixed colors, one for each tenth of the value.';
 
