@@ -29,6 +29,7 @@ import {
   NOWHERE,
   pickAnnouncement,
   pickable,
+  pickedSeveral,
   step as stepPick,
   type Pointing,
 } from './promptPieces';
@@ -72,6 +73,7 @@ import { Button, CloseIcon, IconButton, MoreIcon } from '../ui';
 import { MenuItem, MenuSeparator } from '../ui/MenuSurface';
 import { CardMenu } from './CardMenu';
 import { PromptMarks } from './PromptMarks';
+import { PromptParts, type AddKind } from './PromptParts';
 import { restBody } from './promptRest';
 
 // The prompt card. It opens from the terminal menu on any row, the
@@ -388,12 +390,16 @@ export function PromptCard({
   // part you work on never blinks away or loses focus.
   const pieces = useMemo(() => described?.data.pieces ?? [], [described]);
   const fresh = described?.template === template;
-  // A part the design no longer has is no longer picked.
+  // A part the design no longer has is no longer picked, nor parts or a
+  // group past its end.
   useEffect(() => {
     if (pointing.picked !== null && fresh) {
-      if (!pickable(pieces).includes(pointing.picked)) setPointing(NOWHERE);
+      const gone = pickedSeveral(pointing)
+        ? (pointing.last ?? 0) >= pieces.length
+        : !pickable(pieces).includes(pointing.picked);
+      if (gone) setPointing(NOWHERE);
     }
-  }, [pieces, pointing.picked, fresh]);
+  }, [pieces, pointing, fresh]);
 
   // Parts no value fills: a code your prompt in the game does not show,
   // or a name Vosh has no value for.
@@ -566,7 +572,7 @@ export function PromptCard({
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !mod) {
       const dir = e.key === 'ArrowLeft' ? -1 : 1;
       if (e.altKey) {
-        movePicked(pieces, pointing.picked, dir);
+        movePicked(pieces, pointing.picked, dir, pointing.last ?? null);
       } else {
         setPointing(stepPick(pieces, pointing, dir));
       }
@@ -593,9 +599,30 @@ export function PromptCard({
   };
 
   const pickedPiece =
-    view === 'design' && pointing.picked !== null
+    view === 'design' && pointing.picked !== null && !pickedSeveral(pointing)
       ? (pieces.find((p) => p.piece === pointing.picked) ?? null)
       : null;
+
+  /** What the + between two parts adds at place `at`. */
+  const addAt = (kind: AddKind, at: number) => {
+    switch (kind) {
+      case 'value':
+        setPointing({ picked: null, caret: at });
+        openPicker('design');
+        return;
+      case 'text':
+        // The caret waits there, and what you type goes in.
+        setPointing({ picked: null, caret: at });
+        cardRef.current?.focus({ preventScroll: true });
+        return;
+      case 'nl':
+        edit([{ op: 'insert_nl', at }]);
+        return;
+      case 'right':
+        edit([{ op: 'insert_right', at }]);
+        return;
+    }
+  };
 
   let body: ReactNode = null;
   if (config && step) {
@@ -634,7 +661,10 @@ export function PromptCard({
           textFocus,
           setTextFocus,
           pickedPiece,
+          pieces,
+          pointing,
           setPointing,
+          movePicked: (dir) => movePicked(pieces, pointing.picked, dir, pointing.last ?? null),
           presets,
           designs,
           vitalsStarts,
@@ -730,6 +760,19 @@ export function PromptCard({
       >
         {header}
         <div className="pc-rule" aria-hidden="true" />
+        {designing && view === 'design' && pieces.length > 0 && (
+          <>
+            <PromptParts
+              pieces={pieces}
+              pointing={pointing}
+              env={env}
+              onPoint={setPointing}
+              onEdit={(op) => edit([op])}
+              onAdd={addAt}
+            />
+            <div className="pc-rule" aria-hidden="true" />
+          </>
+        )}
         {body}
         {/* The part you pick on your prompt, for a reader, since the marks
             on the terminal are pictures. */}

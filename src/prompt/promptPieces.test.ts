@@ -10,9 +10,11 @@ import {
   customText,
   deleteOp,
   dockMapper,
+  dropOp,
   endPlace,
   insertOps,
   insertPlace,
+  isGroup,
   layoutMarks,
   MORE_STYLES,
   MORE_UNDERLINES,
@@ -21,6 +23,8 @@ import {
   moveOp,
   pickAnnouncement,
   pickable,
+  pickedSeveral,
+  pickedSpan,
   rawLayout,
   rawMarks,
   rowsOf,
@@ -29,6 +33,8 @@ import {
   swatchOf,
   textMapper,
   THEME_HINT,
+  unitOf,
+  wholeGroups,
   UNDERLINE_KINDS,
   type Grid,
 } from './promptPieces';
@@ -49,6 +55,14 @@ function piece(index: number, kind: PromptPieceKind, literal: string | null = nu
     glyphs: null,
     when: 'always',
     when_fixed: false,
+    when_field: null,
+    group: null,
+    own: null,
+    pair: null,
+    inner: [],
+    drawn: literal ?? '',
+    ink: { kind: 'default' },
+    ground: { kind: 'default' },
     color: { kind: 'default' },
     background: { kind: 'default' },
     bold: false,
@@ -138,6 +152,106 @@ describe('picking a part', () => {
     };
     expect(moveBack([right, again], 'later', 4, -1)).toEqual(again);
     expect(moveBack([right], after, 3, -1)).toEqual(right);
+  });
+});
+
+/** `[`, a group of `Wizi `, the wizi value and a space that waits on
+ *  wizi, hp alone in its own condition, and `>`. */
+function grouped(): PromptPiece[] {
+  const at = (index: number, kind: PromptPieceKind, extra: Partial<PromptPiece> = {}) => ({
+    ...piece(index, kind, kind === 'text' ? 'x' : null),
+    ...extra,
+  });
+  return [
+    at(0, 'text'),
+    at(1, 'if', { pair: 5, when: 'has', when_field: 'wizi' }),
+    at(2, 'text', { group: 1 }),
+    at(3, 'value', { group: 1 }),
+    at(4, 'text', { group: 1 }),
+    at(5, 'end', { pair: 1 }),
+    at(6, 'if', { pair: 8, when: 'has', when_field: 'hp' }),
+    at(7, 'value', { own: 6 }),
+    at(8, 'end', { pair: 6 }),
+    at(9, 'text'),
+  ];
+}
+
+describe('picking several parts and groups', () => {
+  it('reads the span you picked', () => {
+    expect(pickedSpan({ picked: null, caret: 2 })).toBeNull();
+    expect(pickedSpan({ picked: 3, caret: null })).toEqual([3, 3]);
+    expect(pickedSpan({ picked: 1, caret: null, last: 5 })).toEqual([1, 5]);
+    expect(pickedSeveral({ picked: 3, caret: null, last: 3 })).toBe(false);
+    expect(pickedSeveral({ picked: 1, caret: null, last: 5 })).toBe(true);
+  });
+
+  it('widens a Shift click to whole groups', () => {
+    const design = grouped();
+    // From the first text into the group takes the whole group.
+    expect(wholeGroups(design, 0, 3)).toEqual([0, 5]);
+    // From inside the group out to the end takes it from its condition.
+    expect(wholeGroups(design, 9, 3)).toEqual([1, 9]);
+    // Parts inside one group stay inside it.
+    expect(wholeGroups(design, 2, 4)).toEqual([2, 4]);
+    expect(isGroup(design, 1, 5)).toBe(true);
+    expect(isGroup(design, 0, 5)).toBe(false);
+  });
+
+  it('takes a part with the condition it sits in alone', () => {
+    const design = grouped();
+    expect(unitOf(design, 7)).toEqual([6, 8]);
+    expect(unitOf(design, 3)).toEqual([3, 3]);
+  });
+
+  it('steps from several parts past their ends', () => {
+    const design = grouped();
+    expect(step(design, { picked: 1, caret: null, last: 5 }, 1)).toEqual({
+      picked: 7,
+      caret: null,
+    });
+    expect(step(design, { picked: 1, caret: null, last: 5 }, -1)).toEqual({
+      picked: 0,
+      caret: null,
+    });
+  });
+
+  it('moves a group past a whole part or group, and a part in and out of one', () => {
+    const design = grouped();
+    // The group steps over the text before it, and over hp with its own
+    // condition after it.
+    expect(moveOp(design, 1, -1, 5)).toEqual({ op: 'move_all', from: 1, to: 5, dest: 0 });
+    expect(moveOp(design, 1, 1, 5)).toEqual({ op: 'move_all', from: 1, to: 5, dest: 9 });
+    // hp moves with its condition, over the group's end into the group.
+    expect(moveOp(design, 7, -1)).toEqual({ op: 'move_all', from: 6, to: 8, dest: 5 });
+    // A part in the group steps out of it at its edge.
+    expect(moveOp(design, 4, 1)).toEqual({ op: 'move', piece: 4, to: 6 });
+  });
+
+  it('drops what you dragged at a place, and nowhere it already is', () => {
+    const design = grouped();
+    expect(dropOp(design, [1, 5], 10)).toEqual({ op: 'move_all', from: 1, to: 5, dest: 10 });
+    expect(dropOp(design, [1, 5], 3)).toBeNull();
+    expect(dropOp(design, [1, 5], 6)).toBeNull();
+    expect(dropOp(design, [7, 7], 0)).toEqual({ op: 'move_all', from: 6, to: 8, dest: 0 });
+    expect(dropOp(design, [0, 0], 10)).toEqual({ op: 'move', piece: 0, to: 10 });
+  });
+
+  it('removes several parts, a group, or a part with its own condition', () => {
+    const design = grouped();
+    expect(deleteOp(design, { picked: 1, caret: null, last: 5 }, -1)).toEqual({
+      op: 'remove_all',
+      from: 1,
+      to: 5,
+    });
+    expect(deleteOp(design, { picked: 7, caret: null }, -1)).toEqual({
+      op: 'remove_all',
+      from: 6,
+      to: 8,
+    });
+  });
+
+  it('adds after the last part you picked', () => {
+    expect(insertPlace(grouped(), { picked: 1, caret: null, last: 5 })).toBe(6);
   });
 });
 

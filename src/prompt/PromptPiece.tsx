@@ -27,7 +27,6 @@ import type {
   PromptPiece,
   PromptStyleChoice,
   PromptUnderlineStyle,
-  PromptWhen,
 } from '../ipc/promptDesign';
 import {
   Button,
@@ -40,12 +39,12 @@ import {
   PlusIcon,
   Segmented,
   Select,
-  type SegmentedOption,
   type SelectOption,
 } from '../ui';
 import { MenuSeparator } from '../ui/MenuSurface';
 import { focusUnderPointer } from '../ui/menuAim';
 import { CardMenu } from './CardMenu';
+import { groupLine, whenOptions } from './promptGroups';
 
 // The part you picked on your prompt. The name line says what it is and
 // what it reads now, with the part's own codes as you wrote them. The
@@ -85,24 +84,49 @@ function shownForm(format: PromptFormatName | null): PromptFormatName | null {
   return format === 'inset' || format === 'classic' ? 'bar' : format;
 }
 
-const WHEN_OPTIONS: SegmentedOption<PromptWhen>[] = [
-  { value: 'always', label: 'Always' },
-  { value: 'fight', label: 'In a fight' },
-  { value: 'not_fight', label: 'Out of a fight' },
-];
-
 interface PromptPieceProps {
   piece: PromptPiece;
   env: BandEnv;
   onEdit: (op: PromptEditOp) => void;
   onInsertValue: () => void;
+  /** The group the part sits in with other parts. */
+  group?: PromptPiece | null;
+  onPickGroup?: (() => void) | undefined;
+  /** Move Left (-1) and Right (1), or none where it cannot move. */
+  onMove?: (dir: -1 | 1) => void;
+  canMove?: { left: boolean; right: boolean };
+  /** What Remove does, when it takes more than the part, as the
+   *  condition it sits in alone. */
+  removeOp?: PromptEditOp | null;
+}
+
+/** Move Left and Right, beside Option with the arrow keys. */
+export function MoveRow({
+  onMove,
+  canMove,
+}: {
+  onMove: (dir: -1 | 1) => void;
+  canMove: { left: boolean; right: boolean };
+}) {
+  return (
+    <PieceRow label="Move">
+      <span className="pc-move">
+        <Button small disabled={!canMove.left} onClick={() => onMove(-1)}>
+          Left
+        </Button>
+        <Button small disabled={!canMove.right} onClick={() => onMove(1)}>
+          Right
+        </Button>
+      </span>
+    </PieceRow>
+  );
 }
 
 /** What a color paints: the text, its ground, or its underline. */
 type Layer = 'text' | 'background' | 'underline';
 
 /** One row of the part: a label column of 88 and its control. */
-function PieceRow({
+export function PieceRow({
   label,
   children,
   first = false,
@@ -129,7 +153,17 @@ function PieceRow({
   );
 }
 
-export function PromptPieceBody({ piece, env, onEdit, onInsertValue }: PromptPieceProps) {
+export function PromptPieceBody({
+  piece,
+  env,
+  onEdit,
+  onInsertValue,
+  group = null,
+  onPickGroup,
+  onMove,
+  canMove = { left: false, right: false },
+  removeOp = null,
+}: PromptPieceProps) {
   const rows = rowsOf(piece);
   const at = piece.piece;
   const palette = (index: number) => toHex(indexedRgb(index, env.palette));
@@ -146,6 +180,11 @@ export function PromptPieceBody({ piece, env, onEdit, onInsertValue }: PromptPie
     onEdit({ op: 'set_style', piece: at, style, on });
   const breaks = piece.kind === 'nl';
   const whenHint = breaks ? breakHint(piece.when) : null;
+  const value = piece.kind === 'value' || piece.kind === 'cur_max' || piece.kind === 'percent';
+  // In a group with other parts the group says when the part shows. A
+  // fight group still lets When take the part out of it.
+  const fightGroup = group?.when === 'fight' || group?.when === 'not_fight';
+  const showWhen = group === null || fightGroup;
   let first = true;
   const isFirst = () => {
     const was = first;
@@ -180,17 +219,35 @@ export function PromptPieceBody({ piece, env, onEdit, onInsertValue }: PromptPie
         </PieceRow>
       )}
       {rows.text && <TextRow piece={piece} first={isFirst()} onEdit={onEdit} />}
-      <PieceRow label="When" first={isFirst()}>
-        <Segmented
-          label="When"
-          className="pc-seg"
-          options={WHEN_OPTIONS.map((o) => ({ ...o, disabled: piece.when_fixed }))}
-          value={piece.when}
-          onChange={(when) => onEdit({ op: 'set_when', piece: at, when })}
-        />
-      </PieceRow>
-      {piece.when_fixed && <p className="pc-piece-hint">{WHEN_FIXED_HINT}</p>}
-      {whenHint && <p className="pc-piece-hint is-nowrap">{whenHint}</p>}
+      {group && (
+        <div className={cx('pc-piece-group', isFirst() && 'is-first')}>
+          <span className="pc-piece-group-line">{groupLine(group)}</span>
+          {onPickGroup && (
+            <Button small onClick={onPickGroup}>
+              Pick the group
+            </Button>
+          )}
+        </div>
+      )}
+      {showWhen && (
+        <PieceRow label="When" first={isFirst()}>
+          <Segmented
+            label="When"
+            className="pc-seg"
+            options={whenOptions(value, piece.when).map((o) => ({
+              ...o,
+              disabled: piece.when_fixed,
+            }))}
+            value={piece.when}
+            onChange={(when) => onEdit({ op: 'set_when', piece: at, when })}
+          />
+        </PieceRow>
+      )}
+      {showWhen && piece.when_fixed && <p className="pc-piece-hint">{WHEN_FIXED_HINT}</p>}
+      {showWhen && whenHint && <p className="pc-piece-hint is-nowrap">{whenHint}</p>}
+      {showWhen && piece.when === 'has' && piece.kind !== 'nl' && (
+        <p className="pc-piece-hint">Shows only while it has something to show.</p>
+      )}
       {rows.width && (
         <PieceRow label="Width" htmlFor={`pc-width-${at}`}>
           <NumberField
@@ -306,11 +363,12 @@ export function PromptPieceBody({ piece, env, onEdit, onInsertValue }: PromptPie
           onColor={paint('underline')}
         />
       )}
+      {onMove && <MoveRow onMove={onMove} canMove={canMove} />}
       <div className="pc-piece-actions">
         <Button icon={<PlusIcon />} onClick={onInsertValue}>
           Insert value…
         </Button>
-        <Button variant="danger" onClick={() => onEdit({ op: 'remove', piece: at })}>
+        <Button variant="danger" onClick={() => onEdit(removeOp ?? { op: 'remove', piece: at })}>
           Remove
         </Button>
       </div>
@@ -356,7 +414,7 @@ function ByValueSwatch({
  *  and Background rows are each one, so their swatches line up. A color
  *  by value no swatch shows, such as by another value, names itself in
  *  Custom. */
-function ColorRow({
+export function ColorRow({
   label,
   color,
   byValue,
