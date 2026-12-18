@@ -896,7 +896,13 @@ fn paths_and_affects_reach_any_packet() {
     packet(
         &mut vars,
         "Imm.Queues",
-        json!({"bugs": 3, "journals": {"unread": 2}}),
+        json!({
+            "bugs": 3,
+            "dcheck": 1,
+            "journals": {"unread": 2, "unawarded": 4},
+            "applications": {"unread": 1, "open": 5},
+            "overdue": {"applications": 1, "journals": 2, "dcheck": 0},
+        }),
     );
     assert_eq!(
         resolve(
@@ -920,7 +926,19 @@ fn paths_and_affects_reach_any_packet() {
     );
     assert_eq!(resolve(&vars, "gmcp:World.Time.hour"), Resolved::Missing);
     assert_eq!(resolve(&vars, "queue:bugs"), num(3));
-    assert_eq!(resolve(&vars, "queue:journals"), Resolved::Absent);
+    // The game sends applications and journals as two counts each. The
+    // name alone reads the count the Staff queues pane shows.
+    assert_eq!(resolve(&vars, "queue:journals"), num(2));
+    assert_eq!(resolve(&vars, "queue:applications"), num(5));
+    assert_eq!(resolve(&vars, "queue:apps"), num(5));
+    assert_eq!(resolve(&vars, "queue:Applications"), num(5));
+    assert_eq!(resolve(&vars, "queue:applications.unread"), num(1));
+    assert_eq!(resolve(&vars, "queue:journals.unawarded"), num(4));
+    assert_eq!(resolve(&vars, "queue:overdue"), num(3));
+    assert_eq!(resolve(&vars, "queue:overdue.apps"), num(1));
+    assert_eq!(resolve(&vars, "queue:descriptions"), num(1));
+    assert_eq!(resolve(&vars, "queue:bug"), num(3));
+    assert_eq!(resolve(&vars, "queue:ideas"), Resolved::Absent);
     assert_eq!(
         resolve(&vars, "aff:Bless"),
         Resolved::Value(Value::Ticks(6))
