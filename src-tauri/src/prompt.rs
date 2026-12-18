@@ -443,6 +443,7 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
             let options = RenderOptions {
                 placeholders: request.placeholders,
                 cols: request.cols,
+                every_condition: false,
             };
             let template = Template::parse(&request.template);
             let overrides = PromptPreview {
@@ -526,8 +527,13 @@ pub(crate) struct Edited {
     pub template: String,
     pub rendered: Rendered,
     /// Where the piece the edit acted on sits now, so the card keeps it
-    /// picked: the piece it changed or moved, or the one it added.
+    /// picked: the piece it changed or moved, or the one it added. For
+    /// an edit on several pieces, the first of them, or a group's
+    /// condition.
     pub piece: Option<usize>,
+    /// The last piece of an edit on several pieces, or a group's end.
+    /// The same as `piece` for an edit on one.
+    pub last: Option<usize>,
 }
 
 /// The body of [`prompt_edit`].
@@ -542,8 +548,8 @@ pub(crate) fn edit(
     let client = client_values(p, c, Instant::now());
     let live = c.prompt.vars.resolver(&client);
     let known = |field: &FieldRef| !matches!(live.resolve(field), Resolved::Unknown);
-    let (template, piece) =
-        vosh_prompt::card::edit::apply_at(template, op, &known).map_err(|e| e.0)?;
+    let (template, span) =
+        vosh_prompt::card::edit::apply_span(template, op, &known).map_err(|e| e.0)?;
     let options = RenderOptions {
         placeholders: true,
         ..RenderOptions::default()
@@ -552,7 +558,8 @@ pub(crate) fn edit(
     Ok(Edited {
         template,
         rendered,
-        piece,
+        piece: span.map(|(first, _)| first),
+        last: span.map(|(_, last)| last),
     })
 }
 

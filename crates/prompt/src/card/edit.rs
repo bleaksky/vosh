@@ -19,6 +19,7 @@
 mod doc;
 
 pub(crate) use doc::Doc;
+use doc::Follow;
 
 use std::fmt;
 
@@ -78,6 +79,34 @@ pub enum EditOp {
     /// Move a piece so it lands before piece `to`, counted before the
     /// move, or at the end when `to` is the number of pieces.
     Move { piece: usize, to: usize },
+    /// Show pieces `from` to `to` only while a condition holds, as one
+    /// group. When the two are a group's condition and its end, change
+    /// when the group shows, and Always takes the group apart and keeps
+    /// its parts. Has a value waits on `field`, or on the first value
+    /// among the pieces without it.
+    SetWhenAll {
+        from: usize,
+        to: usize,
+        when: When,
+        #[serde(default)]
+        field: Option<String>,
+    },
+    /// Give pieces `from` to `to` one color, in place of the colors they
+    /// had, on their text, ground or underline.
+    SetColorAll {
+        from: usize,
+        to: usize,
+        color: ColorChoice,
+        #[serde(default)]
+        background: bool,
+        #[serde(default)]
+        underline: bool,
+    },
+    /// Take out pieces `from` to `to`.
+    RemoveAll { from: usize, to: usize },
+    /// Move pieces `from` to `to` so they land before piece `dest`,
+    /// counted before the move.
+    MoveAll { from: usize, to: usize, dest: usize },
 }
 
 /// How a value shows.
@@ -208,6 +237,10 @@ pub enum When {
     Fight,
     /// `%{ifnot:fight}`.
     NotFight,
+    /// `%{if:x}`, while a value has something to show.
+    Has,
+    /// `%{ifnot:x}`, while a value has nothing to show.
+    Empty,
 }
 
 /// Why an edit changed nothing, as a sentence.
@@ -247,6 +280,18 @@ pub fn apply_at(
     op: &EditOp,
     known: &dyn Fn(&FieldRef) -> bool,
 ) -> Result<(String, Option<usize>), EditError> {
+    apply_span(template, op, known).map(|(text, span)| (text, span.map(|(first, _)| first)))
+}
+
+/// [`apply`], with the first and last piece of what the edit acted on in
+/// the new template: the pieces it changed or moved, the one it added,
+/// or the condition and end of a group it made. A group it took apart
+/// leaves its parts. None after a removal.
+pub fn apply_span(
+    template: &str,
+    op: &EditOp,
+    known: &dyn Fn(&FieldRef) -> bool,
+) -> Result<(String, Option<(usize, usize)>), EditError> {
     let parsed = Template::parse(template);
     let mut doc = Doc::of(&parsed);
     let before = doc.looks();
@@ -256,26 +301,41 @@ pub fn apply_at(
         | EditOp::SetStyle { piece, .. }
         | EditOp::SetWhen { piece, .. }
         | EditOp::SetText { piece, .. }
-        | EditOp::Move { piece, .. } => doc.pieces.get(*piece).map(|p| p.uid),
-        EditOp::Remove { .. } => None,
+        | EditOp::Move { piece, .. } => doc.pieces.get(*piece).map(|p| (p.uid, p.uid)),
+        EditOp::Remove { .. } | EditOp::RemoveAll { .. } => None,
         EditOp::InsertField { .. }
         | EditOp::InsertText { .. }
         | EditOp::InsertNl { .. }
-        | EditOp::InsertRight { .. } => Some(doc.next_uid),
+        | EditOp::InsertRight { .. } => Some((doc.next_uid, doc.next_uid)),
+        EditOp::SetWhenAll { from, to, .. }
+        | EditOp::SetColorAll { from, to, .. }
+        | EditOp::MoveAll { from, to, .. } => doc
+            .pieces
+            .get(*from)
+            .zip(doc.pieces.get(*to))
+            .map(|(a, b)| (a.uid, b.uid)),
     };
-    let edited = doc.run(op, known)?;
-    doc.repair(&before, edited);
+    let ran = doc.run(op, known)?;
+    doc.repair(&before, &ran.edited);
     let (text, starts) = doc.write()?;
-    let at = target
-        .and_then(|uid| doc.pieces.iter().position(|p| p.uid == uid))
-        .and_then(|index| starts.get(index).copied())
-        .and_then(|offset| {
-            Template::parse(&text)
-                .pieces()
-                .iter()
-                .position(|p| p.start <= offset && offset < p.end)
-        });
-    Ok((text, at))
+    let parsed = Template::parse(&text);
+    let find = |uid: usize| {
+        doc.pieces
+            .iter()
+            .position(|p| p.uid == uid)
+            .and_then(|index| starts.get(index).copied())
+            .and_then(|offset| {
+                parsed
+                    .pieces()
+                    .iter()
+                    .position(|p| p.start <= offset && offset < p.end)
+            })
+    };
+    let span = match ran.follow {
+        Follow::Span(span) => span,
+        Follow::Target => target,
+    };
+    Ok((text, span.and_then(|(a, b)| Some((find(a)?, find(b)?)))))
 }
 
 /// A field as the card names it, `hp`, `aff:sanctuary` or

@@ -203,8 +203,9 @@ fn a_bar_in_a_fight_section_reads_in_a_fight_with_its_own_color() {
 }
 
 #[test]
-fn a_fight_condition_outside_another_one_holds_the_part_in_place() {
-    // The default design's tank sits in %{if:tank} inside %{if:fight}.
+fn a_part_in_a_group_names_the_group_and_the_group_says_when() {
+    // The default design's tank sits in %{if:tank} with its colon, its
+    // gauge and a line break, inside %{if:fight}.
     let described = describe(
         &Template::parse(DEFAULT_DESIGN),
         &Sampled { fight: true },
@@ -215,8 +216,67 @@ fn a_fight_condition_outside_another_one_holds_the_part_in_place() {
         .iter()
         .find(|p| p.field.as_deref() == Some("tank"))
         .expect("the tank");
-    assert_eq!((tank.when, tank.when_fixed), (When::Fight, true));
+    assert_eq!((tank.when, tank.when_fixed), (When::Always, false));
     assert_eq!(tank.meta.as_deref(), Some("Brask"));
+    let group = &described.pieces[tank.group.expect("the tank's group")];
+    assert_eq!(group.kind, PieceKind::If);
+    assert_eq!(group.when, When::Has);
+    assert_eq!(group.when_field.as_deref(), Some("tank"));
+    assert_eq!(group.label, "Tank");
+    let end = group.pair.expect("the group ends");
+    assert_eq!(described.pieces[end].kind, PieceKind::End);
+    assert_eq!(described.pieces[end].pair, Some(group.piece));
+    // It waits on the tank, and its gauge could stand in.
+    let inner: Vec<&str> = group.inner.iter().map(|v| v.field.as_str()).collect();
+    assert_eq!(inner, ["tank", "tank_hp"]);
+    // The group sits in the fight group, which says In a fight.
+    let fight = &described.pieces[group.group.expect("the fight group")];
+    assert_eq!(
+        (fight.when, fight.when_field.as_deref()),
+        (When::Fight, None)
+    );
+    // The gauge and the space before it are a group of their own in it,
+    // which shows while the gauge has a value.
+    let gauge = described
+        .pieces
+        .iter()
+        .find(|p| p.field.as_deref() == Some("tank_hp"))
+        .expect("the gauge");
+    assert_eq!(gauge.when, When::Always);
+    let own = &described.pieces[gauge.group.expect("the gauge's group")];
+    assert_eq!(own.when, When::Has);
+    assert_eq!(own.when_field.as_deref(), Some("tank_hp"));
+    assert_eq!(own.group, Some(group.piece));
+    // A value alone in its condition shows while it has a value.
+    let alone = describe(
+        &Template::parse("<%{if:wizi}%wizi%{end}>"),
+        &Sampled { fight: false },
+        false,
+    );
+    let wizi = piece(&alone.pieces, "%wizi");
+    assert_eq!(
+        (wizi.when, wizi.when_field.as_deref()),
+        (When::Has, Some("wizi"))
+    );
+    assert_eq!(wizi.group, None);
+}
+
+#[test]
+fn every_part_says_what_it_draws_with_every_condition_holding() {
+    // Out of a fight the fight group draws nothing, yet each part in it
+    // still says what it draws, so the card can show it.
+    let described = describe(
+        &Template::parse("%{if:fight}[%opponent]%{end}%c_red%hp "),
+        &Sampled { fight: false },
+        false,
+    );
+    let drawn: Vec<&str> = described.pieces.iter().map(|p| p.drawn.as_str()).collect();
+    assert_eq!(drawn[1], "[");
+    assert!(!drawn[2].is_empty(), "{drawn:?}");
+    assert_eq!(drawn[3], "]");
+    let hp = piece(&described.pieces, "%c_red%hp");
+    assert_eq!(hp.drawn, "1020");
+    assert_eq!(hp.ink, vosh_prompt::render::SpanColor::Index { index: 1 });
 }
 
 #[test]
