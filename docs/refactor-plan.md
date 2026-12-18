@@ -2751,6 +2751,18 @@ In loadout mode the card of a trigger, an alias or a macro, and the card of many
 
 The three passed your check in the dev window that day, and they went into main.
 
+#### December 18. P1, parts and groups in the prompt card
+
+You asked on December 18 for a prompt card that is easier to change. Picking the right part and adding or moving parts were hard. Brackets around a value you do not always want could not be picked alone, and nothing hid them while the value was empty. Wizi and Incog show only when they are on, but the gray the game gives them could not be colored. Double and most other underlines did not draw. You approved the mockup that day, and P1 was built on feat/prompt-parts.
+
+The card has a Parts row under its head. It shows every part in order, in the colors it draws in, with a space as a dot. A group is boxed with what it waits on above it, and a part alone in a condition is boxed the same way. Click picks a part or a group's box, Shift click picks every part to the one you click with whole groups, and a drag moves what you picked. A + between two parts adds a value, text, a line break or a push to the right edge there.
+
+A group always means a condition, so there is no plain group. Its panel has When with Has a value, In a fight, Out of a fight and Always, which takes the group apart. With two values or more in it, Waits on picks the one it watches. Its Color replaces the colors of every part in it, so the gray of Same as the game gives way. Several parts that are not a group take one When, one Color, Move and Remove together, and Has a value makes them one group. A part in a group names the group and has Pick the group, with no When row unless the group waits on a fight. A value alone takes Has a value in its own When. Every panel has Move Left and Right. The engine adds four edits, `set_when_all`, `set_color_all`, `remove_all` and `move_all`, and `%{if:wizi}` with any value name.
+
+Two fixes came with it. `%{queue:applications}`, `apps` and the other staff queues read zero, because the game sends applications and journals as two counts each. A queue now reads the open or unread count, takes singular names and `apps`, and reads `applications.unread` and `journals.unawarded`. The pinned band and the card preview on a Mac drew a plain underline for every kind. They now draw double, curly, dotted and dashed underlines and their colors, as the terminal does.
+
+P1 waits for your check in the dev window.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
