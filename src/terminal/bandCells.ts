@@ -108,8 +108,7 @@ export function resolveCell(attrs: CellAttrs, env: BandEnv): BandCellLook {
   // xterm hides concealed text. The native grid draws it.
   if (attrs.hidden && env.renderer === 'xterm') color = 'transparent';
   const bold = env.renderer === 'native' && isBright(fgColor) ? env.brightBold : attrs.bold;
-  // The native grid draws one solid underline in the text color.
-  const styled = env.renderer === 'xterm';
+  // Both renderers draw each kind of underline in its own color.
   return {
     color,
     background,
@@ -118,11 +117,8 @@ export function resolveCell(attrs: CellAttrs, env: BandEnv): BandCellLook {
     underline:
       attrs.underline > 0
         ? {
-            style: styled ? UNDERLINE_STYLES[attrs.underline] : 'solid',
-            color:
-              styled && attrs.underlineColor
-                ? toHex(colorRgb(attrs.underlineColor, env.palette))
-                : null,
+            style: UNDERLINE_STYLES[attrs.underline],
+            color: attrs.underlineColor ? toHex(colorRgb(attrs.underlineColor, env.palette)) : null,
           }
         : null,
     strike: attrs.strike,

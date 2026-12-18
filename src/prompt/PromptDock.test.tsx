@@ -355,10 +355,16 @@ describe('cells and colors on the band', () => {
     expect(
       resolveCell({ ...PLAIN, fg: { kind: 'named', n: 9 } }, { ...native, brightBold: true }).bold,
     ).toBe(true);
-    // The native grid draws concealed text and one solid underline.
+    // The native grid draws concealed text, and each kind of underline in
+    // its own color, as xterm does.
     const hidden = resolveCell({ ...PLAIN, hidden: true, underline: 3 }, native);
     expect(hidden.color).toBe(NORD.fg);
-    expect(hidden.underline).toEqual({ style: 'solid', color: null });
+    expect(hidden.underline).toEqual({ style: 'wavy', color: null });
+    const red = { kind: 'rgb', r: 191, g: 97, b: 106 } as const;
+    expect(resolveCell({ ...PLAIN, underline: 2, underlineColor: red }, native).underline).toEqual({
+      style: 'double',
+      color: '#bf616a',
+    });
     expect(resolveCell({ ...PLAIN, hidden: true }, NORD).color).toBe('transparent');
   });
 
