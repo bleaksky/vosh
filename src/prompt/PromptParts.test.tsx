@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PromptPiece, PromptPieceKind } from '../ipc/promptDesign';
 import type { BandEnv } from '../terminal/bandCells';
 import { PromptGroupBody } from './PromptGroup';
-import { groupCaption, groupLine, whenOptions } from './promptGroups';
+import { groupCaption, groupLine, groupWaits, whenOptions } from './promptGroups';
 import { PromptParts } from './PromptParts';
 import { PromptPieceBody } from './PromptPiece';
 
@@ -128,8 +128,8 @@ const parts = (
 describe('the Parts row', () => {
   it('shows each part in order, a group boxed with what it waits on', () => {
     const html = parts();
-    expect(html).toContain('while Wizi has a value');
-    expect(html).toContain('while Health has a value');
+    expect(html).toContain('>if Wizi<');
+    expect(html).toContain('title="Shows while Health has a value"');
     // Codes take no cells and do not show.
     expect(html.match(/pc-parts-chip/g)).toHaveLength(6);
     // The gray the game gives Wizi shows on the terminal ground.
@@ -162,7 +162,8 @@ describe('the words for a group', () => {
   it('says what a group waits on', () => {
     expect(groupCaption({ when: 'fight', label: '' })).toBe('in a fight');
     expect(groupCaption({ when: 'not_fight', label: '' })).toBe('out of a fight');
-    expect(groupCaption({ when: 'has', label: 'Wizi' })).toBe('while Wizi has a value');
+    expect(groupCaption({ when: 'has', label: 'Wizi' })).toBe('if Wizi');
+    expect(groupWaits({ when: 'has', label: 'Wizi' })).toBe('Shows while Wizi has a value');
     expect(groupLine({ when: 'has', label: 'Incog' })).toBe(
       'This part is in a group that shows while Incog has a value.',
     );

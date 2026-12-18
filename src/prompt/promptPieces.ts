@@ -75,6 +75,20 @@ export function wholeGroups(pieces: readonly Paired[], a: number, b: number): [n
   return [from, to];
 }
 
+/** A Shift click on part `next.picked`: every part from what you picked
+ *  to it, with whole groups. With nothing picked, or a click that picked
+ *  nothing, the click alone. */
+export function extendPick(pieces: readonly Paired[], from: Pointing, next: Pointing): Pointing {
+  const span = pickedSpan(from);
+  if (span === null || next.picked === null) return next;
+  const [a, b] = wholeGroups(
+    pieces,
+    Math.min(span[0], next.picked),
+    Math.max(span[1], next.picked),
+  );
+  return a === b ? { picked: a, caret: null } : { picked: a, caret: null, last: b };
+}
+
 /** `from` to `to` are one group, its condition and its end. */
 export function isGroup(pieces: readonly Paired[], from: number, to: number): boolean {
   const open = pieces[from];

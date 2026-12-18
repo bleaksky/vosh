@@ -1,11 +1,17 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import type { BandEnv } from '../terminal/bandCells';
 import { indexedRgb, toHex } from '../theme/color';
 import type { PromptEditOp, PromptPiece, PromptSpanColor } from '../ipc/promptDesign';
 import { cx } from '../ui';
 import { MenuItem } from '../ui/MenuSurface';
 import { CardMenu } from './CardMenu';
-import { groupCaption } from './promptGroups';
+import { groupCaption, groupWaits } from './promptGroups';
 import {
   dropOp,
   isGroup,
@@ -132,6 +138,22 @@ export function PromptParts({ pieces, pointing, env, onPoint, onEdit, onAdd }: P
     onPoint(from === to ? { picked: from, caret: null } : { picked: from, caret: null, last: to });
   };
 
+  // What you picked, here or on your prompt, scrolls into the row's view.
+  const first = span?.[0] ?? null;
+  useEffect(() => {
+    const host = strip.current;
+    if (!host || first === null) return;
+    const el = host.querySelector<HTMLElement>(`[data-piece="${first}"], [data-group="${first}"]`);
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const view = host.getBoundingClientRect();
+    // The caption of a group sits 15 above its box.
+    const top = box.top - view.top - 18;
+    const bottom = box.bottom - view.bottom + 4;
+    if (top < 0) host.scrollTop += top;
+    else if (bottom > 0) host.scrollTop += Math.min(bottom, top);
+  }, [first]);
+
   /** The place nearest the pointer, from the places between parts. */
   const placeAt = (x: number, y: number): number | null => {
     const host = strip.current;
@@ -214,6 +236,7 @@ export function PromptParts({ pieces, pointing, env, onPoint, onEdit, onAdd }: P
     return (
       <span
         key={`p${piece.piece}`}
+        data-piece={piece.piece}
         role="button"
         tabIndex={-1}
         className={cx(
@@ -265,9 +288,11 @@ export function PromptParts({ pieces, pointing, env, onPoint, onEdit, onAdd }: P
         out.push(
           <span
             key={`g${open}`}
+            data-group={open}
             className={cx('pc-parts-group', picked && 'is-picked', moving && 'is-moving')}
             role="group"
-            aria-label={`Group ${groupCaption(node.open)}`}
+            aria-label={`Group. ${groupWaits(node.open)}`}
+            title={groupWaits(node.open)}
             onPointerDown={(e) => {
               if ((e.target as HTMLElement).closest('.pc-parts-chip, .pc-parts-place')) return;
               startDrag(e, lone ?? open, lone ?? node.close);
@@ -278,7 +303,7 @@ export function PromptParts({ pieces, pointing, env, onPoint, onEdit, onAdd }: P
             }}
           >
             <span className="pc-parts-caption">{groupCaption(node.open)}</span>
-            {level(node.children, open + 1, `g${open}`)}
+            <span className="pc-parts-box">{level(node.children, open + 1, `g${open}`)}</span>
           </span>,
         );
       }

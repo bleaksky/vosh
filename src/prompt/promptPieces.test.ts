@@ -11,6 +11,7 @@ import {
   deleteOp,
   dockMapper,
   dropOp,
+  extendPick,
   endPlace,
   insertOps,
   insertPlace,
@@ -195,6 +196,24 @@ describe('picking several parts and groups', () => {
     expect(wholeGroups(design, 2, 4)).toEqual([2, 4]);
     expect(isGroup(design, 1, 5)).toBe(true);
     expect(isGroup(design, 0, 5)).toBe(false);
+  });
+
+  it('picks from what you picked to a Shift click on your prompt', () => {
+    const design = grouped();
+    expect(extendPick(design, { picked: 0, caret: null }, { picked: 3, caret: null })).toEqual({
+      picked: 0,
+      caret: null,
+      last: 5,
+    });
+    // Nothing picked, or a click between parts: the click alone.
+    expect(extendPick(design, { picked: null, caret: 2 }, { picked: 9, caret: null })).toEqual({
+      picked: 9,
+      caret: null,
+    });
+    expect(extendPick(design, { picked: 0, caret: null }, { picked: null, caret: 4 })).toEqual({
+      picked: null,
+      caret: 4,
+    });
   });
 
   it('takes a part with the condition it sits in alone', () => {

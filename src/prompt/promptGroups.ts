@@ -5,19 +5,35 @@
 import type { PromptPiece, PromptWhen } from '../ipc/promptDesign';
 import type { SegmentedOption } from '../ui';
 
-/** What a group's box says it waits on. */
+/** What a group's box says it waits on, short to fit over the box. */
 export function groupCaption(open: Pick<PromptPiece, 'when' | 'label'>): string {
   switch (open.when) {
     case 'has':
-      return `while ${open.label} has a value`;
+      return `if ${open.label}`;
     case 'empty':
-      return `while ${open.label} is empty`;
+      return `if no ${open.label}`;
     case 'fight':
       return 'in a fight';
     case 'not_fight':
       return 'out of a fight';
     default:
       return 'always';
+  }
+}
+
+/** What a group waits on, in full, for a box's tooltip and a reader. */
+export function groupWaits(open: Pick<PromptPiece, 'when' | 'label'>): string {
+  switch (open.when) {
+    case 'has':
+      return `Shows while ${open.label} has a value`;
+    case 'empty':
+      return `Shows while ${open.label} is empty`;
+    case 'fight':
+      return 'Shows in a fight';
+    case 'not_fight':
+      return 'Shows out of a fight';
+    default:
+      return 'Always shows';
   }
 }
 

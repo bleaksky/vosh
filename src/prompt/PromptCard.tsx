@@ -29,6 +29,7 @@ import {
   NOWHERE,
   pickAnnouncement,
   pickable,
+  extendPick,
   pickedSeveral,
   step as stepPick,
   type Pointing,
@@ -726,9 +727,9 @@ export function PromptCard({
           raw={marksOnPrompt ? null : raw}
           screen={marksOnPrompt ? null : screen}
           refresh={refresh}
-          onPoint={(next) => {
+          onPoint={(next, shift) => {
             if (view === 'text') setView('design');
-            setPointing(next);
+            setPointing(shift ? extendPick(pieces, pointing, next) : next);
           }}
           card={() => cardRef.current}
         />

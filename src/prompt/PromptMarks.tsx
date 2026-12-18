@@ -54,7 +54,9 @@ interface PromptMarksProps {
    *  on another game. */
   screen: ScreenAsk | null;
   refresh: number;
-  onPoint: (pointing: Pointing) => void;
+  /** A click picked a part or placed the caret, with Shift held to pick
+   *  every part from the one picked to it. */
+  onPoint: (pointing: Pointing, shift?: boolean) => void;
   /** The card, whose own clicks are its own. */
   card: () => HTMLElement | null;
 }
@@ -306,7 +308,7 @@ export function PromptMarks({
       e.preventDefault();
     };
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target instanceof Element ? e.target : null;
       // The card, its menus and dialogs, and a line break mark handle
       // their own presses.
@@ -322,7 +324,7 @@ export function PromptMarks({
       swallow(e);
       window.addEventListener('mouseup', swallow, { capture: true, once: true });
       window.addEventListener('click', swallow, { capture: true, once: true });
-      pointRef.current(hit);
+      pointRef.current(hit, e.shiftKey);
       card()?.focus({ preventScroll: true });
     };
     // xterm starts a selection on mousedown, which a page may still send
@@ -366,7 +368,7 @@ export function PromptMarks({
           onPointerDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            onPoint({ picked: r.piece, caret: null });
+            onPoint({ picked: r.piece, caret: null }, e.shiftKey);
             card()?.focus({ preventScroll: true });
           }}
         >
