@@ -266,6 +266,58 @@ export const MATCH_MODE_DESCRIPTIONS: Readonly<Record<MatchMode, string>> = {
   regex: 'A regular expression. Groups fill $1 and on.',
 };
 
+/** The variables `pattern` names in `mode`, each once, in order, read
+ *  as the store reads them. In Regex a `$` before a letter, `_` or `{`
+ *  starts a name, and a `\$` or a `$` inside `[ ]` does not. In Text and
+ *  Starts with, `$$` is one `$` of the line. */
+export function patternVarNames(pattern: string, mode: MatchMode): string[] {
+  const names: string[] = [];
+  const name = /^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/;
+  let depth = 0;
+  let opened = 0;
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (mode === 'regex') {
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === '[') {
+        if (depth === 0) opened = i;
+        depth++;
+        continue;
+      }
+      if (ch === ']' && depth > 0) {
+        const first = i === opened + 1 || (i === opened + 2 && pattern[opened + 1] === '^');
+        if (!(depth === 1 && first)) depth--;
+        continue;
+      }
+      if (depth > 0) continue;
+    } else if (pattern.startsWith('$$', i)) {
+      i++;
+      continue;
+    }
+    if (ch !== '$') continue;
+    const m = name.exec(pattern.slice(i));
+    if (!m) continue;
+    const found = m[1] ?? m[2];
+    if (!names.includes(found)) names.push(found);
+    i += m[0].length - 1;
+  }
+  return names;
+}
+
+/** The line under a pattern that names variables, or null. */
+export function patternVarsNote(names: readonly string[]): string | null {
+  if (names.length === 0) return null;
+  const listed = names.map((n) => `$${n}`);
+  if (listed.length === 1) {
+    return `Uses ${listed[0]} as each line comes in. While ${listed[0]} is empty, this pattern matches nothing.`;
+  }
+  const all = `${listed.slice(0, -1).join(', ')} and ${listed[listed.length - 1]}`;
+  return `Uses ${all} as each line comes in. While one of them is empty, this pattern matches nothing.`;
+}
+
 /** The mode the Pattern row shows: the main row's, or Regex when it has
  *  none, as the store reads a row with no mode. */
 export function triggerMode(trigger: TriggerRecord): MatchMode {

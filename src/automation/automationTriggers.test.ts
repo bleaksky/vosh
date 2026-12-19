@@ -22,6 +22,8 @@ import {
   highlightOf,
   normalizeTrigger,
   patternSource,
+  patternVarNames,
+  patternVarsNote,
   replaceTemplateOf,
   TRIGGER_STYLE_OPTIONS,
   triggerForSave,
@@ -695,5 +697,28 @@ describe('saving triggers', () => {
     const writes = vi.fn(store.api.importTriggers);
     await setTriggerGroups(new Map([['flee', 'mine']]), { ...store.api, importTriggers: writes });
     expect(writes).not.toHaveBeenCalled();
+  });
+});
+
+describe('variables in a pattern', () => {
+  it('finds each name once, in the way each mode reads it', () => {
+    expect(patternVarNames('$leader leaves north.', 'text')).toEqual(['leader']);
+    expect(patternVarNames('${leader} and $foes[1] see $leader', 'starts_with')).toEqual([
+      'leader',
+      'foes',
+    ]);
+    expect(patternVarNames('costs $$gold or $5', 'text')).toEqual([]);
+    expect(patternVarNames('^$leader (leaves|arrives)$', 'regex')).toEqual(['leader']);
+    expect(patternVarNames('north\\.$|\\$gold|[$]tag|[]$]x', 'regex')).toEqual([]);
+  });
+
+  it('says what the pattern does in a plain line', () => {
+    expect(patternVarsNote([])).toBeNull();
+    expect(patternVarsNote(['leader'])).toBe(
+      'Uses $leader as each line comes in. While $leader is empty, this pattern matches nothing.',
+    );
+    expect(patternVarsNote(['leader', 'foes', 'dir'])).toBe(
+      'Uses $leader, $foes and $dir as each line comes in. While one of them is empty, this pattern matches nothing.',
+    );
   });
 });
