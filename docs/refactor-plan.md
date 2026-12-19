@@ -2761,6 +2761,10 @@ A group always means a condition, so there is no plain group. Its panel has When
 
 Two fixes came with it. `%{queue:applications}`, `apps` and the other staff queues read zero, because the game sends applications and journals as two counts each. A queue now reads the open or unread count, takes singular names and `apps`, and reads `applications.unread` and `journals.unawarded`. The pinned band and the card preview on a Mac drew a plain underline for every kind. They now draw double, curly, dotted and dashed underlines and their colors, as the terminal does.
 
+You found the Parts row still hard to edit, and on December 18 you chose the third of four editors on a mockup page, your design as text with values as chips. It takes the place of the Parts row. The card shows your design as text you type into, in your terminal colors, with a space as a dot. A value is a chip that reads its name and form, such as Health bar or Mana %. A group shows a tag before it, such as Only with Tank or Only in a fight, and End after it. Typing % opens the values that match the name you type, and Return adds the one you pick. A toolbar adds a value, makes a group with Show only, colors and styles a range, and adds a line break or a push to the right edge. Drag, Shift click, double click and triple click select as in a text editor, and cut, copy, paste and undo work. A Preview line under the editor draws your prompt with the parts you selected marked, and a click on it selects that part. The panel for what you selected sits under the editor. The engine gained four edits for this, Cut, Paste, a style over a range and a Batch that splits text and runs several edits as one undo. You asked for words in plain STE100, so the tags, the toolbar and Help 9.3 use plain words.
+
+The card keeps one size while you edit, 880 wide and 660 high, less in a short window, and its panel scrolls inside it. Before, the card grew and shrank with its panel. Its bottom stays over your prompt, so its top moved, and a drag across the editor selected another part on each move.
+
 P1 waits for your check in the dev window.
 
 ## Part 5. Decisions for you
