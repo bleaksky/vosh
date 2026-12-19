@@ -83,24 +83,25 @@ export function useDesignEdits(
   /** Make `ops` one after another on the design as it stands, save the
    *  result once, and follow the part the first one acted on: pick it,
    *  or with `caret`, put the caret past it, or with `inside`, pick the
-   *  part right inside the condition it moved with. `made` hears the design
-   *  before and after, where that part landed, and whether the design
-   *  followed the game before. Edits queue, so typing fast loses no
-   *  character. */
+   *  part right inside the condition it moved with, or with `none`, leave
+   *  the pick to the caller. `made` hears the design before and after,
+   *  where that part landed, and whether the design followed the game
+   *  before. Edits queue, so typing fast loses no character. The promise
+   *  brings the parts of the new design, or null when the edit failed. */
   const edit = (
     ops: PromptEditOp[],
-    follow: 'pick' | 'caret' | 'inside' = 'pick',
+    follow: 'pick' | 'caret' | 'inside' | 'none' = 'pick',
     made?: (change: {
       before: string;
       after: string;
       landed: number | null;
       mirror: boolean;
     }) => void,
-  ) => {
-    edits.current = edits.current.then(async () => {
+  ): Promise<PromptDescribed | null> => {
+    const job = edits.current.then(async (): Promise<PromptDescribed | null> => {
       const base = latest.current;
       const at = opens.current;
-      if (!base || ops.length === 0) return;
+      if (!base || ops.length === 0) return null;
       try {
         let text = base.template;
         let landed: number | null = null;
@@ -131,7 +132,7 @@ export function useDesignEdits(
         ).catch(() => null);
         // Another profile became active meanwhile, so the edit was for a
         // table the card no longer shows.
-        if (at !== opens.current) return;
+        if (at !== opens.current) return null;
         // The table can change meanwhile, as when you pick a place, so
         // the new design goes on it as it stands.
         const edited = editedTable(base, latest.current, text);
@@ -139,7 +140,9 @@ export function useDesignEdits(
         if (data) setDescribed({ template: text, data });
         made?.({ before: base.template, after: text, landed, mirror: base.mirror });
         const first = ops[0];
-        if (landed === null || first.op === 'remove') {
+        if (follow === 'none') {
+          // The caller picks.
+        } else if (landed === null || first.op === 'remove') {
           setPointing({ picked: null, caret: caretAfter(first, null) });
         } else if (follow === 'caret') {
           setPointing({ picked: null, caret: caretAfter(first, landed) });
@@ -153,10 +156,14 @@ export function useDesignEdits(
         } else {
           setPointing({ picked: landed, caret: null });
         }
+        return data;
       } catch (e) {
         pushToast({ kind: 'error', message: errorText(e) });
+        return null;
       }
     });
+    edits.current = job;
+    return job;
   };
 
   /** Put the design back as it was before move `back`, following the

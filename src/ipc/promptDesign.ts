@@ -228,7 +228,25 @@ export type PromptEditOp =
   | { op: 'remove_all'; from: number; to: number }
   /** Pieces `from` to `to` land before piece `dest`, counted before the
    *  move. */
-  | { op: 'move_all'; from: number; to: number; dest: number };
+  | { op: 'move_all'; from: number; to: number; dest: number }
+  /** Pieces `from` to `to` go as a text editor takes them out: a
+   *  condition or end among them takes its other half, and a group left
+   *  with nothing in it goes too. */
+  | { op: 'cut'; from: number; to: number }
+  /** One style on or off for each piece from `from` to `to` that shows. */
+  | { op: 'set_style_all'; from: number; to: number; style: PromptStyleChoice; on: boolean }
+  /** The pieces of `template`, design text, go in before piece `at`. */
+  | { op: 'paste'; at: number; template: string }
+  /** Text pieces split at each spot, then `ops` run in one pass. The
+   *  spots count pieces before the split, the ops after it. */
+  | { op: 'batch'; split: PromptSpot[]; ops: PromptEditOp[] };
+
+/** A place for the text editor: piece `piece`, and in a text piece,
+ *  `offset` characters into it. */
+export interface PromptSpot {
+  piece: number;
+  offset: number;
+}
 
 /** A design after an edit, drawn with the live values and placeholders. */
 export interface PromptEdited {

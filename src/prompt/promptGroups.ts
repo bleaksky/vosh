@@ -81,3 +81,19 @@ export function groupHint(open: PromptPiece): string {
       return apart;
   }
 }
+
+/** What the tag before a group says. */
+export function tagText(open: Pick<PromptPiece, 'when' | 'label'>): string {
+  switch (open.when) {
+    case 'has':
+      return `Only with ${open.label}`;
+    case 'empty':
+      return `Only without ${open.label}`;
+    case 'fight':
+      return 'Only in a fight';
+    case 'not_fight':
+      return 'Only out of a fight';
+    default:
+      return 'Group';
+  }
+}

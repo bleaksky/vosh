@@ -31,6 +31,7 @@ import {
   pickable,
   extendPick,
   pickedSeveral,
+  pickedSpan,
   step as stepPick,
   type Pointing,
 } from './promptPieces';
@@ -70,11 +71,14 @@ import { useDesignEdits } from './useDesignEdits';
 import { useCellWidth, useLabelMeasure } from '../lib/useCellWidth';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import type { TerminalHandle } from '../terminal/terminalHandle';
-import { Button, CloseIcon, IconButton, MoreIcon } from '../ui';
+import { Button, CloseIcon, cx, IconButton, MoreIcon } from '../ui';
 import { MenuItem, MenuSeparator } from '../ui/MenuSurface';
 import { CardMenu } from './CardMenu';
 import { PromptMarks } from './PromptMarks';
-import { PromptParts, type AddKind } from './PromptParts';
+import { PromptChips } from './PromptChips';
+import { PromptPreviewLines } from './PromptPreviewLines';
+import { useChipEditor } from './useChipEditor';
+import { breakPlan, typePlan, valuePlan } from './chipEdit';
 import { restBody } from './promptRest';
 
 // The prompt card. It opens from the terminal menu on any row, the
@@ -391,6 +395,9 @@ export function PromptCard({
   // part you work on never blinks away or loses focus.
   const pieces = useMemo(() => described?.data.pieces ?? [], [described]);
   const fresh = described?.template === template;
+  // The editor's caret and selection, kept here so they wait while
+  // Insert value… is open.
+  const chips = useChipEditor(pieces, pointing, setPointing, (ops) => edit(ops, 'none'));
   // A part the design no longer has is no longer picked, nor parts or a
   // group past its end.
   useEffect(() => {
@@ -527,6 +534,10 @@ export function PromptCard({
       return;
     }
     setView('design');
+    if (designing) {
+      chips.run((m) => valuePlan(m.units, m.pieces, m.sel, field, format));
+      return;
+    }
     edit(insertOps(pieces, place, field, format));
   };
 
@@ -539,6 +550,14 @@ export function PromptCard({
       return;
     }
     setView('design');
+    if (designing && id !== 'nl_fight') {
+      chips.run((m) =>
+        id === 'space'
+          ? typePlan(m.units, m.pieces, m.sel, ' ')
+          : breakPlan(m.units, m.pieces, m.sel, id),
+      );
+      return;
+    }
     if (id === 'space') {
       edit([{ op: 'insert_text', at: place, text: ' ' }], 'caret');
     } else if (id === 'nl') {
@@ -603,27 +622,6 @@ export function PromptCard({
     view === 'design' && pointing.picked !== null && !pickedSeveral(pointing)
       ? (pieces.find((p) => p.piece === pointing.picked) ?? null)
       : null;
-
-  /** What the + between two parts adds at place `at`. */
-  const addAt = (kind: AddKind, at: number) => {
-    switch (kind) {
-      case 'value':
-        setPointing({ picked: null, caret: at });
-        openPicker('design');
-        return;
-      case 'text':
-        // The caret waits there, and what you type goes in.
-        setPointing({ picked: null, caret: at });
-        cardRef.current?.focus({ preventScroll: true });
-        return;
-      case 'nl':
-        edit([{ op: 'insert_nl', at }]);
-        return;
-      case 'right':
-        edit([{ op: 'insert_right', at }]);
-        return;
-    }
-  };
 
   let body: ReactNode = null;
   if (config && step) {
@@ -736,7 +734,7 @@ export function PromptCard({
       )}
       <div
         ref={cardRef}
-        className="pc-card st-controls"
+        className={cx('pc-card st-controls', designing && !vitals && 'is-wide')}
         role="dialog"
         aria-label={title}
         tabIndex={-1}
@@ -761,16 +759,30 @@ export function PromptCard({
       >
         {header}
         <div className="pc-rule" aria-hidden="true" />
-        {designing && view === 'design' && pieces.length > 0 && (
+        {designing && view === 'design' && (
           <>
-            <PromptParts
+            <PromptChips
               pieces={pieces}
-              pointing={pointing}
+              units={chips.units}
+              sel={chips.sel}
               env={env}
-              onPoint={setPointing}
-              onEdit={(op) => edit([op])}
-              onAdd={addAt}
+              state={state}
+              onSelect={chips.select}
+              run={chips.run}
+              onUndo={takeBack}
             />
+            {config && (
+              <PromptPreviewLines
+                template={config.template}
+                preview={drawn}
+                session={session}
+                env={env}
+                cellW={cellW}
+                refresh={refresh}
+                picked={pickedSpan(pointing)}
+                onPick={(piece) => setPointing({ picked: piece, caret: null })}
+              />
+            )}
             <div className="pc-rule" aria-hidden="true" />
           </>
         )}

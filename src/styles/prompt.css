@@ -1193,182 +1193,325 @@
   text-decoration-skip-ink: none;
 }
 
-/* The Parts row: every part of your design in order, in its own colors
-   on the terminal's ground, a group boxed with what it waits on above
-   it. A place between parts shows a + under the pointer, the caret in
-   the accent, and where a drag lands as an accent bar. */
-.pc-parts {
+/* The card is wider while it edits your design, so a long prompt fits
+   the editor in a few rows. */
+/* The editor card keeps one size, whatever you select or change. The
+   panel under the editor scrolls inside it. A card that grew with its
+   panel moved its top, since its bottom stays over your prompt, and a
+   drag across the editor then selected another part on each move. The
+   max height useCardPlace sets still wins in a short window. */
+.pc-card.is-wide {
+  width: 880px;
+  max-width: calc(100vw - 24px);
+  height: 660px;
+}
+
+.pc-card.is-wide > .pc-chips,
+.pc-card.is-wide > .pc-live {
   flex: none;
-  padding: 10px 16px 12px;
 }
 
-.pc-parts-head {
+.pc-card.is-wide > .pc-body {
+  flex: 1 1 auto;
+}
+
+/* The editor: a toolbar over your design as text you type into, in the
+   terminal's face on its ground. A value is a chip that reads its name,
+   a group a tag before it and End after it, and a space a faint dot.
+   The caret and a selection are in the accent. */
+.pc-chips {
+  position: relative;
+  padding: 10px 16px 0;
+}
+
+.pc-tools {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 6px;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
 }
 
-.pc-parts-title {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--secondary);
+.pc-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
 }
 
-.pc-parts-tip {
-  font-size: 11px;
-  line-height: 15px;
+.pc-tool.is-wide {
+  padding: 0 10px;
+}
+
+.pc-tool:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.pc-tool[aria-pressed='true'] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.pc-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pc-tool > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pc-tool-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.pc-tool-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.pc-tools-gap {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--sep);
+}
+
+.pc-tools-hint {
+  margin-left: auto;
   color: var(--tertiary);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-/* Tall enough for a design of three or four lines, and it scrolls past
-   that, with room for the ring of a part you picked. */
-.pc-parts-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  row-gap: 6px;
-  max-height: 232px;
-  padding: 2px;
-  margin: -2px;
+.pc-tools-hint kbd {
+  padding: 0 4px;
+  border-radius: var(--r-key);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-family: var(--font-mud);
+  font-size: 11px;
+}
+
+.pc-chips-box {
+  position: relative;
+}
+
+.pc-chips-field {
+  min-height: 52px;
+  max-height: 196px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--edge);
   overflow-y: auto;
   font-family: var(--font-mud);
   font-variant-ligatures: none;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 26px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   user-select: none;
+  cursor: text;
 }
 
-.pc-parts-strip.is-dragging {
-  cursor: grabbing;
+.pc-chips-box.is-focused .pc-chips-field {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.pc-parts-chip {
-  flex: none;
-  padding: 1px 4px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--edge);
-  white-space: pre;
-  cursor: pointer;
+.pc-ed-ch {
+  position: relative;
 }
 
-.pc-parts-chip.is-blank,
-.pc-parts-chip.is-name {
+.pc-ed-ch.is-space::after {
+  content: '\00b7';
+  position: absolute;
+  inset: 0;
+  text-align: center;
   color: var(--tertiary);
-}
-
-.pc-parts-chip.is-name {
-  font-family: var(--font-ui);
-  font-size: 12px;
-}
-
-/* A part you picked keeps the colors it draws in, ringed in the accent. */
-.pc-parts-chip.is-picked {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.pc-parts-chip.is-moving,
-.pc-parts-group.is-moving {
   opacity: 0.4;
 }
 
-/* A group: what it waits on, then its parts boxed. The group is as wide
-   as the wider of the two, and leaves room for the places either side of
-   it, so it never wraps past them. */
-.pc-parts-group {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  max-width: calc(100% - 12px);
+.pc-ed-ch.is-sel,
+.pc-ed-nl.is-sel {
+  background: var(--mark-tint);
+}
+
+.pc-ed-chip,
+.pc-ed-tag {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: 1px;
+  cursor: default;
+}
+
+.pc-ed-chip {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--key-ring);
+}
+
+.pc-ed-chip.is-mark {
+  color: var(--secondary);
+}
+
+.pc-ed-chip.is-unknown {
+  color: var(--warn-text);
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+.pc-ed-tag {
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--mark-tint);
   cursor: pointer;
 }
 
-/* Never wider than its box: a caption longer than the box ends in an
-   ellipsis, and the box's tooltip reads it in full. */
-.pc-parts-caption {
-  box-sizing: border-box;
+.pc-ed-chip.is-sel,
+.pc-ed-tag.is-sel {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.pc-chips-field .is-lit:not(.is-sel) {
+  background: var(--accent-soft);
+}
+
+.pc-ed-nl {
+  padding: 0 2px;
+  color: var(--tertiary);
+}
+
+.pc-chips-caret {
+  display: inline-block;
   width: 0;
-  min-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0 4px 2px;
+  height: 18px;
+  margin-right: -2px;
+  border-left: 2px solid var(--accent);
+  vertical-align: -4px;
+  animation: pc-blink 1.06s steps(1) infinite;
+}
+
+@keyframes pc-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-chips-caret {
+    animation: none;
+  }
+}
+
+.pc-chips-query {
+  color: var(--accent);
+}
+
+.pc-chips-empty {
+  color: var(--tertiary);
   font-family: var(--font-ui);
-  font-size: 10.5px;
-  line-height: 13px;
-  color: var(--secondary);
+}
+
+/* The field that takes your keys. It holds the text of a selection, so
+   a copy reads it, and shows nothing. */
+.pc-chips-keys {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The values typing % lists, under what you typed. */
+.pc-chips-menu {
+  position: absolute;
+  z-index: 2;
+  min-width: 280px;
+  max-width: 380px;
+  padding: 4px;
+  border-radius: var(--r-float);
+  background: var(--raised);
+  box-shadow: var(--shadow-float);
+}
+
+.pc-chips-menu-head,
+.pc-chips-menu-none {
+  padding: 4px 8px;
+  color: var(--tertiary);
+  font-size: 12px;
+}
+
+.pc-chips-menu-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 8px;
+  border-radius: var(--r-row);
+  cursor: default;
+}
+
+.pc-chips-menu-row.is-hi {
+  background: var(--hover);
+}
+
+.pc-chips-menu-now {
+  color: var(--tertiary);
+  font-family: var(--font-mud);
   white-space: nowrap;
 }
 
-.pc-parts-box {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  max-width: 100%;
-  padding: 3px 2px;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 1px var(--edge);
-  box-sizing: border-box;
+/* Your prompt as it draws, under the editor. */
+.pc-live {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
 }
 
-.pc-parts-group.is-picked > .pc-parts-box {
-  background: var(--mark-tint);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.pc-parts-group.is-picked > .pc-parts-caption {
-  color: var(--accent);
-}
-
-/* A place between two parts. Six wide, so the parts sit close, with its
-   + drawn over its neighbors while the pointer is on it. */
-.pc-parts-place {
-  position: relative;
+.pc-live-label {
   flex: none;
-  align-self: stretch;
-  width: 6px;
-  min-height: 20px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+  color: var(--secondary);
+  line-height: 18px;
 }
 
-.pc-parts-place > span {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  transform: translate(-50%, -50%);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 600;
-  text-align: center;
-  color: var(--accent);
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  z-index: 1;
+.pc-live-lines {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
 }
 
-.pc-parts-strip:not(.is-dragging) .pc-parts-place:hover > span,
-.pc-parts-place.is-open > span {
-  display: block;
-}
-
-.pc-parts-place.is-caret::after,
-.pc-parts-place.is-drop::after {
-  content: '';
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 2px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
+.pc-live-row {
+  cursor: default;
 }
 
 /* The group a part sits in, above its rows, with Pick the group. */
