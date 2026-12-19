@@ -2765,7 +2765,7 @@ You found the Parts row still hard to edit, and on December 18 you chose the thi
 
 The card keeps one size while you edit, 880 wide and 660 high, less in a short window, and its panel scrolls inside it. Before, the card grew and shrank with its panel. Its bottom stays over your prompt, so its top moved, and a drag across the editor selected another part on each move.
 
-P1 waits for your check in the dev window.
+Your first try in the dev window found two things. A click left the editor selecting as the pointer moved, because the card stopped the mouseup before the window heard it, and the editor now listens in the capture phase. The chips and tags now use your terminal font, as the text you type does. P1 passed your check in the dev window on December 19 and went into main that day.
 
 ## Part 5. Decisions for you
 
