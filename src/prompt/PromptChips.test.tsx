@@ -14,6 +14,9 @@ import type { ChipModel } from './useChipEditor';
 // element, since this DOM sends no events.
 
 const doc = new FakeDocument();
+// What the editor listens for on the window, as a drag follows the
+// pointer there.
+const listening: { type: string; fn: (e?: unknown) => void; capture: boolean }[] = [];
 let createRoot: typeof import('react-dom/client').createRoot;
 let PromptChips: typeof import('./PromptChips').PromptChips;
 
@@ -24,8 +27,13 @@ beforeAll(async () => {
     document: doc,
     location: { protocol: 'about:' },
     HTMLIFrameElement: class {},
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type: string, fn: Handler, capture?: boolean) {
+      listening.push({ type, fn, capture: capture === true });
+    },
+    removeEventListener(type: string, fn: Handler) {
+      const at = listening.findIndex((l) => l.type === type && l.fn === fn);
+      if (at >= 0) listening.splice(at, 1);
+    },
     setTimeout: globalThis.setTimeout.bind(globalThis),
     clearTimeout: globalThis.clearTimeout.bind(globalThis),
   });
@@ -182,7 +190,8 @@ async function mount() {
       }),
     );
   };
-  return { host, made, keys, type, press };
+  const field = findAll(host, (el) => el.getAttribute('role') === 'textbox')[0];
+  return { host, made, keys, type, press, field };
 }
 
 describe('the prompt editor', () => {
@@ -224,5 +233,24 @@ describe('the prompt editor', () => {
     await type('%');
     await type(' ');
     expect(made[0].ops).toEqual([{ op: 'set_text', piece: 0, text: 'H % ' }]);
+  });
+
+  it('ends a drag when the button comes up, though the card stops the mouseup', async () => {
+    const { field } = await mount();
+    const down = {
+      button: 0,
+      detail: 1,
+      shiftKey: false,
+      clientX: 12,
+      clientY: 22,
+      target: field,
+      preventDefault() {},
+    };
+    await act(async () => on(field).onMouseDown(down));
+    const up = listening.find((l) => l.type === 'mouseup');
+    expect(up?.capture).toBe(true);
+    const move = listening.find((l) => l.type === 'mousemove');
+    await act(async () => move?.fn({ buttons: 0, clientX: 40, clientY: 40 }));
+    expect(listening.filter((l) => l.type === 'mousemove' || l.type === 'mouseup')).toEqual([]);
   });
 });

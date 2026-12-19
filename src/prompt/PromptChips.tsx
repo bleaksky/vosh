@@ -401,11 +401,18 @@ export function PromptChips({
     follow();
   };
 
-  /** Select as the pointer drags, until the button comes up. */
+  /** Select as the pointer drags, until the button comes up. The card
+   *  stops a mouseup from bubbling past it, so the window listens in
+   *  the capture phase. A move with the button up ends the drag too,
+   *  for a button let go outside the window. */
   const follow = () => {
     const onMove = (ev: MouseEvent) => {
       const from = drag.current;
       if (!from) return;
+      if ((ev.buttons & 1) === 0) {
+        onUp();
+        return;
+      }
       const to = hitAt(ev.clientX, ev.clientY);
       if (from.chip) {
         onSelect(
@@ -417,13 +424,13 @@ export function PromptChips({
         onSelect({ anchor: from.anchor, focus: to });
       }
     };
-    const onUp = () => {
+    function onUp() {
       drag.current = null;
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+      window.removeEventListener('mousemove', onMove, true);
+      window.removeEventListener('mouseup', onUp, true);
+    }
+    window.addEventListener('mousemove', onMove, true);
+    window.addEventListener('mouseup', onUp, true);
   };
 
   // ---------------------------------------------------------------
