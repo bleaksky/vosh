@@ -2751,6 +2751,22 @@ In loadout mode the card of a trigger, an alias or a macro, and the card of many
 
 The three passed your check in the dev window that day, and they went into main.
 
+#### December 18. P1, parts and groups in the prompt card
+
+You asked on December 18 for a prompt card that is easier to change. Picking the right part and adding or moving parts were hard. Brackets around a value you do not always want could not be picked alone, and nothing hid them while the value was empty. Wizi and Incog show only when they are on, but the gray the game gives them could not be colored. Double and most other underlines did not draw. You approved the mockup that day, and P1 was built on feat/prompt-parts.
+
+The card has a Parts row under its head. It shows every part in order, in the colors it draws in, with a space as a dot. A group is boxed with what it waits on above it, and a part alone in a condition is boxed the same way. Click picks a part or a group's box, Shift click picks every part to the one you click with whole groups, and a drag moves what you picked. A + between two parts adds a value, text, a line break or a push to the right edge there.
+
+A group always means a condition, so there is no plain group. Its panel has When with Has a value, In a fight, Out of a fight and Always, which takes the group apart. With two values or more in it, Waits on picks the one it watches. Its Color replaces the colors of every part in it, so the gray of Same as the game gives way. Several parts that are not a group take one When, one Color, Move and Remove together, and Has a value makes them one group. A part in a group names the group and has Pick the group, with no When row unless the group waits on a fight. A value alone takes Has a value in its own When. Every panel has Move Left and Right. The engine adds four edits, `set_when_all`, `set_color_all`, `remove_all` and `move_all`, and `%{if:wizi}` with any value name.
+
+Two fixes came with it. `%{queue:applications}`, `apps` and the other staff queues read zero, because the game sends applications and journals as two counts each. A queue now reads the open or unread count, takes singular names and `apps`, and reads `applications.unread` and `journals.unawarded`. The pinned band and the card preview on a Mac drew a plain underline for every kind. They now draw double, curly, dotted and dashed underlines and their colors, as the terminal does.
+
+You found the Parts row still hard to edit, and on December 18 you chose the third of four editors on a mockup page, your design as text with values as chips. It takes the place of the Parts row. The card shows your design as text you type into, in your terminal colors, with a space as a dot. A value is a chip that reads its name and form, such as Health bar or Mana %. A group shows a tag before it, such as Only with Tank or Only in a fight, and End after it. Typing % opens the values that match the name you type, and Return adds the one you pick. A toolbar adds a value, makes a group with Show only, colors and styles a range, and adds a line break or a push to the right edge. Drag, Shift click, double click and triple click select as in a text editor, and cut, copy, paste and undo work. A Preview line under the editor draws your prompt with the parts you selected marked, and a click on it selects that part. The panel for what you selected sits under the editor. The engine gained four edits for this, Cut, Paste, a style over a range and a Batch that splits text and runs several edits as one undo. You asked for words in plain STE100, so the tags, the toolbar and Help 9.3 use plain words.
+
+The card keeps one size while you edit, 880 wide and 660 high, less in a short window, and its panel scrolls inside it. Before, the card grew and shrank with its panel. Its bottom stays over your prompt, so its top moved, and a drag across the editor selected another part on each move.
+
+Your first try in the dev window found two things. A click left the editor selecting as the pointer moved, because the card stopped the mouseup before the window heard it, and the editor now listens in the capture phase. The chips and tags now use your terminal font, as the text you type does. P1 passed your check in the dev window on December 19 and went into main that day.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

@@ -26,8 +26,16 @@ import type { LayoutId } from './pickerRows';
 import { LineTriggers } from './PromptCodes';
 import { DesignFoot, TextFoot } from './PromptFoot';
 import { PromptPicker } from './PromptPicker';
+import { PromptGroupBody } from './PromptGroup';
 import { PromptPieceBody } from './PromptPiece';
-import { NOWHERE, type Pointing } from './promptPieces';
+import {
+  deleteOp,
+  moveOp,
+  NOWHERE,
+  pickedSeveral,
+  pickedSpan,
+  type Pointing,
+} from './promptPieces';
 import { notMatchingLine } from './promptSettings';
 import { DrawOff, Starts, type StartChoices } from './PromptStarts';
 import { PromptText } from './PromptText';
@@ -64,7 +72,13 @@ export interface RestBody {
   textFocus: number;
   setTextFocus: (n: number) => void;
   pickedPiece: PromptPiece | null;
+  /** The parts of your design and what you point at, for several parts
+   *  or a group picked together. */
+  pieces: readonly PromptPiece[];
+  pointing: Pointing;
   setPointing: (pointing: Pointing) => void;
+  /** Move what you picked Left (-1) or Right (1). */
+  movePicked: (dir: -1 | 1) => void;
   presets: PromptPreset[];
   designs: PromptDesign[];
   vitalsStarts: StartChoices | undefined;
@@ -105,7 +119,10 @@ export function restBody({
   textFocus,
   setTextFocus,
   pickedPiece,
+  pieces,
+  pointing,
   setPointing,
+  movePicked,
   presets,
   designs,
   vitalsStarts,
@@ -161,7 +178,23 @@ export function restBody({
         fieldLabel={vitals ? 'Vitals text' : undefined}
       />
     );
+  } else if (view === 'design' && pickedSeveral(pointing)) {
+    const [from, to] = pickedSpan(pointing) ?? [0, 0];
+    content = (
+      <PromptGroupBody
+        key={`${from}-${to}`}
+        pieces={pieces}
+        from={from}
+        to={to}
+        env={env}
+        onEdit={(op) => edit([op])}
+        onInsertValue={() => openPicker('design')}
+        onMove={movePicked}
+        canMove={canMove(pieces, pointing)}
+      />
+    );
   } else if (pickedPiece) {
+    const group = pickedPiece.group === null ? null : (pieces[pickedPiece.group] ?? null);
     content = (
       <PromptPieceBody
         key={pickedPiece.piece}
@@ -169,6 +202,15 @@ export function restBody({
         env={env}
         onEdit={(op) => edit([op])}
         onInsertValue={() => openPicker('design')}
+        group={group}
+        onPickGroup={
+          group && group.pair !== null
+            ? () => setPointing({ picked: group.piece, caret: null, last: group.pair })
+            : undefined
+        }
+        onMove={movePicked}
+        canMove={canMove(pieces, pointing)}
+        removeOp={deleteOp(pieces, pointing, 1)}
       />
     );
   } else {
@@ -245,4 +287,16 @@ export function restBody({
       )}
     </>
   );
+}
+
+/** Whether what you picked can move Left and Right. */
+function canMove(
+  pieces: readonly PromptPiece[],
+  pointing: Pointing,
+): { left: boolean; right: boolean } {
+  const last = pointing.last ?? null;
+  return {
+    left: moveOp(pieces, pointing.picked, -1, last) !== null,
+    right: moveOp(pieces, pointing.picked, 1, last) !== null,
+  };
 }

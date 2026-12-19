@@ -54,6 +54,7 @@ pub fn draw(
     let options = RenderOptions {
         placeholders: false,
         cols,
+        every_condition: false,
     };
     let (rendered, fight) = render_reading(template, live, options, &reads_fight);
     let full = at_full(live);

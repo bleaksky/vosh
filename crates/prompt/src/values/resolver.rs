@@ -717,15 +717,35 @@ impl<'a> Resolver<'a> {
         ])
     }
 
+    /// A staff queue by name, in any case. The game sends applications
+    /// and journals as two counts each, so the name alone reads the one
+    /// the Staff queues pane shows, open applications and unread
+    /// journals, and `applications.unread` reads the other. `overdue`
+    /// and `nearing` alone add up their queues. `apps` and
+    /// `descriptions` are the short names of `applications` and
+    /// `dcheck`.
     fn queue(&self, key: &str) -> Resolved {
-        match self.gmcp().get(IMM_QUEUES) {
-            None => Resolved::Missing,
-            Some(d) => d
+        let Some(mut at) = self.gmcp().get(IMM_QUEUES) else {
+            return Resolved::Missing;
+        };
+        for part in key.split('.') {
+            let part = queue_name(part);
+            let next = at
                 .as_object()
-                .and_then(|o| o.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)))
-                .and_then(|(_, v)| gmcp::int(v))
-                .map_or(Resolved::Absent, |n| Resolved::Value(Value::Num(n))),
+                .and_then(|o| o.iter().find(|(k, _)| k.eq_ignore_ascii_case(&part)));
+            match next {
+                Some((_, value)) => at = value,
+                None => return Resolved::Absent,
+            }
         }
+        let count = match at.as_object() {
+            Some(o) => ["open", "unread"]
+                .iter()
+                .find_map(|main| o.get(*main).and_then(gmcp::int))
+                .or_else(|| o.values().map(gmcp::int).sum()),
+            None => gmcp::int(at),
+        };
+        count.map_or(Resolved::Absent, |n| Resolved::Value(Value::Num(n)))
     }
 
     fn gmcp_path(&self, path: &str) -> Resolved {
@@ -1040,5 +1060,26 @@ impl Values for Resolver<'_> {
 
     fn label(&self, f: &FieldRef) -> String {
         label(f, Some(self.gmcp()))
+    }
+}
+
+/// The key the game sends for a staff queue you named, so `apps` reads
+/// `applications` and `descriptions` reads `dcheck`.
+fn queue_name(name: &str) -> String {
+    let flat: String = name
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    match flat.as_str() {
+        "apps" | "app" | "application" => "applications".to_string(),
+        "journal" => "journals".to_string(),
+        "descriptions" | "description" | "descs" | "desc" | "dchecks" | "descriptionchecks"
+        | "descriptioncheck" => "dcheck".to_string(),
+        "bug" | "typo" | "idea" | "note" | "vote" | "penalty" => match flat.as_str() {
+            "penalty" => "penalties".to_string(),
+            other => format!("{other}s"),
+        },
+        _ => flat,
     }
 }

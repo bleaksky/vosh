@@ -186,7 +186,9 @@ export type PromptStyleChoice =
   | 'strike'
   | 'blink';
 
-export type PromptWhen = 'always' | 'fight' | 'not_fight';
+/** When a part shows: always, in a fight, out of one, while a value has
+ *  something to show (`has`), or while it has nothing (`empty`). */
+export type PromptWhen = 'always' | 'fight' | 'not_fight' | 'has' | 'empty';
 
 /** One change to a design. `piece` indexes the template's pieces, as a
  *  span names them. `at` and `to` are places between pieces, from 0
@@ -208,15 +210,55 @@ export type PromptEditOp =
   | { op: 'insert_text'; at: number; text: string }
   | { op: 'insert_nl'; at: number }
   | { op: 'insert_right'; at: number }
-  | { op: 'move'; piece: number; to: number };
+  | { op: 'move'; piece: number; to: number }
+  /** Pieces `from` to `to` show only while a condition holds, as one
+   *  group. On a group's condition and its end, it changes when the group
+   *  shows, and `always` takes the group apart. `has` waits on `field`,
+   *  or on the first value among them. */
+  | { op: 'set_when_all'; from: number; to: number; when: PromptWhen; field?: string }
+  /** One color for pieces `from` to `to`, in place of the colors they had. */
+  | {
+      op: 'set_color_all';
+      from: number;
+      to: number;
+      color: PromptColorChoice;
+      background?: boolean;
+      underline?: boolean;
+    }
+  | { op: 'remove_all'; from: number; to: number }
+  /** Pieces `from` to `to` land before piece `dest`, counted before the
+   *  move. */
+  | { op: 'move_all'; from: number; to: number; dest: number }
+  /** Pieces `from` to `to` go as a text editor takes them out: a
+   *  condition or end among them takes its other half, and a group left
+   *  with nothing in it goes too. */
+  | { op: 'cut'; from: number; to: number }
+  /** One style on or off for each piece from `from` to `to` that shows. */
+  | { op: 'set_style_all'; from: number; to: number; style: PromptStyleChoice; on: boolean }
+  /** The pieces of `template`, design text, go in before piece `at`. */
+  | { op: 'paste'; at: number; template: string }
+  /** Text pieces split at each spot, then `ops` run in one pass. The
+   *  spots count pieces before the split, the ops after it. */
+  | { op: 'batch'; split: PromptSpot[]; ops: PromptEditOp[] };
+
+/** A place for the text editor: piece `piece`, and in a text piece,
+ *  `offset` characters into it. */
+export interface PromptSpot {
+  piece: number;
+  offset: number;
+}
 
 /** A design after an edit, drawn with the live values and placeholders. */
 export interface PromptEdited {
   template: string;
   rendered: PromptRendered;
   /** Where the piece the edit acted on sits now: the piece it changed or
-   *  moved, or the one it added. Null after a removal. */
+   *  moved, or the one it added. Null after a removal. For an edit on
+   *  several pieces, the first of them, or a group's condition. */
   piece: number | null;
+  /** The last piece of an edit on several pieces, or a group's end. The
+   *  same as `piece` for an edit on one. */
+  last: number | null;
 }
 
 /** Apply one edit to a design. Every other piece keeps its look. Save
@@ -273,7 +315,25 @@ export interface PromptPiece {
   /** The glyphs a bar draws with, null for any other form. */
   glyphs: PromptBarGlyphs | null;
   when: PromptWhen;
+  /** The value `has` and `empty` wait on. */
+  when_field: string | null;
   when_fixed: boolean;
+  /** The condition of the innermost group the part sits in with other
+   *  parts. */
+  group: number | null;
+  /** The condition the part sits in alone, which moves and goes with it. */
+  own: number | null;
+  /** A condition's end, or the number of pieces when it has none. An
+   *  end's condition. */
+  pair: number | null;
+  /** The values in a condition's group, which `has` can wait on. */
+  inner: { field: string; label: string }[];
+  /** What it draws with every condition holding, a value with nothing to
+   *  show as its label. */
+  drawn: string;
+  /** The text color and ground of its first cell as it draws. */
+  ink: PromptSpanColor;
+  ground: PromptSpanColor;
   color: PromptColorChoice;
   background: PromptColorChoice;
   bold: boolean;

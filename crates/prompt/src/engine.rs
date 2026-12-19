@@ -322,6 +322,7 @@ impl PromptEngine {
         crate::render::RenderOptions {
             placeholders,
             cols: self.cols,
+            every_condition: false,
         }
     }
 

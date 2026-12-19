@@ -82,27 +82,30 @@ export function useDesignEdits(
 
   /** Make `ops` one after another on the design as it stands, save the
    *  result once, and follow the part the first one acted on: pick it,
-   *  or with `caret`, put the caret past it. `made` hears the design
-   *  before and after, where that part landed, and whether the design
-   *  followed the game before. Edits queue, so typing fast loses no
-   *  character. */
+   *  or with `caret`, put the caret past it, or with `inside`, pick the
+   *  part right inside the condition it moved with, or with `none`, leave
+   *  the pick to the caller. `made` hears the design before and after,
+   *  where that part landed, and whether the design followed the game
+   *  before. Edits queue, so typing fast loses no character. The promise
+   *  brings the parts of the new design, or null when the edit failed. */
   const edit = (
     ops: PromptEditOp[],
-    follow: 'pick' | 'caret' = 'pick',
+    follow: 'pick' | 'caret' | 'inside' | 'none' = 'pick',
     made?: (change: {
       before: string;
       after: string;
       landed: number | null;
       mirror: boolean;
     }) => void,
-  ) => {
-    edits.current = edits.current.then(async () => {
+  ): Promise<PromptDescribed | null> => {
+    const job = edits.current.then(async (): Promise<PromptDescribed | null> => {
       const base = latest.current;
       const at = opens.current;
-      if (!base || ops.length === 0) return;
+      if (!base || ops.length === 0) return null;
       try {
         let text = base.template;
         let landed: number | null = null;
+        let landedLast: number | null = null;
         for (const [i, op] of ops.entries()) {
           // Later ops of a run act on the part the first one acted on:
           // text goes right after it, and a change goes to it.
@@ -113,7 +116,10 @@ export function useDesignEdits(
           }
           const result = await promptEdit(text, placed, session);
           text = result.template;
-          if (i === 0 || placed.op !== 'insert_text') landed = result.piece;
+          if (i === 0 || placed.op !== 'insert_text') {
+            landed = result.piece;
+            landedLast = result.last ?? result.piece;
+          }
         }
         // The parts of the new design come with it, so the card shows
         // the part it follows at once.
@@ -126,7 +132,7 @@ export function useDesignEdits(
         ).catch(() => null);
         // Another profile became active meanwhile, so the edit was for a
         // table the card no longer shows.
-        if (at !== opens.current) return;
+        if (at !== opens.current) return null;
         // The table can change meanwhile, as when you pick a place, so
         // the new design goes on it as it stands.
         const edited = editedTable(base, latest.current, text);
@@ -134,17 +140,30 @@ export function useDesignEdits(
         if (data) setDescribed({ template: text, data });
         made?.({ before: base.template, after: text, landed, mirror: base.mirror });
         const first = ops[0];
-        if (landed === null || first.op === 'remove') {
+        if (follow === 'none') {
+          // The caller picks.
+        } else if (landed === null || first.op === 'remove') {
           setPointing({ picked: null, caret: caretAfter(first, null) });
         } else if (follow === 'caret') {
           setPointing({ picked: null, caret: caretAfter(first, landed) });
+        } else if (follow === 'inside') {
+          // A part that moved with the condition it sits in alone stays
+          // picked, right inside the condition.
+          setPointing({ picked: landed + 1, caret: null });
+        } else if (landedLast !== null && landedLast !== landed) {
+          // Several parts, or a group, stay picked together.
+          setPointing({ picked: landed, caret: null, last: landedLast });
         } else {
           setPointing({ picked: landed, caret: null });
         }
+        return data;
       } catch (e) {
         pushToast({ kind: 'error', message: errorText(e) });
+        return null;
       }
     });
+    edits.current = job;
+    return job;
   };
 
   /** Put the design back as it was before move `back`, following the
@@ -171,16 +190,29 @@ export function useDesignEdits(
 
   /** Option with Left or Right: take the last move back when the key goes
    *  the other way, or move the part you picked past its neighbor among
-   *  `pieces`. */
-  const movePicked = (pieces: readonly PromptPiece[], picked: number | null, dir: -1 | 1) => {
-    const back = moveBack(moves.current, latest.current?.template ?? '', picked, dir);
+   *  `pieces`. Several parts or a group move as one, with `last` their
+   *  last piece. */
+  const movePicked = (
+    pieces: readonly PromptPiece[],
+    picked: number | null,
+    dir: -1 | 1,
+    last: number | null = null,
+  ) => {
+    const several = last !== null && last !== picked;
+    const back = several
+      ? null
+      : moveBack(moves.current, latest.current?.template ?? '', picked, dir);
     if (back) {
       moves.current = moves.current.slice(0, -1);
       takeMoveBack(back);
       return;
     }
-    const op = moveOp(pieces, picked, dir);
-    if (!op || op.op !== 'move') return;
+    const op = moveOp(pieces, picked, dir, last);
+    if (!op) return;
+    if (op.op !== 'move') {
+      edit([op], several ? 'pick' : 'inside');
+      return;
+    }
     edit([op], 'pick', ({ before, after, landed, mirror }) => {
       if (landed === null || before === after) return;
       moves.current = [

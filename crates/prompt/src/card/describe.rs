@@ -21,9 +21,10 @@ use crate::card::edit::{
     self, bar_choice, choice, ColorChoice, Doc, EditOp, FormatChoice, FormatName, StyleChoice, When,
 };
 use crate::design::{BarStyle, FieldRef, Format, PieceKind, Template, TokenKind};
-use crate::render::{render, RenderOptions, Rendered};
+use crate::render::{render, RenderOptions, Rendered, SpanColor};
 use crate::values::format::{Resolved, Value};
 use crate::values::{self, Group, Kind, Values};
+use crate::wrap::cell_width;
 
 /// One form a value takes, for Show as and the picker's formats.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -60,11 +61,31 @@ pub struct PieceView {
     pub width: Option<u8>,
     /// The glyphs a Bar draws with, none for any other form.
     pub glyphs: Option<BarStyle>,
-    /// When it shows: inside `%{if:fight}`, `%{ifnot:fight}`, or always.
+    /// When it shows: inside `%{if:fight}`, `%{ifnot:fight}`, a
+    /// condition on a value of its own, or always. A condition says when
+    /// its group shows.
     pub when: When,
+    /// The value Has a value and Empty wait on.
+    pub when_field: Option<String>,
     /// A fight condition outside another condition holds it, so When
     /// cannot change it.
     pub when_fixed: bool,
+    /// The condition of the innermost group it sits in with other parts.
+    pub group: Option<usize>,
+    /// The condition it sits in alone, which moves and goes with it.
+    pub own: Option<usize>,
+    /// For a condition, its end, or the number of pieces when it has
+    /// none. For an end, its condition.
+    pub pair: Option<usize>,
+    /// For a condition, the values in its group, which Has a value can
+    /// wait on.
+    pub inner: Vec<NamedField>,
+    /// What it draws with every condition holding, a value with nothing
+    /// to show as its label, so the card can show every part.
+    pub drawn: String,
+    /// The text color and ground of its first cell as it draws.
+    pub ink: SpanColor,
+    pub ground: SpanColor,
     /// The color the Color row checks: its text color at its first cell,
     /// or a bar's own color. By value with no field is its own value.
     pub color: ColorChoice,
@@ -94,6 +115,13 @@ pub struct PieceView {
     pub by_value: bool,
     /// It takes cells, so the card can pick it.
     pub shows: bool,
+}
+
+/// A value and its name, for the values a group can wait on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NamedField {
+    pub field: String,
+    pub label: String,
 }
 
 /// What a token is, for the colors of Edit as text.
@@ -135,6 +163,17 @@ pub struct Described {
 pub fn describe(template: &Template, values: &dyn Values, preview: bool) -> Described {
     let doc = Doc::of(template);
     let (_, looks) = doc.walk();
+    let every = render(
+        template,
+        values,
+        RenderOptions {
+            placeholders: true,
+            every_condition: true,
+            ..RenderOptions::default()
+        },
+    );
+    let drawn = drawn_pieces(&every, template.pieces().len());
+    let sections = doc.sections();
     let pieces = template
         .pieces()
         .iter()
@@ -154,12 +193,55 @@ pub fn describe(template: &Template, values: &dyn Values, preview: bool) -> Desc
                 PieceKind::Percent => format.map(|_| FormatName::Percent),
                 _ => format,
             };
-            let (when, when_fixed) = when_of(&doc, index);
-            let color = match edited.value().map(|v| &v.format) {
-                Some(Format::Bar { color, .. }) => bar_choice(color, field.as_ref()),
-                _ => choice(look.fg.as_ref(), field.as_ref()),
-            };
+            let (when, when_field, when_fixed) = when_of(&doc, index);
             let kind = edited.kind;
+            let pair = match kind {
+                PieceKind::If | PieceKind::IfNot => {
+                    sections.iter().find(|(o, _)| *o == index).map(|s| s.1)
+                }
+                PieceKind::End => sections.iter().find(|(_, c)| *c == index).map(|s| s.0),
+                _ => None,
+            };
+            // A group's color is the color of its first part that shows
+            // one.
+            let colored = match (kind, pair) {
+                (PieceKind::If | PieceKind::IfNot, Some(close)) => (index + 1..close)
+                    .find(|i| doc.pieces[*i].shows() && !drawn[*i].0.trim().is_empty()),
+                _ => Some(index),
+            };
+            let color = match colored {
+                Some(i) if i != index => {
+                    let piece = &doc.pieces[i];
+                    let own = piece.value().map(|v| shown_as(v).0);
+                    match piece.value().map(|v| &v.format) {
+                        Some(Format::Bar { color, .. }) => bar_choice(color, own.as_ref()),
+                        _ => choice(piece.shown(&looks[i]).fg.as_ref(), own.as_ref()),
+                    }
+                }
+                _ => match edited.value().map(|v| &v.format) {
+                    Some(Format::Bar { color, .. }) => bar_choice(color, field.as_ref()),
+                    _ => choice(look.fg.as_ref(), field.as_ref()),
+                },
+            };
+            let inner = match (kind, pair) {
+                (PieceKind::If | PieceKind::IfNot, Some(close)) => {
+                    let mut seen = Vec::new();
+                    for piece in &doc.pieces[index + 1..close] {
+                        if let Some(value) = piece.value() {
+                            let (field, _, _) = shown_as(value);
+                            let name = field.to_string();
+                            if !seen.iter().any(|n: &NamedField| n.field == name) {
+                                seen.push(NamedField {
+                                    label: values.label(&field),
+                                    field: name,
+                                });
+                            }
+                        }
+                    }
+                    seen
+                }
+                _ => Vec::new(),
+            };
             let literal = (kind == PieceKind::Text).then(|| literal(template, piece));
             let label = match (&field, kind) {
                 (Some(field), _) => values.label(field),
@@ -167,9 +249,13 @@ pub fn describe(template: &Template, values: &dyn Values, preview: bool) -> Desc
                 (None, PieceKind::Nl) => "Line break".to_string(),
                 (None, PieceKind::Right) => "Right edge".to_string(),
                 (None, PieceKind::Raw) => "The game's prompt".to_string(),
-                (None, PieceKind::If | PieceKind::IfNot | PieceKind::End) => {
-                    "Condition".to_string()
-                }
+                (None, PieceKind::If | PieceKind::IfNot) => match &when_field {
+                    Some(name) => {
+                        parse_name(name).map_or_else(|| name.clone(), |f| values.label(&f))
+                    }
+                    None => "Fight".to_string(),
+                },
+                (None, PieceKind::End) => "Condition".to_string(),
                 _ => template.piece_text(index).to_string(),
             };
             let forms = match (&field, format) {
@@ -191,7 +277,15 @@ pub fn describe(template: &Template, values: &dyn Values, preview: bool) -> Desc
                     _ => None,
                 },
                 when,
+                when_field,
                 when_fixed,
+                group: doc.group(index).map(|(open, _)| open),
+                own: doc.own(index).map(|(open, _)| open),
+                pair,
+                inner,
+                drawn: drawn[index].0.clone(),
+                ink: drawn[index].1,
+                ground: drawn[index].2,
                 color,
                 background: choice(look.bg.as_ref(), field.as_ref()),
                 bold: look.bold,
@@ -461,23 +555,81 @@ fn shown_as(value: &crate::design::ValueRef) -> (FieldRef, FormatName, Option<u8
     (field.clone(), format, width)
 }
 
-/// When piece `index` shows, and whether When can change it, as
-/// [`crate::card::edit`] decides.
-fn when_of(doc: &Doc, index: usize) -> (When, bool) {
-    let around = doc.around(index);
-    let fights: Vec<PieceKind> = around
-        .iter()
-        .filter_map(|(open, _)| doc.pieces[*open].fight())
-        .collect();
-    let inner = around
-        .first()
-        .and_then(|(open, _)| doc.pieces[*open].fight());
-    let when = match fights.first() {
-        Some(PieceKind::If) => When::Fight,
-        Some(PieceKind::IfNot) => When::NotFight,
-        _ => When::Always,
+/// When piece `index` shows, the value it waits on, and whether When
+/// can change it, as [`crate::card::edit`] decides. A condition says
+/// when its group shows. A piece alone in a condition shows by that
+/// condition, and a piece in a fight group with other parts by the fight.
+fn when_of(doc: &Doc, index: usize) -> (When, Option<String>, bool) {
+    let named = |open: usize| {
+        let (kind, field) = doc.pieces[open].cond()?;
+        let fight = field.name == "fight" && field.param.is_none();
+        Some(match (kind, fight) {
+            (PieceKind::If, true) => (When::Fight, None),
+            (PieceKind::IfNot, true) => (When::NotFight, None),
+            (PieceKind::If, false) => (When::Has, Some(field.to_string())),
+            (_, false) => (When::Empty, Some(field.to_string())),
+            _ => (When::Always, None),
+        })
     };
-    (when, fights.len() > usize::from(inner.is_some()))
+    if doc.pieces[index].cond().is_some() {
+        let (when, field) = named(index).unwrap_or((When::Always, None));
+        return (when, field, false);
+    }
+    if let Some((open, _)) = doc.own(index) {
+        let (when, field) = named(open).unwrap_or((When::Always, None));
+        return (when, field, false);
+    }
+    let around = doc.around(index);
+    let fights = around
+        .iter()
+        .filter(|(open, _)| doc.pieces[*open].fight().is_some())
+        .count();
+    match around.first() {
+        Some((open, _)) if doc.pieces[*open].fight().is_some() => {
+            let (when, _) = named(*open).unwrap_or((When::Always, None));
+            (when, None, fights > 1)
+        }
+        _ => (When::Always, None, false),
+    }
+}
+
+/// A field as a condition names it, `wizi` or `aff:sanctuary`.
+fn parse_name(name: &str) -> Option<FieldRef> {
+    let segs: Vec<&str> = name.split(':').collect();
+    match crate::design::parse_field(&segs) {
+        Some((field, [])) => Some(field),
+        _ => None,
+    }
+}
+
+/// What each piece draws in `rendered`, with the text color and ground
+/// of its first cell.
+fn drawn_pieces(rendered: &Rendered, count: usize) -> Vec<(String, SpanColor, SpanColor)> {
+    let rows: Vec<&str> = rendered.plain.split('\n').collect();
+    let mut out = vec![(String::new(), SpanColor::Default, SpanColor::Default); count];
+    let mut started = vec![false; count];
+    for span in &rendered.spans {
+        let Some(slot) = out.get_mut(span.piece) else {
+            continue;
+        };
+        let row = rows.get(span.row).copied().unwrap_or("");
+        let mut col = 0;
+        for c in row.chars() {
+            if col >= span.col + span.width {
+                break;
+            }
+            if col >= span.col {
+                slot.0.push(c);
+            }
+            col += cell_width(c);
+        }
+        if !started[span.piece] && span.width > 0 {
+            started[span.piece] = true;
+            slot.1 = span.fg;
+            slot.2 = span.bg;
+        }
+    }
+    out
 }
 
 /// The value has a fullness, so By value and a bar's colors follow it.

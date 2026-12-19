@@ -22,16 +22,87 @@ import type {
 
 /** What the card points at: a part you picked, or a place between parts
  *  where the caret waits. Places count from 0 before the first piece to
- *  the number of pieces after the last. */
+ *  the number of pieces after the last. With several parts picked, or a
+ *  group, `picked` is the first piece and `last` the last, a group's
+ *  condition and its end. */
 export interface Pointing {
   picked: number | null;
   caret: number | null;
+  last?: number | null;
 }
 
 /** No part picked and no caret. */
 export const NOWHERE: Pointing = { picked: null, caret: null };
 
 type PieceShape = Pick<PromptPiece, 'piece' | 'kind' | 'shows'>;
+
+/** A piece with what the card reads of its group. */
+type Paired = PieceShape & Partial<Pick<PromptPiece, 'pair' | 'own'>>;
+
+/** The first and last piece picked, the same piece with one picked, or
+ *  null with none. */
+export function pickedSpan(from: Pointing): [number, number] | null {
+  if (from.picked === null) return null;
+  return [from.picked, from.last ?? from.picked];
+}
+
+/** Several pieces are picked, or a group. */
+export function pickedSeveral(from: Pointing): boolean {
+  return from.picked !== null && (from.last ?? from.picked) !== from.picked;
+}
+
+const opens = (kind: PromptPiece['kind']) => kind === 'if' || kind === 'if_not';
+
+/** `a` to `b` widened to whole groups, so a group with a part among them
+ *  comes in whole. */
+export function wholeGroups(pieces: readonly Paired[], a: number, b: number): [number, number] {
+  let from = Math.min(a, b);
+  let to = Math.max(a, b);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let i = from; i <= to; i++) {
+      const p = pieces[i];
+      if (!p || p.pair === null || p.pair === undefined) continue;
+      if (opens(p.kind) && p.pair > to) {
+        to = Math.min(p.pair, pieces.length - 1);
+        changed = true;
+      } else if (p.kind === 'end' && p.pair < from) {
+        from = p.pair;
+        changed = true;
+      }
+    }
+  }
+  return [from, to];
+}
+
+/** A Shift click on part `next.picked`: every part from what you picked
+ *  to it, with whole groups. With nothing picked, or a click that picked
+ *  nothing, the click alone. */
+export function extendPick(pieces: readonly Paired[], from: Pointing, next: Pointing): Pointing {
+  const span = pickedSpan(from);
+  if (span === null || next.picked === null) return next;
+  const [a, b] = wholeGroups(
+    pieces,
+    Math.min(span[0], next.picked),
+    Math.max(span[1], next.picked),
+  );
+  return a === b ? { picked: a, caret: null } : { picked: a, caret: null, last: b };
+}
+
+/** `from` to `to` are one group, its condition and its end. */
+export function isGroup(pieces: readonly Paired[], from: number, to: number): boolean {
+  const open = pieces[from];
+  return open !== undefined && opens(open.kind) && open.pair === to;
+}
+
+/** What moves or goes with piece `index`: the piece, or the condition it
+ *  sits in alone with that condition's end, so the condition never stays
+ *  behind empty. */
+export function unitOf(pieces: readonly Paired[], index: number): [number, number] {
+  const own = pieces[index]?.own;
+  const close = own === null || own === undefined ? undefined : pieces[own]?.pair;
+  return close === null || close === undefined ? [index, index] : [own as number, close];
+}
 
 /** The parts you can pick, in order: every part that takes cells, each
  *  line break, which its ↵ stands for, and each push to the right edge,
@@ -47,7 +118,12 @@ export function step(pieces: readonly PieceShape[], from: Pointing, dir: -1 | 1)
   const parts = pickable(pieces);
   if (parts.length === 0) return from;
   let next: number | undefined;
-  if (from.picked !== null) {
+  if (from.picked !== null && pickedSeveral(from)) {
+    // From several parts or a group, the part past its first or last.
+    const [first, last] = pickedSpan(from) ?? [0, 0];
+    next = dir > 0 ? parts.find((p) => p > last) : [...parts].reverse().find((p) => p < first);
+    if (next === undefined) return from;
+  } else if (from.picked !== null) {
     const at = parts.indexOf(from.picked);
     next = at < 0 ? parts[0] : parts[Math.max(0, Math.min(parts.length - 1, at + dir))];
   } else if (from.caret !== null) {
@@ -60,19 +136,54 @@ export function step(pieces: readonly PieceShape[], from: Pointing, dir: -1 | 1)
   return { picked: next, caret: null };
 }
 
-/** The edit Option with Left (-1) or Right (1) makes: the part you picked
- *  moves past the part before or after it. None at either end. */
+/** The edit Option with Left (-1) or Right (1), or Move Left and Right,
+ *  makes on what you picked. One part steps past the part next to it,
+ *  into a group at the group's edge, and out of one at its own. Several
+ *  parts or a group step past a whole part or group, and out of a group
+ *  at its edge. A part alone in a condition moves with it. None at
+ *  either end of your design. */
 export function moveOp(
-  pieces: readonly PieceShape[],
+  pieces: readonly Paired[],
   picked: number | null,
   dir: -1 | 1,
+  last: number | null = null,
 ): PromptEditOp | null {
   if (picked === null) return null;
-  const parts = pickable(pieces);
-  const at = parts.indexOf(picked);
-  const past = at < 0 ? undefined : parts[at + dir];
-  if (past === undefined) return null;
-  return { op: 'move', piece: picked, to: dir < 0 ? past : past + 1 };
+  // One part steps into and out of groups, even with the condition it
+  // sits in alone. Several parts or a group step over whole groups.
+  const one = last === null || last === picked;
+  const [from, to] = one ? unitOf(pieces, picked) : [picked, last];
+  let dest: number;
+  if (dir < 0) {
+    let j = from - 1;
+    while (j >= 0 && pieces[j]?.kind === 'codes') j--;
+    const past = pieces[j];
+    if (!past) return null;
+    dest = j;
+    if (past.kind === 'end' && !one && typeof past.pair === 'number') dest = past.pair;
+  } else {
+    let k = to + 1;
+    while (k < pieces.length && pieces[k]?.kind === 'codes') k++;
+    const past = pieces[k];
+    if (!past) return null;
+    dest = k + 1;
+    if (opens(past.kind) && !one && typeof past.pair === 'number') {
+      dest = Math.min(past.pair, pieces.length - 1) + 1;
+    }
+  }
+  return from === to ? { op: 'move', piece: from, to: dest } : { op: 'move_all', from, to, dest };
+}
+
+/** The move that drops what you dragged at place `dest`, or none when it
+ *  lands where it is. */
+export function dropOp(
+  pieces: readonly Paired[],
+  span: [number, number],
+  dest: number,
+): PromptEditOp | null {
+  const [from, to] = span[0] === span[1] ? unitOf(pieces, span[0]) : span;
+  if (dest >= from && dest <= to + 1) return null;
+  return from === to ? { op: 'move', piece: from, to: dest } : { op: 'move_all', from, to, dest };
 }
 
 /** A move Option with Left or Right made: the design before and after it,
@@ -116,7 +227,7 @@ export function endPlace(pieces: readonly PieceShape[]): number {
  *  picked, or at the end of your design. */
 export function insertPlace(pieces: readonly PieceShape[], from: Pointing): number {
   if (from.caret !== null) return Math.min(from.caret, pieces.length);
-  if (from.picked !== null) return Math.min(from.picked + 1, pieces.length);
+  if (from.picked !== null) return Math.min((from.last ?? from.picked) + 1, pieces.length);
   return endPlace(pieces);
 }
 
@@ -148,11 +259,19 @@ export function insertOps(
  *  with the caret placed, the character before or after it in text, or
  *  the whole part there. None with nothing to take. */
 export function deleteOp(
-  pieces: readonly Pick<PromptPiece, 'piece' | 'kind' | 'shows' | 'literal'>[],
+  pieces: readonly (Pick<PromptPiece, 'piece' | 'kind' | 'shows' | 'literal'> &
+    Partial<Pick<PromptPiece, 'pair' | 'own'>>)[],
   from: Pointing,
   dir: -1 | 1,
 ): PromptEditOp | null {
-  if (from.picked !== null) return { op: 'remove', piece: from.picked };
+  if (from.picked !== null) {
+    const [first, last] = pickedSeveral(from)
+      ? (pickedSpan(from) ?? [from.picked, from.picked])
+      : unitOf(pieces, from.picked);
+    return first === last
+      ? { op: 'remove', piece: first }
+      : { op: 'remove_all', from: first, to: last };
+  }
   if (from.caret === null) return null;
   const parts = pickable(pieces);
   const caret = from.caret;
@@ -513,6 +632,8 @@ export function layoutMarks(input: {
   warn: ReadonlySet<number>;
 }): MarkLayout {
   const { spans, lineBreaks, mapper, grid, pointing, warn } = input;
+  const picked = pickedSpan(pointing);
+  const inPicked = (piece: number) => picked !== null && piece >= picked[0] && piece <= picked[1];
   const boxesOf = (piece: number) =>
     spans
       .filter((s) => s.piece === piece && s.width > 0)
@@ -525,7 +646,7 @@ export function layoutMarks(input: {
     returns.push({
       piece: span.piece,
       box: { left: at.left, top: at.top, width: RETURN_CELLS * grid.cellW, height: grid.cellH },
-      picked: pointing.picked === span.piece,
+      picked: inPicked(span.piece),
     });
   }
   let caret: Box | null = null;
@@ -557,8 +678,13 @@ export function layoutMarks(input: {
     }
   }
   return {
+    // Each part you picked, several or a group's included, rings.
     picked:
-      pointing.picked === null || lineBreaks.has(pointing.picked) ? [] : boxesOf(pointing.picked),
+      picked === null
+        ? []
+        : [...new Set(spans.map((s) => s.piece))]
+            .filter((piece) => inPicked(piece) && !lineBreaks.has(piece))
+            .flatMap(boxesOf),
     values: [],
     warn: [...warn].flatMap(boxesOf),
     returns,
