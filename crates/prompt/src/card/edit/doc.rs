@@ -4,7 +4,7 @@
 
 use super::{
     color_spec, content_for, error, gauge_of, kind_of, parse_field, style_of, ColorChoice,
-    EditError, EditOp, FormatChoice, FormatName, When, BAR_STEPS,
+    EditError, EditOp, FormatChoice, FormatName, Spot, When, BAR_STEPS,
 };
 use crate::design::{
     bg, code, color, fg, restore, runs_on, transition, underline_color, write_token, BarColor,
@@ -96,6 +96,19 @@ impl Piece {
                 TokenKind::Text(text) => text.trim().is_empty(),
                 _ => false,
             })
+    }
+
+    /// What a text piece prints, `%%` as one `%`.
+    fn literal(&self) -> String {
+        let mut out = String::new();
+        for item in &self.content {
+            match &item.kind {
+                TokenKind::Text(text) => out.push_str(text),
+                TokenKind::Percent => out.push('%'),
+                _ => {}
+            }
+        }
+        out
     }
 
     /// The field of a fight condition, and whether it is `%{if:fight}`.
@@ -376,7 +389,152 @@ impl Doc {
                 self.pieces.splice(at..at, moved);
                 Ok(Ran::span(Some(span)))
             }
+            EditOp::Cut { from, to } => {
+                self.cut(*from, *to)?;
+                Ok(Ran::none())
+            }
+            EditOp::SetStyleAll {
+                from,
+                to,
+                style,
+                on,
+            } => {
+                if *from > *to || *to >= self.pieces.len() {
+                    return error("That part is no longer in your design.");
+                }
+                let mut edited = Vec::new();
+                for index in *from..=*to {
+                    if self.pieces[index].shows() {
+                        edited.push(self.set_style(index, style_of(*style), *on)?);
+                    }
+                }
+                if edited.is_empty() {
+                    return error("Only a part that shows can take a style.");
+                }
+                let span = (self.pieces[*from].uid, self.pieces[*to].uid);
+                Ok(Ran {
+                    edited,
+                    follow: Follow::Span(Some(span)),
+                })
+            }
+            EditOp::Paste { at, template } => {
+                self.check_at(*at)?;
+                self.paste(*at, template);
+                Ok(Ran::span(None))
+            }
+            EditOp::Batch { split, ops } => {
+                let mut spots = split.clone();
+                spots.sort_unstable();
+                spots.dedup();
+                for spot in spots.into_iter().rev() {
+                    self.split(spot)?;
+                }
+                let mut edited = Vec::new();
+                for op in ops {
+                    if matches!(op, EditOp::Batch { .. }) {
+                        return error("A batch cannot hold a batch.");
+                    }
+                    edited.extend(self.run(op, known)?.edited);
+                }
+                Ok(Ran {
+                    edited,
+                    follow: Follow::Span(None),
+                })
+            }
         }
+    }
+
+    /// Split the text piece at `spot` in two, so the place between them
+    /// is a place between pieces. A spot at either end of a piece needs
+    /// no split. The second half keeps the look of the first.
+    fn split(&mut self, spot: Spot) -> Result<(), EditError> {
+        if spot.offset == 0 && spot.piece <= self.pieces.len() {
+            return Ok(());
+        }
+        let found = self.piece(spot.piece)?;
+        if found.kind != PieceKind::Text {
+            return error("Only text can split.");
+        }
+        let text = found.literal();
+        let count = text.chars().count();
+        if spot.offset > count {
+            return error("That place is no longer in your design.");
+        }
+        if spot.offset == count {
+            return Ok(());
+        }
+        let cut = text
+            .char_indices()
+            .nth(spot.offset)
+            .map_or(text.len(), |(at, _)| at);
+        let (left, right) = text.split_at(cut);
+        let origin = found.origin;
+        self.pieces[spot.piece].content = vec![Item::text(left)];
+        let mut second = self.new_piece(PieceKind::Text, Vec::new(), vec![Item::text(right)]);
+        second.origin = origin;
+        self.pieces.insert(spot.piece + 1, second);
+        Ok(())
+    }
+
+    /// `Cut`: pieces `from` to `to` go, with the other half of every
+    /// condition among them, then every group left with nothing in it.
+    fn cut(&mut self, from: usize, to: usize) -> Result<(), EditError> {
+        if from > to || to >= self.pieces.len() {
+            return error("That part is no longer in your design.");
+        }
+        let len = self.pieces.len();
+        let inside = |i: usize| from <= i && i <= to;
+        let mut gone: Vec<usize> = self.pieces[from..=to].iter().map(|p| p.uid).collect();
+        for (open, close) in self.sections() {
+            if inside(open) && close < len {
+                gone.push(self.pieces[close].uid);
+            }
+            if close < len && inside(close) {
+                gone.push(self.pieces[open].uid);
+            }
+        }
+        self.pieces.retain(|p| !gone.contains(&p.uid));
+        // A group with nothing in it but codes draws nothing, so it goes.
+        while let Some((open, close)) = self.sections().into_iter().find(|(open, close)| {
+            self.pieces[open + 1..*close]
+                .iter()
+                .all(|p| p.kind == PieceKind::Codes)
+        }) {
+            if close < self.pieces.len() {
+                self.pieces.remove(close);
+            }
+            self.pieces.remove(open);
+        }
+        Ok(())
+    }
+
+    /// `Paste`: the pieces of `template` before piece `at`, each new.
+    /// A condition with no end and an end with no condition stay out, so
+    /// the groups of the design keep their shape.
+    fn paste(&mut self, at: usize, template: &str) {
+        let parsed = Template::parse(template);
+        let mut doc = Doc::of(&parsed);
+        let len = doc.pieces.len();
+        let kept: Vec<usize> = doc
+            .sections()
+            .into_iter()
+            .filter(|(_, close)| *close < len)
+            .flat_map(|(open, close)| [open, close])
+            .collect();
+        let mut pieces = Vec::with_capacity(len);
+        for (index, piece) in std::mem::take(&mut doc.pieces).into_iter().enumerate() {
+            let marker = matches!(
+                piece.kind,
+                PieceKind::If | PieceKind::IfNot | PieceKind::End
+            );
+            if marker && !kept.contains(&index) {
+                continue;
+            }
+            let mut new = self.new_piece(piece.kind, piece.codes, piece.content);
+            new.origin = None;
+            pieces.push(new);
+        }
+        self.pieces.splice(at..at, pieces);
     }
 
     /// Pieces `from` to `to` hold whole groups: every condition among them

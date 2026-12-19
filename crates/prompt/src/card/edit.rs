@@ -107,6 +107,41 @@ pub enum EditOp {
     /// Move pieces `from` to `to` so they land before piece `dest`,
     /// counted before the move.
     MoveAll { from: usize, to: usize, dest: usize },
+    /// Take out pieces `from` to `to` as a text editor does. A condition
+    /// or an end among them takes its other half with it, and a group
+    /// left with nothing in it goes too.
+    Cut { from: usize, to: usize },
+    /// Turn one style on or off for each piece from `from` to `to` that
+    /// shows.
+    SetStyleAll {
+        from: usize,
+        to: usize,
+        style: StyleChoice,
+        on: bool,
+    },
+    /// Put the pieces of `template`, a piece of design text, before piece
+    /// `at`. A condition with no end in it, or an end with no condition,
+    /// is left out.
+    Paste { at: usize, template: String },
+    /// Split text pieces at each spot, then run `ops` one after another
+    /// in the same pass, so an op can act on part of a text. The spots
+    /// count pieces before the split, and the ops count them after it.
+    /// A batch holds no batch.
+    Batch {
+        #[serde(default)]
+        split: Vec<Spot>,
+        ops: Vec<EditOp>,
+    },
+}
+
+/// A place in a design for the text editor: piece `piece`, and for a
+/// text piece, `offset` characters into it. Offset 0 is the place before
+/// the piece.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub struct Spot {
+    pub piece: usize,
+    #[serde(default)]
+    pub offset: usize,
 }
 
 /// How a value shows.
@@ -302,13 +337,18 @@ pub fn apply_span(
         | EditOp::SetWhen { piece, .. }
         | EditOp::SetText { piece, .. }
         | EditOp::Move { piece, .. } => doc.pieces.get(*piece).map(|p| (p.uid, p.uid)),
-        EditOp::Remove { .. } | EditOp::RemoveAll { .. } => None,
+        EditOp::Remove { .. }
+        | EditOp::RemoveAll { .. }
+        | EditOp::Cut { .. }
+        | EditOp::Paste { .. }
+        | EditOp::Batch { .. } => None,
         EditOp::InsertField { .. }
         | EditOp::InsertText { .. }
         | EditOp::InsertNl { .. }
         | EditOp::InsertRight { .. } => Some((doc.next_uid, doc.next_uid)),
         EditOp::SetWhenAll { from, to, .. }
         | EditOp::SetColorAll { from, to, .. }
+        | EditOp::SetStyleAll { from, to, .. }
         | EditOp::MoveAll { from, to, .. } => doc
             .pieces
             .get(*from)
