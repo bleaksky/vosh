@@ -247,7 +247,7 @@ impl VarView<'_> {
     /// from the end below 0, or `#` for how many items it holds. An index
     /// past the end reads empty. None when `name` is no list or `after`
     /// holds no index.
-    fn list_item(self, name: &str, after: &str) -> Option<(String, usize)> {
+    pub(crate) fn list_item(self, name: &str, after: &str) -> Option<(String, usize)> {
         let rest = after.strip_prefix('[')?;
         let close = rest.find(']')?;
         let index = rest[..close].trim();

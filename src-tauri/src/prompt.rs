@@ -366,11 +366,12 @@ pub(crate) fn line_triggers(
             continue;
         }
         for line in &lines {
-            for trigger in vosh_automation::trigger::matching(
+            for trigger in vosh_automation::trigger::matching_with(
                 &p.triggers,
                 line,
                 vosh_automation::trigger::MatchScope::Line,
                 c.stop_key,
+                Some(c.var_view(p)),
             ) {
                 if out
                     .iter()

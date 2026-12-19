@@ -78,12 +78,13 @@ pub(super) fn handle_slash(
     profile: &mut Profile,
     c: &mut Connection,
     rest: &str,
+    from: super::LineFrom,
     replaced: &mut bool,
     lua: &mut ApplyResult,
 ) -> InputResult {
     // `#walk` reads its own line, which a `;` may follow straight away.
     if let Some(args) = slash_walk_args(rest) {
-        return slash_walk(profile, c, args);
+        return slash_walk(profile, c, args, from);
     }
     let (cmd, args) = split_first_word(rest);
     match cmd {
@@ -113,7 +114,7 @@ pub(super) fn handle_slash(
         "script" => slash_script(state, profile, c, args, lua),
         "scripts" => slash_scripts_list(c),
         "lua" => slash_lua(profile, c, args, lua),
-        "echo" | "showme" => slash_echo(profile, c, args),
+        "echo" | "showme" => slash_echo(profile, c, args, from),
         "profile" => slash_profile(state, profile, c, args, replaced),
         "import-tintin" => slash_import_tintin(profile, args),
         // Typed input runs #logs before the pipeline (see `logs_command`),
@@ -130,18 +131,10 @@ pub(super) fn handle_slash(
         // Other words open the Help window before the pipeline (see
         // `help_query`), so only the name of a command gets here.
         // The pipeline runs #delay before it gets here, with who asked.
-        "delay" => slash_delay(c, args, super::LineFrom::YourLua),
+        "delay" => slash_delay(c, args, from),
         // The pipeline runs #loop before it gets here too, with who asked.
-        "loop" => super::run_repeat(
-            state,
-            profile,
-            c,
-            rest,
-            super::LineFrom::YourLua,
-            replaced,
-            lua,
-        )
-        .unwrap_or_else(|| InputResult::error(LOOP_USAGE)),
+        "loop" => super::run_repeat(state, profile, c, rest, from, replaced, lua)
+            .unwrap_or_else(|| InputResult::error(LOOP_USAGE)),
         "help" => InputResult::shown(super::help::lines(args).unwrap_or_else(super::help::summary)),
         "" => InputResult::error("missing slash command. try #help"),
         other => InputResult::error(format!("unknown slash command #{other}. try #help")),
@@ -328,16 +321,22 @@ trigger actions:
   route <pane>
 parameter substitution: %0 entire args, %1..%9 positional, %1-..%9- Nth onward, %% literal %
 variable substitution: $name or ${name}, $$ literal $
-trigger captures: $0 full match, $1..$9 positional groups, ${name} named group\
+trigger captures: $0 full match, $1..$9 positional groups, ${name} named group
+trigger patterns and sends: $name is the value of a variable, a group wins\
 ";
 
 /// Print text to the local terminal without sending it to the server.
 /// `$vars` interpolate the same way they do in an alias expansion, so a
 /// timer or trigger can echo live state (e.g. `#echo hp is $hp`). Empty
 /// text echoes a blank line. `#showme` is an accepted alias for muscle
-/// memory from `TinTin++` / `Mudlet`.
-fn slash_echo(profile: &Profile, c: &Connection, args: &str) -> InputResult {
-    let text = c.var_view(profile).interpolate(args);
+/// memory from `TinTin++` / `Mudlet`. A trigger filled in its own
+/// variables as it fired, so its echo shows as it came.
+fn slash_echo(profile: &Profile, c: &Connection, args: &str, from: super::LineFrom) -> InputResult {
+    let text = if from.fills_vars() {
+        c.var_view(profile).interpolate(args)
+    } else {
+        args.to_string()
+    };
     InputResult::shown(vec![text])
 }
 
