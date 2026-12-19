@@ -874,14 +874,18 @@ fn unread_partial(
     plain: &str,
 ) -> LineStep {
     let game = highlight_ground::game();
-    let mut result = vosh_automation::trigger::process_on_ground(
+    let mut result = vosh_automation::trigger::process_pass(
         &p.triggers,
         &partial.bytes,
         plain,
-        MatchScope::Prompt,
-        highlight_ground::get(),
-        game,
-        c.stop_key,
+        &vosh_automation::trigger::Pass {
+            scope: MatchScope::Prompt,
+            ground: highlight_ground::get(),
+            game_ground: game,
+            key: c.stop_key,
+            target_name: None,
+            vars: Some(c.var_view(p)),
+        },
     );
     // What the partial shows when no trigger acts on it, the game's faded
     // 256 colors lifted while Fit game colors is on.
@@ -1352,7 +1356,10 @@ fn note_gag_without_reader(
     if c.prompt.stage.has_recognizer() {
         return;
     }
-    for trigger in vosh_automation::trigger::matching(&p.triggers, plain, scope, c.stop_key) {
+    let vars = Some(c.var_view(p));
+    for trigger in
+        vosh_automation::trigger::matching_with(&p.triggers, plain, scope, c.stop_key, vars)
+    {
         if hides_and_reads_prompt(trigger) && c.prompt.stage.gag_without_reader(&trigger.name) {
             batch.gag_without_reader.push(trigger.name.clone());
         }
