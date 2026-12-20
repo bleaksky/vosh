@@ -18,7 +18,7 @@ describe('parseStats', () => {
     expect(stats?.hitroll).toBe(31);
     expect(stats?.hitrollPct).toBe(90);
     expect(stats?.damroll).toBe(27);
-    expect(stats?.armor.blunt).toEqual({ ac: -280, pct: 74 });
+    expect(stats?.armor.blunt).toEqual({ ac: -905, hit: -480, soak: 42 });
     expect(stats?.saves.breath).toBe(2);
   });
 
@@ -29,7 +29,7 @@ describe('parseStats', () => {
     expect(stats?.stats.int).toBeNull();
     expect(stats?.luck).toBeNull();
     expect(stats?.hitroll).toBeNull();
-    expect(stats?.armor.slash).toEqual({ ac: -100, pct: null });
+    expect(stats?.armor.slash).toEqual({ ac: -100, hit: null, soak: null });
     expect(stats?.armor.magic).toBeNull();
     expect(stats?.saves.spell).toBeNull();
     expect(parseStats(null)).toBeNull();

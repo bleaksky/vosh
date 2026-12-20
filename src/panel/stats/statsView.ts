@@ -1,13 +1,19 @@
 import { STATS_STYLES, type StatsStyle } from '../../ipc/uiConfig';
-import type { ArmorKey, SaveKey, StatKey, StatValue } from '../../stores/gmcp/statsStore';
+import type {
+  ArmorKey,
+  ArmorValue,
+  SaveKey,
+  StatKey,
+  StatValue,
+} from '../../stores/gmcp/statsStore';
 import type { MenuChoice } from '../affects/affectsDisplay';
 
 // What the Stats pane reads off Char.Stats, apart from how it draws.
 // Pure, so every style reads the same words and tones and a test pins
 // them. The tones follow the score sheet. A stat above what you trained
 // reads green and one below it yellow, as `score` colors them. Armor
-// that counts under 80% reads yellow and under 50% red, the sheet's own
-// limits. A save above zero works against you and reads red.
+// reads the share of each hit it takes off, which grows with it, so it
+// takes no tone. A save above zero works against you and reads red.
 
 /** The names Settings and the pane menu give each style. */
 export const STATS_STYLE_LABELS: Readonly<Record<StatsStyle, string>> = {
@@ -74,12 +80,6 @@ export function statTone(s: StatValue): StatsTone {
   if (s.cur > s.perm) return 'up';
   if (s.cur < s.perm) return 'down';
   return '';
-}
-
-/** Plain from 80%, yellow from 50%, red under it. */
-export function armorTone(pct: number | null): StatsTone {
-  if (pct === null || pct >= 80) return '';
-  return pct >= 50 ? 'warn' : 'danger';
 }
 
 /** Red above zero, dim at zero, plain below it. */
@@ -155,10 +155,34 @@ export function statTitle(key: StatKey, s: StatValue): string {
   return `${STAT_NAMES[key]} ${s.cur} of ${s.max}, trained to ${s.perm}${over}`;
 }
 
-/** An armor class as the pointer reads it. */
-export function armorTitle(key: ArmorKey, ac: number, pct: number | null): string {
-  const counts = pct === null ? '' : `, ${pct}% of it counts`;
-  return `${ARMOR_NAMES[key]} armor ${signed(ac)}${counts}`;
+/** An armor class as the pointer reads it, with what it takes off each
+ *  hit and the part of it that counts against being hit. */
+export function armorTitle(key: ArmorKey, a: ArmorValue): string {
+  const name = `${ARMOR_NAMES[key]} ${signed(a.ac)}`;
+  const takes =
+    a.soak === null
+      ? null
+      : a.soak < 0
+        ? `It adds ${-a.soak}% to each hit`
+        : `It takes off ${a.soak}% of each hit`;
+  const counts = a.hit === null ? null : `${signed(a.hit)} of it counts against being hit`;
+  if (takes && counts) return `${name}. ${takes}, and ${counts}.`;
+  if (takes) return `${name}. ${takes}.`;
+  if (counts) return `${name}. ${counts}.`;
+  return name;
+}
+
+/** Where each point of armor starts to take off half as much, as a
+ *  share of a hit. armor_soak in fight.c halves each point past 450 from
+ *  level 16 and past 150 below it, and a hit loses armor over 1600. With
+ *  no level it reads as level 16 and up. */
+export function armorHalfShare(level: number | null): number {
+  return Math.trunc(((level !== null && level <= 15 ? 150 : 450) * 100) / 1600);
+}
+
+/** A share kept on a bar, from nothing to full. */
+export function onBar(pct: number): number {
+  return Math.min(100, Math.max(0, pct));
 }
 
 /** A save as the pointer reads it. */

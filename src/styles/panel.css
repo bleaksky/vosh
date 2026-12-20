@@ -881,6 +881,22 @@ body.is-arranging-drag * {
    in green or lower in yellow stripes, and a yellow block past the max
    for the points that count for nothing, with a notch 10 px tall where
    you trained it. */
+/* Armor runs to four figures, so its values get 40 px. */
+.pane-stats-rows.is-armor {
+  --stats-value-w: round(40px * var(--mud-scale), 1px);
+}
+
+/* Where each point of armor starts to take off half as much, a dim
+   notch 10 px tall over the share of each hit it takes off. */
+.pane-stats-meter > .pane-stats-mark.is-half {
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--tertiary);
+}
+
 .pane-stats-meter.is-split > .pane-stats-mark {
   top: -3px;
   width: 2px;
@@ -977,8 +993,10 @@ body.is-arranging-drag * {
   --readout-value-w: round(22px * var(--mud-scale), 1px);
   --readout-max-w: round(28px * var(--mud-scale), 1px);
   --readout-move-w: round(22px * var(--mud-scale), 1px);
-  --readout-armor-w: round(60px * var(--mud-scale), 1px);
+  --readout-armor-w: round(50px * var(--mud-scale), 1px);
   --readout-ac-w: round(40px * var(--mud-scale), 1px);
+  --readout-soak-w: round(32px * var(--mud-scale), 1px);
+  --readout-hit-w: round(38px * var(--mud-scale), 1px);
   --readout-pct-w: round(34px * var(--mud-scale), 1px);
   --readout-box-min: round(96px * var(--mud-scale), 1px);
   padding: 0 12px round(10px * var(--mud-scale), 1px) 18px;
@@ -1038,10 +1056,42 @@ body.is-arranging-drag * {
   grid-template-columns: var(--readout-key-w) minmax(0, 1fr) auto;
 }
 
+/* Armor: the kind, its value, ten segments for the share of each hit it
+   takes off, that share in the bright tint, and the part that counts
+   against being hit, dim. A row of small captions names the last three. */
 .pane-stats-readout-row.is-armor {
-  grid-template-columns: var(--readout-armor-w) var(--readout-ac-w) minmax(0, 1fr) var(
-      --readout-pct-w
-    );
+  grid-template-columns:
+    var(--readout-armor-w) var(--readout-ac-w) minmax(0, 1fr) var(--readout-soak-w)
+    var(--readout-hit-w);
+}
+
+.pane-stats-readout-row.is-head {
+  height: auto;
+  padding-bottom: 2px;
+}
+
+.pane-stats-readout-head {
+  font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(14px * var(--mud-scale), 1px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tertiary);
+}
+
+.pane-stats-readout-head.is-hit {
+  grid-column: 4 / span 2;
+  text-align: right;
+}
+
+.pane-stats-readout-row.is-armor > .pane-stats-readout-pct {
+  color: var(--stats-bright);
+}
+
+.pane-stats-readout-hit {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--tertiary);
 }
 
 .pane-stats-readout-row.is-save {
@@ -1135,6 +1185,19 @@ body.is-arranging-drag * {
 .pane-stats-segs.is-share > i {
   flex-basis: 9px;
   height: 8px;
+}
+
+/* Armor's segments are 9 px square, and glow in a pane with Glow on. */
+.pane-stats-segs.is-soak {
+  height: 9px;
+}
+
+.pane-stats-segs.is-soak > i {
+  height: 9px;
+}
+
+.pane.is-glow .pane-stats-segs.is-soak > i.is-lit {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--secondary) 55%, transparent);
 }
 
 .pane-stats-readout-boxes {
@@ -1292,7 +1355,7 @@ body.is-arranging-drag * {
   font-size: round(10px * var(--mud-scale), 1px);
 }
 
-/* The part of an armor class that counts, as a ring in its tone. */
+/* The share of each hit an armor class takes off, as a ring. */
 .pane-stats-ring {
   position: relative;
   display: grid;
@@ -1317,7 +1380,13 @@ body.is-arranging-drag * {
 .pane-stats-ring-text {
   position: relative;
   font-size: round(10px * var(--mud-scale), 1px);
-  color: var(--text);
+  color: var(--stats-bright);
+}
+
+/* An armor tile: its value in the bright tint, then the part that
+   counts against being hit, small and dim. */
+.pane-stats-tile-grid.is-armor .pane-stats-tile-value {
+  color: var(--stats-bright);
 }
 
 /* The bright tint of the pane color that the stats mockup drew raised

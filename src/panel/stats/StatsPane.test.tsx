@@ -19,7 +19,7 @@ describe('the Stats pane', () => {
     describe(style, () => {
       it('shows every number on the score sheet', () => {
         const html = draw(style);
-        for (const text of ['22', '31', '27', '−310', '−295', '−12', '+2']) {
+        for (const text of ['22', '31', '27', '−865', '−820', '−12', '+2']) {
           expect(html, text).toContain(text);
         }
         expect(html).toContain('aria-label="Luck 4 of 6"');
@@ -119,9 +119,13 @@ describe('Readout', () => {
     expect(html).not.toContain('maxed');
   });
 
-  it('draws armor as ten segments in its tone', () => {
+  it('draws armor as ten segments for the share of each hit it takes off', () => {
     const html = draw('readout');
-    expect(html).toContain('class="pane-stats-segs is-share is-warn"');
+    expect(html.match(/class="pane-stats-segs is-share is-soak"/g)).toHaveLength(4);
+    expect(html).toContain('Takes off');
+    expect(html).toContain('Vs hit');
+    expect(html).toContain('<span class="pane-stats-readout-pct">41%</span>');
+    expect(html).toContain('<span class="pane-stats-readout-hit">−460</span>');
   });
 });
 
@@ -135,8 +139,19 @@ describe('Rows, as the mockup drew it', () => {
     );
   });
 
-  it('leaves the pointer text off while every number shows', () => {
-    expect(draw('rows')).not.toContain('title=');
+  it('leaves the pointer text off while every number shows, but on armor', () => {
+    const html = draw('rows');
+    expect(html.match(/title=/g)).toHaveLength(4);
+    expect(html).toContain(
+      'title="Slash −865. It takes off 41% of each hit, and −460 of it counts against being hit."',
+    );
+  });
+
+  it('draws armor as the share of each hit it takes off, with the half notch', () => {
+    const html = draw('rows');
+    expect(html).toContain('style="width:41%"');
+    expect(html.match(/class="pane-stats-mark is-half" style="left:28%"/g)).toHaveLength(4);
+    expect(html).toContain('<span class="pane-stats-row-aux">41%</span>');
   });
 });
 
@@ -145,7 +160,9 @@ describe('Tiles', () => {
     const html = draw('tiles');
     expect(html.match(/class="pane-stats-line"/g)).toHaveLength(5);
     expect(html).toContain('▲3 /23');
-    expect(html).toContain('style="--pct:71%"');
+    expect(html).toContain('style="--pct:41%"');
+    expect(html).toContain('<span class="pane-stats-ring-text">41%</span>');
+    expect(html).toContain('−460 vs hit');
     // Con 23 of 23 trained to 21, with 2 more past the max, reads as
     // raised by 4.
     expect(html).toContain('▲4 /23');

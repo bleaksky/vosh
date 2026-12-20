@@ -29,11 +29,15 @@ export interface StatValue {
   over: number;
 }
 
-/** One kind of armor class and the share of it that counts. Lower is
- *  better. */
+/** One kind of armor class. Lower is better. `hit` is the part of it
+ *  that counts against being hit, in the same units, and `soak` the
+ *  percent of each hit's damage it takes off, below zero when it adds to
+ *  it. The game sends both from fight.c's own reckoning, and either
+ *  reads null when it does not. */
 export interface ArmorValue {
   ac: number;
-  pct: number | null;
+  hit: number | null;
+  soak: number | null;
 }
 
 /** What Char.Stats carries. A part the packet leaves out reads null. */
@@ -87,7 +91,8 @@ export function parseStats(data: unknown): Stats | null {
   const d = record(data);
   if (!d) return null;
   const ac = record(d.ac);
-  const acPct = record(d.ac_pct);
+  const acHit = record(d.ac_hit);
+  const acSoak = record(d.ac_soak);
   const saves = record(d.saves);
   return {
     stats: keyed(STAT_KEYS, (key) => statOf(d[key])),
@@ -97,7 +102,9 @@ export function parseStats(data: unknown): Stats | null {
     damroll: asNumber(d.damroll),
     armor: keyed(ARMOR_KEYS, (key) => {
       const value = asNumber(ac?.[key]);
-      return value === null ? null : { ac: value, pct: asNumber(acPct?.[key]) };
+      return value === null
+        ? null
+        : { ac: value, hit: asNumber(acHit?.[key]), soak: asNumber(acSoak?.[key]) };
     }),
     saves: keyed(SAVE_KEYS, (key) => asNumber(saves?.[key])),
   };

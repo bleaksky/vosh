@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { StatsStyle } from '../../ipc/uiConfig';
 import { useGiveWay } from '../../lib/useGiveWay';
 import { useStatsStyle } from '../../stores/config/statsStyleStore';
+import { useCharStatus } from '../../stores/gmcp/charStatusStore';
 import {
   ARMOR_KEYS,
   SAVE_KEYS,
@@ -20,8 +21,9 @@ import {
   SAVE_SHORT,
   STAT_NAMES,
   STAT_SHORT,
+  armorHalfShare,
   armorTitle,
-  armorTone,
+  onBar,
   saveTitle,
   saveTone,
   signed,
@@ -42,18 +44,25 @@ import {
 // points that count for nothing, with a notch where you trained it. The
 // value is followed by how far spells and gear move it, or by the max.
 // Saves draw left of center when they help you and right when they hurt.
+// Armor draws the share of each hit it takes off, with a notch where
+// each point starts to take off half as much, and the pointer reads the
+// part of it that counts against being hit.
 //
 // Readout is a terminal readout in the game font. Each point of a stat
 // from 3 to its max is a segment, so a longer bar is more room to grow.
 // Bright segments come from spells and gear, outlined ones were taken
-// away, and the tall one is what you trained.
+// away, and the tall one is what you trained. Armor reads ten segments
+// for the share of each hit it takes off, then that share and the part
+// of it that counts against being hit.
 //
 // Tiles puts each number in a tile with a large figure, armor as a ring
-// of the part that counts, and the saves in one row.
+// of the share of each hit it takes off over the part that counts
+// against being hit, and the saves in one row.
 //
-// All three color a stat above what you trained green and one below it
-// yellow, armor that counts under 80% yellow and under 50% red, and a
-// save above zero red, as the score sheet does.
+// The game sends both armor readings, ac_soak and ac_hit, from fight.c,
+// so Vosh copies none of its sums. Armor without them shows its value
+// alone. All three color a stat above what you trained bright and one
+// below it yellow, and a save above zero red, as the score sheet does.
 //
 // Rows and Readout give way as the pane narrows (useGiveWay), before the
 // frame paints, until nothing is cut. Rows drops its bars and writes
@@ -64,6 +73,7 @@ import {
 export function StatsPane() {
   const stats = useStats();
   const style = useStatsStyle();
+  const { level } = useCharStatus();
   return (
     <>
       <PaneHeader />
@@ -72,7 +82,7 @@ export function StatsPane() {
           <p className="pane-empty">Stats appear when you log in.</p>
         </div>
       ) : (
-        <StatsBody stats={stats} style={style} />
+        <StatsBody stats={stats} style={style} level={level} />
       )}
     </>
   );
@@ -80,10 +90,19 @@ export function StatsPane() {
 
 /** The pane's body for `stats` in `style`, so each style renders in a
  *  test. */
-export function StatsBody({ stats, style }: { stats: Stats; style: StatsStyle }) {
+export function StatsBody({
+  stats,
+  style,
+  level = null,
+}: {
+  stats: Stats;
+  style: StatsStyle;
+  /** Your level, which moves where Rows puts the armor notch. */
+  level?: number | null;
+}) {
   if (style === 'readout') return <Readout stats={stats} />;
   if (style === 'tiles') return <Tiles stats={stats} />;
-  return <Rows stats={stats} />;
+  return <Rows stats={stats} level={level} />;
 }
 
 /** What a style draws that can change its width: each number's digits,
@@ -96,7 +115,10 @@ function useWidthKey(stats: Stats): string {
       const s = stats.stats[k];
       return s ? `${s.cur},${s.max},${s.over}` : '';
     }),
-    ...ARMOR_KEYS.map((k) => `${stats.armor[k]?.ac ?? ''},${stats.armor[k]?.pct ?? ''}`),
+    ...ARMOR_KEYS.map((k) => {
+      const a = stats.armor[k];
+      return a ? `${a.ac},${a.hit ?? ''},${a.soak ?? ''}` : '';
+    }),
     ...SAVE_KEYS.map((k) => String(stats.saves[k] ?? '')),
     stats.hitroll,
     stats.hitrollPct,
@@ -222,9 +244,20 @@ function ShareMeter({ pct, tone }: { pct: number; tone: string }) {
   );
 }
 
+/** The share of each hit an armor class takes off, with a notch where
+ *  each point starts to take off half as much. */
+function SoakMeter({ soak, half }: { soak: number; half: number }) {
+  return (
+    <span className="pane-stats-meter" aria-hidden="true">
+      <span className="pane-stats-fill" style={{ width: `${onBar(soak)}%` }} />
+      <span className="pane-stats-mark is-half" style={{ left: `${half}%` }} />
+    </span>
+  );
+}
+
 /* ── Rows ──────────────────────────────────────────────────────────── */
 
-function Rows({ stats }: { stats: Stats }) {
+function Rows({ stats, level: yours }: { stats: Stats; level: number | null }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const level = useGiveWay(ref, 2, useWidthKey(stats), anyCut);
   const bare = level > 0;
@@ -233,6 +266,7 @@ function Rows({ stats }: { stats: Stats }) {
   const armor = armorRows(stats);
   const saves = saveRows(stats);
   const most = Math.max(15, ...saves.map(({ v }) => Math.abs(v)));
+  const half = armorHalfShare(yours);
   // Every number shows on its row, so the pointer reads them only once
   // the pane is too narrow for them all.
   const tip = (text: string | undefined) => (bare ? text : undefined);
@@ -301,20 +335,19 @@ function Rows({ stats }: { stats: Stats }) {
       {armor.length > 0 && (
         <>
           <h3 className="pane-stats-caption">Armor</h3>
-          <ul className={list}>
-            {armor.map(({ k, ac, pct }) => {
-              const tone = toneClass(armorTone(pct));
-              return (
-                <li key={k} className="pane-stats-row" title={tip(armorTitle(k, ac, pct))}>
-                  <span className="pane-stats-row-name" data-fit="">
-                    {ARMOR_NAMES[k]}
-                  </span>
-                  {pct === null ? <span /> : <ShareMeter pct={pct} tone={tone} />}
-                  <span className="pane-stats-row-value is-bright">{signed(ac)}</span>
-                  <span className="pane-stats-row-aux">{pct === null ? '' : `${pct}%`}</span>
-                </li>
-              );
-            })}
+          <ul className={`${list} is-armor`}>
+            {armor.map((a) => (
+              // The part that counts against being hit shows on no row,
+              // so the pointer always reads it.
+              <li key={a.k} className="pane-stats-row" title={armorTitle(a.k, a)}>
+                <span className="pane-stats-row-name" data-fit="">
+                  {ARMOR_NAMES[a.k]}
+                </span>
+                {a.soak === null ? <span /> : <SoakMeter soak={a.soak} half={half} />}
+                <span className="pane-stats-row-value is-bright">{signed(a.ac)}</span>
+                <span className="pane-stats-row-aux">{a.soak === null ? '' : `${a.soak}%`}</span>
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -374,7 +407,7 @@ function StatSegments({ s }: { s: StatValue }) {
 
 /** A share as ten segments, in `tone`. */
 function ShareSegments({ pct, tone }: { pct: number; tone: string }) {
-  const lit = Math.round(pct / 10);
+  const lit = Math.round(onBar(pct) / 10);
   return (
     <span className={`pane-stats-segs is-share${tone}`} aria-hidden="true">
       {Array.from({ length: 10 }, (_, i) => (
@@ -455,25 +488,29 @@ function Readout({ stats }: { stats: Stats }) {
         <>
           <Rule>Armor</Rule>
           <ul className="pane-stats-readout-list">
-            {armor.map(({ k, ac, pct }) => {
-              const tone = toneClass(armorTone(pct));
-              return (
-                <li
-                  key={k}
-                  className="pane-stats-readout-row is-armor"
-                  title={armorTitle(k, ac, pct)}
-                >
-                  <span className="pane-stats-readout-key" data-fit="">
-                    {ARMOR_NAMES[k]}
-                  </span>
-                  <span className="pane-stats-readout-value">{signed(ac)}</span>
-                  {pct === null ? <span /> : <ShareSegments pct={pct} tone={tone} />}
-                  <span className={`pane-stats-readout-pct${tone}`}>
-                    {pct === null ? '' : `${pct}%`}
-                  </span>
-                </li>
-              );
-            })}
+            {armor.some((a) => a.soak !== null || a.hit !== null) && (
+              <li className="pane-stats-readout-row is-armor is-head" aria-hidden="true">
+                <span />
+                <span />
+                <span className="pane-stats-readout-head">Takes off</span>
+                <span className="pane-stats-readout-head is-hit">Vs hit</span>
+              </li>
+            )}
+            {armor.map((a) => (
+              <li key={a.k} className="pane-stats-readout-row is-armor" title={armorTitle(a.k, a)}>
+                <span className="pane-stats-readout-key" data-fit="">
+                  {ARMOR_NAMES[a.k]}
+                </span>
+                <span className="pane-stats-readout-value">{signed(a.ac)}</span>
+                {a.soak === null ? <span /> : <ShareSegments pct={a.soak} tone=" is-soak" />}
+                <span className="pane-stats-readout-pct">
+                  {a.soak === null ? '' : `${a.soak}%`}
+                </span>
+                <span className="pane-stats-readout-hit">
+                  {a.hit === null ? '' : signed(a.hit)}
+                </span>
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -562,24 +599,24 @@ function Tiles({ stats }: { stats: Stats }) {
         <>
           <h3 className="pane-stats-caption">Armor</h3>
           <div className="pane-stats-tile-grid is-armor">
-            {armor.map(({ k, ac, pct }) => {
-              const tone = toneClass(armorTone(pct));
-              return (
-                <div key={k} className="pane-stats-tile" title={armorTitle(k, ac, pct)}>
-                  {pct !== null && (
-                    <span className={`pane-stats-ring${tone}`} aria-hidden="true">
-                      <span
-                        className="pane-stats-ring-arc"
-                        style={{ '--pct': `${pct}%` } as React.CSSProperties}
-                      />
-                      <span className="pane-stats-ring-text">{pct}%</span>
-                    </span>
-                  )}
-                  <span className="pane-stats-tile-label">{ARMOR_NAMES[k]}</span>
-                  <span className="pane-stats-tile-value">{signed(ac)}</span>
-                </div>
-              );
-            })}
+            {armor.map((a) => (
+              <div key={a.k} className="pane-stats-tile" title={armorTitle(a.k, a)}>
+                {a.soak !== null && (
+                  <span className="pane-stats-ring" aria-hidden="true">
+                    <span
+                      className="pane-stats-ring-arc"
+                      style={{ '--pct': `${onBar(a.soak)}%` } as React.CSSProperties}
+                    />
+                    <span className="pane-stats-ring-text">{a.soak}%</span>
+                  </span>
+                )}
+                <span className="pane-stats-tile-label">{ARMOR_NAMES[a.k]}</span>
+                <span className="pane-stats-tile-value">{signed(a.ac)}</span>
+                {a.hit !== null && (
+                  <span className="pane-stats-tile-small">{signed(a.hit)} vs hit</span>
+                )}
+              </div>
+            ))}
           </div>
         </>
       )}
