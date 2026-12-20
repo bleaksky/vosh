@@ -721,9 +721,8 @@ body.is-arranging-drag * {
 
 /* Your score sheet's numbers in three styles. Every length that sits
    with the text scales with the panel size, and the insets are the
-   panel's, text at 18 and the right edge at 12. The meters are the
-   Group pane's 48 by 3 and the figures the Ledger vitals'. The tones
-   follow the score sheet (statsView.ts). */
+   panel's, text at 18 and the right edge at 12. The tones follow the
+   score sheet (statsView.ts). */
 .pane-stats-body {
   padding-bottom: round(10px * var(--mud-scale), 1px);
 }
@@ -756,11 +755,12 @@ body.is-arranging-drag * {
   background: var(--secondary);
 }
 
-/* A 48 by 3 meter, with a 1 px tick where you trained a stat. */
+/* A meter 3 px tall across its column, with a tick where you trained a
+   stat. */
 .pane-stats-meter {
   position: relative;
   display: block;
-  width: 48px;
+  width: 100%;
   height: 3px;
   border-radius: 1.5px;
   background: var(--divider);
@@ -782,9 +782,9 @@ body.is-arranging-drag * {
   background: var(--text);
 }
 
-/* Rows. One column: the name, the meter, the value and a short note,
-   aligned down the pane. A row with no meter gives its room to the
-   name. Bare drops the meters, and the stats read in three letters. */
+/* Rows. One column: the name, the bar, the value and a short note,
+   aligned down the pane. A row with no bar gives its room to the name.
+   Bare drops the bars, and the stats read in three letters. */
 .pane-stats-rows {
   --stats-value-w: round(34px * var(--mud-scale), 1px);
   --stats-aux-w: round(30px * var(--mud-scale), 1px);
@@ -795,7 +795,7 @@ body.is-arranging-drag * {
 
 .pane-stats-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px var(--stats-value-w) var(--stats-aux-w);
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 1.4fr) var(--stats-value-w) var(--stats-aux-w);
   align-items: center;
   column-gap: 8px;
   height: var(--mud-row);
@@ -857,21 +857,20 @@ body.is-arranging-drag * {
   color: var(--tertiary);
 }
 
-/* Split bars. Rows with a wide bar for each stat, 6 px tall, split
-   into what you trained, what spells and gear raise in green or lower
-   in red stripes, and a yellow block past a mark at the max for the
-   points that count for nothing. */
-.pane-stats-rows.is-split > .pane-stats-row {
-  grid-template-columns: minmax(0, 1fr) minmax(64px, 1.4fr) var(--stats-value-w) var(--stats-aux-w);
-}
-
-.pane-stats-rows.is-split .pane-stats-meter {
-  width: 100%;
-}
-
+/* A stat's bar, 6 px tall, split into what you trained, what spells
+   and gear raise in green or lower in yellow stripes, and a yellow block
+   past a mark at the max for the points that count for nothing, with a
+   notch where you trained it. */
 .pane-stats-meter.is-split {
   height: 6px;
   border-radius: 1px;
+}
+
+.pane-stats-meter.is-split > .pane-stats-mark {
+  top: -2px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
 }
 
 .pane-stats-part {
@@ -892,7 +891,7 @@ body.is-arranging-drag * {
 .pane-stats-part.is-lowered {
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--danger) 80%, transparent) 0 2px,
+    color-mix(in srgb, var(--warn) 85%, transparent) 0 2px,
     transparent 2px 4px
   );
 }
@@ -910,6 +909,32 @@ body.is-arranging-drag * {
   background: var(--text);
 }
 
+/* A save's bar from a line at the center, left as it helps you and
+   right in red as it hurts. */
+.pane-stats-meter.is-save {
+  height: 6px;
+  background: none;
+}
+
+.pane-stats-part.is-for {
+  border-radius: 1px;
+  background: var(--secondary);
+}
+
+.pane-stats-part.is-against {
+  border-radius: 1px;
+  background: var(--danger);
+}
+
+.pane-stats-center {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--tertiary);
+}
+
 /* The luck bar takes the meter's place, or the values' in a bare row. */
 .pane-stats-row-luck {
   display: flex;
@@ -922,124 +947,6 @@ body.is-arranging-drag * {
 
 .pane-stats-rows.is-tight .pane-stats-row-luck {
   grid-column: auto;
-}
-
-/* Ledger. Each number a 10 px caption over a 16 px figure, the Ledger
-   vitals' type, a stat's line under it. The five stats sit across the
-   pane, then take three columns, then lose their max, then take two,
-   then one. The rest fill as many columns as fit. */
-.pane-stats-ledger {
-  display: grid;
-  column-gap: 12px;
-  row-gap: round(10px * var(--mud-scale), 1px);
-  padding: 2px 12px 0 18px;
-  font-size: var(--mud-text);
-  line-height: var(--mud-line);
-  font-variant-numeric: tabular-nums;
-}
-
-.pane-stats-ledger.is-stats {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.pane-stats-ledger.is-stats.is-wrap,
-.pane-stats-ledger.is-stats.is-bare {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.pane-stats-ledger.is-stats.is-pair {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.pane-stats-ledger.is-stats.is-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.pane-stats-ledger.is-bare .pane-stats-cell-small.is-max,
-.pane-stats-ledger.is-pair .pane-stats-cell-small.is-max {
-  display: none;
-}
-
-.pane-stats-ledger.is-combat {
-  --cell-min: round(56px * var(--mud-scale), 1px);
-  grid-template-columns: repeat(auto-fit, minmax(max(var(--cell-min), (100% - 24px) / 3), 1fr));
-  margin-top: round(14px * var(--mud-scale), 1px);
-}
-
-/* Armor in two columns or one, so no kind sits alone in a row. */
-.pane-stats-ledger.is-armor {
-  --cell-min: round(72px * var(--mud-scale), 1px);
-  grid-template-columns: repeat(auto-fit, minmax(max(var(--cell-min), (100% - 12px) / 2), 1fr));
-}
-
-.pane-stats-ledger.is-saves {
-  --cell-min: round(72px * var(--mud-scale), 1px);
-  grid-template-columns: repeat(auto-fit, minmax(max(var(--cell-min), (100% - 24px) / 3), 1fr));
-}
-
-.pane-stats-cell {
-  min-width: 0;
-}
-
-.pane-stats-cell-label {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  min-width: 0;
-  font-size: round(10px * var(--mud-scale), 1px);
-  line-height: round(12px * var(--mud-scale), 1px);
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--secondary);
-}
-
-.pane-stats-cell-label > [data-fit] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pane-stats-cell-over {
-  flex: none;
-  font-weight: 500;
-  color: var(--warn);
-}
-
-.pane-stats-cell-figure {
-  display: flex;
-  align-items: baseline;
-  height: round(20px * var(--mud-scale), 1px);
-  margin-top: round(3px * var(--mud-scale), 1px);
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.pane-stats-cell-current {
-  font-size: round(16px * var(--mud-scale), 1px);
-  line-height: round(20px * var(--mud-scale), 1px);
-  font-weight: 500;
-  color: var(--text);
-}
-
-.pane-stats-cell-small {
-  margin-left: 3px;
-  font-size: round(10px * var(--mud-scale), 1px);
-  line-height: round(12px * var(--mud-scale), 1px);
-  font-weight: 500;
-  color: var(--tertiary);
-}
-
-.pane-stats-cell-figure > .pane-stats-luck {
-  align-self: center;
-  width: 100%;
-  max-width: 58px;
-}
-
-.pane-stats-cell-figure > .pane-stats-luck > i {
-  flex: 1 1 0;
-  width: auto;
-  height: 4px;
 }
 
 .pane-stats-line {
@@ -1055,82 +962,366 @@ body.is-arranging-drag * {
   height: 6px;
 }
 
-/* Score sheet. Two columns as `score` lays them out, which stack into
-   one where two do not fit. A stat reads trained, then current in
-   brackets, or current alone once the pane runs short. */
-.pane-stats-sheet {
-  --sheet-col: round(118px * var(--mud-scale), 1px);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--sheet-col), 100%), 1fr));
-  column-gap: 20px;
-  padding: 0 12px 0 18px;
+/* Readout. A terminal readout in the game face, each caption in caps
+   with a dashed rule to the right edge. Each point of a stat is a
+   segment 7 px wide that narrows to 1 px as the pane does, the one you
+   trained 4 px taller. Bare drops the max and tight the segments. */
+.pane-stats-readout {
+  --readout-key-w: round(32px * var(--mud-scale), 1px);
+  --readout-value-w: round(22px * var(--mud-scale), 1px);
+  --readout-max-w: round(28px * var(--mud-scale), 1px);
+  --readout-move-w: round(26px * var(--mud-scale), 1px);
+  --readout-armor-w: round(60px * var(--mud-scale), 1px);
+  --readout-ac-w: round(40px * var(--mud-scale), 1px);
+  --readout-pct-w: round(34px * var(--mud-scale), 1px);
+  --readout-box-min: round(96px * var(--mud-scale), 1px);
+  padding: 0 12px round(10px * var(--mud-scale), 1px) 18px;
+  font-family: var(--font-panel-game);
   font-size: var(--mud-text);
   line-height: var(--mud-line);
   font-variant-numeric: tabular-nums;
+  color: var(--secondary);
 }
 
-.pane-stats-sheet-list {
-  min-width: 0;
+.pane-stats-readout.is-bare {
+  --readout-max-w: 0px;
+}
+
+.pane-stats-readout.is-bare .pane-stats-readout-max,
+.pane-stats-readout.is-tight .pane-stats-segs {
+  visibility: hidden;
+}
+
+.pane-stats-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: round(10px * var(--mud-scale), 1px) 0 round(4px * var(--mud-scale), 1px);
+  font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(12px * var(--mud-scale), 1px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tertiary);
+}
+
+.pane-stats-rule::after {
+  content: '';
+  flex: 1 1 auto;
+  border-top: 1px dashed var(--divider);
+}
+
+.pane-stats-readout-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.pane-stats-sheet-list .pane-stats-caption {
-  padding-right: 0;
-  padding-left: 0;
-}
-
-.pane-stats-sheet-row {
-  display: flex;
+.pane-stats-readout-row {
+  display: grid;
+  grid-template-columns:
+    var(--readout-key-w) minmax(0, 1fr) var(--readout-value-w) var(--readout-max-w)
+    var(--readout-move-w);
   align-items: center;
+  column-gap: 8px;
   height: var(--mud-row);
-  min-width: 0;
-  white-space: nowrap;
 }
 
-.pane-stats-sheet-name {
-  flex: 1 1 auto;
+.pane-stats-readout-row.is-luck {
+  grid-template-columns: var(--readout-key-w) minmax(0, 1fr) auto;
+}
+
+.pane-stats-readout-row.is-armor {
+  grid-template-columns: var(--readout-armor-w) var(--readout-ac-w) minmax(0, 1fr) var(
+      --readout-pct-w
+    );
+}
+
+.pane-stats-readout-row.is-save {
+  grid-template-columns: auto minmax(12px, 1fr) var(--readout-pct-w);
+}
+
+.pane-stats-readout-key {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--secondary);
-}
-
-.pane-stats-sheet-value {
-  flex: none;
-  margin-left: 8px;
-  font-weight: 500;
+  white-space: nowrap;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--text);
 }
 
-.pane-stats-sheet-paren {
-  font-weight: 400;
+.pane-stats-readout-value,
+.pane-stats-readout-pct,
+.pane-stats-readout-move {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pane-stats-readout-value {
+  color: var(--text);
+}
+
+.pane-stats-readout-max {
+  font-size: round(11px * var(--mud-scale), 1px);
+  white-space: nowrap;
   color: var(--tertiary);
 }
 
-.pane-stats-sheet-cur {
-  font-weight: 500;
-}
-
-.pane-stats-sheet-pct {
-  flex: none;
-  width: round(28px * var(--mud-scale), 1px);
-  text-align: right;
+.pane-stats-readout-move {
   font-size: round(11px * var(--mud-scale), 1px);
   color: var(--tertiary);
 }
 
-/* Bare shows each stat's current value alone and drops the percents. */
-.pane-stats-body.is-bare .pane-stats-sheet-pct {
-  display: none;
+.pane-stats-segs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  height: 13px;
+  overflow: hidden;
 }
 
-.pane-stats-sheet-over {
-  flex: none;
-  min-width: round(14px * var(--mud-scale), 1px);
-  margin-left: 3px;
+.pane-stats-segs > i {
+  flex: 0 1 7px;
+  min-width: 1px;
+  height: 9px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.18;
+}
+
+.pane-stats-segs > i.is-lit {
+  opacity: 1;
+}
+
+.pane-stats-segs > i.is-raised {
+  background: var(--success);
+  box-shadow: 0 0 4px var(--success);
+  opacity: 1;
+}
+
+.pane-stats-segs > i.is-lowered {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--warn);
+  opacity: 1;
+}
+
+.pane-stats-segs > i.is-trained {
+  height: 13px;
+}
+
+.pane-stats-segs.is-share {
+  height: 8px;
+}
+
+.pane-stats-segs.is-share > i {
+  flex-basis: 9px;
+  height: 8px;
+}
+
+.pane-stats-readout-luck {
+  display: flex;
+  gap: 4px;
+}
+
+.pane-stats-readout-luck > i {
+  font-style: normal;
+  opacity: 0.4;
+}
+
+.pane-stats-readout-luck > i.is-lit {
+  opacity: 1;
+}
+
+.pane-stats-readout-note {
+  margin: round(4px * var(--mud-scale), 1px) 0 0;
   font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(14px * var(--mud-scale), 1px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pane-stats-readout-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--readout-box-min), 1fr));
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.pane-stats-readout-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: round(6px * var(--mud-scale), 1px) 10px round(8px * var(--mud-scale), 1px);
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+}
+
+.pane-stats-readout-label {
+  font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(12px * var(--mud-scale), 1px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tertiary);
+}
+
+.pane-stats-readout-big {
+  font-size: round(24px * var(--mud-scale), 1px);
+  line-height: round(28px * var(--mud-scale), 1px);
+  color: var(--text);
+}
+
+.pane-stats-readout-share {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: round(10px * var(--mud-scale), 1px);
+  color: var(--tertiary);
+}
+
+.pane-stats-readout-share > .pane-stats-segs {
+  flex: 1 1 auto;
+  color: var(--secondary);
+}
+
+.pane-stats-readout-leader {
+  align-self: end;
+  margin-bottom: round(7px * var(--mud-scale), 1px);
+  border-bottom: 1px dotted var(--tertiary);
+}
+
+/* Tiles. Each number in a tile with a large figure. The stats sit five
+   across and wrap as the pane narrows, armor shows the part that counts
+   as a ring, and the saves sit in one row. */
+.pane-stats-tiles {
+  --tile-stats-min: round(52px * var(--mud-scale), 1px);
+  --tile-combat-min: round(110px * var(--mud-scale), 1px);
+  --tile-armor-min: round(64px * var(--mud-scale), 1px);
+  --tile-saves-min: round(48px * var(--mud-scale), 1px);
+  padding: round(4px * var(--mud-scale), 1px) 12px round(10px * var(--mud-scale), 1px) 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pane-stats-tiles .pane-stats-caption {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.pane-stats-tile-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.pane-stats-tile-grid.is-stats {
+  grid-template-columns: repeat(auto-fit, minmax(var(--tile-stats-min), 1fr));
+}
+
+.pane-stats-tile-grid.is-combat {
+  grid-template-columns: repeat(auto-fit, minmax(var(--tile-combat-min), 1fr));
+  margin-top: round(8px * var(--mud-scale), 1px);
+}
+
+.pane-stats-tile-grid.is-armor {
+  grid-template-columns: repeat(auto-fit, minmax(var(--tile-armor-min), 1fr));
+}
+
+.pane-stats-tile-grid.is-saves {
+  grid-template-columns: repeat(auto-fit, minmax(var(--tile-saves-min), 1fr));
+}
+
+.pane-stats-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: round(3px * var(--mud-scale), 1px);
+  min-width: 0;
+  padding: round(7px * var(--mud-scale), 1px) 6px round(6px * var(--mud-scale), 1px);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+}
+
+.pane-stats-tile.is-wide {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: round(6px * var(--mud-scale), 1px) 10px;
+}
+
+.pane-stats-tile > .pane-stats-line {
+  align-self: stretch;
+}
+
+.pane-stats-tile-label {
+  font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(12px * var(--mud-scale), 1px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tertiary);
+}
+
+.pane-stats-tile-figure {
+  font-size: round(20px * var(--mud-scale), 1px);
+  line-height: round(24px * var(--mud-scale), 1px);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.pane-stats-tile-small {
+  font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(12px * var(--mud-scale), 1px);
+  white-space: nowrap;
+  color: var(--tertiary);
+}
+
+.pane-stats-tile-value {
+  font-size: var(--mud-text);
+  line-height: var(--mud-line);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.pane-stats-tile-luck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: round(8px * var(--mud-scale), 1px);
+  font-size: round(10px * var(--mud-scale), 1px);
+}
+
+/* The part of an armor class that counts, as a ring in its tone. */
+.pane-stats-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: round(40px * var(--mud-scale), 1px);
+  height: round(40px * var(--mud-scale), 1px);
+  color: var(--secondary);
+}
+
+.pane-stats-ring-arc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    currentColor var(--pct),
+    color-mix(in oklab, var(--tertiary) 30%, transparent) 0
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 76%);
+  mask: radial-gradient(closest-side, transparent 74%, #000 76%);
+}
+
+.pane-stats-ring-text {
+  position: relative;
+  font-size: round(10px * var(--mud-scale), 1px);
+  color: var(--text);
 }
 
 /* The tones come last, so they win over each part's own color. */

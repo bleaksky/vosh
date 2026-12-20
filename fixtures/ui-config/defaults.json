@@ -85,7 +85,7 @@
     "chip_style": "value_only",
     "status_style": "compact",
     "panel_side": "right",
-    "stats_style": "sheet",
+    "stats_style": "rows",
     "group_style": "meters",
     "phosphor_glow": "#7fd8ff",
     "text_glow": "off",

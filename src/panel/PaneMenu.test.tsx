@@ -45,7 +45,7 @@ vi.mock('../stores/config/affectsDisplayStore', async () => {
   };
 });
 vi.mock('../stores/config/chatColorsStore', () => ({ useChatColors: () => new Map() }));
-vi.mock('../stores/config/statsStyleStore', () => ({ useStatsStyle: () => 'sheet' }));
+vi.mock('../stores/config/statsStyleStore', () => ({ useStatsStyle: () => 'rows' }));
 vi.mock('../stores/config/groupStyleStore', () => ({ useGroupStyle: () => 'meters' }));
 vi.mock('../lib/settingsLink', () => ({ openSettingsTab: vi.fn() }));
 // The layout the menu splits, none unless a test lays one out.

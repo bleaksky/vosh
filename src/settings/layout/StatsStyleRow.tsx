@@ -10,12 +10,10 @@ import { Row, Segmented, type SegmentedOption } from '../../ui';
 // search anchor is panes:stats#stats-style.
 
 const DESCRIPTIONS: Readonly<Record<StatsStyle, string>> = {
-  sheet:
-    'Two columns as in score, with each stat as the game writes it. Trained comes first, then current in brackets.',
-  rows: 'A row for each number, with a small meter next to your stats, your armor and your hitroll.',
-  ledger:
-    'Large numbers under small captions, as in the Ledger vitals, with a line under each stat.',
-  bars: 'Rows with a wide bar for each stat. Green shows what gear and spells add, red stripes what they take away, and yellow the points past the max.',
+  rows: 'A row for each number. A stat bar shows what you trained, what gear and spells add or take away, and the points past the max.',
+  readout:
+    'A terminal readout in the game font. Each point of a stat is a segment, and the tall one is what you trained.',
+  tiles: 'Each number in its own tile, with a large figure. Armor shows as a ring.',
 };
 
 const OPTIONS: readonly SegmentedOption<StatsStyle>[] = STATS_STYLES.map((value) => ({
@@ -27,7 +25,7 @@ type StatsStyleRowProps = Pick<SettingsPageProps, 'config' | 'setConfig' | 'onEr
 
 export function StatsStyleRow({ config, setConfig, onError }: StatsStyleRowProps) {
   const { update } = useSettingsAutoSave(setConfig, onError);
-  const style = config?.stats_style ?? 'sheet';
+  const style = config?.stats_style ?? 'rows';
   const options = config ? OPTIONS : OPTIONS.map((o) => ({ ...o, disabled: true }));
   return (
     <Row label="Style" description={DESCRIPTIONS[style]} anchor="stats-style">

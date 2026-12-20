@@ -1342,16 +1342,16 @@ While a snoop is open, type `snoop` in the command palette. You then get `Go to 
 The Stats pane shows the numbers on your score sheet. These are your five stats, your luck, your hitroll and damroll, your armor class, and your saves. To add the pane, use arrange mode.
 
 - To choose how the pane draws, go to Settings under Panes, then Stats. Or use `Style` in the menu of the pane. Each character keeps its own choice.
-- `Score sheet` is the default. It puts the numbers in two columns, as `score` does. Each stat shows the value that you trained, and then the value now in brackets.
-- `Rows` gives each number its own row. A small meter beside each stat fills from 3 to the highest value that your race and class can have. A short line across the meter shows the value that you trained.
-- `Ledger` shows large numbers under small captions, like the `Ledger` vitals. The line under each stat works like the meter in `Rows`.
-- `Split bars` works like `Rows`, with a wide bar for each stat. The first part of the bar is the value that you trained. A green part after it shows the points that your gear and spells add. Red stripes show the points that they take away. A yellow part after a short line at the highest value shows the points past that value, which do nothing.
+- `Rows` is the default. It gives each number its own row. The bar beside each stat starts at 3 and stops at the highest value that your race and class can have. The first part of the bar is the value that you trained. A green part after it shows the points that your gear and spells add. Yellow stripes show the points that they take away. A short line across the bar shows the value that you trained. After the value, `+2` or `−2` shows how much your gear and spells change the stat. If they do not change it, you see the highest value.
+- `Readout` shows the numbers like a terminal, in the game font. Each point of a stat is a small segment, so a longer bar means that the stat can go higher. Green segments show the points that your gear and spells add. Segments with a yellow edge show the points that they take away. The taller segment shows the value that you trained.
+- `Tiles` puts each number in its own box with a large figure. A ring around each armor percent shows how much of that armor class counts.
 - A stat above the value that you trained is green. A stat below it is yellow. The score sheet uses the same colors.
-- `^1` after a stat means that your gear or your spells put 1 point past the highest value. That point does nothing.
+- A yellow part at the end of a bar in `Rows` shows the points that your gear or your spells put past the highest value. `Readout` and `Tiles` give the stats with these points in a yellow line. When `Rows` has no room for its bars, `^1` after a stat shows 1 point past the highest value. These points do nothing.
+- In `Rows`, a save goes left from the center line when it helps you, and right in red when it works against you.
 - Each armor class shows the percent of it that counts. The percent is yellow below 80%, and red below 50%, as on the score sheet. A lower armor class is better.
 - A lower save is better. A save above zero is red, because it works against you. A save of 0 is dim.
 - Luck shows as six steps, like the bar on the score sheet. The game does not send the number.
-- When the pane is narrow, each style moves its numbers closer together. `Rows` removes the meters, and then the highest values and the percents. `Ledger` puts the stats in fewer columns. `Score sheet` puts its columns one under the other, and then shows only the value now. Put the pointer on a row to read all of its numbers.
+- When the pane is narrow, each style moves its numbers closer together. `Rows` removes the bars, and then the text after the values. `Readout` removes the highest values, and then the segments. `Tiles` puts its boxes in more rows. Put the pointer on a row to read all of its numbers.
 
 The numbers come from `Char.Stats`. The game sends it when you log in. Each time the game shows you a prompt, it also sends the numbers again if one of them changed. So the pane is never older than your last prompt. Before the first numbers come, the pane says that your stats show when you log in. When you disconnect, the pane empties again.
 

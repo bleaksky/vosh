@@ -159,6 +159,7 @@ describe('the panel faces in the stylesheets', () => {
       '.map-glyph-grid: var(--font-panel-glyph)',
       '.panel-host: var(--font-panel)',
       '.pane-tails-line: var(--font-panel-game)',
+      '.pane-stats-readout: var(--font-panel-game)',
       '.pane-lua-line: var(--font-panel-game)',
       '.pane-chat-log: var(--font-panel-game)',
       '.panel-vitals-text: var(--font-panel-game)',

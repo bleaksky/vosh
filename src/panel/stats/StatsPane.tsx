@@ -17,6 +17,7 @@ import { usePaneText } from '../paneTextSize';
 import {
   ARMOR_NAMES,
   SAVE_NAMES,
+  SAVE_SHORT,
   STAT_NAMES,
   STAT_SHORT,
   armorTitle,
@@ -33,31 +34,32 @@ import {
 } from './statsView';
 
 // The numbers on your score sheet, from Char.Stats, in the style you
-// pick from the pane menu or in Settings, Layout, Stats.
+// pick from the pane menu or in Settings, Panes, Stats.
 //
-// Score sheet lays them out in two columns as `score` does, each stat
-// written the game's way, trained then current in brackets. Rows gives
-// each number a row, like the Group pane, with a 48 px meter. Ledger
-// draws big figures with a caption over each, like the Ledger vitals.
+// Rows gives each number a row. A stat's bar runs from 3, the lowest a
+// stat goes, to its max, split into what you trained, what spells and
+// gear raise or lower, and a yellow block past a mark at the max for the
+// points that count for nothing, with a notch where you trained it. The
+// value is followed by how far spells and gear move it, or by the max.
+// Saves draw left of center when they help you and right when they hurt.
+//
+// Readout is a terminal readout in the game font. Each point of a stat
+// from 3 to its max is a segment, so a longer bar is more room to grow.
+// Bright segments come from spells and gear, outlined ones were taken
+// away, and the tall one is what you trained.
+//
+// Tiles puts each number in a tile with a large figure, armor as a ring
+// of the part that counts, and the saves in one row.
+//
 // All three color a stat above what you trained green and one below it
 // yellow, armor that counts under 80% yellow and under 50% red, and a
-// save above zero red, as the score sheet does. A stat meter fills from
-// 3, the lowest a stat goes, to its max, with a tick where you trained
-// it. `^1` marks points past the max, which count for nothing.
+// save above zero red, as the score sheet does.
 //
-// Split bars draws Rows with a wide bar for each stat. The bar holds
-// what you trained, then what spells and gear raise in green or what
-// they lower in red stripes, then a yellow block past a mark at the max
-// for the points that count for nothing.
-//
-// Each style gives way as the pane narrows (useGiveWay), before the
-// frame paints, until nothing is cut. Rows drops its meters and writes
-// each stat in three letters, then drops the max and the percents after
-// the values. Ledger sets the five stats in three columns, then drops
-// their max, then takes two columns, then one. Score sheet stacks its
-// two columns into one by itself, then shows each stat's current value
-// alone and drops the percents. Whatever goes still reads on the
-// pointer, from each row's title.
+// Rows and Readout give way as the pane narrows (useGiveWay), before the
+// frame paints, until nothing is cut. Rows drops its bars and writes
+// each stat in three letters, then drops what follows the values.
+// Readout drops the max, then the segments. Tiles wraps its grids.
+// Whatever goes still reads on the pointer, from each row's title.
 
 export function StatsPane() {
   const stats = useStats();
@@ -79,10 +81,9 @@ export function StatsPane() {
 /** The pane's body for `stats` in `style`, so each style renders in a
  *  test. */
 export function StatsBody({ stats, style }: { stats: Stats; style: StatsStyle }) {
-  if (style === 'rows') return <Rows stats={stats} />;
-  if (style === 'bars') return <Rows stats={stats} split />;
-  if (style === 'ledger') return <Ledger stats={stats} />;
-  return <Sheet stats={stats} />;
+  if (style === 'readout') return <Readout stats={stats} />;
+  if (style === 'tiles') return <Tiles stats={stats} />;
+  return <Rows stats={stats} />;
 }
 
 /** What a style draws that can change its width: each number's digits,
@@ -142,6 +143,45 @@ function Luck({ bar, of }: { bar: number; of: number }) {
   );
 }
 
+/** How far spells and gear move a stat from what you trained, as `+2`
+ *  or `−2`, or '' when they do not. */
+function moved(s: StatValue): string {
+  const d = s.cur - s.perm;
+  if (d === 0) return '';
+  return d > 0 ? `+${d}` : `−${-d}`;
+}
+
+/** The stats with points past their max, as `Str +1 and Con +2`, or
+ *  '' when none has any. */
+function pastMax(stats: Stats): string {
+  const parts = STAT_KEYS.flatMap((k) => {
+    const s = stats.stats[k];
+    return s && s.over > 0 ? [`${STAT_SHORT[k]} +${s.over}`] : [];
+  });
+  if (parts.length < 2) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** A save's bar, from the center: left as it helps you and right in red
+ *  as it hurts, against the largest save. */
+function SaveMeter({ v, most }: { v: number; most: number }) {
+  const width = Math.min(50, (50 * Math.abs(v)) / most);
+  return (
+    <span className="pane-stats-meter is-save" aria-hidden="true">
+      {v !== 0 && (
+        <span
+          className={`pane-stats-part${v > 0 ? ' is-against' : ' is-for'}`}
+          style={{
+            left: `${(v < 0 ? 50 - width : 50).toFixed(1)}%`,
+            width: `${width.toFixed(1)}%`,
+          }}
+        />
+      )}
+      <span className="pane-stats-center" />
+    </span>
+  );
+}
+
 /** Points past the max, the way the score sheet marks them. */
 function Over({ over, className }: { over: number; className: string }) {
   if (over <= 0) return null;
@@ -149,18 +189,6 @@ function Over({ over, className }: { over: number; className: string }) {
     <span className={className}>
       <span aria-hidden="true">^{over}</span>
       <VisuallyHidden>{`, ${over} past the max`}</VisuallyHidden>
-    </span>
-  );
-}
-
-function StatMeter({ s }: { s: StatValue }) {
-  return (
-    <span className="pane-stats-meter" aria-hidden="true">
-      <span
-        className={`pane-stats-fill${toneClass(statTone(s))}`}
-        style={{ width: `${statFill(s)}%` }}
-      />
-      <span className="pane-stats-mark" style={{ left: `${trainedAt(s)}%` }} />
     </span>
   );
 }
@@ -182,6 +210,7 @@ function SplitMeter({ s }: { s: StatValue }) {
       {part('lowered', p.trained, p.lowered)}
       {part('over', p.maxAt, p.over)}
       {p.over > 0 && <span className="pane-stats-max" style={{ left: `${p.maxAt.toFixed(1)}%` }} />}
+      <span className="pane-stats-mark" style={{ left: `${trainedAt(s).toFixed(1)}%` }} />
     </span>
   );
 }
@@ -196,31 +225,33 @@ function ShareMeter({ pct, tone }: { pct: number; tone: string }) {
 
 /* ── Rows ──────────────────────────────────────────────────────────── */
 
-function Rows({ stats, split = false }: { stats: Stats; split?: boolean }) {
+function Rows({ stats }: { stats: Stats }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const level = useGiveWay(ref, 2, useWidthKey(stats), anyCut);
   const bare = level > 0;
-  const list = `pane-stats-rows${split ? ' is-split' : ''}${bare ? ' is-bare' : ''}${
-    level > 1 ? ' is-tight' : ''
-  }`;
+  const list = `pane-stats-rows${bare ? ' is-bare' : ''}${level > 1 ? ' is-tight' : ''}`;
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
+  const most = Math.max(10, ...saves.map(({ v }) => Math.abs(v)));
   return (
     <div ref={ref} className="pane-body pane-stats-body">
       <ul className={list}>
         {STAT_KEYS.map((k) => {
           const s = stats.stats[k];
           if (!s) return null;
+          const move = moved(s);
           return (
             <li key={k} className="pane-stats-row" title={statTitle(k, s)}>
               <span className="pane-stats-row-name" data-fit="">
                 {bare ? STAT_SHORT[k] : STAT_NAMES[k]}
-                <Over over={s.over} className="pane-stats-row-note is-warn" />
+                {bare && <Over over={s.over} className="pane-stats-row-note is-warn" />}
               </span>
-              {split ? <SplitMeter s={s} /> : <StatMeter s={s} />}
+              <SplitMeter s={s} />
               <span className={`pane-stats-row-value${toneClass(statTone(s))}`}>{s.cur}</span>
-              <span className="pane-stats-row-aux">/ {s.max}</span>
+              <span className={`pane-stats-row-aux${toneClass(statTone(s))}`}>
+                {move || `/ ${s.max}`}
+              </span>
             </li>
           );
         })}
@@ -289,11 +320,13 @@ function Rows({ stats, split = false }: { stats: Stats; split?: boolean }) {
           <h3 className="pane-stats-caption">Saves</h3>
           <ul className={list}>
             {saves.map(({ k, v }) => (
-              <li key={k} className="pane-stats-row is-span" title={saveTitle(k, v)}>
+              <li key={k} className="pane-stats-row" title={saveTitle(k, v)}>
                 <span className="pane-stats-row-name" data-fit="">
                   {SAVE_NAMES[k]}
                 </span>
+                <SaveMeter v={v} most={most} />
                 <span className={`pane-stats-row-value${toneClass(saveTone(v))}`}>{signed(v)}</span>
+                <span />
               </li>
             ))}
           </ul>
@@ -303,125 +336,260 @@ function Rows({ stats, split = false }: { stats: Stats; split?: boolean }) {
   );
 }
 
-/* ── Ledger ────────────────────────────────────────────────────────── */
+/* ── Readout ───────────────────────────────────────────────────────── */
 
-/** Ledger's fit: the five stats across with their max, then in three
- *  columns, then in three without their max, then in two, then one
- *  under another with their max again. */
-const LEDGER_FITS = ['full', 'wrap', 'bare', 'pair', 'single'] as const;
-
-function Cell({
-  label,
-  over = 0,
-  figure,
-  small,
-  smallClass = '',
-  tone = '',
-  line,
-  title,
-}: {
-  label: string;
-  over?: number;
-  /** A number, or a mark such as the luck bar, which sits in the
-   *  figure's line on its own. */
-  figure: number | string | React.ReactElement;
-  small?: React.ReactNode;
-  smallClass?: string;
-  tone?: string;
-  line?: React.ReactNode;
-  title?: string | undefined;
-}) {
+/** A caption with a dashed rule to the right edge. */
+function Rule({ children }: { children: string }) {
   return (
-    <div className="pane-stats-cell" title={title}>
-      <span className="pane-stats-cell-label">
-        <span data-fit="">{label}</span>
-        <Over over={over} className="pane-stats-cell-over" />
-      </span>
-      <span className="pane-stats-cell-figure" data-fit="">
-        {typeof figure === 'object' ? (
-          figure
-        ) : (
-          <span className={`pane-stats-cell-current${tone}`}>{figure}</span>
+    <h3 className="pane-stats-rule">
+      <span>{children}</span>
+    </h3>
+  );
+}
+
+/** A stat as segments, one for each point from 3 to its max. */
+function StatSegments({ s }: { s: StatValue }) {
+  const segs = [];
+  for (let v = 4; v <= s.max; v++) {
+    let kind = '';
+    if (v <= Math.min(s.cur, s.perm)) kind = ' is-lit';
+    else if (v <= s.cur) kind = ' is-raised';
+    else if (v <= s.perm) kind = ' is-lowered';
+    segs.push(
+      <i key={v} className={`${kind}${v === s.perm ? ' is-trained' : ''}`.trim() || undefined} />,
+    );
+  }
+  return (
+    <span className="pane-stats-segs" aria-hidden="true" data-fit="">
+      {segs}
+    </span>
+  );
+}
+
+/** A share as ten segments, in `tone`. */
+function ShareSegments({ pct, tone }: { pct: number; tone: string }) {
+  const lit = Math.round(pct / 10);
+  return (
+    <span className={`pane-stats-segs is-share${tone}`} aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => (
+        <i key={i} className={i < lit ? 'is-lit' : undefined} />
+      ))}
+    </span>
+  );
+}
+
+function Readout({ stats }: { stats: Stats }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const level = useGiveWay(ref, 2, useWidthKey(stats), anyCut);
+  const fit = `${level > 0 ? ' is-bare' : ''}${level > 1 ? ' is-tight' : ''}`;
+  const { luck, hitroll, hitrollPct, damroll } = stats;
+  const armor = armorRows(stats);
+  const saves = saveRows(stats);
+  const over = pastMax(stats);
+  return (
+    <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`}>
+      <Rule>Attributes</Rule>
+      <ul className="pane-stats-readout-list">
+        {STAT_KEYS.map((k) => {
+          const s = stats.stats[k];
+          if (!s) return null;
+          const move = moved(s);
+          const tone = toneClass(statTone(s));
+          return (
+            <li key={k} className="pane-stats-readout-row" title={statTitle(k, s)}>
+              <span className="pane-stats-readout-key" data-fit="">
+                {STAT_SHORT[k]}
+              </span>
+              <StatSegments s={s} />
+              <span className={`pane-stats-readout-value${tone}`}>{s.cur}</span>
+              <span className="pane-stats-readout-max">/{s.max}</span>
+              <span className={`pane-stats-readout-move${tone}`}>
+                {move && (s.cur > s.perm ? `▲${s.cur - s.perm}` : `▼${s.perm - s.cur}`)}
+              </span>
+            </li>
+          );
+        })}
+        {luck && (
+          <li className="pane-stats-readout-row is-luck">
+            <span className="pane-stats-readout-key" data-fit="">
+              Lck
+            </span>
+            <span
+              className="pane-stats-readout-luck"
+              role="img"
+              aria-label={`Luck ${luck.bar} of ${luck.of}`}
+            >
+              {Array.from({ length: luck.of }, (_, i) => (
+                <i key={i} className={i < luck.bar ? 'is-lit' : undefined}>
+                  {i < luck.bar ? '◆' : '◇'}
+                </i>
+              ))}
+            </span>
+            <span className="pane-stats-readout-max">
+              {luck.bar}/{luck.of}
+            </span>
+          </li>
         )}
-        {small !== undefined && (
-          <span className={`pane-stats-cell-small${smallClass}`}>{small}</span>
-        )}
-      </span>
-      {line}
+      </ul>
+      {over && (
+        <p className="pane-stats-readout-note is-warn">! {over} past the max count for nothing</p>
+      )}
+      {(hitroll !== null || damroll !== null) && (
+        <>
+          <Rule>Combat</Rule>
+          <div className="pane-stats-readout-boxes">
+            {hitroll !== null && (
+              <div className="pane-stats-readout-box" title={hitrollTitle(hitroll, hitrollPct)}>
+                <span className="pane-stats-readout-label">Hitroll</span>
+                <span className="pane-stats-readout-big">{hitroll}</span>
+                {hitrollPct !== null && (
+                  <span className="pane-stats-readout-share">
+                    <ShareSegments pct={hitrollPct} tone="" />
+                    <span>{hitrollPct}%</span>
+                  </span>
+                )}
+              </div>
+            )}
+            {damroll !== null && (
+              <div className="pane-stats-readout-box">
+                <span className="pane-stats-readout-label">Damroll</span>
+                <span className="pane-stats-readout-big">{damroll}</span>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+      {armor.length > 0 && (
+        <>
+          <Rule>Armor</Rule>
+          <ul className="pane-stats-readout-list">
+            {armor.map(({ k, ac, pct }) => {
+              const tone = toneClass(armorTone(pct));
+              return (
+                <li
+                  key={k}
+                  className="pane-stats-readout-row is-armor"
+                  title={armorTitle(k, ac, pct)}
+                >
+                  <span className="pane-stats-readout-key" data-fit="">
+                    {ARMOR_NAMES[k]}
+                  </span>
+                  <span className="pane-stats-readout-value">{signed(ac)}</span>
+                  {pct === null ? <span /> : <ShareSegments pct={pct} tone={tone} />}
+                  <span className={`pane-stats-readout-pct${tone}`}>
+                    {pct === null ? '' : `${pct}%`}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {saves.length > 0 && (
+        <>
+          <Rule>Saves</Rule>
+          <ul className="pane-stats-readout-list">
+            {saves.map(({ k, v }) => (
+              <li key={k} className="pane-stats-readout-row is-save" title={saveTitle(k, v)}>
+                <span className="pane-stats-readout-key" data-fit="">
+                  {SAVE_NAMES[k]}
+                </span>
+                <span className="pane-stats-readout-leader" aria-hidden="true" />
+                <span className={`pane-stats-readout-value${toneClass(saveTone(v))}`}>
+                  {signed(v)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
 
-function Ledger({ stats }: { stats: Stats }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const level = useGiveWay(ref, LEDGER_FITS.length - 1, useWidthKey(stats), anyCut);
-  const fit = LEDGER_FITS[level];
+/* ── Tiles ─────────────────────────────────────────────────────────── */
+
+function Tiles({ stats }: { stats: Stats }) {
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
+  const over = pastMax(stats);
   return (
-    <div ref={ref} className="pane-body pane-stats-body">
-      <div className={`pane-stats-ledger is-stats is-${fit}`}>
+    <div className="pane-body pane-stats-body pane-stats-tiles">
+      <div className="pane-stats-tile-grid is-stats">
         {STAT_KEYS.map((k) => {
           const s = stats.stats[k];
           if (!s) return null;
           const tone = toneClass(statTone(s));
+          const move =
+            s.cur > s.perm ? `▲${s.cur - s.perm} ` : s.cur < s.perm ? `▼${s.perm - s.cur} ` : '';
           return (
-            <Cell
-              key={k}
-              label={STAT_SHORT[k]}
-              over={s.over}
-              figure={s.cur}
-              small={`/ ${s.max}`}
-              smallClass=" is-max"
-              tone={tone}
-              title={statTitle(k, s)}
-              line={
-                <span className="pane-stats-line" aria-hidden="true">
-                  <span className={`pane-stats-fill${tone}`} style={{ width: `${statFill(s)}%` }} />
-                  <span className="pane-stats-mark" style={{ left: `${trainedAt(s)}%` }} />
-                </span>
-              }
-            />
+            <div key={k} className="pane-stats-tile" title={statTitle(k, s)}>
+              <span className="pane-stats-tile-label">{STAT_SHORT[k]}</span>
+              <span className={`pane-stats-tile-figure${tone}`}>{s.cur}</span>
+              <span className={`pane-stats-tile-small${s.cur < s.perm ? tone : ''}`}>
+                {move}/{s.max}
+              </span>
+              <span className="pane-stats-line" aria-hidden="true">
+                <span className={`pane-stats-fill${tone}`} style={{ width: `${statFill(s)}%` }} />
+                <span className="pane-stats-mark" style={{ left: `${trainedAt(s)}%` }} />
+              </span>
+            </div>
           );
         })}
       </div>
-      {(luck || hitroll !== null || damroll !== null) && (
-        <div className="pane-stats-ledger is-combat">
-          {luck && <Cell label="Luck" figure={<Luck {...luck} />} />}
-          {hitroll !== null && (
-            <Cell
-              label="Hitroll"
-              figure={hitroll}
-              small={hitrollPct === null ? undefined : `${hitrollPct}%`}
-              title={hitrollTitle(hitroll, hitrollPct)}
-            />
+      {(luck || over) && (
+        <div className="pane-stats-tile-luck">
+          {luck && (
+            <>
+              <span className="pane-stats-tile-label">Luck</span>
+              <Luck {...luck} />
+            </>
           )}
-          {damroll !== null && <Cell label="Damroll" figure={damroll} />}
+          {over && <span className="is-warn">{over} past the max</span>}
+        </div>
+      )}
+      {(hitroll !== null || damroll !== null) && (
+        <div className="pane-stats-tile-grid is-combat">
+          {hitroll !== null && (
+            <div className="pane-stats-tile is-wide" title={hitrollTitle(hitroll, hitrollPct)}>
+              <span className="pane-stats-tile-label">Hitroll</span>
+              <span className="pane-stats-tile-figure">
+                {hitroll}
+                {hitrollPct !== null && (
+                  <span className="pane-stats-tile-small"> {hitrollPct}%</span>
+                )}
+              </span>
+            </div>
+          )}
+          {damroll !== null && (
+            <div className="pane-stats-tile is-wide">
+              <span className="pane-stats-tile-label">Damroll</span>
+              <span className="pane-stats-tile-figure">{damroll}</span>
+            </div>
+          )}
         </div>
       )}
       {armor.length > 0 && (
         <>
           <h3 className="pane-stats-caption">Armor</h3>
-          <div className="pane-stats-ledger is-armor">
+          <div className="pane-stats-tile-grid is-armor">
             {armor.map(({ k, ac, pct }) => {
               const tone = toneClass(armorTone(pct));
               return (
-                <Cell
-                  key={k}
-                  label={ARMOR_NAMES[k]}
-                  figure={signed(ac)}
-                  small={pct === null ? undefined : `${pct}%`}
-                  smallClass={tone}
-                  title={armorTitle(k, ac, pct)}
-                  line={
-                    pct === null ? undefined : (
-                      <span className="pane-stats-line" aria-hidden="true">
-                        <span className={`pane-stats-fill${tone}`} style={{ width: `${pct}%` }} />
-                      </span>
-                    )
-                  }
-                />
+                <div key={k} className="pane-stats-tile" title={armorTitle(k, ac, pct)}>
+                  {pct !== null && (
+                    <span className={`pane-stats-ring${tone}`} aria-hidden="true">
+                      <span
+                        className="pane-stats-ring-arc"
+                        style={{ '--pct': `${pct}%` } as React.CSSProperties}
+                      />
+                      <span className="pane-stats-ring-text">{pct}%</span>
+                    </span>
+                  )}
+                  <span className="pane-stats-tile-label">{ARMOR_NAMES[k]}</span>
+                  <span className="pane-stats-tile-value">{signed(ac)}</span>
+                </div>
               );
             })}
           </div>
@@ -430,139 +598,17 @@ function Ledger({ stats }: { stats: Stats }) {
       {saves.length > 0 && (
         <>
           <h3 className="pane-stats-caption">Saves</h3>
-          <div className="pane-stats-ledger is-saves">
+          <div className="pane-stats-tile-grid is-saves">
             {saves.map(({ k, v }) => (
-              <Cell
-                key={k}
-                label={SAVE_NAMES[k]}
-                figure={signed(v)}
-                tone={toneClass(saveTone(v))}
-                title={saveTitle(k, v)}
-              />
+              <div key={k} className="pane-stats-tile" title={saveTitle(k, v)}>
+                <span className="pane-stats-tile-label">{SAVE_SHORT[k]}</span>
+                <span className={`pane-stats-tile-value${toneClass(saveTone(v))}`}>
+                  {signed(v)}
+                </span>
+              </div>
             ))}
           </div>
         </>
-      )}
-    </div>
-  );
-}
-
-/* ── Score sheet ───────────────────────────────────────────────────── */
-
-function Sheet({ stats }: { stats: Stats }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const bare = useGiveWay(ref, 1, useWidthKey(stats), anyCut) > 0;
-  const { luck, hitroll, hitrollPct, damroll } = stats;
-  const armor = armorRows(stats);
-  const saves = saveRows(stats);
-  return (
-    <div ref={ref} className={`pane-body pane-stats-body${bare ? ' is-bare' : ''}`}>
-      <div className="pane-stats-sheet" data-fit="">
-        <ul className="pane-stats-sheet-list">
-          {STAT_KEYS.map((k) => {
-            const s = stats.stats[k];
-            if (!s) return null;
-            return (
-              <li key={k} className="pane-stats-sheet-row" title={statTitle(k, s)} data-fit="">
-                <span className="pane-stats-sheet-name" data-fit="">
-                  {STAT_SHORT[k]}
-                </span>
-                {bare ? (
-                  <span className={`pane-stats-sheet-value${toneClass(statTone(s))}`}>{s.cur}</span>
-                ) : (
-                  <span className="pane-stats-sheet-value">
-                    {s.perm}
-                    <span className="pane-stats-sheet-paren">
-                      {' ('}
-                      <span className={`pane-stats-sheet-cur${toneClass(statTone(s))}`}>
-                        {s.cur}
-                      </span>
-                      {')'}
-                    </span>
-                  </span>
-                )}
-                <span className="pane-stats-sheet-over">
-                  <Over over={s.over} className="is-warn" />
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <ul className="pane-stats-sheet-list">
-          {hitroll !== null && (
-            <li className="pane-stats-sheet-row" title={hitrollTitle(hitroll, hitrollPct)}>
-              <span className="pane-stats-sheet-name" data-fit="">
-                Hitroll
-              </span>
-              <span className="pane-stats-sheet-value">{hitroll}</span>
-              <span className="pane-stats-sheet-pct">
-                {hitrollPct === null ? '' : `${hitrollPct}%`}
-              </span>
-            </li>
-          )}
-          {damroll !== null && (
-            <li className="pane-stats-sheet-row" data-fit="">
-              <span className="pane-stats-sheet-name" data-fit="">
-                Damroll
-              </span>
-              <span className="pane-stats-sheet-value">{damroll}</span>
-              <span className="pane-stats-sheet-pct" />
-            </li>
-          )}
-          {luck && (
-            <li className="pane-stats-sheet-row" data-fit="">
-              <span className="pane-stats-sheet-name" data-fit="">
-                Luck
-              </span>
-              <Luck {...luck} />
-              <span className="pane-stats-sheet-pct" />
-            </li>
-          )}
-        </ul>
-      </div>
-      {(armor.length > 0 || saves.length > 0) && (
-        <div className="pane-stats-sheet" data-fit="">
-          {armor.length > 0 && (
-            <ul className="pane-stats-sheet-list">
-              <li>
-                <h3 className="pane-stats-caption">Armor</h3>
-              </li>
-              {armor.map(({ k, ac, pct }) => (
-                <li
-                  key={k}
-                  className="pane-stats-sheet-row"
-                  title={armorTitle(k, ac, pct)}
-                  data-fit=""
-                >
-                  <span className="pane-stats-sheet-name" data-fit="">
-                    {ARMOR_NAMES[k]}
-                  </span>
-                  <span className="pane-stats-sheet-value">{signed(ac)}</span>
-                  <span className={`pane-stats-sheet-pct${toneClass(armorTone(pct))}`}>
-                    {pct === null ? '' : `${pct}%`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {saves.length > 0 && (
-            <ul className="pane-stats-sheet-list">
-              <li>
-                <h3 className="pane-stats-caption">Saves</h3>
-              </li>
-              {saves.map(({ k, v }) => (
-                <li key={k} className="pane-stats-sheet-row" title={saveTitle(k, v)} data-fit="">
-                  <span className="pane-stats-sheet-name" data-fit="">
-                    {SAVE_NAMES[k]}
-                  </span>
-                  <span className={`pane-stats-sheet-value${toneClass(saveTone(v))}`}>
-                    {signed(v)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
       )}
     </div>
   );

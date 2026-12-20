@@ -486,9 +486,9 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   },
   {
     label: 'Stats style',
-    description:
-      'Score sheet, Rows, Ledger or Split bars, the way the Stats pane lays out your score sheet.',
-    keywords: 'stats pane score sheet rows ledger strength luck hitroll damroll armor saves',
+    description: 'Rows, Readout or Tiles, the way the Stats pane lays out your score sheet.',
+    keywords:
+      'stats pane score sheet rows readout tiles ledger split bars strength luck hitroll damroll armor saves',
     target: at('panes', 'stats', 'stats-style'),
   },
 

@@ -9,6 +9,7 @@ import {
   getUiConfig,
   normalizeChipStyle,
   normalizeGameTime,
+  normalizeStatsStyle,
   normalizeSnoopShare,
   normalizeTerminalLineHeight,
   normalizeTickCount,
@@ -706,5 +707,15 @@ describe('your own mark', () => {
       ['\x07', ''],
     ];
     for (const [typed, kept] of cases) expect(coerceEchoMarkText(typed), typed).toBe(kept);
+  });
+});
+
+describe('the Stats pane style', () => {
+  it('opens a style from before December 20 as the nearest of the three', () => {
+    expect(normalizeStatsStyle('ledger')).toBe('tiles');
+    expect(normalizeStatsStyle('sheet')).toBe('rows');
+    expect(normalizeStatsStyle('bars')).toBe('rows');
+    expect(normalizeStatsStyle('readout')).toBe('readout');
+    expect(normalizeStatsStyle(undefined)).toBe('rows');
   });
 });

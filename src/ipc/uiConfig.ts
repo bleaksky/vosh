@@ -484,19 +484,20 @@ export function normalizePanelSide(raw: unknown): PanelSide {
   return raw === 'left' ? 'left' : 'right';
 }
 
-/** The ways the Stats pane draws. `sheet`, the default, lays the
- *  numbers out in two columns as `score` does, `rows` gives each one a
- *  row with a small meter, `ledger` draws big figures with a line
- *  under each stat, and `bars` gives each stat a wide bar split into
- *  what you trained, what spells and gear raise or lower, and the part
- *  past the max. */
-export const STATS_STYLES = ['sheet', 'rows', 'ledger', 'bars'] as const;
+/** How the Stats pane draws. `rows` (the default) gives each number a
+ *  row with a bar split into what you trained, what spells and gear
+ *  raise or lower, and the points past the max. `readout` draws a
+ *  terminal readout, each point of a stat a segment. `tiles` puts each
+ *  number in a tile with a large figure. */
+export const STATS_STYLES = ['rows', 'readout', 'tiles'] as const;
 export type StatsStyle = (typeof STATS_STYLES)[number];
 
-/** Read a stored or broadcast Stats pane style. Anything unknown is the
- *  score sheet, the default. */
+/** Read a stored or broadcast Stats pane style. Ledger, a style before
+ *  December 20, reads as Tiles, and anything else unknown as Rows, the
+ *  default, as the profile file reads them. */
 export function normalizeStatsStyle(raw: unknown): StatsStyle {
-  return STATS_STYLES.find((style) => style === raw) ?? 'sheet';
+  if (raw === 'ledger') return 'tiles';
+  return STATS_STYLES.find((style) => style === raw) ?? 'rows';
 }
 
 /** The ways the Group pane draws. `meters`, the default, gives each

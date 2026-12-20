@@ -468,7 +468,7 @@ fn full_ui() -> UiConfig {
         chip_style: "icon_value".into(),
         status_style: "strip".into(),
         panel_side: "left".into(),
-        stats_style: "ledger".into(),
+        stats_style: "tiles".into(),
         group_style: "tails".into(),
         phosphor_glow: "#ffb000".into(),
         text_glow: "soft".into(),

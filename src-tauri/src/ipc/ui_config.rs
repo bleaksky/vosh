@@ -1799,13 +1799,13 @@ mod tests {
     #[test]
     fn stats_style_round_trips() {
         let mut ui = UiConfig::default();
-        assert_eq!(ui.stats_style, "sheet");
-        for style in ["sheet", "rows", "ledger"] {
+        assert_eq!(ui.stats_style, "rows");
+        for style in ["rows", "readout", "tiles"] {
             ui.stats_style = style.into();
             assert_eq!(through_payload(&ui).stats_style, style);
         }
         ui.stats_style = "tall".into();
-        assert_eq!(through_payload(&ui).stats_style, "sheet");
+        assert_eq!(through_payload(&ui).stats_style, "rows");
     }
 
     #[test]

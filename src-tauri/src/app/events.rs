@@ -372,7 +372,7 @@ pub(crate) const STATUS_STYLE_CHANGED: &str = "vosh://status-style-changed";
 pub(crate) const PANEL_SIDE_CHANGED: &str = "vosh://panel-side-changed";
 /// Sent to every window with the Stats pane's style, on a pick from the
 /// pane menu and on a replace. Settings sends its own saves. The payload
-/// is `"sheet"`, `"rows"` or `"ledger"`. `subscribeStatsStyleChanged`
+/// is `"rows"`, `"readout"` or `"tiles"`. `subscribeStatsStyleChanged`
 /// hears it.
 pub(crate) const STATS_STYLE_CHANGED: &str = "vosh://stats-style-changed";
 /// Sent to every window with the Group pane's style, on a pick from the
@@ -1112,7 +1112,7 @@ mod tests {
         file.ui.game_time = "12h".into();
         file.ui.status_style = "dashboard".into();
         file.ui.panel_side = "left".into();
-        file.ui.stats_style = "ledger".into();
+        file.ui.stats_style = "tiles".into();
         let _ = file.apply_to(&mut profile);
         let events = super::profile_ui_events(&state, &profile);
         assert_eq!(
@@ -1137,7 +1137,7 @@ mod tests {
         );
         assert_eq!(
             event_payload(&events, "vosh://stats-style-changed"),
-            serde_json::json!("ledger")
+            serde_json::json!("tiles")
         );
 
         // A reset puts back the 24 hour clock.

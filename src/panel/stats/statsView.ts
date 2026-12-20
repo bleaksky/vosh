@@ -11,10 +11,9 @@ import type { MenuChoice } from '../affects/affectsDisplay';
 
 /** The names Settings and the pane menu give each style. */
 export const STATS_STYLE_LABELS: Readonly<Record<StatsStyle, string>> = {
-  sheet: 'Score sheet',
   rows: 'Rows',
-  ledger: 'Ledger',
-  bars: 'Split bars',
+  readout: 'Readout',
+  tiles: 'Tiles',
 };
 
 /** The pane menu's style choices, checked on `style`. */
@@ -48,6 +47,15 @@ export const ARMOR_NAMES: Readonly<Record<ArmorKey, string>> = {
   pierce: 'Pierce',
   blunt: 'Blunt',
   magic: 'Magic',
+};
+
+/** The three letters a tile writes each save with. */
+export const SAVE_SHORT: Readonly<Record<SaveKey, string>> = {
+  spell: 'Spl',
+  afflictive: 'Afl',
+  maledictive: 'Mal',
+  mental: 'Men',
+  breath: 'Brt',
 };
 
 export const SAVE_NAMES: Readonly<Record<SaveKey, string>> = {

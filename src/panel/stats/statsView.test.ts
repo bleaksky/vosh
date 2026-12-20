@@ -62,11 +62,10 @@ describe('the Stats pane numbers', () => {
   });
 
   it('checks the style you picked in the pane menu', () => {
-    expect(statsStyleChoices('rows')).toEqual([
-      { value: 'sheet', label: 'Score sheet', checked: false },
-      { value: 'rows', label: 'Rows', checked: true },
-      { value: 'ledger', label: 'Ledger', checked: false },
-      { value: 'bars', label: 'Split bars', checked: false },
+    expect(statsStyleChoices('readout')).toEqual([
+      { value: 'rows', label: 'Rows', checked: false },
+      { value: 'readout', label: 'Readout', checked: true },
+      { value: 'tiles', label: 'Tiles', checked: false },
     ]);
   });
 

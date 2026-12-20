@@ -686,13 +686,14 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_panel_side"
     )]
     pub panel_side: String,
-    /// How the Stats pane draws. `sheet` (the default) lays the numbers
-    /// out in two columns as `score` does, `rows` gives each one a row
-    /// with a small meter, and `ledger` draws big figures with a line
-    /// under each stat. Written only once it differs from the default,
-    /// and unknown values coerce back to `sheet` on save.
+    /// How the Stats pane draws. `rows` (the default) gives each number
+    /// a row with a bar, `readout` is a terminal readout of segments, and
+    /// `tiles` puts each number in a tile. Written only once it differs
+    /// from the default. The styles before December 20 read as the
+    /// nearest one, and unknown values as `rows`.
     #[serde(
         default = "default_stats_style",
+        deserialize_with = "deserialize_stats_style",
         skip_serializing_if = "is_default_stats_style"
     )]
     pub stats_style: String,
@@ -1266,24 +1267,37 @@ pub(crate) fn coerce_panel_side(value: String) -> String {
 }
 
 /// The ways the Stats pane draws. Anything else saves as the default,
-/// the score sheet.
-pub(crate) const STATS_STYLES: [&str; 4] = ["sheet", "rows", "ledger", "bars"];
+/// Rows.
+pub(crate) const STATS_STYLES: [&str; 3] = ["rows", "readout", "tiles"];
 
 fn default_stats_style() -> String {
-    "sheet".to_string()
+    "rows".to_string()
 }
 
 fn is_default_stats_style(value: &str) -> bool {
-    value == "sheet"
+    value == "rows"
 }
 
-/// Keep a known Stats pane style and turn anything else into `sheet`.
+/// Keep a known Stats pane style. Ledger, which drew big figures, reads
+/// as Tiles. The score sheet and Split bars, and anything else, read as
+/// Rows, which now draws the split bar.
 pub(crate) fn coerce_stats_style(value: String) -> String {
     if STATS_STYLES.contains(&value.as_str()) {
         value
+    } else if value == "ledger" {
+        "tiles".to_string()
     } else {
         default_stats_style()
     }
+}
+
+/// A saved Stats pane style through [`coerce_stats_style`], so a file
+/// from before the three styles opens in the nearest one.
+fn deserialize_stats_style<'de, D>(deser: D) -> Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Ok(coerce_stats_style(String::deserialize(deser)?))
 }
 
 /// The ways the Group pane draws. Anything else saves as the default,
@@ -4090,9 +4104,9 @@ name = "haste"
     }
 
     #[test]
-    fn the_stats_style_round_trips_and_stays_out_of_the_file_at_sheet() {
+    fn the_stats_style_round_trips_and_stays_out_of_the_file_at_rows() {
         let mut ui = UiConfig::default();
-        assert_eq!(ui.stats_style, "sheet");
+        assert_eq!(ui.stats_style, "rows");
         for style in super::STATS_STYLES {
             ui.stats_style = style.into();
             assert_eq!(through_toml(&ui).stats_style, style);
@@ -4108,9 +4122,18 @@ name = "haste"
             .to_toml()
             .unwrap()
         };
-        assert!(file("ledger").contains("stats_style = \"ledger\""));
-        assert_eq!(file("sheet"), ProfileConfig::default().to_toml().unwrap());
-        assert_eq!(super::coerce_stats_style("tall".into()), "sheet");
+        assert!(file("tiles").contains("stats_style = \"tiles\""));
+        assert_eq!(file("rows"), ProfileConfig::default().to_toml().unwrap());
+        assert_eq!(super::coerce_stats_style("tall".into()), "rows");
+        // A file from before the three styles opens in the nearest one.
+        let read = |style: &str| {
+            let toml = format!("stats_style = \"{style}\"");
+            toml::from_str::<UiConfig>(&toml).unwrap().stats_style
+        };
+        assert_eq!(read("ledger"), "tiles");
+        assert_eq!(read("sheet"), "rows");
+        assert_eq!(read("bars"), "rows");
+        assert_eq!(read("readout"), "readout");
     }
 
     #[test]
