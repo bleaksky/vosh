@@ -2767,6 +2767,16 @@ The card keeps one size while you edit, 880 wide and 660 high, less in a short w
 
 Your first try in the dev window found two things. A click left the editor selecting as the pointer moved, because the card stopped the mouseup before the window heard it, and the editor now listens in the capture phase. The chips and tags now use your terminal font, as the text you type does. P1 passed your check in the dev window on December 19 and went into main that day.
 
+#### December 19. F1, a player report on plugins and trigger lines
+
+A player of the Anatomies plugin sent three things. You approved the fixes for two of them that day.
+
+- A line Vosh prints about itself, such as `[trigger tells is off]`, a `[lua]` error or a `[walk]` line, no longer has an empty row above it. Each started with a line end, which ends a row a prompt left open. A trigger runs after its game line ended, so that line end left an empty row. The output now writes one only where a row is open, with `Output::said`, and each renderer decides for the first thing in an output.
+- `Show trigger and group switches you didn't type`, under Input then Sent commands, off at first. While it is off, `#trigger <name> on|off` and `#group <name> on|off` from a trigger, a timer or Lua say nothing, and an error still shows. A line you type always says what it did, and so does an alias you type, since Vosh reads the `#` commands of an alias as those you type after a `;`. A plugin runs no `#trigger`. A fired command, a Settings timer, the tick command or a switch that turns back, now runs as `LineFrom::Timer`, with your rights.
+- `Show the commands triggers and Lua send`, beside the row for macros, off at first. It echoes what a trigger sends and what `mud.send` sends, a plugin button among them, as a typed command echoes.
+
+The third thing, a hex color of five digits that crashed Vosh, did not show in a test. The plugin with one color cut to five digits stops at the `pane:set` of its first pane with `The color of the gauge in pane block 1 needs an ANSI name like red, #rrggbb hex, or a palette index from 0 to 255.` Every hex reader in Rust checks the length before it reads, and the page draws a missing Lua pane. A stopped load leaves both of the plugin's panes empty, which can read as a crash. It waits for your try in the app.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
