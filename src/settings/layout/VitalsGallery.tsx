@@ -42,6 +42,7 @@ import {
   vitalsFlame,
   vitalsOn,
   vitalsStylePick,
+  VITALS_STYLE_FAMILIES,
   VITALS_STYLE_LABELS,
   type VitalInks,
 } from '../../panel/vitalsView';
@@ -50,11 +51,21 @@ import type { VitalSample, Vitals } from '../../stores/gmcp/vitalsStore';
 import type { BandEnv } from '../../terminal/bandCells';
 import { playPalette, themeTokens } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
-import { arrowPick, galleryCaption, tileFit, type GalleryVitals } from './vitalsStyles';
+import { Segmented } from '../../ui';
+import {
+  arrowPick,
+  galleryCaption,
+  kindOf,
+  tileFit,
+  VITALS_KIND_LABELS,
+  type GalleryVitals,
+} from './vitalsStyles';
 import { measurable, useGalleryVitals, usePanelText } from './usePanelVitals';
 
-// The Style gallery under Settings, Layout, Vitals. Six tiles, two a
-// row, as the theme gallery lays its tiles. Each tile draws the real
+// The Style gallery under Settings, Vitals. A Kind switch over the tiles
+// shows one kind of style at a time, Rows, Bars, Instruments or Text,
+// two tiles a row, as the theme gallery lays its tiles. It opens on the
+// kind of the style you picked. Each tile draws the real
 // footer of its style at your panel's width, in your panel font and
 // size, with your Edit the vitals choices, and scales it to the tile,
 // down to three quarters. A panel too wide for that draws at the widest
@@ -233,15 +244,21 @@ export function VitalsTiles({
   onPick,
 }: VitalsTilesProps) {
   const name = useId();
+  const kindLabel = useId();
   const radios = useRef(new Map<VitalsStyle, HTMLInputElement>());
   const picked = shownStyle(config);
   const options = vitalsOptionsOf(config);
+  // The kind on show. It follows a pick made outside, from the vitals
+  // menu, and keeps the kind you switched to while the pick stays.
+  const [kind, setKind] = useState(() => kindOf(picked));
+  useEffect(() => setKind(kindOf(picked)), [picked]);
+  const shown = VITALS_STYLE_FAMILIES[kind] ?? VITALS_STYLES;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (!(target instanceof HTMLInputElement) || target.name !== name) return;
-    const next = arrowPick(event.key, target.value as VitalsStyle);
+    const next = arrowPick(event.key, target.value as VitalsStyle, shown);
     if (next === null) return;
     // Step here rather than leave it to the browser, so the pick and
     // the save follow the same order in every webview.
@@ -267,8 +284,19 @@ export function VitalsTiles({
     <>
       <fieldset className="st-gallery" data-st-anchor="style">
         <legend className="visually-hidden">Style</legend>
+        <div className="st-gallery-bar">
+          <span id={kindLabel} className="st-meta">
+            Kind
+          </span>
+          <Segmented<string>
+            options={VITALS_KIND_LABELS.map((label, i) => ({ value: String(i), label }))}
+            value={String(kind)}
+            onChange={(value) => setKind(Number(value))}
+            labelledBy={kindLabel}
+          />
+        </div>
         <div className="st-vitals-grid" onKeyDown={onKeyDown}>
-          {VITALS_STYLES.map((style) => (
+          {shown.map((style) => (
             <label key={style} className="st-vitals-pick">
               <input
                 ref={(el) => {
@@ -283,7 +311,7 @@ export function VitalsTiles({
                 onChange={() => onPick(vitalsStylePick(style, config.vitals_place))}
               />
               <span
-                ref={style === VITALS_STYLES[0] ? tileRef : undefined}
+                ref={style === shown[0] ? tileRef : undefined}
                 className="st-vitals-tile"
                 aria-hidden="true"
               >

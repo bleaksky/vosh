@@ -20,7 +20,7 @@ function draw(fields: Partial<UiConfig>, noBand: Parameters<typeof PromptBandRow
   );
 }
 
-describe('Band background', () => {
+describe('Background of the band', () => {
   it('offers four fills, with a color field only for your own', () => {
     const theme = draw({}, null);
     for (const label of ['Theme', 'Slight tint', 'Your own', 'None']) {

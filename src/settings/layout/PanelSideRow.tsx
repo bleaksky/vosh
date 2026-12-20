@@ -11,8 +11,8 @@ import { Row, Segmented, type SegmentedOption } from '../../ui';
 const LABELS: Readonly<Record<PanelSide, string>> = { right: 'Right', left: 'Left' };
 
 const DESCRIPTIONS: Readonly<Record<PanelSide, string>> = {
-  right: 'The panel sits on the right and your sessions on the left.',
-  left: 'The panel sits on the left and your sessions move to the right.',
+  right: 'The panel is on the right and your sessions are on the left.',
+  left: 'The panel is on the left and your sessions move to the right.',
 };
 
 const OPTIONS: readonly SegmentedOption<PanelSide>[] = PANEL_SIDES.map((value) => ({

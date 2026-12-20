@@ -188,7 +188,7 @@ static DIVIDER_OVERRIDE: Mutex<Option<Paint>> = Mutex::new(None);
 static ECHO_BAND: Mutex<Option<Rgb>> = Mutex::new(None);
 
 /// Set (or clear) the band your echoes sit on, which the page works out
-/// from Settings, Input, Sent commands and the theme.
+/// from Settings under Sent commands and the theme.
 pub(crate) fn set_echo_band(color: Option<(u8, u8, u8)>) {
     if let Ok(mut slot) = ECHO_BAND.lock() {
         *slot = color.map(|(r, g, b)| Rgb { r, g, b });

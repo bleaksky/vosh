@@ -7,13 +7,14 @@ import { Row, Segmented, type SegmentedOption } from '../../ui';
 // How the Stats pane draws, from UiConfig stats_style. It writes through
 // the same debounced save as the other rows, which tells every window,
 // so the pane follows at once. The pane's own menu picks it too. Its
-// search anchor is layout:stats#stats-style.
+// search anchor is panes:stats#stats-style.
 
 const DESCRIPTIONS: Readonly<Record<StatsStyle, string>> = {
   sheet:
-    'Two columns laid out like score, with each stat the way the game writes it, trained and then current in brackets.',
-  rows: 'A row for each number, with a small meter beside your stats, your armor and your hitroll.',
-  ledger: 'Big figures under small captions, like the Ledger vitals, with a line under each stat.',
+    'Two columns as in score, with each stat as the game writes it. Trained comes first, then current in brackets.',
+  rows: 'A row for each number, with a small meter next to your stats, your armor and your hitroll.',
+  ledger:
+    'Large numbers under small captions, as in the Ledger vitals, with a line under each stat.',
 };
 
 const OPTIONS: readonly SegmentedOption<StatsStyle>[] = STATS_STYLES.map((value) => ({

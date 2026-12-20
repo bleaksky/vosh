@@ -170,7 +170,7 @@ describe('AccessibilityPage, Screen reader', () => {
       );
       expect(caps).toEqual(['⇧', '⌘', 'P']);
       expect(row(root, 'read-your-prompt').textContent).toContain(
-        'Your prompt comes every pulse. Off reads it only when you press',
+        'Your prompt comes at each pulse. When this is off, VoiceOver reads it only when you press',
       );
     });
   });

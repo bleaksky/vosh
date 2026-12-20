@@ -319,12 +319,15 @@ beforeAll(async () => {
   ]);
   PAGES = {
     general: general.GeneralPage,
-    appearance: appearance.AppearancePage,
+    theme: appearance.ThemePage,
+    text: appearance.TextPage,
     accessibility: accessibility.AccessibilityPage,
     layout: layout.LayoutPage,
+    panes: layout.PanesPage,
     vitals: vitals.VitalsPage,
     prompt: prompt.PromptPage,
-    input: input.InputPage,
+    'command-line': input.CommandLinePage,
+    sent: input.SentPage,
     automation: automation.AutomationPage,
     scripts: scripts.ScriptsPage,
     logs: logs.LogsPage,

@@ -58,13 +58,13 @@ import { ChevronRightIcon, CoachRing } from '../ui';
 import type { LeaveGuard, SettingsPageProps } from './pageTypes';
 import { GeneralPage } from './general/GeneralPage';
 import { LogsPage } from './logs/LogsPage';
-import { LayoutPage } from './layout/LayoutPage';
+import { LayoutPage, PanesPage } from './layout/LayoutPage';
 import { VitalsPage } from './vitals/VitalsPage';
-import { InputPage } from './input/InputPage';
+import { CommandLinePage, SentPage } from './input/InputPage';
 import { PromptPage } from './prompt/PromptPage';
 import { AutomationPage } from './automation/AutomationPage';
 import { CharactersPage } from './characters/CharactersPage';
-import { AppearancePage } from './appearance/AppearancePage';
+import { TextPage, ThemePage } from './appearance/AppearancePage';
 import { AccessibilityPage } from './accessibility/AccessibilityPage';
 import { ScriptsPage } from './scripts/ScriptsPage';
 
@@ -91,12 +91,15 @@ interface GroupPage {
 
 const PAGES: Record<SettingsGroup, GroupPage> = {
   general: { Page: GeneralPage },
-  appearance: { Page: AppearancePage },
+  theme: { Page: ThemePage },
+  text: { Page: TextPage },
   accessibility: { Page: AccessibilityPage },
   layout: { Page: LayoutPage },
+  panes: { Page: PanesPage },
   vitals: { Page: VitalsPage },
   prompt: { Page: PromptPage },
-  input: { Page: InputPage },
+  'command-line': { Page: CommandLinePage },
+  sent: { Page: SentPage },
   // The log view and the scene page pin their toolbars over the lines.
   logs: { Page: LogsPage, selfScroll: (target) => settingsSubpage(target) !== null },
   automation: { Page: AutomationPage, selfScroll: true },

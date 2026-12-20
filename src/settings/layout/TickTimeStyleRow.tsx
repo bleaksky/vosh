@@ -31,7 +31,7 @@ export function TickTimeStyleRow({ config, setConfig, onError }: TickTimeStyleRo
       label="Tick and time"
       description={
         !config || compact
-          ? 'How the tick, the game time, and the moons show when the status line is Compact.'
+          ? 'How the tick, the game time and the moons show when the status line is Compact.'
           : `${STATUS_STYLE_LABELS[config.status_style]} labels the tick and the time on its own. Pick Compact to choose.`
       }
       anchor="tick-time"

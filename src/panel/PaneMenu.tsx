@@ -298,7 +298,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
               onSelect={run(() =>
                 openSettingsTab(
                   formatSettingsTarget({
-                    group: 'layout',
+                    group: 'panes',
                     section: 'affects',
                     anchor: 'affects-running-out',
                   }),

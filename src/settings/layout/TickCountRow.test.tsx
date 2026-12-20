@@ -44,12 +44,11 @@ const labels = (html: string) =>
 describe('TickCountField', () => {
   it('offers Up, Down, and Down past 0 under Tick counts', () => {
     const html = draw(config());
-    expect(labels(html)).toEqual(['Tick counts']);
+    expect(labels(html)).toEqual(['Tick count']);
     expect(segments(html)).toEqual(['Up', 'Down', 'Down past 0']);
     expect(html).toContain(
-      'Up shows the seconds since the last tick and Down the seconds left until the next. ' +
-        'Down waits at 0 when the game is late, and Down past 0 keeps counting below zero ' +
-        'until the tick lands.',
+      'Up shows the seconds since the last tick. Down shows the seconds until the next tick ' +
+        'and stops at 0 if the game is late. Down past 0 counts below zero until the tick comes.',
     );
     expect(html).toContain('data-st-anchor="tick-counts"');
   });
@@ -80,7 +79,7 @@ describe('TickCountField', () => {
   });
 
   it('is found under Layout, Status line', () => {
-    const row = SETTINGS_ROWS.find((r) => r.label === 'Tick counts');
+    const row = SETTINGS_ROWS.find((r) => r.label === 'Tick count');
     expect(row?.target).toEqual({ group: 'layout', section: 'status', anchor: 'tick-counts' });
   });
 });
@@ -94,7 +93,7 @@ describe('StatusLineSection', () => {
         onError={() => undefined}
       />,
     );
-    expect(labels(html)).toEqual(['Style', 'Tick and time', 'Game time', 'Tick counts']);
+    expect(labels(html)).toEqual(['Style', 'Tick and time', 'Game time', 'Tick count']);
     expect(pressed(html)).toEqual(['Icon', '12 hour', 'Down']);
     const anchors = SETTINGS_ROWS.filter(
       (r) => r.target.group === 'layout' && r.target.section === 'status',

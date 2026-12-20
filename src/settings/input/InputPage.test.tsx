@@ -1,10 +1,22 @@
-import { act, createElement } from 'react';
+import { act, createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { normalizeUiConfig, type UiConfig, type UiFields } from '../../ipc/uiConfig';
 import { FakeDocument, FakeElement, FakeNode, findAll } from '../../test/fakeDom';
 import { findTheme } from '../../theme/themes';
-import { InputPage } from './InputPage';
+import type { SettingsPageProps } from '../pageTypes';
+import { CommandLinePage, SentPage } from './InputPage';
+
+/** Sent commands and Command line, the two pages that split Input,
+ *  drawn together so each test reads every row they hold. */
+function InputPage(props: SettingsPageProps) {
+  return createElement(
+    Fragment,
+    null,
+    createElement(SentPage, props),
+    createElement(CommandLinePage, props),
+  );
+}
 
 /** The terminal colors of the theme the page draws in. */
 const EMBER = findTheme('obsidian-ember').xterm;
@@ -38,7 +50,7 @@ function configWith(fields: Partial<UiConfig> = {}): UiConfig {
 function draw(fields: Partial<UiConfig> = {}): string {
   return renderToStaticMarkup(
     <InputPage
-      target={{ group: 'input' }}
+      target={{ group: 'command-line' }}
       navSeq={0}
       config={configWith(fields)}
       setConfig={() => undefined}
@@ -62,50 +74,49 @@ const pressed = (html: string) =>
 describe('InputPage', () => {
   it('splits Sent commands from Command line, in the order the board draws', () => {
     const html = draw();
-    const sent = between(html, 'data-st-anchor="sent"', 'data-st-anchor="command-line"');
+    const sent = between(html, 'data-st-anchor="sent-look"', 'data-st-anchor="speed"');
     expect(labels(sent)).toEqual([
       'Mark before your commands',
       'Mark color',
       'Command color',
       'Background',
-      'Dim sent commands',
+      'Show your commands dim',
       'Use the same mark in the command line',
       'Show the commands your macros send',
       'Show the commands triggers and Lua send',
-      // The page writes the apostrophe as an entity.
-      'Show trigger and group switches you didn&#x27;t type',
+      'Show when automation turns a trigger or group on or off',
     ]);
-    const line = between(html, 'data-st-anchor="command-line"', 'data-st-anchor="writing"');
+    const line = between(html, 'data-st-anchor="cursor"', 'data-st-anchor="writing"');
     expect(labels(line)).toEqual([
       'Caret shape',
       'Caret blinks',
       'Caret color',
-      'Text color',
-      'Look',
+      'Style',
       'Background',
       'Size',
+      'Text color',
       'Color commands as you type',
-      'Keep last command',
+      'Keep your last command',
       'Check spelling when you chat',
     ]);
-    expect(sent).toContain('Vosh leaves it out after a prompt that already ends in &gt;.');
-    expect(sent).toContain('Your commands draw faint, so the game’s lines stand out.');
-    expect(sent).toContain('The line you type in starts with your mark.');
+    expect(sent).toContain('Vosh does not add it after a prompt that ends in &gt;.');
+    expect(sent).toContain('Your commands are faint, so the lines of the game are easy to see.');
+    expect(sent).toContain('The line where you type starts with your mark.');
   });
 
   it('shows Background only for a look with a fill', () => {
     const line = (html: string) =>
-      labels(between(html, 'data-st-anchor="command-line"', 'data-st-anchor="writing"'));
+      labels(between(html, 'data-st-anchor="cursor"', 'data-st-anchor="writing"'));
     for (const look of ['band', 'box'] as const) {
       expect(line(draw({ input_line_look: look }))).toContain('Background');
     }
     for (const look of ['outline', 'lines', 'rule'] as const) {
       const shown = draw({ input_line_look: look });
       expect(line(shown)).not.toContain('Background');
-      expect(line(shown)).toContain('Look');
+      expect(line(shown)).toContain('Style');
     }
     expect(draw({ input_line_look: 'outline' })).toContain(
-      'A box with no fill. A pinned prompt takes an outline too.',
+      'A box with no fill. A pinned prompt gets an outline too.',
     );
   });
 
@@ -134,7 +145,9 @@ describe('InputPage', () => {
     expect(none).not.toContain('aria-label="Your own band color"');
     const own = band(draw({ input_echo_band: 'own', input_echo_band_color: '#e6e1f4' }));
     expect(pressed(own)).toEqual(['Your own']);
-    expect(own).toContain('A band runs behind each command you send, from your mark to the edge.');
+    expect(own).toContain(
+      'A band shows behind each command that you send, from your mark to the edge.',
+    );
     expect(own).toContain('aria-label="Your own band color"');
   });
 
@@ -160,16 +173,17 @@ describe('InputPage', () => {
     expect(between(html, 'data-st-anchor="caret-blink"', 'data-st-anchor="caret-color"')).toContain(
       'checked=""',
     );
-    const caret = between(html, 'data-st-anchor="caret-color"', 'data-st-anchor="line-color"');
+    const caret = between(html, 'data-st-anchor="caret-color"', 'data-st-anchor="style"');
     expect(caret).toContain('placeholder="Theme accent"');
     expect(caret).toContain('var(--accent)');
-    const text = between(html, 'data-st-anchor="line-color"', 'data-st-anchor="line-bg"');
+    const text = between(html, 'data-st-anchor="line-color"', 'data-st-anchor="typing"');
     expect(text).toContain('placeholder="Theme default"');
     expect(text).toContain(`background:${EMBER.foreground}`);
   });
 
   it('says what Slight tint does only on tint, and asks your color only on your own', () => {
-    const tint = 'A touch of your theme’s accent, so the line stands apart from the game.';
+    const tint =
+      'A small amount of the accent color of your theme, so the line is different from the game.';
     const own = 'aria-label="Your own background"';
     const row = (html: string) =>
       between(html, 'data-st-anchor="line-bg"', 'data-st-anchor="line-size"');
@@ -196,13 +210,13 @@ describe('InputPage', () => {
 
   it('shows the four colors only while coloring is on, each on its theme color', () => {
     const line = (html: string) =>
-      between(html, 'data-st-anchor="command-line"', 'data-st-anchor="writing"');
+      between(html, 'data-st-anchor="cursor"', 'data-st-anchor="writing"');
     const off = line(draw());
     expect(
       between(off, 'data-st-anchor="type-colors"', 'data-st-anchor="keep-last"'),
     ).not.toContain('checked=""');
     expect(off).toContain(
-      'Aliases, Vosh commands, and chat each take a color, and a # command Vosh doesn’t know turns red.',
+      'Aliases, Vosh commands and chat each get a color. A # command that Vosh does not know turns red.',
     );
     expect(labels(off)).not.toContain('Aliases');
 
@@ -214,10 +228,10 @@ describe('InputPage', () => {
       'Aliases',
       'Vosh commands',
       'Chat',
-      'A # command Vosh doesn’t know',
+      'A # command that Vosh does not know',
     ]);
-    expect(four).toContain('Commands that start with #, like #walk.');
-    expect(four).toContain('Say, tell, reply, and the channels.');
+    expect(four).toContain('Commands that start with #, such as #walk.');
+    expect(four).toContain('Say, tell, reply and the channels.');
     const swatches = [...four.matchAll(/st-color-swatch" style="background:([^"]*)"/g)].map(
       (m) => m[1],
     );
@@ -289,7 +303,7 @@ describe('InputPage saves', () => {
     act(() =>
       root.render(
         createElement(InputPage, {
-          target: { group: 'input' },
+          target: { group: 'command-line' },
           navSeq: 0,
           config: configWith(fields),
           setConfig: () => undefined,
@@ -359,7 +373,7 @@ describe('InputPage saves', () => {
     page.color('Aliases', '#8abeb7');
     page.color('Vosh commands', '#b294bb');
     page.color('Chat', '#f0c674');
-    page.color('A # command Vosh doesn’t know', '#cc6666');
+    page.color('A # command that Vosh does not know', '#cc6666');
     expect(saves).toEqual([
       { input_type_colors: false },
       { input_type_alias_color: '#8abeb7' },

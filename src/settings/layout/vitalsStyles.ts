@@ -2,7 +2,7 @@ import type { UiConfig } from '../../ipc/uiConfig';
 import type { Vital, VitalsStyle } from '../../ipc/uiConfigVitals';
 import { DEFAULT_VITALS_CUSTOM, VITALS, VITALS_STYLES } from '../../ipc/uiConfigVitals';
 import { startVitalsText, type VitalsSnapshot } from '../../ipc/vitals';
-import { VITAL_LABELS } from '../../panel/vitalsView';
+import { VITALS_STYLE_FAMILIES, VITAL_LABELS } from '../../panel/vitalsView';
 import {
   nextVitals,
   parseHistory,
@@ -55,13 +55,30 @@ const STEPS: Readonly<Record<string, 1 | -1>> = {
   ArrowUp: -1,
 };
 
-/** The style an arrow `key` moves the pick to from `style`, around the
- *  ends as in any radio group, or null for any other key. */
-export function arrowPick(key: string, style: VitalsStyle): VitalsStyle | null {
+/** The style an arrow `key` moves the pick to from `style` among the
+ *  styles `within`, the tiles on show, around the ends as in any radio
+ *  group, or null for any other key. */
+export function arrowPick(
+  key: string,
+  style: VitalsStyle,
+  within: readonly VitalsStyle[] = VITALS_STYLES,
+): VitalsStyle | null {
   const step = STEPS[key];
   if (step === undefined) return null;
-  const n = VITALS_STYLES.length;
-  return VITALS_STYLES[(VITALS_STYLES.indexOf(style) + step + n) % n];
+  const n = within.length;
+  const at = within.indexOf(style);
+  return within[((at === -1 ? 0 : at + step) + n) % n];
+}
+
+/** The names of the kinds of style the gallery shows one at a time, in
+ *  the order of VITALS_STYLE_FAMILIES. */
+export const VITALS_KIND_LABELS = ['Rows', 'Bars', 'Instruments', 'Text'] as const;
+
+/** The kind of style, as an index into VITALS_STYLE_FAMILIES, that
+ *  holds `style`. */
+export function kindOf(style: VitalsStyle): number {
+  const at = VITALS_STYLE_FAMILIES.findIndex((family) => family.includes(style));
+  return at === -1 ? 0 : at;
 }
 
 /** What each style does, the caption's first sentence. */

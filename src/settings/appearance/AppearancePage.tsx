@@ -49,7 +49,6 @@ import {
   BUILTIN_THEMES,
   customToAppTheme,
   findTheme,
-  resolveThemeTerminalColors,
   RETIRED_THEMES,
   setCustomThemes,
   themeShownBy,
@@ -57,27 +56,31 @@ import {
 import { useSettingsAutoSave } from '../useSettingsAutoSave';
 import type { SettingsPageProps } from '../pageTypes';
 import { Button, Card, Row, Section, Segmented, Select, Toggle } from '../../ui';
-import { AdvancedAppearance } from './AdvancedAppearance';
 import { CollapseRows } from './CollapseRows';
+import { CustomThemeRows } from './CustomThemeRows';
+import { FontStackRow } from './FontStackRow';
+import { ThemeColorsSection } from './ThemeColors';
 import { ThemeGallery } from './ThemeGallery';
 import { fitAndKeep } from './fitAndKeep';
 
-// Appearance. Theme holds Import… and the gallery of every theme, with
+// Theme and Text, two Settings pages that share the font and theme
+// work below. Theme holds Import… and the gallery of every theme, with
 // a Vision switch that previews the tiles as each color vision sees
 // them, a caption that describes the theme on screen and credits its
-// colors, then Switch themes, which follows the system with a light and
-// dark pair or the game's day with a day and night pair. Terminal text
-// holds the font, the size, the line height, whether MUD text takes the
-// theme's colors, and whether a line the same as the one before it
-// shows once with a count. While that is on, two rows under it choose
-// whether the lines of a fight collapse, and whether attack lines do. A
-// link to either row shows them even while it is off, so search lands
-// on them. Fit game colors, Color vision, Keep highlight colors
-// readable and Blinking text live on Accessibility, with the other
-// settings that help you read. Panel text holds the font and the size
-// that every pane and the status line draw in, so each section sets one
-// thing. A quiet Advanced row at the end holds the rest. Every change
-// saves on its own.
+// colors, then Change the theme automatically, which follows the system
+// with a light and dark pair or the game's day with a day and night
+// pair. Colors (ThemeColors.tsx) holds whether game text takes the
+// theme's colors, bright text in bold and the 16 basic colors. Custom
+// themes follows. Text holds the terminal font, its size, the line
+// height, whether a line the same as the one before it shows once with
+// a count, and the font list. While Show repeated lines once is on, two
+// rows under it choose whether the lines of a fight show once, and
+// whether attack lines do. A link to either row shows them even while
+// it is off, so search lands on them. Panel text holds the font and the
+// size that every pane and the status line show in. Fit game colors,
+// Color vision, Keep highlight colors readable and Blinking text live
+// on Accessibility, with the other settings that help you read. Every
+// change saves on its own.
 
 const LINE_HEIGHTS = [
   { value: 'compact', label: 'Compact' },
@@ -95,25 +98,10 @@ const THEME_FOLLOW_CHOICES = [
 // which Ghostty's theme files need, since they have no extension.
 const THEME_FILE_TYPES = '.itermcolors,.conf,.toml,.yml,.yaml';
 
-const ADVANCED_ANCHORS: ReadonlySet<string> = new Set([
-  'custom-theme',
-  'base-palette',
-  'bright-bold',
-  'font-stack',
-]);
-
-/** A target that lands inside Advanced opens it. */
-function opensAdvanced(target: SettingsTarget): boolean {
-  return (
-    target.section === 'advanced' ||
-    (target.anchor !== undefined && ADVANCED_ANCHORS.has(target.anchor))
-  );
-}
-
-/** The rows under Collapse repeated lines. */
+/** The rows under Show repeated lines once. */
 const COLLAPSE_ANCHORS: ReadonlySet<string> = new Set(['collapse-fights', 'collapse-attacks']);
 
-/** The rows under Collapse repeated lines show while it is on, and a
+/** The rows under Show repeated lines once show while it is on, and a
  *  link to either shows them while it is off, waiting. */
 function showsCollapseRows(config: UiConfig, target: SettingsTarget): boolean {
   return (
@@ -121,13 +109,14 @@ function showsCollapseRows(config: UiConfig, target: SettingsTarget): boolean {
   );
 }
 
-/** The rows of the pair each Switch themes mode switches between. */
+/** The rows of the pair each mode of Change the theme automatically
+ *  changes between. */
 const PAIR_ANCHORS: Readonly<Record<'system' | 'game', readonly string[]>> = {
   system: ['light-theme', 'dark-theme'],
   game: ['day-theme', 'night-theme'],
 };
 
-/** A pair shows while Switch themes follows its mode, and a link to
+/** A pair shows while the theme follows its mode, and a link to
  *  either of its rows shows it in any mode, so search lands on it. */
 function showsPair(mode: 'system' | 'game', follow: ThemeFollow, target: SettingsTarget): boolean {
   return (
@@ -135,7 +124,7 @@ function showsPair(mode: 'system' | 'game', follow: ThemeFollow, target: Setting
   );
 }
 
-/** The system Switch themes names. */
+/** The system that Change the theme automatically names. */
 function systemName(): string {
   const platform = typeof document === 'undefined' ? '' : document.documentElement.dataset.platform;
   if (platform === 'macos') return 'macOS';
@@ -143,49 +132,39 @@ function systemName(): string {
   return 'your system';
 }
 
-/** What Switch themes says under its label in each mode. While it
- *  follows the system and the system asks for more contrast, it names
- *  the high contrast theme showing (`contrastTheme`), since a pick only
- *  fills its slot. */
-function switchThemesLine(mode: ThemeFollow, contrastTheme?: string): string | undefined {
+/** What Change the theme automatically says under its label in each
+ *  mode. While it follows the system and the system asks for more
+ *  contrast, it names the high contrast theme on screen
+ *  (`contrastTheme`), since a pick only fills its slot. */
+function switchThemesLine(mode: ThemeFollow, contrastTheme?: string): string {
   if (mode === 'system' && contrastTheme !== undefined) {
     const system = systemName();
     const named = system === 'your system' ? 'Your system' : system;
-    return `${named} is set to increase contrast, so ${contrastTheme} shows. Your pick shows once that's off.`;
+    return `${named} is set to increase contrast, so ${contrastTheme} shows. Your theme shows when that setting is off.`;
   }
   if (mode === 'system') {
-    return `Vosh switches between your light and dark theme when ${systemName()} does.`;
+    return `Vosh changes between your light and dark theme when ${systemName()} does.`;
   }
-  if (mode === 'game') return "Turns at the game's dawn and dusk, about every 6 minutes.";
-  return undefined;
+  if (mode === 'game')
+    return 'The theme changes at dawn and dusk in the game, about every 6 minutes.';
+  return 'Change to a light or dark theme when your system does, or at day and night in the game.';
 }
 
 const hearNothing = () => () => undefined;
 
-export function AppearancePage({ target, navSeq, config, setConfig, onError }: SettingsPageProps) {
-  const { update } = useSettingsAutoSave(setConfig, onError);
-  const [advancedOpen, setAdvancedOpen] = useState(() => opensAdvanced(target));
-  const [importError, setImportError] = useState<string | null>(null);
-  // The vision the gallery previews. It shows the Color vision you
-  // picked until you switch it, and it never saves.
-  const [preview, setPreview] = useState<ColorVision | null>(null);
-  const [installedFonts, setInstalledFonts] = useState<SystemFontEntry[]>([]);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-  const hintId = useId();
-  // The latest config for the import, which reads the file first.
+/** The latest config, for work that reads a file or a font first. */
+function useConfigRef(config: UiConfig | null) {
   const configRef = useRef<UiConfig | null>(config);
   useEffect(() => {
     configRef.current = config;
   }, [config]);
+  return configRef;
+}
 
-  useEffect(() => {
-    if (opensAdvanced(target)) setAdvancedOpen(true);
-    // navSeq marks each navigation, even to the same target.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navSeq]);
-
-  // The installed fonts fill the Font and Panel font selects. The
-  // backend reads them once per launch and keeps the list.
+/** The installed fonts, which fill the Font and Panel font selects.
+ *  The backend reads them once per launch and keeps the list. */
+function useInstalledFonts(): SystemFontEntry[] {
+  const [installedFonts, setInstalledFonts] = useState<SystemFontEntry[]>([]);
   useEffect(() => {
     let cancelled = false;
     void listSystemFonts().then((list) => {
@@ -195,6 +174,18 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
       cancelled = true;
     };
   }, []);
+  return installedFonts;
+}
+
+export function ThemePage({ target, navSeq, config, setConfig, onError }: SettingsPageProps) {
+  const { update } = useSettingsAutoSave(setConfig, onError);
+  const [importError, setImportError] = useState<string | null>(null);
+  // The vision the gallery previews. It shows the Color vision you
+  // picked until you switch it, and it never saves.
+  const [preview, setPreview] = useState<ColorVision | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const hintId = useId();
+  const configRef = useConfigRef(config);
 
   // The page hears the game's day or night from the start, so choosing
   // With the game knows whether the game already said, and keeps your
@@ -220,14 +211,6 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
   // shows, so the page draws again at each turn.
   const follow = config ? themeFollowOf(config) : 'off';
   useSyncExternalStore(follow === 'game' ? subscribeDaylight : hearNothing, getDaylight);
-
-  // What sizes the terminal font and the panel font draw at, for the
-  // Size rows.
-  const terminalStack = config?.font_family || BUNDLED_FONTS[0].value;
-  const termSizing = useFontSizing(terminalStack);
-  const panelSizing = useFontSizing(
-    panelFontStack(normalizePanelFont(config?.panel_font), terminalStack),
-  );
 
   if (!config) return null;
 
@@ -330,40 +313,6 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
     fitAndKeep(theme, update);
   };
 
-  const fontValue = config.font_family || BUNDLED_FONTS[0].value;
-
-  // A font that keeps to some sizes takes the sizes it draws at, so a
-  // half size you picked for another font lands on one it holds. The
-  // command line draws in the terminal font, and so does the panel when
-  // it follows it.
-  const pickFont = async (family: string) => {
-    const sizing = await loadFontSizing(family);
-    const current = configRef.current ?? config;
-    const panelSize = normalizePanelSize(current.panel_font_size);
-    update(
-      {
-        font_family: family,
-        ...snapped('font_size', current.font_size, sizing),
-        ...snapped('input_line_size', current.input_line_size, sizing),
-        ...(normalizePanelFont(current.panel_font) === PANEL_FONT_TERMINAL &&
-          snapped('panel_font_size', panelSize, sizing)),
-      },
-      { now: true },
-    );
-  };
-  const pickPanelFont = async (pick: string) => {
-    const current = configRef.current ?? config;
-    const stack = panelFontStack(pick, current.font_family || BUNDLED_FONTS[0].value);
-    const sizing = await loadFontSizing(stack);
-    update(
-      {
-        panel_font: pick,
-        ...snapped('panel_font_size', normalizePanelSize(current.panel_font_size), sizing),
-      },
-      { now: true },
-    );
-  };
-
   return (
     <>
       <Section
@@ -374,7 +323,7 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
         actions={
           <div className="st-import" data-st-anchor="import-theme" data-st-flash="">
             <span id={hintId} className="st-meta">
-              Vosh reads Ghostty, iTerm2, Kitty, and Alacritty themes.
+              Vosh can read themes from Ghostty, iTerm2, Kitty and Alacritty.
             </span>
             <Button aria-describedby={hintId} onClick={() => fileRef.current?.click()}>
               Import…
@@ -413,7 +362,7 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
           {caption !== '' && <p className="st-meta st-theme-caption">{caption}</p>}
           <Row
             anchor="switch-themes"
-            label="Switch themes"
+            label="Change the theme automatically"
             description={switchThemesLine(follow, contrastTheme)}
           >
             <Segmented<ThemeFollow>
@@ -461,6 +410,66 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
         </Card>
       </Section>
 
+      <ThemeColorsSection config={config} update={update} target={target} navSeq={navSeq} />
+
+      <Section id="custom" title="Custom themes">
+        <CustomThemeRows config={config} update={update} />
+      </Section>
+    </>
+  );
+}
+
+export function TextPage({ target, config, setConfig, onError }: SettingsPageProps) {
+  const { update } = useSettingsAutoSave(setConfig, onError);
+  const configRef = useConfigRef(config);
+  const installedFonts = useInstalledFonts();
+
+  // What sizes the terminal font and the panel font draw at, for the
+  // Size rows.
+  const terminalStack = config?.font_family || BUNDLED_FONTS[0].value;
+  const termSizing = useFontSizing(terminalStack);
+  const panelSizing = useFontSizing(
+    panelFontStack(normalizePanelFont(config?.panel_font), terminalStack),
+  );
+
+  if (!config) return null;
+
+  const fontValue = config.font_family || BUNDLED_FONTS[0].value;
+
+  // A font that keeps to some sizes takes the sizes it draws at, so a
+  // half size you picked for another font lands on one it holds. The
+  // command line draws in the terminal font, and so does the panel when
+  // it follows it.
+  const pickFont = async (family: string) => {
+    const sizing = await loadFontSizing(family);
+    const current = configRef.current ?? config;
+    const panelSize = normalizePanelSize(current.panel_font_size);
+    update(
+      {
+        font_family: family,
+        ...snapped('font_size', current.font_size, sizing),
+        ...snapped('input_line_size', current.input_line_size, sizing),
+        ...(normalizePanelFont(current.panel_font) === PANEL_FONT_TERMINAL &&
+          snapped('panel_font_size', panelSize, sizing)),
+      },
+      { now: true },
+    );
+  };
+  const pickPanelFont = async (pick: string) => {
+    const current = configRef.current ?? config;
+    const stack = panelFontStack(pick, current.font_family || BUNDLED_FONTS[0].value);
+    const sizing = await loadFontSizing(stack);
+    update(
+      {
+        panel_font: pick,
+        ...snapped('panel_font_size', normalizePanelSize(current.panel_font_size), sizing),
+      },
+      { now: true },
+    );
+  };
+
+  return (
+    <>
       <Section id="text" title="Terminal text">
         <Row anchor="font" label="Font">
           <Select
@@ -484,19 +493,9 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
           />
         </Row>
         <Row
-          anchor="theme-colors"
-          label="Use the theme's colors for MUD text"
-          description="Turn this off to keep the exact colors your MUD sends."
-        >
-          <Toggle
-            checked={resolveThemeTerminalColors(config.theme_terminal_colors)}
-            onChange={(on) => update({ theme_terminal_colors: on }, { now: true })}
-          />
-        </Row>
-        <Row
           anchor="collapse-repeats"
-          label="Collapse repeated lines"
-          description="A line the same as the line before it shows once, with a count in front."
+          label="Show repeated lines once"
+          description="A line that is the same as the line before it shows one time, with a count."
         >
           <Toggle
             checked={config.collapse_repeats}
@@ -504,13 +503,14 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
           />
         </Row>
         {showsCollapseRows(config, target) && <CollapseRows config={config} update={update} />}
+        <FontStackRow config={config} update={update} />
       </Section>
 
       <Section id="panel-text" title="Panel text">
         <Row
           anchor="panel-font"
           label="Font"
-          description="Every pane and the status line under the terminal draw in it."
+          description="All panes and the status line use this font."
         >
           <Select
             value={normalizePanelFont(config.panel_font)}
@@ -522,7 +522,7 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
           anchor="panel-size"
           label="Size"
           description={[
-            'The headers, the rows, and the status line grow with it.',
+            'The headers, the rows and the status line change size with it.',
             textSizeNote(panelSizing),
           ]
             .filter(Boolean)
@@ -538,13 +538,6 @@ export function AppearancePage({ target, navSeq, config, setConfig, onError }: S
           />
         </Row>
       </Section>
-
-      <AdvancedAppearance
-        config={config}
-        update={update}
-        open={advancedOpen}
-        onToggle={() => setAdvancedOpen((open) => !open)}
-      />
     </>
   );
 }

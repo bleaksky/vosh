@@ -239,7 +239,7 @@ export function colorVisionNote(vision: ColorVision, themeTerminalColors = true)
     ? vision === 'tritanopia'
       ? 'In the game text blues turn purple and magentas turn pink.'
       : 'In the game text greens turn blue, reds lean toward orange, and blues toward violet, as far as your theme leaves room.'
-    : "Game text keeps your base palette while the theme's colors are off for MUD text.";
+    : 'Game text keeps its 16 basic colors while theme colors for game text are off.';
   const window =
     vision === 'tritanopia'
       ? 'The window keeps danger, warn, and success where you tell them apart, and makes them lighter or darker where they sit near. An accent Vosh picks moves clear of them.'

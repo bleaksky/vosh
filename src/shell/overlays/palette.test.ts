@@ -221,17 +221,13 @@ describe('paletteSections', () => {
     const sections = paletteSections(buildPaletteEntries(deps()), '', [
       'disconnect',
       'find',
-      'settings-appearance:theme',
+      'settings-theme',
       'gone',
       'profile-save',
       'help',
     ]);
     expect(sections[0].label).toBe('Recent');
-    expect(sections[0].rows.map((r) => r.id)).toEqual([
-      'find',
-      'settings-appearance:theme',
-      'profile-save',
-    ]);
+    expect(sections[0].rows.map((r) => r.id)).toEqual(['find', 'settings-theme', 'profile-save']);
   });
 
   it('lists New session… with its key once you type, leading the Session rows', () => {
@@ -414,7 +410,7 @@ describe('paletteSections', () => {
     const sections = paletteSections(entries, 'settings', ['find']);
     expect(sections.map((s) => s.label)).toEqual(['View']);
     expect(sections[0].rows[0].id).toBe('settings');
-    expect(sections[0].rows.map((r) => r.id)).toContain('settings-appearance:theme');
+    expect(sections[0].rows.map((r) => r.id)).toContain('settings-theme');
   });
 });
 
@@ -509,9 +505,9 @@ describe('settings rows', () => {
     // quietly.
     const recent = paletteSections(buildPaletteEntries(deps()), '', [
       'settings-gone',
-      'settings-appearance:theme',
+      'settings-theme',
     ]);
-    expect(recent[0].rows.map((r) => r.id)).toEqual(['settings-appearance:theme']);
+    expect(recent[0].rows.map((r) => r.id)).toEqual(['settings-theme']);
   });
 
   it('renames the old tab ids in Recent once', () => {
@@ -527,6 +523,7 @@ describe('settings rows', () => {
         JSON.stringify([
           'settings-themes',
           'find',
+          'settings-input',
           'settings-tick',
           'settings-automation:triggers',
           'settings-automation:triggers',
@@ -535,8 +532,9 @@ describe('settings rows', () => {
         ]),
       );
       const renamed = [
-        'settings-appearance:theme',
+        'settings-theme',
         'find',
+        'settings-command-line',
         'settings-automation:timers#tick',
         'settings-automation:triggers',
         'settings-logs:search',
@@ -556,11 +554,13 @@ describe('settings rows', () => {
 
   it('names the places the rows open now', () => {
     const title = (id: string) => settingsRows().find((r) => r.id === `settings-${id}`)?.title;
-    expect(title('appearance:theme')).toBe('Open theme settings');
-    expect(title('appearance:text')).toBe('Open terminal text settings');
+    expect(title('theme')).toBe('Open theme settings');
+    expect(title('text')).toBe('Open text settings');
     expect(title('characters#layout')).toBe('Open panel layout settings');
     expect(title('characters')).toBe('Open character settings');
-    expect(title('input')).toBe('Open input settings');
+    expect(title('command-line')).toBe('Open command line settings');
+    expect(title('sent')).toBe('Open sent command settings');
+    expect(title('panes')).toBe('Open pane settings');
     expect(title('automation#import')).toBe('Import from another client…');
     expect(title('accessibility')).toBe('Open accessibility settings');
     expect(title('vitals')).toBe('Open vitals settings');
@@ -596,15 +596,17 @@ describe('settings rows', () => {
     for (const row of settingsRows({ openSettingsTab: (tab) => opened.push(tab) })) row.run();
     const groups = opened.map((tab) => resolveSettingsTarget(tab).group);
     expect(groups).toEqual([
-      'appearance',
-      'appearance',
+      'theme',
+      'text',
       'automation',
       'characters',
       'general',
       'accessibility',
       'vitals',
       'prompt',
-      'input',
+      'command-line',
+      'sent',
+      'panes',
       'characters',
       'automation',
       'automation',
@@ -614,7 +616,7 @@ describe('settings rows', () => {
       'logs',
       'logs',
     ]);
-    expect(resolveSettingsTarget(opened[0])).toEqual({ group: 'appearance', section: 'theme' });
+    expect(resolveSettingsTarget(opened[0])).toEqual({ group: 'theme' });
     // Search logs opens the search, and Open log settings the tab.
     expect(opened.slice(-2).map(resolveSettingsTarget)).toEqual([
       { group: 'logs', section: 'search' },

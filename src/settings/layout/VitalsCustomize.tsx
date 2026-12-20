@@ -77,17 +77,17 @@ const METERS: readonly SegmentedOption<VitalsMeter>[] = [
 
 /** Why Meter goes quiet for each style that draws its own mark. */
 const OWN_MARKS: Partial<Record<VitalsStyle, string>> = {
-  gauges: 'Gauges draw their own pill, so they take no meter.',
-  pips: 'Pips draw their own discs, so they take no meter.',
-  bands: 'Bands draw their own bars, so they take no meter.',
-  ladders: 'Ladders draw their own segments, so they take no meter.',
-  blocks: 'Blocks draw their own cells, so they take no meter.',
-  traces: 'Traces draw their own line, so they take no meter.',
-  dials: 'Dials draw their own arc, so they take no meter.',
-  rings: 'Rings draw their own arcs, so they take no meter.',
-  vials: 'Vials draw their own glass, so they take no meter.',
-  orbs: 'Orbs draw their own glass, so they take no meter.',
-  candles: 'Candles draw their own wax, so they take no meter.',
+  gauges: 'Gauges show their own pill, so they have no meter.',
+  pips: 'Pips show their own discs, so they have no meter.',
+  bands: 'Bands show their own bars, so they have no meter.',
+  ladders: 'Ladders show their own segments, so they have no meter.',
+  blocks: 'Blocks show their own cells, so they have no meter.',
+  traces: 'Traces show their own line, so they have no meter.',
+  dials: 'Dials show their own arc, so they have no meter.',
+  rings: 'Rings show their own arcs, so they have no meter.',
+  vials: 'Vials show their own glass, so they have no meter.',
+  orbs: 'Orbs show their own glass, so they have no meter.',
+  candles: 'Candles show their own wax, so they have no meter.',
 };
 
 /** Each glyph choice for Blocks, named with a short run of it. */
@@ -107,28 +107,31 @@ const GLYPHS: readonly SelectOption[] = VITALS_GLYPHS.map((value) => ({
 
 /** What Show each hit does. */
 const HIT_WORDS =
-  'A hit leaves the part it took pale for a moment, then it drains away. Works in every style with a fill.';
+  'A hit shows the part it took as pale for a short time, then that part goes away. This works in each style with a fill.';
 
 /** Why Show each hit goes quiet, or null where it draws. */
 function hitQuietOf(style: VitalsStyle, status: boolean): string | null {
-  if (status) return "The status line doesn't show hits, so this waits for the panel.";
-  if (style === 'traces') return 'Traces already draw each hit in their line.';
+  if (status) return 'The status line does not show hits, so this waits for the panel.';
+  if (style === 'traces') return 'Traces already show each hit in their line.';
   return null;
 }
 
 /** Why Meter goes quiet for a style or the status line, or null where it
  *  draws. */
 function meterQuiet(style: VitalsStyle, status: boolean): string | null {
-  if (status) return 'The status line draws no meter.';
+  if (status) return 'The status line shows no meter.';
   return OWN_MARKS[style] ?? null;
 }
 
 export function CustomizeVitalsSection({
   config,
   update,
+  landsOn,
 }: {
   config: UiConfig;
   update: (patch: UiFields) => void;
+  /** The anchor a link or a search hit lands on, which shows its row. */
+  landsOn?: string | undefined;
 }) {
   const text = shownStyle(config) === 'text';
   const differs = text
@@ -141,31 +144,48 @@ export function CustomizeVitalsSection({
         : { ...DEFAULT_VITALS_CUSTOM, vitals_order: [...DEFAULT_VITALS_CUSTOM.vitals_order] },
     );
   return (
-    <Section
-      id="customize-vitals"
-      title="Edit the vitals"
-      actions={
-        <Button disabled={!differs} onClick={reset}>
-          Reset to default
-        </Button>
-      }
-    >
-      {text ? <VitalsTextRows config={config} /> : <CustomRows config={config} update={update} />}
-    </Section>
+    <>
+      <Section
+        id="customize-vitals"
+        title="What shows"
+        actions={
+          <Button disabled={!differs} onClick={reset}>
+            Reset to default
+          </Button>
+        }
+      >
+        {text ? (
+          <VitalsTextRows config={config} />
+        ) : (
+          <CustomRows config={config} update={update} landsOn={landsOn} />
+        )}
+      </Section>
+      {!text && (
+        <Section id="vitals-color" title="Color">
+          <ColorRows config={config} update={update} />
+        </Section>
+      )}
+    </>
   );
 }
 
-/** The rows a drawn style shares: the list, your opponent, Values, Meter
- *  and the warning. */
-function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFields) => void }) {
+/** What a drawn style shows: the list, your opponent, Values, Meter,
+ *  and the characters of Blocks while Blocks is your style. A link to
+ *  the characters shows their row in any style, waiting, so search
+ *  lands on it. */
+function CustomRows({
+  config,
+  update,
+  landsOn,
+}: {
+  config: UiConfig;
+  update: (patch: UiFields) => void;
+  landsOn?: string | undefined;
+}) {
   const status = config.vitals_place === 'status';
   const quiet = meterQuiet(shownStyle(config), status);
-  const hitQuiet = hitQuietOf(shownStyle(config), status);
-  const byFillQuiet =
-    status && config.status_style === 'compact'
-      ? 'Compact keeps quiet labels, so this waits for the panel or another status bar style.'
-      : null;
   const blocks = !status && shownStyle(config) === 'blocks';
+  const showGlyphs = blocks || landsOn === 'vitals-glyphs';
   const opponentOn = !config.vitals_off.includes('opponent');
   return (
     <>
@@ -174,29 +194,15 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
           <span className="st-row-label">Vitals and their order</span>
           <span className="st-row-desc">
             {status
-              ? 'Drag a vital to move it. Turn one off to drop it from the status line. The status line keeps its quiet labels, so your colors wait for the panel.'
-              : 'Drag a vital to move it. Turn one off to drop it from the panel.'}
+              ? 'Drag a vital to move it. Turn one off to remove it from the status line. The status line keeps its quiet labels, so your colors wait for the panel.'
+              : 'Drag a vital to move it. Turn one off to remove it from the panel.'}
           </span>
         </div>
       </div>
       <VitalsList config={config} quietColors={status} update={update} />
       <Row
-        label="Theme colors only"
-        description={
-          Object.keys(config.vitals_hex).length > 0 && config.vitals_theme_only
-            ? 'Your vitals keep to your theme. The colors of your own come back when you turn this off.'
-            : 'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.'
-        }
-        anchor="vitals-theme-only"
-      >
-        <Toggle
-          checked={config.vitals_theme_only}
-          onChange={(on) => update({ vitals_theme_only: on })}
-        />
-      </Row>
-      <Row
         label="Your opponent"
-        description="In a fight, its name and its health in warn, in every style."
+        description="In a fight, its name and its health in the warn color, in every style."
         anchor="opponent"
       >
         <Segmented
@@ -212,7 +218,7 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
       </Row>
       <Row
         label="Values"
-        description="Current drops the maximum. Percent matches the Group pane."
+        description="Current does not show the maximum. Percent is the same as the Group pane."
         anchor="values"
       >
         <Segmented
@@ -223,7 +229,7 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
       </Row>
       <Row
         label="Meter"
-        description={quiet ?? 'Bar is easier to read in a fight. None keeps only the numbers.'}
+        description={quiet ?? 'Bar is easier to read in a fight. None shows only the numbers.'}
         anchor="meter"
       >
         <Segmented
@@ -232,9 +238,71 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
           onChange={(meter) => update({ vitals_meter: meter })}
         />
       </Row>
+      {showGlyphs && (
+        <Row
+          label="Characters for Blocks"
+          description={
+            blocks
+              ? 'Blocks uses these characters for its bars.'
+              : 'Blocks uses these characters for its bars. Pick Blocks to use them.'
+          }
+          anchor="vitals-glyphs"
+        >
+          <Select
+            options={GLYPHS}
+            value={config.vitals_glyphs}
+            disabled={!blocks}
+            width={200}
+            onChange={(value) => update({ vitals_glyphs: normalizeVitalsGlyphs(value) })}
+          />
+        </Row>
+      )}
+    </>
+  );
+}
+
+/** How a drawn style colors your vitals: theme colors only, color by
+ *  how full, the warning, and each hit. */
+function ColorRows({ config, update }: { config: UiConfig; update: (patch: UiFields) => void }) {
+  const status = config.vitals_place === 'status';
+  const hitQuiet = hitQuietOf(shownStyle(config), status);
+  const byFillQuiet =
+    status && config.status_style === 'compact'
+      ? 'Compact keeps quiet labels, so this waits for the panel or a different status line style.'
+      : null;
+  return (
+    <>
+      <Row
+        label="Theme colors only"
+        description={
+          Object.keys(config.vitals_hex).length > 0 && config.vitals_theme_only
+            ? 'Your vitals use only the colors of your theme. Your own colors come back when you turn this off.'
+            : 'Your vitals use only Default and the 16 colors of your theme, so they change with the theme.'
+        }
+        anchor="vitals-theme-only"
+      >
+        <Toggle
+          checked={config.vitals_theme_only}
+          onChange={(on) => update({ vitals_theme_only: on })}
+        />
+      </Row>
+      <Row
+        label="Color by how full"
+        description={
+          byFillQuiet ??
+          'Each vital changes from green to yellow, orange, red and dark red as it goes down, in place of its color.'
+        }
+        anchor="color-by-fill"
+      >
+        <Toggle
+          checked={config.vitals_by_fill}
+          disabled={byFillQuiet !== null}
+          onChange={(on) => update({ vitals_by_fill: on })}
+        />
+      </Row>
       <Row
         label="Warn before you run low"
-        description="Vitals turn yellow under two thirds and red under one third, like your group's health."
+        description="Vitals turn yellow below two thirds and red below one third, as the health of your group does."
         anchor="warn-low"
       >
         <Toggle
@@ -247,37 +315,6 @@ function CustomRows({ config, update }: { config: UiConfig; update: (patch: UiFi
           checked={config.vitals_hit}
           disabled={hitQuiet !== null}
           onChange={(on) => update({ vitals_hit: on })}
-        />
-      </Row>
-      <Row
-        label="Color by how full"
-        description={
-          byFillQuiet ??
-          'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.'
-        }
-        anchor="color-by-fill"
-      >
-        <Toggle
-          checked={config.vitals_by_fill}
-          disabled={byFillQuiet !== null}
-          onChange={(on) => update({ vitals_by_fill: on })}
-        />
-      </Row>
-      <Row
-        label="Glyphs"
-        description={
-          blocks
-            ? 'The characters Blocks draws each bar with.'
-            : 'Blocks draws its bars with these. Pick Blocks to use them.'
-        }
-        anchor="vitals-glyphs"
-      >
-        <Select
-          options={GLYPHS}
-          value={config.vitals_glyphs}
-          disabled={!blocks}
-          width={200}
-          onChange={(value) => update({ vitals_glyphs: normalizeVitalsGlyphs(value) })}
         />
       </Row>
     </>

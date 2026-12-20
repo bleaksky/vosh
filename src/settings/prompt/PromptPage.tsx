@@ -8,7 +8,7 @@ import { PromptBandRow } from './PromptBandRow';
 // Prompt: the Prompt section, moved whole from Input with its anchors
 // so old links still land. Your game's prompt,
 // Draw your own prompt, Where your prompt shows and the preview, saved
-// for the profile Settings shows. Band background follows Where your
+// for the profile Settings shows. Background of the band follows Where your
 // prompt shows and saves with the UI config.
 
 export function PromptPage({ config, setConfig, onError }: SettingsPageProps) {

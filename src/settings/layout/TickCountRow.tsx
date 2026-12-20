@@ -36,8 +36,8 @@ export function TickCountField({ config, update }: TickCountFieldProps) {
   const options = config ? OPTIONS : OPTIONS.map((option) => ({ ...option, disabled: true }));
   return (
     <Row
-      label="Tick counts"
-      description="Up shows the seconds since the last tick and Down the seconds left until the next. Down waits at 0 when the game is late, and Down past 0 keeps counting below zero until the tick lands."
+      label="Tick count"
+      description="Up shows the seconds since the last tick. Down shows the seconds until the next tick and stops at 0 if the game is late. Down past 0 counts below zero until the tick comes."
       anchor="tick-counts"
     >
       <Segmented

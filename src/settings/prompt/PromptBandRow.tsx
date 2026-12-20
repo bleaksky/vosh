@@ -35,7 +35,7 @@ export function PromptBandRow({ config, update, noBand }: PromptBandRowProps) {
   const banded = noBand === null;
   return (
     <Row
-      label="Band background"
+      label="Background of the band"
       description={banded ? NOTES[pick] : (noBand.why ?? undefined)}
       anchor="prompt-band"
       {...(banded ? {} : { className: 'is-disabled' })}

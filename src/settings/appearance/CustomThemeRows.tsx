@@ -125,8 +125,8 @@ export function CustomThemeRows({ config, update }: CustomThemeRowsProps) {
     <>
       <Row
         anchor="custom-theme"
-        label="Custom themes"
-        description="Start from the theme you see now, then change any color."
+        label="New theme"
+        description="Start from the theme you see now, then change a color."
       >
         <Button icon={<PlusIcon />} onClick={create}>
           New custom theme

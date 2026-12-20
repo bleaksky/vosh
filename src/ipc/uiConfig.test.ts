@@ -326,7 +326,7 @@ describe('terminal line heights', () => {
   });
 });
 
-describe('Fit game colors', () => {
+describe('Make faint game colors clear', () => {
   it('reads on for a config saved before it existed, and keeps it off once off', () => {
     expect(normalizeUiConfig(raw()).fit_game_colors).toBe(true);
     expect(normalizeUiConfig(raw({ fit_game_colors: false })).fit_game_colors).toBe(false);
@@ -386,7 +386,7 @@ describe('Color vision', () => {
   });
 });
 
-describe('Keep highlight colors readable', () => {
+describe('Make highlight colors easy to read', () => {
   it('reads on for a config saved before it existed, and keeps it off once off', () => {
     expect(normalizeUiConfig(raw()).readable_highlights).toBe(true);
     expect(normalizeUiConfig(raw({ readable_highlights: false })).readable_highlights).toBe(false);
@@ -419,7 +419,7 @@ describe('Keep highlight colors readable', () => {
   });
 });
 
-describe('Collapse repeated lines', () => {
+describe('Show repeated lines once', () => {
   it('reads off for a config saved before it existed, and keeps it on once on', () => {
     expect(normalizeUiConfig(raw()).collapse_repeats).toBe(false);
     expect(normalizeUiConfig(raw({ collapse_repeats: true })).collapse_repeats).toBe(true);

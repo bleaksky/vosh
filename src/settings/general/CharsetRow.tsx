@@ -46,7 +46,7 @@ export function CharsetRow({ onError }: { onError: (message: string | null) => v
   return (
     <Row
       label="Text encoding"
-      description="Most worlds use UTF-8, and Vosh still shows an older world's accented letters. Pick Latin 1 when the game garbles the accented letters you send."
+      description="Most worlds use UTF-8, and Vosh also shows the accented letters of older worlds. Pick Latin 1 if the game shows your accented letters incorrectly."
       anchor="charset"
     >
       <Select

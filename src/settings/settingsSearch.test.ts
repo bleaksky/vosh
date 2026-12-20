@@ -14,18 +14,21 @@ describe('SETTINGS_ROWS', () => {
     }
   });
 
-  it('covers all eleven groups', () => {
+  it('covers all fourteen groups', () => {
     const groups = new Set(SETTINGS_ROWS.map((r) => r.target.group));
     // In the order search lists their first rows. Rows that moved keep
     // their place in the list, since search breaks a tie by it.
     expect([...groups]).toEqual([
       'general',
       'logs',
-      'appearance',
+      'theme',
+      'text',
       'accessibility',
       'layout',
       'vitals',
-      'input',
+      'panes',
+      'sent',
+      'command-line',
       'prompt',
       'automation',
       'scripts',
@@ -41,7 +44,8 @@ describe('searchSettingsRows', () => {
   });
 
   it('ranks a label that starts with the query first', () => {
-    expect(labels('line')[0]).toBe('Line height');
+    expect(labels('line')[0]).toBe('Lines in the scrollback');
+    expect(labels('line h')[0]).toBe('Line height');
     expect(labels('font')[0]).toBe('Font');
     expect(labels('Tracked')[0]).toBe('Tracked affects');
   });
@@ -52,7 +56,7 @@ describe('searchSettingsRows', () => {
     expect(labels('panel size')[0]).toBe('Panel size');
     expect(labels('status line bigger')).toEqual(['Panel size']);
     expect(searchSettingsRows('panel size', mac)[0].target).toEqual({
-      group: 'appearance',
+      group: 'text',
       section: 'panel-text',
       anchor: 'panel-size',
     });
@@ -68,8 +72,8 @@ describe('searchSettingsRows', () => {
     expect(labels('typed foreground')).toEqual(['Text color']);
     expect(labels('fish')).toEqual(['Color commands as you type']);
     expect(searchSettingsRows('syntax highlight', mac)[0].target).toEqual({
-      group: 'input',
-      section: 'command-line',
+      group: 'command-line',
+      section: 'typing',
       anchor: 'type-colors',
     });
   });
@@ -77,33 +81,36 @@ describe('searchSettingsRows', () => {
   it('finds the sent commands rows by the words board 09 gives', () => {
     const inputHits = (query: string) =>
       searchSettingsRows(query, mac)
-        .filter((r) => r.target.group === 'input')
+        .filter((r) => r.target.group === 'sent' || r.target.group === 'command-line')
         .map((r) => r.label);
     const target = (label: string) => SETTINGS_ROWS.find((r) => r.label === label)?.target;
     expect(labels('prefix')).toEqual(['Mark before your commands']);
     expect(target('Mark before your commands')).toEqual({
-      group: 'input',
-      section: 'sent',
+      group: 'sent',
+      section: 'sent-look',
       anchor: 'mark-commands',
     });
     // Two Accessibility rows say faint too.
-    expect(inputHits('faint')).toEqual(['Dim sent commands']);
-    // Glyphs under Edit the vitals names its characters too.
-    expect(labels('glyph')).toEqual(['Glyphs', 'Use the same mark in the command line']);
+    expect(inputHits('faint')).toEqual(['Show your commands dim']);
+    // Characters for Blocks under What shows names its glyphs too.
+    expect(labels('glyph')).toEqual([
+      'Characters for Blocks',
+      'Use the same mark in the command line',
+    ]);
     expect(labels('mark color')[0]).toBe('Mark color');
     expect(searchSettingsRows('mark color', mac)[0].target).toEqual({
-      group: 'input',
-      section: 'sent',
+      group: 'sent',
+      section: 'sent-look',
       anchor: 'mark-color',
     });
     expect(target('Command color')).toEqual({
-      group: 'input',
-      section: 'sent',
+      group: 'sent',
+      section: 'sent-look',
       anchor: 'sent-color',
     });
     expect(target('Show the commands your macros send')).toEqual({
-      group: 'input',
-      section: 'sent',
+      group: 'sent',
+      section: 'sent-shows',
       anchor: 'echo-macros',
     });
     // Ties fall in the order the page draws them.
@@ -134,19 +141,22 @@ describe('searchSettingsRows', () => {
   it('finds a group by its name', () => {
     const rows = searchSettingsRows('automation', mac);
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => r.target.group === 'automation')).toBe(true);
+    // One Sent commands row names automation in its label.
+    expect(rows.filter((r) => r.target.group !== 'automation').map((r) => r.label)).toEqual([
+      'Show when automation turns a trigger or group on or off',
+    ]);
   });
 
   it('finds Switch themes and its pairs, by the old follow words too', () => {
     const anchor = (query: string) => searchSettingsRows(query, mac)[0].target;
-    expect(labels('switch themes')[0]).toBe('Switch themes');
+    expect(labels('switch themes')[0]).toBe('Change the theme automatically');
     expect(anchor('switch themes')).toEqual({
-      group: 'appearance',
+      group: 'theme',
       section: 'theme',
       anchor: 'switch-themes',
     });
-    expect(labels('follow system appearance')).toEqual(['Switch themes']);
-    expect(labels('dawn')).toEqual(['Switch themes']);
+    expect(labels('follow system appearance')).toEqual(['Change the theme automatically']);
+    expect(labels('day night')).toContain('Change the theme automatically');
     expect(labels('day theme')[0]).toBe('Day theme');
     expect(anchor('day theme').anchor).toBe('day-theme');
     expect(labels('night theme')[0]).toBe('Night theme');
@@ -167,19 +177,25 @@ describe('searchSettingsRows', () => {
   it('finds the rows of the Scripts list by lua', () => {
     const scripts = ['Plugins', 'Play sounds from scripts', 'Script sound volume', 'Console'];
     // The row for what Lua sends names Lua in its label, so it comes first.
-    expect(labels('lua')).toEqual(['Show the commands triggers and Lua send', ...scripts]);
+    expect(labels('lua')).toEqual([
+      'Show the commands triggers and Lua send',
+      'Show when automation turns a trigger or group on or off',
+      ...scripts,
+    ]);
     expect(labels('install plugin')).toEqual(['Plugins']);
     expect(labels('print')).toEqual(['Console']);
     // A label that names scripts comes first.
     expect(labels('scripts')).toEqual([
       'Play sounds from scripts',
+      'Slow down what triggers and timers send',
       'Plugins',
       'Script sound volume',
       'Console',
     ]);
     expect(labels('music')).toEqual(['Play sounds from scripts', 'Script sound volume']);
     expect(searchSettingsRows('lua', mac).map(settingsRowKey)).toEqual([
-      'input:sent#echo-automation',
+      'sent:sent-shows#echo-automation',
+      'sent:sent-shows#echo-switches',
       'scripts#plugins',
       'scripts#script-sound',
       'scripts#script-volume',
@@ -229,16 +245,17 @@ describe('searchSettingsRows', () => {
   });
 
   it('finds the Advanced appearance rows', () => {
-    expect(labels('font stack')).toEqual(['Font stack']);
-    expect(labels('fallback')).toEqual(['Font stack']);
-    expect(labels('palette')[0]).toBe('Base palette');
+    expect(labels('font stack')).toEqual(['Font list']);
+    expect(labels('fallback')).toEqual(['Font list']);
+    expect(labels('palette')).toContain('The 16 basic colors');
+    expect(labels('base palette')[0]).toBe('The 16 basic colors');
   });
 
   it('finds Collapse repeated lines by what it does to spam', () => {
-    expect(labels('collapse')).toEqual(['Collapse repeated lines', 'In a fight', 'Attack lines']);
-    expect(labels('spam')).toEqual(['Collapse repeated lines']);
-    expect(labels('duplicate lines')).toEqual(['Collapse repeated lines']);
-    expect(labels('repeated')[0]).toBe('Collapse repeated lines');
+    expect(labels('collapse')).toEqual(['Show repeated lines once', 'In a fight', 'Attack lines']);
+    expect(labels('spam')).toEqual(['Show repeated lines once']);
+    expect(labels('duplicate lines')).toEqual(['Show repeated lines once']);
+    expect(labels('repeated')[0]).toBe('Show repeated lines once');
   });
 
   it('finds the vitals gallery by each style', () => {
@@ -269,12 +286,12 @@ describe('searchSettingsRows', () => {
     expect(labels('damage')).toEqual(['Damage to you', 'Your damage verbs', 'Attack lines']);
     const target = (label: string) => SETTINGS_ROWS.find((r) => r.label === label)?.target;
     expect(target('In a fight')).toEqual({
-      group: 'appearance',
+      group: 'text',
       section: 'text',
       anchor: 'collapse-fights',
     });
     expect(target('Attack lines')).toEqual({
-      group: 'appearance',
+      group: 'text',
       section: 'text',
       anchor: 'collapse-attacks',
     });
@@ -285,7 +302,7 @@ describe('searchSettingsRows', () => {
     expect(labels('sent command')).toContain('Command color');
     expect(labels('mark')).toContain('Mark before your commands');
     const paste = searchSettingsRows('paste', mac)[0];
-    expect(paste.target).toEqual({ group: 'input', section: 'advanced', anchor: 'paste-delay' });
+    expect(paste.target).toEqual({ group: 'sent', section: 'speed', anchor: 'paste-delay' });
   });
 
   it('finds the Prompt section rows (P12) on the Prompt tab', () => {
@@ -296,21 +313,25 @@ describe('searchSettingsRows', () => {
     expect(labels('prompt template')).toEqual(['Draw your own prompt']);
     expect(labels('customize')).toContain('Draw your own prompt');
     // The fight prompt reads in the same block.
-    expect(labels('fight prompt')[0]).toBe("Your game's prompt");
+    expect(labels('fight prompt')).toContain("Your game's prompt");
     expect(labels('fprompt')).toEqual(["Your game's prompt"]);
     expect(labels('prompt codes')[0]).toBe("Your game's prompt");
-    // Nothing about your prompt is left under Advanced.
+    // Nothing about your prompt is left under Speed.
     expect(
-      SETTINGS_ROWS.filter(
-        (r) => r.target.group === 'input' && r.target.section === 'advanced',
-      ).map((r) => r.label),
-    ).toEqual(['Wait between pasted lines', 'Pace sends from triggers and timers']);
+      SETTINGS_ROWS.filter((r) => r.target.group === 'sent' && r.target.section === 'speed').map(
+        (r) => r.label,
+      ),
+    ).toEqual(['Wait between pasted lines', 'Slow down what triggers and timers send']);
   });
 
   it('finds the Layout and Vitals rows', () => {
     expect(labels('vitals')).toContain('Style');
-    // Long bursts also reads one line, in its last one, and comes after.
-    expect(labels('one line')).toEqual(['Style', 'Long bursts']);
+    // Two rows also say one and line in their words, and come after.
+    expect(labels('one line')).toEqual([
+      'Show repeated lines once',
+      'Style',
+      'Many lines at one time',
+    ]);
     expect(labels('gauges')).toEqual(['Style']);
     expect(labels('status line')).toContain('Show your vitals in');
     const style = searchSettingsRows('pips', mac)[0];
@@ -329,20 +350,15 @@ describe('searchSettingsRows', () => {
     expect(labels('meter')[0]).toBe('Meter');
     expect(labels('bar')).toContain('Meter');
     expect(labels('warn')[0]).toBe('Warn before you run low');
-    // Color by how full runs down through yellow, and Running out at
-    // turns hours yellow, which hold both words too.
-    expect(labels('run low')).toEqual([
-      'Warn before you run low',
-      'Color by how full',
-      'Running out at',
-    ]);
+    // Low at turns hours yellow, which holds both words too.
+    expect(labels('run low')).toEqual(['Warn before you run low', 'Low at']);
     const targets = ['values', 'meter', 'warn-low'].map(
       (anchor) => SETTINGS_ROWS.find((r) => r.target.anchor === anchor)?.target,
     );
     expect(targets).toEqual([
       { group: 'vitals', section: 'customize-vitals', anchor: 'values' },
       { group: 'vitals', section: 'customize-vitals', anchor: 'meter' },
-      { group: 'vitals', section: 'customize-vitals', anchor: 'warn-low' },
+      { group: 'vitals', section: 'vitals-color', anchor: 'warn-low' },
     ]);
   });
 
@@ -365,37 +381,39 @@ describe('searchSettingsRows', () => {
   it('finds the Stats pane style under Layout', () => {
     const [style] = searchSettingsRows('score sheet', mac);
     expect(style.label).toBe('Stats style');
-    expect(settingsRowKey(style)).toBe('layout:stats#stats-style');
+    expect(settingsRowKey(style)).toBe('panes:stats#stats-style');
     expect(labels('luck')).toEqual(['Stats style']);
   });
 
   it('finds the affects style and marker under Layout', () => {
     const [style] = searchSettingsRows('grouped chips', mac);
     expect(style.label).toBe('Style');
-    expect(settingsRowKey(style)).toBe('layout:affects#affects-style');
+    expect(settingsRowKey(style)).toBe('panes:affects#affects-style');
     expect(labels('countdown')).toContain('Style');
-    expect(labels('timers first')).toEqual(['Style']);
+    expect(labels('timers first')[0]).toBe('Style');
     const [marker] = searchSettingsRows('affects dot', mac);
     expect(marker.label).toBe('Marker');
-    expect(settingsRowKey(marker)).toBe('layout:affects#affects-marker');
+    expect(settingsRowKey(marker)).toBe('panes:affects#affects-marker');
     expect(labels('square')).toContain('Marker');
     expect(labels('plus minus')).toContain('Marker');
     const [tint] = searchSettingsRows('tint recast', mac);
-    expect(tint.label).toBe('Tint what to recast');
-    expect(settingsRowKey(tint)).toBe('layout:affects#affects-tint');
+    expect(tint.label).toBe('Color the affects to cast again');
+    expect(settingsRowKey(tint)).toBe('panes:affects#affects-tint');
     expect(labels('draining chips')).toEqual(['Style']);
   });
 
   it('finds when affects warn and turn red under Layout', () => {
     const [runningOut] = searchSettingsRows('running out', mac);
-    expect(runningOut.label).toBe('Running out at');
-    expect(settingsRowKey(runningOut)).toBe('layout:affects#affects-running-out');
-    expect(labels('affects threshold')).toEqual(['Running out at', 'Almost gone at']);
-    expect(labels('affects warn')[0]).toBe('Running out at');
-    const [almostGone] = searchSettingsRows('almost gone', mac);
-    expect(almostGone.label).toBe('Almost gone at');
-    expect(settingsRowKey(almostGone)).toBe('layout:affects#affects-almost-gone');
-    expect(labels('affects red')).toContain('Almost gone at');
+    expect(runningOut.label).toBe('Low at');
+    expect(settingsRowKey(runningOut)).toBe('panes:affects#affects-running-out');
+    expect(labels('affects threshold')).toEqual(['Low at', 'Very low at']);
+    expect(labels('affects warn')[0]).toBe('Low at');
+    const almostGone = searchSettingsRows('almost gone', mac).find(
+      (r) => r.label === 'Very low at',
+    );
+    expect(almostGone?.label).toBe('Very low at');
+    expect(almostGone && settingsRowKey(almostGone)).toBe('panes:affects#affects-almost-gone');
+    expect(labels('affects red')).toContain('Very low at');
   });
 
   it('finds the tick and time style under Layout', () => {
@@ -409,12 +427,12 @@ describe('searchSettingsRows', () => {
 
   it('finds which way the tick counts under Layout', () => {
     const [row] = searchSettingsRows('tick count', mac);
-    expect(row.label).toBe('Tick counts');
+    expect(row.label).toBe('Tick count');
     expect(settingsRowKey(row)).toBe('layout:status#tick-counts');
     // The Countdown affects style matches too, after the tick.
-    expect(labels('countdown')).toEqual(['Tick counts', 'Style']);
-    expect(labels('below zero')).toEqual(['Tick counts']);
-    expect(labels('tick')).toEqual(expect.arrayContaining(['Tick and time', 'Tick counts']));
+    expect(labels('countdown')).toEqual(['Tick count', 'Style']);
+    expect(labels('below zero')).toEqual(['Tick count']);
+    expect(labels('tick')).toEqual(expect.arrayContaining(['Tick and time', 'Tick count']));
   });
 
   it('hides GPU rendering on macOS', () => {
@@ -439,13 +457,13 @@ describe('searchSettingsRows', () => {
     expect(labels('accessibility')).toEqual(
       expect.arrayContaining([
         'Color vision',
-        'Fit game colors',
-        'Keep highlight colors readable',
-        'Blinking text',
+        'Make faint game colors clear',
+        'Make highlight colors easy to read',
+        'Text that blinks',
       ]),
     );
     expect(labels('color vision')[0]).toBe('Color vision');
-    expect(SETTINGS_ROWS.find((r) => r.label === 'Blinking text')?.target).toEqual({
+    expect(SETTINGS_ROWS.find((r) => r.label === 'Text that blinks')?.target).toEqual({
       group: 'accessibility',
       section: 'motion',
       anchor: 'blink-text',
@@ -457,7 +475,7 @@ describe('searchSettingsRows', () => {
       'Read new game lines',
       'Read in the background',
       'Read your prompt',
-      'Long bursts',
+      'Many lines at one time',
     ]);
     expect(labels('screen reader')).toHaveLength(4);
     expect(

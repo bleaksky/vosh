@@ -62,8 +62,8 @@ export function LogsPage(props: SettingsPageProps) {
         help={{ topic: 'play.scroll-back', subject: 'scrollback' }}
       >
         <Row
-          label="Scrollback size"
-          description="How many lines you can scroll back through in the terminal. Vosh keeps them for your next launch too."
+          label="Lines in the scrollback"
+          description="How many lines you can scroll back through in the terminal. Vosh also keeps them for your next launch."
           anchor="scrollback-size"
         >
           <Select
@@ -79,7 +79,7 @@ export function LogsPage(props: SettingsPageProps) {
         {!isMacPlatform() && (
           <Row
             label="Wheel speed"
-            description="How far one click of your mouse wheel scrolls back. A trackpad still follows your fingers."
+            description="How far one click of your mouse wheel scrolls back. A trackpad still moves with your fingers."
             anchor="wheel-speed"
           >
             <Select
@@ -164,8 +164,8 @@ function SessionLogsSection({
         </span>
       </Row>
       <Row
-        label="Log sessions"
-        description="Saves every line this character's sessions show, so you can search them later. Connections to this computer stay out until you turn it on."
+        label="Keep a log of each session"
+        description="Vosh saves each line that the sessions of this character show, so you can search them later. Connections to this computer are not saved until you turn this on."
         anchor="log-sessions"
       >
         <Toggle
@@ -176,7 +176,7 @@ function SessionLogsSection({
       </Row>
       <Row
         label="Keep logs for"
-        description="Vosh deletes logs older than this once a day. The first time one goes, it rebuilds the log file, which takes a few seconds on a big one. Your game keeps going and the log catches up after. A connect or reconnect waits for it."
+        description="Once a day, Vosh deletes logs older than this. The first time, it builds the log file again, which can take a few seconds. Your game continues, and a connection waits until it is done."
         anchor="keep-logs"
       >
         <Select

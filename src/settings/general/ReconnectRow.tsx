@@ -38,8 +38,8 @@ export function ReconnectRow({ onError }: { onError: (message: string | null) =>
 
   return (
     <Row
-      label="Reconnect when the link drops"
-      description="Vosh dials up to 8 times over about 5 minutes, and you log in yourself. The game closes its login prompt after about 2 minutes."
+      label="Connect again if the connection stops"
+      description="Vosh tries up to 8 times in about 5 minutes. You log in yourself. The game closes its login prompt after about 2 minutes."
       anchor="reconnect"
     >
       <Toggle checked={on ?? false} onChange={toggle} disabled={on === null} />

@@ -13,11 +13,10 @@ export const STATUS_STYLE_LABELS: Readonly<Record<StatusStyle, string>> = {
 
 /** What each status bar style draws, under its row. */
 export const STATUS_STYLE_DESCRIPTIONS: Readonly<Record<StatusStyle, string>> = {
-  meters:
-    'Your vitals and the tick fill the bar from edge to edge, so you can read them at a glance.',
-  compact: 'A quiet line of values in small text. Tick and time below picks its labels.',
+  meters: 'Your vitals and the tick fill the bar from edge to edge, so you can read them quickly.',
+  compact: 'A line of values in small text. The Tick and time row sets its labels.',
   strip: 'Each vital and the tick get a small gauge on a raised bar.',
-  dashboard: 'A taller bar with a caption over each value and a bar under each vital.',
+  dashboard: 'A taller bar with a caption above each value and a bar under each vital.',
   classic:
     'Your vitals share the bar, each with its label and percent before a bar and its numbers under it.',
   inset:
