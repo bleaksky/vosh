@@ -23,7 +23,7 @@ use crate::sessions::Session;
 
 use super::batch::{emit_session_output, ReadBatch};
 use super::conn::Conn;
-use super::effects::{apply_script_result, deliver_tick_step, framed_echoes, OutputSink, ScriptIo};
+use super::effects::{apply_script_result, deliver_tick_step, ended_lines, OutputSink, ScriptIo};
 use super::gmcp::{handle_gmcp, hello_subnegotiation, room_chars_ahead, supports_subnegotiation};
 use super::log_sink::LogSink;
 use super::prompt_view::{emit_prompt_state, send_prompt_vars, watching_prompt};
@@ -99,7 +99,7 @@ impl<R: tauri::Runtime> Conn<R> {
         // prompt that ends it.
         if !self.walk_lines.is_empty() {
             let lines = std::mem::take(&mut self.walk_lines);
-            batch.out.text(&framed_echoes(&lines));
+            batch.out.said(&ended_lines(&lines));
         }
         batch
     }

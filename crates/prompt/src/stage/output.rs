@@ -267,6 +267,24 @@ impl Output {
         self.closed = true;
     }
 
+    /// Write lines Vosh prints about itself, each ended with a line end,
+    /// such as an echo, a `[walk]` line or a `[lua]` error. They start a
+    /// row of their own: after a row a prompt left open a line end comes
+    /// first, and where a row already starts, such as after a game line,
+    /// none does, so no empty row shows above them. Before anything else
+    /// in this output, each renderer decides from its own cursor.
+    pub fn said(&mut self, lines: &[u8]) {
+        if lines.is_empty() {
+            return;
+        }
+        if self.untouched() {
+            self.fresh = true;
+        } else {
+            self.new_row();
+        }
+        self.text(lines);
+    }
+
     /// Write `bytes` as region `gen`, such as the partial a read ended on.
     /// It closes the open row.
     pub(crate) fn region(&mut self, gen: u64, bytes: &[u8]) {
