@@ -901,8 +901,11 @@
 
 /* Strip. Items 4 apart on the raised ground, a hairline 14 px tall
    between groups. Each vital reads its label, a 4 px gauge in its
-   color and its value, and the tick a 72 px bar. */
+   color and its value, and the tick a 72 px bar. Ticks and Dashes lay
+   out as Strip does and differ only in how a vital draws. */
 .shell-bar.is-strip,
+.shell-bar.is-ticks,
+.shell-bar.is-dashes,
 .shell-bar.is-classic,
 .shell-bar.is-inset {
   align-items: center;
@@ -933,6 +936,8 @@
 .shell-bar-target,
 .shell-bar-item.shell-bar-foe,
 .is-strip > .shell-status-text,
+.is-ticks > .shell-status-text,
+.is-dashes > .shell-status-text,
 .is-classic > .shell-status-text,
 .is-inset > .shell-status-text {
   flex: none;
@@ -942,6 +947,8 @@
 
 .shell-bar[data-squeeze] .shell-bar-room,
 .shell-bar.is-strip[data-squeeze] > .shell-status-text,
+.shell-bar.is-ticks[data-squeeze] > .shell-status-text,
+.shell-bar.is-dashes[data-squeeze] > .shell-status-text,
 .shell-bar.is-classic[data-squeeze] > .shell-status-text,
 .shell-bar.is-inset[data-squeeze] > .shell-status-text {
   flex: 0 1 auto;
@@ -976,6 +983,10 @@
    has gone. */
 .shell-bar.is-strip > .shell-bar-seam:first-child,
 .shell-bar.is-strip > .shell-bar-group:first-child > .shell-bar-seam,
+.shell-bar.is-ticks > .shell-bar-seam:first-child,
+.shell-bar.is-ticks > .shell-bar-group:first-child > .shell-bar-seam,
+.shell-bar.is-dashes > .shell-bar-seam:first-child,
+.shell-bar.is-dashes > .shell-bar-group:first-child > .shell-bar-seam,
 .shell-bar.is-classic > .shell-bar-seam:first-child,
 .shell-bar.is-classic > .shell-bar-group:first-child > .shell-bar-seam,
 .shell-bar.is-inset > .shell-bar-seam:first-child,
@@ -1396,6 +1407,8 @@
 }
 
 .shell-bar.is-strip.is-tight,
+.shell-bar.is-ticks.is-tight,
+.shell-bar.is-dashes.is-tight,
 .shell-bar.is-classic.is-tight,
 .shell-bar.is-inset.is-tight {
   gap: 2px;
@@ -1403,6 +1416,8 @@
 }
 
 .shell-bar.is-strip.is-tight .shell-bar-item,
+.shell-bar.is-ticks.is-tight .shell-bar-item,
+.shell-bar.is-dashes.is-tight .shell-bar-item,
 .shell-bar.is-classic.is-tight .shell-bar-item,
 .shell-bar.is-inset.is-tight .shell-bar-item {
   gap: 6px;
