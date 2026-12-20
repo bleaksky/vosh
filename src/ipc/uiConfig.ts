@@ -372,6 +372,10 @@ export interface UiConfig {
   text_glow: TextGlow;
   /** Thin dark lines across the terminal. */
   scan_lines: boolean;
+  /** The text glow on the panel and the status line too. */
+  panel_glow: boolean;
+  /** The scan lines across the panel and the status line too. */
+  panel_scan_lines: boolean;
   /** Phosphor keeps red and yellow as their own colors. Off draws every
    *  color in the glow color. */
   phosphor_red_yellow: boolean;
@@ -658,6 +662,8 @@ export interface RawUiConfig {
   phosphor_glow?: string;
   text_glow?: string;
   scan_lines?: boolean;
+  panel_glow?: boolean;
+  panel_scan_lines?: boolean;
   phosphor_red_yellow?: boolean;
   tick_count?: string;
   game_time?: string;
@@ -847,6 +853,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     phosphor_glow: normalizePhosphorGlow(cfg.phosphor_glow),
     text_glow: normalizeTextGlow(cfg.text_glow),
     scan_lines: cfg.scan_lines === true,
+    panel_glow: cfg.panel_glow === true,
+    panel_scan_lines: cfg.panel_scan_lines === true,
     phosphor_red_yellow: cfg.phosphor_red_yellow !== false,
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),

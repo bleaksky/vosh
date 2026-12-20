@@ -145,6 +145,8 @@ pub(crate) struct UiConfigPayload {
     pub phosphor_glow: String,
     pub text_glow: String,
     pub scan_lines: bool,
+    pub panel_glow: bool,
+    pub panel_scan_lines: bool,
     pub phosphor_red_yellow: bool,
     pub tick_count: String,
     pub game_time: String,
@@ -265,6 +267,8 @@ impl UiConfigPayload {
             phosphor_glow: ui.phosphor_glow.clone(),
             text_glow: ui.text_glow.clone(),
             scan_lines: ui.scan_lines,
+            panel_glow: ui.panel_glow,
+            panel_scan_lines: ui.panel_scan_lines,
             phosphor_red_yellow: ui.phosphor_red_yellow,
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
@@ -404,6 +408,8 @@ pub(crate) enum UiField {
     PhosphorGlow(String),
     TextGlow(String),
     ScanLines(bool),
+    PanelGlow(bool),
+    PanelScanLines(bool),
     PhosphorRedYellow(bool),
     TickCount(String),
     GameTime(String),
@@ -649,6 +655,8 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::PhosphorGlow(v) => ui.phosphor_glow = cfg::coerce_phosphor_glow(v),
             UiField::TextGlow(v) => ui.text_glow = cfg::coerce_text_glow(v),
             UiField::ScanLines(v) => ui.scan_lines = v,
+            UiField::PanelGlow(v) => ui.panel_glow = v,
+            UiField::PanelScanLines(v) => ui.panel_scan_lines = v,
             UiField::PhosphorRedYellow(v) => ui.phosphor_red_yellow = v,
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
@@ -1762,10 +1770,13 @@ mod tests {
             phosphor_glow: "#c39bff".into(),
             text_glow: "soft".into(),
             scan_lines: true,
+            panel_glow: true,
+            panel_scan_lines: true,
             phosphor_red_yellow: false,
             ..UiConfig::default()
         };
         let back = through_payload(&ui);
+        assert!(back.panel_glow && back.panel_scan_lines);
         assert_eq!(
             (
                 back.phosphor_glow.as_str(),

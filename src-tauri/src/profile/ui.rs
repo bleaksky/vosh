@@ -727,6 +727,14 @@ pub(crate) struct UiConfig {
     /// Off by default, and written only while on.
     #[serde(default, skip_serializing_if = "is_false")]
     pub scan_lines: bool,
+    /// The text glow on the panel and the status line too. Off by
+    /// default, and written only while on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub panel_glow: bool,
+    /// The scan lines across the panel and the status line too. Off by
+    /// default, and written only while on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub panel_scan_lines: bool,
     /// Phosphor keeps red and yellow as their own colors, for danger and
     /// warnings. Off draws every color in the glow color. On by default,
     /// and written only while off.
@@ -1957,6 +1965,8 @@ impl Default for UiConfig {
             phosphor_glow: default_phosphor_glow(),
             text_glow: default_text_glow(),
             scan_lines: false,
+            panel_glow: false,
+            panel_scan_lines: false,
             phosphor_red_yellow: true,
             tick_count: default_tick_count(),
             game_time: default_game_time(),
@@ -4134,6 +4144,18 @@ name = "haste"
         assert_eq!(read("sheet"), "rows");
         assert_eq!(read("bars"), "rows");
         assert_eq!(read("readout"), "readout");
+    }
+
+    #[test]
+    fn glow_and_scan_lines_on_the_panel_stay_off_and_out_of_the_file_until_you_turn_them_on() {
+        let mut ui = UiConfig::default();
+        assert!(!ui.panel_glow && !ui.panel_scan_lines);
+        let toml = ProfileConfig::default().to_toml().unwrap();
+        assert!(!toml.contains("panel_glow") && !toml.contains("panel_scan_lines"));
+        ui.panel_glow = true;
+        ui.panel_scan_lines = true;
+        let back = through_toml(&ui);
+        assert!(back.panel_glow && back.panel_scan_lines);
     }
 
     #[test]

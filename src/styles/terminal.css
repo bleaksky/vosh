@@ -383,11 +383,14 @@ html[data-underlay] .terminal-pane-live .terminal-sizer {
   filter: url(#vosh-glow-strong);
 }
 
-:root[data-text-glow='soft'] :is(.panel-host, .shell-statusline, .prompt-dock) {
+/* The panel and the status line glow only while Panel glow is on. */
+:root[data-text-glow='soft'] .prompt-dock,
+:root[data-text-glow='soft'][data-panel-glow] :is(.panel-host, .shell-statusline) {
   text-shadow: 0 0 3px color-mix(in srgb, currentColor 55%, transparent);
 }
 
-:root[data-text-glow='strong'] :is(.panel-host, .shell-statusline, .prompt-dock) {
+:root[data-text-glow='strong'] .prompt-dock,
+:root[data-text-glow='strong'][data-panel-glow] :is(.panel-host, .shell-statusline) {
   text-shadow:
     0 0 2px color-mix(in srgb, currentColor 70%, transparent),
     0 0 7px color-mix(in srgb, currentColor 45%, transparent);
@@ -422,9 +425,15 @@ html[data-underlay] .terminal-pane-live .terminal-sizer {
 }
 
 /* Thin dark lines across the terminal, over the text and under the
-   find toolbar and the tips in the pane. */
+   find toolbar and the tips in the pane. Panel scan lines carry them
+   across the panel and the status line too. */
+:root[data-scan-lines][data-panel-scan-lines] .shell-statusline {
+  position: relative;
+}
+
 :root[data-scan-lines] .terminal-area::after,
-:root[data-scan-lines] .prompt-band::after {
+:root[data-scan-lines] .prompt-band::after,
+:root[data-scan-lines][data-panel-scan-lines] :is(.panel-host, .shell-statusline)::after {
   content: '';
   position: absolute;
   inset: 0;

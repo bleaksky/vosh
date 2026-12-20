@@ -256,16 +256,29 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   },
   {
     label: 'Text glow',
-    description:
-      'Puts a soft light around the text in the terminal, the panel and the status line.',
+    description: 'Puts a soft light around the text in the terminal and your prompt.',
     keywords: 'glow bloom halo phosphor crt soft strong',
     target: at('theme', 'glow', 'text-glow'),
+  },
+  {
+    label: 'Glow on the panel',
+    description:
+      'Puts the text glow on the panel and the status line too. This works while Text glow is Soft or Strong.',
+    keywords: 'glow bloom halo phosphor crt panes sidebar status bar',
+    target: at('theme', 'glow', 'panel-glow'),
   },
   {
     label: 'Scan lines',
     description: 'Shows thin dark lines across the terminal, as an old screen does.',
     keywords: 'scanlines crt old screen stripes phosphor',
     target: at('theme', 'glow', 'scan-lines'),
+  },
+  {
+    label: 'Scan lines on the panel',
+    description:
+      'Shows the scan lines across the panel and the status line too. This works while Scan lines is on.',
+    keywords: 'scanlines crt old screen stripes phosphor panes sidebar status bar',
+    target: at('theme', 'glow', 'panel-scan-lines'),
   },
   {
     label: 'The 16 basic colors',

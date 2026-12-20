@@ -83,12 +83,23 @@ export function GlowSection({ config, update }: GlowProps) {
       <Row
         anchor="text-glow"
         label="Text glow"
-        description="Puts a soft light around the text in the terminal, the panel and the status line."
+        description="Puts a soft light around the text in the terminal and your prompt."
       >
         <Segmented<TextGlow>
           options={GLOW_CHOICES}
           value={config.text_glow}
           onChange={(value) => update({ text_glow: value }, { now: true })}
+        />
+      </Row>
+      <Row
+        anchor="panel-glow"
+        label="Glow on the panel"
+        description="Puts the text glow on the panel and the status line too. This works while Text glow is Soft or Strong."
+      >
+        <Toggle
+          checked={config.panel_glow}
+          disabled={config.text_glow === 'off'}
+          onChange={(on) => update({ panel_glow: on }, { now: true })}
         />
       </Row>
       <Row
@@ -99,6 +110,17 @@ export function GlowSection({ config, update }: GlowProps) {
         <Toggle
           checked={config.scan_lines}
           onChange={(on) => update({ scan_lines: on }, { now: true })}
+        />
+      </Row>
+      <Row
+        anchor="panel-scan-lines"
+        label="Scan lines on the panel"
+        description="Shows the scan lines across the panel and the status line too. This works while Scan lines is on."
+      >
+        <Toggle
+          checked={config.panel_scan_lines}
+          disabled={!config.scan_lines}
+          onChange={(on) => update({ panel_scan_lines: on }, { now: true })}
         />
       </Row>
     </Section>
