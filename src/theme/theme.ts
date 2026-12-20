@@ -41,6 +41,7 @@ import { createStore } from '../stores/store';
 import { tokensToCssVars, type Appearance } from './chrome';
 import { parseHex, toHex, toRgba } from './color';
 import { toColorVision, type ColorVision } from './gameFit';
+import { onPhosphorGlowChanged, PHOSPHOR_ID } from './phosphor';
 import {
   bootPaintPhase,
   bootPaintSide,
@@ -472,6 +473,11 @@ onCustomThemesChanged(() => {
   if (!prefs || !shown || standsFor === null) return;
   if (!samePaintSide(themePaintSide(findTheme(standsFor)), shown)) return;
   cachePaint(prefs, shown, standsFor);
+});
+
+// Phosphor on screen paints again in a new glow color.
+onPhosphorGlowChanged(() => {
+  if (currentThemeId === PHOSPHOR_ID && lastChoice) applyTheme(lastChoice);
 });
 
 // Tell the backend what a new window opens on: the theme's ground, and

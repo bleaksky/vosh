@@ -242,6 +242,25 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'custom', 'custom-theme'),
   },
   {
+    label: 'Glow color',
+    description: 'The Phosphor theme shows all text in this color.',
+    keywords: 'phosphor glow hue arctic green amber violet crt monochrome one color',
+    target: at('theme', 'glow', 'glow-color'),
+  },
+  {
+    label: 'Text glow',
+    description:
+      'Puts a soft light around the text in the terminal, the panel and the status line.',
+    keywords: 'glow bloom halo phosphor crt soft strong',
+    target: at('theme', 'glow', 'text-glow'),
+  },
+  {
+    label: 'Scan lines',
+    description: 'Shows thin dark lines across the terminal, as an old screen does.',
+    keywords: 'scanlines crt old screen stripes phosphor',
+    target: at('theme', 'glow', 'scan-lines'),
+  },
+  {
     label: 'The 16 basic colors',
     description: 'Game text uses these colors when you turn off theme colors.',
     keywords: 'advanced terminal ansi base palette',

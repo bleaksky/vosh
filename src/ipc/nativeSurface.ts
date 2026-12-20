@@ -112,6 +112,11 @@ export function nativeSurfaceSetPromptReach(px: number): Promise<void> {
   return invoke('native_surface_set_prompt_reach', { px });
 }
 
+/** How strong the glow around glyphs draws, 0 for none. */
+export function nativeSurfaceSetTextGlow(strength: number): Promise<void> {
+  return invoke('native_surface_set_text_glow', { strength });
+}
+
 /** Whether bright ANSI colors draw in the bold weight. */
 export function nativeSurfaceSetBrightBold(on: boolean): Promise<void> {
   return invoke('native_surface_set_bright_bold', { on });

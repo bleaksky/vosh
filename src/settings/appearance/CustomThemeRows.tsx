@@ -17,6 +17,7 @@ import {
 } from '../../theme/theme';
 import {
   BUILTIN_THEMES,
+  MADE_THEMES,
   customThemeLabel,
   customToAppTheme,
   findTheme,
@@ -69,7 +70,11 @@ export function CustomThemeRows({ config, update }: CustomThemeRowsProps) {
     null;
 
   const create = () => {
-    const taken = [...BUILTIN_THEMES.map((t) => t.id), ...customs.map((t) => t.id)];
+    const taken = [
+      ...BUILTIN_THEMES.map((t) => t.id),
+      ...MADE_THEMES.map((t) => t.id),
+      ...customs.map((t) => t.id),
+    ];
     const theme = copyTheme(findTheme(shown), taken);
     const list = [...customs, theme];
     setCustomThemes(list.map(customToAppTheme));

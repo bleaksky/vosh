@@ -41,6 +41,7 @@ import { startTickCountStore } from './config/tickCountStore';
 import { startTickStore } from './session/tickStore';
 import { startTrackedAffectsStore } from './config/trackedAffectsStore';
 import { startVitalsOptionsStore } from './config/vitalsOptionsStore';
+import { startPhosphorLookStore } from './config/phosphorLookStore';
 import { startVitalsStore } from './gmcp/vitalsStore';
 import { startVitalsTextStore } from './session/vitalsTextStore';
 import { startWalkStore } from './session/walkStore';
@@ -73,6 +74,7 @@ export function startStores(): void {
   startImmStore();
   startVitalsStore();
   startVitalsOptionsStore();
+  startPhosphorLookStore();
   startVitalsTextStore();
   startAffectsStore();
   startAffectsDisplayStore();

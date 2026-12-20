@@ -47,6 +47,7 @@ import { parseThemeFile, ThemeFileError } from '../../theme/themeImport';
 import { galleryThemes } from '../../theme/themeThumb';
 import {
   BUILTIN_THEMES,
+  MADE_THEMES,
   customToAppTheme,
   findTheme,
   RETIRED_THEMES,
@@ -59,6 +60,7 @@ import { Button, Card, Row, Section, Segmented, Select, Toggle } from '../../ui'
 import { CollapseRows } from './CollapseRows';
 import { CustomThemeRows } from './CustomThemeRows';
 import { FontStackRow } from './FontStackRow';
+import { GlowSection } from './GlowRows';
 import { ThemeColorsSection } from './ThemeColors';
 import { ThemeGallery } from './ThemeGallery';
 import { fitAndKeep } from './fitAndKeep';
@@ -214,7 +216,10 @@ export function ThemePage({ target, navSeq, config, setConfig, onError }: Settin
 
   if (!config) return null;
 
-  const themes = galleryThemes(BUILTIN_THEMES, config.custom_themes.map(customToAppTheme));
+  const themes = galleryThemes(
+    [...BUILTIN_THEMES, ...MADE_THEMES],
+    config.custom_themes.map(customToAppTheme),
+  );
   // The id of the theme a saved pick shows. A retired id shows its
   // successor, which the gallery and the selects mark as chosen.
   const shownId = (id: string) => themeShownBy(themes, id)?.id ?? id;
@@ -295,6 +300,7 @@ export function ThemePage({ target, navSeq, config, setConfig, onError }: Settin
     // A saved pick may still name a retired id, so an import never takes one.
     const taken = [
       ...BUILTIN_THEMES.map((t) => t.id),
+      ...MADE_THEMES.map((t) => t.id),
       ...RETIRED_THEMES.keys(),
       ...current.custom_themes.map((t) => t.id),
     ];
@@ -411,6 +417,8 @@ export function ThemePage({ target, navSeq, config, setConfig, onError }: Settin
       </Section>
 
       <ThemeColorsSection config={config} update={update} target={target} navSeq={navSeq} />
+
+      <GlowSection config={config} update={update} />
 
       <Section id="custom" title="Custom themes">
         <CustomThemeRows config={config} update={update} />

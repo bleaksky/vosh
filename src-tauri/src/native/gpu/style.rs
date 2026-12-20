@@ -345,6 +345,20 @@ pub(super) fn resolve_chrome(
 }
 
 // When set, draw bright (ANSI 8-15) colored text with the bold font weight.
+/// How strong the glow around glyphs draws, as the bits of an f32 from 0
+/// for none, from the Text glow setting.
+static TEXT_GLOW: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Set the glow around glyphs, 0 for none, from the frontend.
+pub(crate) fn set_text_glow(strength: f32) {
+    TEXT_GLOW.store(strength.clamp(0.0, 1.0).to_bits(), Ordering::Release);
+}
+
+/// The glow around glyphs, 0 for none.
+pub(crate) fn text_glow() -> f32 {
+    f32::from_bits(TEXT_GLOW.load(Ordering::Acquire))
+}
+
 static BRIGHT_BOLD: AtomicBool = AtomicBool::new(false);
 
 /// Toggle drawing bright-colored text with the bold font, reported by the

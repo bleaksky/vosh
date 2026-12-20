@@ -315,6 +315,21 @@ pub(crate) fn native_surface_set_bright_bold(on: bool) {
     }
 }
 
+/// Native renderer: the glow around glyphs, 0 for none, from the Text
+/// glow setting. A no-op without the native surface.
+#[tauri::command]
+pub(crate) fn native_surface_set_text_glow(strength: f32) {
+    #[cfg(native_surface)]
+    {
+        crate::native::gpu::style::set_text_glow(strength);
+        crate::native::surface::request_redraw();
+    }
+    #[cfg(not(native_surface))]
+    {
+        let _ = strength;
+    }
+}
+
 /// Native renderer: turn blinking text on or off, from the Blinking
 /// text setting and the system's reduce motion setting. Off, every
 /// blinking cell draws steady. A no-op without the native surface.

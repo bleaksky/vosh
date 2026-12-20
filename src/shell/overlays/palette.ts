@@ -21,7 +21,13 @@ import {
   pickTheme,
 } from '../../theme/theme';
 import { galleryThemes } from '../../theme/themeThumb';
-import { BUILTIN_THEMES, THEMES, themeShownBy, type AppTheme } from '../../theme/themes';
+import {
+  BUILTIN_THEMES,
+  MADE_THEMES,
+  THEMES,
+  themeShownBy,
+  type AppTheme,
+} from '../../theme/themes';
 
 // Command registry for the ⌘K palette. Commands are built fresh each
 // time the palette opens so checks and labels reflect live state
@@ -686,8 +692,9 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
  *  Choose a theme list them the same way): the gallery's lead, the other
  *  built in themes by name, then your own themes as you added them. */
 export function themesInGalleryOrder(): { theme: AppTheme; custom: boolean }[] {
-  const custom = THEMES.filter((t) => !BUILTIN_THEMES.includes(t));
-  return galleryThemes(BUILTIN_THEMES, custom).map((theme) => ({
+  const shipped = [...BUILTIN_THEMES, ...MADE_THEMES];
+  const custom = THEMES.filter((t) => !shipped.includes(t));
+  return galleryThemes(shipped, custom).map((theme) => ({
     theme,
     custom: custom.includes(theme),
   }));

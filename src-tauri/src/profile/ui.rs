@@ -706,6 +706,26 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_group_style"
     )]
     pub group_style: String,
+    /// The color the Phosphor theme draws in, as `#rrggbb`. Arctic,
+    /// `#7fd8ff`, is the default. Written only once it differs, and
+    /// anything that is not a hex color saves as the default.
+    #[serde(
+        default = "default_phosphor_glow",
+        skip_serializing_if = "is_default_phosphor_glow"
+    )]
+    pub phosphor_glow: String,
+    /// A soft glow around the text of the terminal and the panel: `off`
+    /// (the default), `soft` or `strong`. Written only once it differs,
+    /// and unknown values coerce back to `off` on save.
+    #[serde(
+        default = "default_text_glow",
+        skip_serializing_if = "is_default_text_glow"
+    )]
+    pub text_glow: String,
+    /// Thin dark lines across the terminal, as an old screen draws.
+    /// Off by default, and written only while on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub scan_lines: bool,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1279,6 +1299,47 @@ pub(crate) fn coerce_group_style(value: String) -> String {
         value
     } else {
         default_group_style()
+    }
+}
+
+fn default_phosphor_glow() -> String {
+    "#7fd8ff".to_string()
+}
+
+fn is_default_phosphor_glow(value: &str) -> bool {
+    value == "#7fd8ff"
+}
+
+/// Keep a `#rrggbb` color, lowercased, and turn anything else into the
+/// default glow.
+pub(crate) fn coerce_phosphor_glow(value: String) -> String {
+    let hex = value.trim().to_ascii_lowercase();
+    let ok =
+        hex.len() == 7 && hex.starts_with('#') && hex[1..].chars().all(|c| c.is_ascii_hexdigit());
+    if ok {
+        hex
+    } else {
+        default_phosphor_glow()
+    }
+}
+
+/// How strong the text glow draws. Anything else saves as `off`.
+pub(crate) const TEXT_GLOWS: [&str; 3] = ["off", "soft", "strong"];
+
+fn default_text_glow() -> String {
+    "off".to_string()
+}
+
+fn is_default_text_glow(value: &str) -> bool {
+    value == "off"
+}
+
+/// Keep a known glow and turn anything else into `off`.
+pub(crate) fn coerce_text_glow(value: String) -> String {
+    if TEXT_GLOWS.contains(&value.as_str()) {
+        value
+    } else {
+        default_text_glow()
     }
 }
 
@@ -1874,6 +1935,9 @@ impl Default for UiConfig {
             panel_side: default_panel_side(),
             stats_style: default_stats_style(),
             group_style: default_group_style(),
+            phosphor_glow: default_phosphor_glow(),
+            text_glow: default_text_glow(),
+            scan_lines: false,
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -4041,6 +4105,38 @@ name = "haste"
         assert!(file("ledger").contains("stats_style = \"ledger\""));
         assert_eq!(file("sheet"), ProfileConfig::default().to_toml().unwrap());
         assert_eq!(super::coerce_stats_style("tall".into()), "sheet");
+    }
+
+    #[test]
+    fn the_phosphor_look_round_trips_and_stays_out_of_the_file_at_its_defaults() {
+        let mut ui = UiConfig::default();
+        assert_eq!(
+            (
+                ui.phosphor_glow.as_str(),
+                ui.text_glow.as_str(),
+                ui.scan_lines
+            ),
+            ("#7fd8ff", "off", false)
+        );
+        ui.phosphor_glow = "#ffb000".into();
+        ui.text_glow = "strong".into();
+        ui.scan_lines = true;
+        let back = through_toml(&ui);
+        assert_eq!(
+            (
+                back.phosphor_glow.as_str(),
+                back.text_glow.as_str(),
+                back.scan_lines
+            ),
+            ("#ffb000", "strong", true)
+        );
+        assert_eq!(super::coerce_phosphor_glow(" #FFB000 ".into()), "#ffb000");
+        assert_eq!(super::coerce_phosphor_glow("#ffb00".into()), "#7fd8ff");
+        assert_eq!(super::coerce_phosphor_glow("amber".into()), "#7fd8ff");
+        assert_eq!(super::coerce_text_glow("bright".into()), "off");
+        for glow in super::TEXT_GLOWS {
+            assert_eq!(super::coerce_text_glow(glow.into()), glow);
+        }
     }
 
     #[test]

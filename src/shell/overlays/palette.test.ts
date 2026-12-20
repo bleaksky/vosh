@@ -766,6 +766,7 @@ describe('theme order', () => {
       'Monokai',
       'Nightfly',
       'One Half Dark',
+      'Phosphor',
       'Solarized Dark',
       'Solarized Light',
       'Srcery',

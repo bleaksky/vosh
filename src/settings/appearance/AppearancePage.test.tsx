@@ -86,6 +86,7 @@ let AccessibilityPage: typeof AccessibilityPageType;
 let createRoot: typeof import('react-dom/client').createRoot;
 let normalizeUiConfig: typeof import('../../ipc/uiConfig').normalizeUiConfig;
 let BUILTIN_THEMES: typeof import('../../theme/themes').BUILTIN_THEMES;
+let MADE_THEMES: typeof import('../../theme/themes').MADE_THEMES;
 
 // A dark OS, with Increase contrast only where a test turns it on.
 let moreContrast = false;
@@ -122,7 +123,7 @@ beforeAll(async () => {
     );
   ({ AccessibilityPage } = await import('../accessibility/AccessibilityPage'));
   ({ normalizeUiConfig } = await import('../../ipc/uiConfig'));
-  ({ BUILTIN_THEMES } = await import('../../theme/themes'));
+  ({ BUILTIN_THEMES, MADE_THEMES } = await import('../../theme/themes'));
 });
 
 afterAll(() => {
@@ -172,7 +173,7 @@ describe('AppearancePage', () => {
     // fonts_list is still out.
     expect(invoke).toHaveBeenCalledWith('fonts_list');
     const radios = findAll(container, (el) => el.getAttribute('type') === 'radio');
-    expect(radios.length).toBe(BUILTIN_THEMES.length);
+    expect(radios.length).toBe(BUILTIN_THEMES.length + MADE_THEMES.length);
     expect(fontOptions(container)).toEqual([
       { label: 'PT Mono', value: CURRENT },
       { label: 'JetBrains Mono', value: '"JetBrainsMono Bundled", Menlo, monospace' },
@@ -197,7 +198,7 @@ describe('AppearancePage', () => {
       { label: 'PT Mono', value: CURRENT },
     ]);
     expect(findAll(container, (el) => el.getAttribute('type') === 'radio').length).toBe(
-      BUILTIN_THEMES.length,
+      BUILTIN_THEMES.length + MADE_THEMES.length,
     );
 
     await act(async () => {
@@ -1018,7 +1019,7 @@ describe('AppearancePage', () => {
       const listed = game.options(anchor);
       expect(listed, anchor).toContain('rubric');
       expect(listed, anchor).toContain('obsidian-ember');
-      expect(listed, anchor).toHaveLength(BUILTIN_THEMES.length);
+      expect(listed, anchor).toHaveLength(BUILTIN_THEMES.length + MADE_THEMES.length);
     }
   });
 

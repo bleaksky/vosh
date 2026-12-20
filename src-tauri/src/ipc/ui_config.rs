@@ -142,6 +142,9 @@ pub(crate) struct UiConfigPayload {
     pub panel_side: String,
     pub stats_style: String,
     pub group_style: String,
+    pub phosphor_glow: String,
+    pub text_glow: String,
+    pub scan_lines: bool,
     pub tick_count: String,
     pub game_time: String,
     pub affects_style: String,
@@ -258,6 +261,9 @@ impl UiConfigPayload {
             panel_side: ui.panel_side.clone(),
             stats_style: ui.stats_style.clone(),
             group_style: ui.group_style.clone(),
+            phosphor_glow: ui.phosphor_glow.clone(),
+            text_glow: ui.text_glow.clone(),
+            scan_lines: ui.scan_lines,
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
             affects_style: ui.affects_style.clone(),
@@ -393,6 +399,9 @@ pub(crate) enum UiField {
     PanelSide(String),
     StatsStyle(String),
     GroupStyle(String),
+    PhosphorGlow(String),
+    TextGlow(String),
+    ScanLines(bool),
     TickCount(String),
     GameTime(String),
     AffectsStyle(String),
@@ -634,6 +643,9 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::PanelSide(v) => ui.panel_side = cfg::coerce_panel_side(v),
             UiField::StatsStyle(v) => ui.stats_style = cfg::coerce_stats_style(v),
             UiField::GroupStyle(v) => ui.group_style = cfg::coerce_group_style(v),
+            UiField::PhosphorGlow(v) => ui.phosphor_glow = cfg::coerce_phosphor_glow(v),
+            UiField::TextGlow(v) => ui.text_glow = cfg::coerce_text_glow(v),
+            UiField::ScanLines(v) => ui.scan_lines = v,
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
@@ -1738,6 +1750,32 @@ mod tests {
         }
         ui.vitals_fight = "bars".into();
         assert_eq!(through_payload(&ui).vitals_fight, "row");
+    }
+
+    #[test]
+    fn the_phosphor_look_round_trips() {
+        let mut ui = UiConfig {
+            phosphor_glow: "#c39bff".into(),
+            text_glow: "soft".into(),
+            scan_lines: true,
+            ..UiConfig::default()
+        };
+        let back = through_payload(&ui);
+        assert_eq!(
+            (
+                back.phosphor_glow.as_str(),
+                back.text_glow.as_str(),
+                back.scan_lines
+            ),
+            ("#c39bff", "soft", true)
+        );
+        ui.phosphor_glow = "violet".into();
+        ui.text_glow = "loud".into();
+        let back = through_payload(&ui);
+        assert_eq!(
+            (back.phosphor_glow.as_str(), back.text_glow.as_str()),
+            ("#7fd8ff", "off")
+        );
     }
 
     #[test]

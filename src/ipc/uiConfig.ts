@@ -7,6 +7,7 @@ import { normalizePanelFont } from '../panel/panelFont';
 import { normalizePanelSize } from '../panel/panelSize';
 import { SCALABLE, type FontSizing } from '../lib/textSize';
 import { toColorVision, type ColorVision } from '../theme/gameFit';
+import { normalizePhosphorGlow } from '../theme/phosphor';
 import {
   DEFAULT_LIGHT_THEME_ID,
   DEFAULT_THEME_ID,
@@ -365,6 +366,12 @@ export interface UiConfig {
   stats_style: StatsStyle;
   /** How the Group pane draws, one of GROUP_STYLES. */
   group_style: GroupStyle;
+  /** The color the Phosphor theme draws in, `#rrggbb`. */
+  phosphor_glow: string;
+  /** The glow around text, one of TEXT_GLOWS. */
+  text_glow: TextGlow;
+  /** Thin dark lines across the terminal. */
+  scan_lines: boolean;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
   tick_count: TickCount;
   /** The clock the status line reads the game time on, one of
@@ -502,6 +509,15 @@ export function normalizeGroupStyle(raw: unknown): GroupStyle {
   return GROUP_STYLES.find((style) => style === raw) ?? 'meters';
 }
 
+/** How strong the glow around text draws. `off` is the default. */
+export const TEXT_GLOWS = ['off', 'soft', 'strong'] as const;
+export type TextGlow = (typeof TEXT_GLOWS)[number];
+
+/** Read a stored or broadcast text glow. Anything unknown is off. */
+export function normalizeTextGlow(raw: unknown): TextGlow {
+  return TEXT_GLOWS.find((glow) => glow === raw) ?? 'off';
+}
+
 /** The ways the status line tick counts. `up`, the default, shows the
  *  seconds since the last tick. `down` shows the seconds left until the
  *  next and waits at 0 while the game runs late. `down_past_zero`
@@ -635,6 +651,9 @@ export interface RawUiConfig {
   panel_side?: string;
   stats_style?: string;
   group_style?: string;
+  phosphor_glow?: string;
+  text_glow?: string;
+  scan_lines?: boolean;
   tick_count?: string;
   game_time?: string;
   affects_style?: string;
@@ -820,6 +839,9 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     panel_side: normalizePanelSide(cfg.panel_side),
     stats_style: normalizeStatsStyle(cfg.stats_style),
     group_style: normalizeGroupStyle(cfg.group_style),
+    phosphor_glow: normalizePhosphorGlow(cfg.phosphor_glow),
+    text_glow: normalizeTextGlow(cfg.text_glow),
+    scan_lines: cfg.scan_lines === true,
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),
     affects_style: normalizeAffectsStyle(cfg.affects_style),

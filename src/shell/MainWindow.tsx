@@ -79,6 +79,8 @@ import { useLineLook } from '../stores/config/lineLookStore';
 import { applyPromptBandLook } from '../prompt/promptBandLook';
 import { useWindowNotices } from './useWindowNotices';
 import { useWindowFocus } from './useWindowFocus';
+import { GlowFilters } from '../theme/GlowFilters';
+import { useTextGlow } from '../theme/useTextGlow';
 
 // Hide or show the panel. When focus sat on the title band's toggle or
 // inside the panel, the caret goes back to the command line: a hidden
@@ -422,6 +424,9 @@ function MainWindow() {
     [themeTerminalColors, brightBold],
   );
 
+  // The glow around text and the scan lines from Settings, Theme.
+  useTextGlow();
+
   // Keep the native surface under the page in step with this window.
   useNativeSurfaceBridge({
     session: selected,
@@ -601,7 +606,12 @@ function MainWindow() {
           onCaret={focusInput}
         />
       }
-      terminal={terminalAreaElement}
+      terminal={
+        <>
+          {terminalAreaElement}
+          <GlowFilters />
+        </>
+      }
       arrange={arranging ? <ArrangeCard sidebarFits={sessionsSidebar.fits} /> : null}
       reader={<ScreenReaderFeed />}
       input={inputElement}

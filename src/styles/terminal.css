@@ -362,3 +362,50 @@ html[data-underlay] .terminal-pane-live .terminal-sizer {
 .line-mark-tip span {
   color: var(--secondary);
 }
+
+/* ── Text glow and scan lines ─────────────────────────────────────────
+   From Settings, Theme. The root carries data-text-glow (soft or strong)
+   and data-scan-lines, set by theme/useTextGlow. The native renderer on a
+   Mac draws its own glow, and xterm takes the glow filter. */
+.glow-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-text-glow='soft'] .terminal-area .xterm-screen {
+  filter: url(#vosh-glow-soft);
+}
+
+:root[data-text-glow='strong'] .terminal-area .xterm-screen {
+  filter: url(#vosh-glow-strong);
+}
+
+:root[data-text-glow='soft'] :is(.panel-host, .shell-statusline, .prompt-dock) {
+  text-shadow: 0 0 3px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+:root[data-text-glow='strong'] :is(.panel-host, .shell-statusline, .prompt-dock) {
+  text-shadow:
+    0 0 2px color-mix(in srgb, currentColor 70%, transparent),
+    0 0 7px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* Thin dark lines across the terminal, over the text and under the
+   find toolbar and the tips in the pane. */
+:root[data-scan-lines] .terminal-area::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgb(0 0 0 / 0.22) 2px,
+    rgb(0 0 0 / 0.22) 3px
+  );
+}

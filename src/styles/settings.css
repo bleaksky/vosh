@@ -3386,3 +3386,61 @@
   display: block;
   overflow-y: auto;
 }
+
+/* The Glow color row: four presets, a hue dial and the hex field. */
+.st-glow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.st-glow-presets {
+  display: flex;
+  gap: 4px;
+}
+
+.st-glow-preset {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--sep);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--preset);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.st-glow-preset[aria-pressed='true'] {
+  border-color: var(--preset);
+  background: color-mix(in srgb, var(--preset) 14%, transparent);
+}
+
+.st-glow-dial {
+  width: 140px;
+  height: 8px;
+  appearance: none;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    hsl(0 100% 72%),
+    hsl(60 100% 72%),
+    hsl(120 100% 72%),
+    hsl(180 100% 72%),
+    hsl(240 100% 72%),
+    hsl(300 100% 72%),
+    hsl(359 100% 72%)
+  );
+  cursor: pointer;
+}
+
+.st-glow-dial::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--text);
+  background: var(--bg);
+}

@@ -68,9 +68,11 @@ pub(crate) struct Drawn {
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Uniforms {
     surface_size: [f32; 2],
-    // Neither shader reads past the surface size. The pad keeps the
-    // uniform at 16 bytes, the size both shaders declare.
-    _pad: [f32; 2],
+    // The glow around glyphs the cell shader draws, 0 for none. The band
+    // shader reads only the size. The pad keeps the uniform at 16 bytes,
+    // the size both shaders declare.
+    glow: f32,
+    _pad: f32,
 }
 
 const CELL_SHADER: &str = include_str!("gpu/shaders/cell.wgsl");
@@ -203,9 +205,10 @@ impl CellRenderer {
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("cell-bgl"),
             entries: &[
+                // The fragment stage reads the glow from the uniforms.
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
-                    visibility: wgpu::ShaderStages::VERTEX,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
@@ -520,13 +523,15 @@ impl CellRenderer {
 
         let uniforms = Uniforms {
             surface_size: [surface_w as f32, surface_h as f32],
-            _pad: [0.0; 2],
+            glow: style::text_glow(),
+            _pad: 0.0,
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
         if frame.bands.iter().any(|r| !r.is_empty()) {
             let band_uniforms = Uniforms {
                 surface_size: [frame.band_view[2] as f32, frame.band_view[3] as f32],
-                _pad: [0.0; 2],
+                glow: 0.0,
+                _pad: 0.0,
             };
             queue.write_buffer(
                 &self.band_uniform_buffer,

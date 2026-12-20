@@ -46,7 +46,9 @@ import {
   TRACKED_AFFECTS_CHANGED,
   VITALS_OPTIONS_CHANGED,
   VITALS_TEXT_CHANGED,
+  PHOSPHOR_LOOK_CHANGED,
 } from './events';
+import { phosphorLookOf } from './phosphorLook';
 import { screenReaderOf } from './screenReader';
 import {
   fetchUiConfig,
@@ -210,6 +212,12 @@ export async function broadcastUiConfigChanges(config: UiConfig, before?: UiConf
     VITALS_OPTIONS_CHANGED,
     vitalsOptionsOf(config),
     before ? vitalsOptionsOf(before) : undefined,
+    deepEqual,
+  );
+  await emitChanged(
+    PHOSPHOR_LOOK_CHANGED,
+    phosphorLookOf(config),
+    before ? phosphorLookOf(before) : undefined,
     deepEqual,
   );
   await emitChanged(
