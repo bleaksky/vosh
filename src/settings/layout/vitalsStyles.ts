@@ -100,6 +100,10 @@ const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
   blocks:
     'Blocks. Each vital is a bar of block characters in your game font, the way a terminal tool draws one.',
   traces: 'Traces. Each vital shows its last minute as a line, filled to where it stands now.',
+  ticks:
+    'Ticks. Thin ticks fill to your value and get brighter toward it. A taller tick marks each quarter, and the tick at your value glows.',
+  dashes:
+    'Dashes. Short segments fill like a meter. The last one fills part of the way and glows, so the bar moves with each point.',
   dials: 'Dials. Each vital fills an open dial with its figure in the middle.',
   rings: 'Rings. Your vitals fill rings nested in one glyph, with the figures beside it.',
   vials:

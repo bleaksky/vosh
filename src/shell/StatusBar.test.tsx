@@ -72,13 +72,37 @@ describe('Classic and Inset', () => {
 
   it('sets Classic 44 px tall and Inset 32, and lets the labels go before the maxes', () => {
     expect(frameCss).toMatch(
-      /\[data-status-style='inset'\],\n\.shell\[data-status-style='meters'\] \{/,
+      /\[data-status-style='inset'\],\n\.shell\[data-status-style='meters'\],\n\.shell\[data-status-style='ticks'\],\n\.shell\[data-status-style='dashes'\] \{/,
     );
     expect(frameCss).toMatch(
       /\[data-status-style='classic'\],\n\.shell\[data-status-style='dashboard'\] \{/,
     );
     for (const style of ['classic', 'inset'] as const) {
       const order = BAR_GIVE_WAY[style];
+      expect(order.indexOf('labels')).toBeLessThan(order.indexOf('maxes'));
+      expect(order.at(-1)).toBe('foeName');
+    }
+  });
+});
+
+describe('Ticks and Dashes', () => {
+  it('draws each vital with its label, the panel mark in its color and its value', () => {
+    const ticks = draw({ style: 'ticks' });
+    expect(ticks).toContain('shell-bar is-ticks');
+    expect(ticks).toMatch(
+      /shell-bar-marked is-low" style="--bar-ink:#ea8f80" title="Health 186 \/ 412">Health<span class="shell-bar-mark" aria-hidden="true"><span class="vitals-ticks">/,
+    );
+    expect(ticks).toContain('186 / 412');
+    expect(ticks).toContain('a Blackwatch guard');
+    const dashes = draw({ style: 'dashes' });
+    expect(dashes).toContain('<span class="vitals-dashes">');
+    expect(dashes.match(/class="vitals-dash[ "]/g)).toHaveLength(18 * ROWS.length);
+  });
+
+  it('lets the labels go before the maxes, and narrows the mark first', () => {
+    for (const style of ['ticks', 'dashes'] as const) {
+      const order = BAR_GIVE_WAY[style];
+      expect(order.indexOf('narrow')).toBeLessThan(order.indexOf('labels'));
       expect(order.indexOf('labels')).toBeLessThan(order.indexOf('maxes'));
       expect(order.at(-1)).toBe('foeName');
     }
@@ -215,7 +239,7 @@ describe('the status bar in frame.css', () => {
 
   it('sets each style its height, scaled by your panel size', () => {
     expect(frameCss).toMatch(
-      /\[data-status-style='meters'\] \{\n {2}--status-line: round\(32px \* var\(--panel-text-px, 12\) \/ 12, 1px\);/,
+      /\[data-status-style='dashes'\] \{\n {2}--status-line: round\(32px \* var\(--panel-text-px, 12\) \/ 12, 1px\);/,
     );
     expect(frameCss).toMatch(
       /\[data-status-style='dashboard'\] \{\n {2}--status-line: round\(44px/,

@@ -9,6 +9,8 @@ export const STATUS_STYLE_LABELS: Readonly<Record<StatusStyle, string>> = {
   dashboard: 'Dashboard',
   classic: 'Classic',
   inset: 'Inset',
+  ticks: 'Ticks',
+  dashes: 'Dashes',
 };
 
 /** What each status bar style draws, under its row. */
@@ -21,6 +23,10 @@ export const STATUS_STYLE_DESCRIPTIONS: Readonly<Record<StatusStyle, string>> = 
     'Your vitals share the bar, each with its label and percent before a bar and its numbers under it.',
   inset:
     'Your vitals share the bar, each with its numbers inside its bar and the change beside it.',
+  ticks:
+    'Each vital shows its label, a row of thin ticks and its numbers, as Ticks does in the panel.',
+  dashes:
+    'Each vital shows its label, a row of short dashes and its numbers, as Dashes does in the panel.',
 };
 
 export const STATUS_STYLE_OPTIONS: readonly SelectOption[] = STATUS_STYLES.map((value) => ({

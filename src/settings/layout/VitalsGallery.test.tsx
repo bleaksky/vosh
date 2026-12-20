@@ -102,6 +102,8 @@ describe('the Style gallery', () => {
       'Ladders',
       'Blocks',
       'Traces',
+      'Ticks',
+      'Dashes',
     ]);
     expect(names(draw({ vitals_style: 'orbs' }))).toEqual([
       'Dials',
@@ -124,6 +126,8 @@ describe('the Style gallery', () => {
       'ladders',
       'blocks',
       'traces',
+      'ticks',
+      'dashes',
     ]);
   });
 
@@ -170,6 +174,17 @@ describe('a pick', () => {
       expect(vitalsStylePick(style)).toEqual({ vitals_style: style });
     }
   });
+
+  it('sets the status line to match while your vitals sit there, in the styles it draws', () => {
+    for (const style of ['classic', 'inset', 'ticks', 'dashes'] as const) {
+      expect(vitalsStylePick(style, 'status')).toEqual({
+        vitals_style: style,
+        status_style: style,
+      });
+      expect(vitalsStylePick(style, 'panel')).toEqual({ vitals_style: style });
+    }
+    expect(vitalsStylePick('ladders', 'status')).toEqual({ vitals_style: 'ladders' });
+  });
 });
 
 describe('the arrow keys', () => {
@@ -189,8 +204,8 @@ describe('the arrow keys', () => {
     expect(arrowPick('Tab', 'rows')).toBeNull();
     // Among the tiles of one kind, the arrows go around that kind.
     const bars = VITALS_STYLE_FAMILIES[1];
-    expect(arrowPick('ArrowRight', 'traces', bars)).toBe('classic');
-    expect(arrowPick('ArrowLeft', 'classic', bars)).toBe('traces');
+    expect(arrowPick('ArrowRight', 'dashes', bars)).toBe('classic');
+    expect(arrowPick('ArrowLeft', 'classic', bars)).toBe('dashes');
     expect(arrowPick('Enter', 'rows')).toBeNull();
   });
 });

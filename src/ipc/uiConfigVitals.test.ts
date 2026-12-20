@@ -71,6 +71,8 @@ describe('vitals style', () => {
       'ladders',
       'blocks',
       'traces',
+      'ticks',
+      'dashes',
       'dials',
       'rings',
       'vials',

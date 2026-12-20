@@ -423,8 +423,9 @@ export function normalizeChipStyle(raw: unknown): ChipStyle {
  *  with a zone for each vital and the tick. `strip` adds gauges on a
  *  raised ground, and `dashboard` puts a caption over each value on a
  *  taller bar. `classic` draws each vital's label and percent before its
- *  bar with the numbers under it, as the first status bar did, and
- *  `inset` writes the numbers inside each bar. */
+ *  bar with the numbers under it, as the first status bar did, `inset`
+ *  writes the numbers inside each bar, and `ticks` and `dashes` draw
+ *  each vital as the panel's Ticks and Dashes do. */
 export const STATUS_STYLES = [
   'compact',
   'meters',
@@ -432,6 +433,8 @@ export const STATUS_STYLES = [
   'dashboard',
   'classic',
   'inset',
+  'ticks',
+  'dashes',
 ] as const;
 export type StatusStyle = (typeof STATUS_STYLES)[number];
 

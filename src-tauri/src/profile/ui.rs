@@ -550,8 +550,8 @@ pub(crate) struct UiConfig {
     #[serde(default = "default_true")]
     pub vitals_hide_when_pinned: bool,
     /// The vitals style you picked from the gallery: `ledger`, `gauges`,
-    /// `pips`, `bands`, `ladders`, `blocks`, `traces`, `dials`, `rings`,
-    /// `vials`, `orbs`, `candles` or `text`. None for Rows and One line, which stay in
+    /// `pips`, `bands`, `ladders`, `blocks`, `traces`, `ticks`, `dashes`,
+    /// `dials`, `rings`, `vials`, `orbs`, `candles` or `text`. None for Rows and One line, which stay in
     /// `vitals_density`, so a build without styles reads your look. The
     /// keys from here to `vitals_text_previous` are written only once
     /// they differ from the default, so a profile that never picks saves
@@ -657,8 +657,9 @@ pub(crate) struct UiConfig {
     /// for each vital and the tick, `strip` adds gauges on a raised
     /// ground, `dashboard` puts a caption over each value on a taller
     /// bar, `classic` draws each vital's label and percent before its bar
-    /// with the numbers under it, as the first status bar did, and
-    /// `inset` writes the numbers inside each bar. A profile that never
+    /// with the numbers under it, as the first status bar did, `inset`
+    /// writes the numbers inside each bar, and `ticks` and `dashes` draw
+    /// each vital as the panel's Ticks and Dashes do. A profile that never
     /// picked one keeps the line it had before the styles came. Written
     /// only once it differs from the default, and unknown values coerce
     /// back to `compact` on save.
@@ -1170,13 +1171,15 @@ pub(crate) fn coerce_tick_count(value: String) -> String {
 
 /// The ways the status bar draws. Anything else saves as the default,
 /// Compact.
-pub(crate) const STATUS_STYLES: [&str; 6] = [
+pub(crate) const STATUS_STYLES: [&str; 8] = [
     "compact",
     "meters",
     "strip",
     "dashboard",
     "classic",
     "inset",
+    "ticks",
+    "dashes",
 ];
 
 fn default_status_style() -> String {
@@ -2102,9 +2105,9 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 15] = [
+pub(crate) const VITALS_STYLES: [&str; 17] = [
     "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
-    "dials", "rings", "vials", "orbs", "candles", "text",
+    "ticks", "dashes", "dials", "rings", "vials", "orbs", "candles", "text",
 ];
 
 /// The glyphs Blocks can draw with. Anything else saves as `blocks`.

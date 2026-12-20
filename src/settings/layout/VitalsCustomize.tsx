@@ -83,6 +83,8 @@ const OWN_MARKS: Partial<Record<VitalsStyle, string>> = {
   ladders: 'Ladders show their own segments, so they have no meter.',
   blocks: 'Blocks show their own cells, so they have no meter.',
   traces: 'Traces show their own line, so they have no meter.',
+  ticks: 'Ticks show their own ticks, so they have no meter.',
+  dashes: 'Dashes show their own dashes, so they have no meter.',
   dials: 'Dials show their own arc, so they have no meter.',
   rings: 'Rings show their own arcs, so they have no meter.',
   vials: 'Vials show their own glass, so they have no meter.',

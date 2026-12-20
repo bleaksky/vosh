@@ -706,13 +706,14 @@
 
 /* ── Status bar styles ─────────────────────────────────────────────── */
 
-/* Strip, Inset and Meters stand 32 px tall and Dashboard and Classic
-   44, scaled by your
-   panel size over 12 as Compact's 28 is. The row and the bar read the
-   same --status-line. */
+/* Strip, Inset, Meters, Ticks and Dashes stand 32 px tall and
+   Dashboard and Classic 44, scaled by your panel size over 12 as
+   Compact's 28 is. The row and the bar read the same --status-line. */
 .shell[data-status-style='strip'],
 .shell[data-status-style='inset'],
-.shell[data-status-style='meters'] {
+.shell[data-status-style='meters'],
+.shell[data-status-style='ticks'],
+.shell[data-status-style='dashes'] {
   --status-line: round(32px * var(--panel-text-px, 12) / 12, 1px);
 }
 
@@ -1023,6 +1024,44 @@
 
 .shell-bar-classic .shell-bar-early-pct {
   grid-area: pct;
+}
+
+/* Ticks and Dashes in the status line, the panel's marks
+   (VitalsTicks.tsx) in a track 64 px wide, 40 on a narrow line, in the
+   vital's color. */
+.shell-bar-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 64px;
+  height: 12px;
+  --vital-mark: var(--bar-ink, var(--secondary));
+  --vital-soft: var(--track);
+  --vital-ghost: color-mix(in srgb, var(--bar-ink, var(--secondary)) 35%, transparent);
+}
+
+.shell-bar-mark.is-narrow {
+  width: 40px;
+}
+
+.shell-bar-mark .vitals-ticks {
+  height: 10px;
+}
+
+.shell-bar-mark .vitals-tick {
+  height: 5px;
+}
+
+.shell-bar-mark .vitals-tick.is-quarter {
+  height: 8px;
+}
+
+.shell-bar-mark .vitals-tick.is-now {
+  height: 10px;
+}
+
+.shell-bar-mark .vitals-dash {
+  height: 4px;
 }
 
 .shell-bar-classic .shell-bar-early-track {

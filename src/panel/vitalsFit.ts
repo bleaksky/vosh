@@ -29,6 +29,7 @@ export type VitalsFit =
   | { style: 'bands' }
   | { style: 'classic' | 'inset'; fit: EarlyFit }
   | { style: RowStyle; fit: RowMarkFit }
+  | { style: 'ticks' | 'dashes' }
   | { style: 'dials' | 'vials' | 'orbs'; fit: ColumnFit }
   | { style: 'rings'; fit: RingsFit };
 
@@ -38,7 +39,16 @@ const ROW_STYLES = ['ladders', 'blocks', 'traces', 'candles'] as const;
 type RowStyle = (typeof ROW_STYLES)[number];
 
 /** The drawn styles, which DrawnSection draws. */
-const DRAWN = ['bands', ...ROW_STYLES, 'dials', 'rings', 'vials', 'orbs'] as const;
+const DRAWN = [
+  'bands',
+  ...ROW_STYLES,
+  'ticks',
+  'dashes',
+  'dials',
+  'rings',
+  'vials',
+  'orbs',
+] as const;
 
 export type DrawnFit = Extract<VitalsFit, { style: (typeof DRAWN)[number] }>;
 

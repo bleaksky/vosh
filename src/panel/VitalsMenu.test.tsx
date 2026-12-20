@@ -114,7 +114,18 @@ describe('vitals menu', () => {
     );
     expect(families).toEqual([
       ['Rows', 'One line', 'Ledger'],
-      ['Classic', 'Inset', 'Gauges', 'Pips', 'Bands', 'Ladders', 'Blocks', 'Traces'],
+      [
+        'Classic',
+        'Inset',
+        'Gauges',
+        'Pips',
+        'Bands',
+        'Ladders',
+        'Blocks',
+        'Traces',
+        'Ticks',
+        'Dashes',
+      ],
       ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles'],
       ['Text'],
     ]);
@@ -144,6 +155,8 @@ describe('vitals menu', () => {
       'Ladders',
       'Blocks',
       'Traces',
+      'Ticks',
+      'Dashes',
       'Dials',
       'Rings',
       'Vials',
