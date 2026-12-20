@@ -67,6 +67,7 @@
     "panes:affects#affects-tint",
     "panes:affects#affects-running-out",
     "panes:affects#affects-almost-gone",
+    "panes:group#group-style",
     "panes:stats#stats-style",
     "sent:sent-look#mark-commands",
     "sent:sent-look#mark-color",
@@ -321,6 +322,8 @@
       "affects-running-out",
       "affects-style",
       "affects-tint",
+      "group",
+      "group-style",
       "stats",
       "stats-style"
     ],

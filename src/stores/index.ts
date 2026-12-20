@@ -11,6 +11,7 @@ import { startChatColorsStore } from './config/chatColorsStore';
 import { startChipStyleStore } from './config/chipStyleStore';
 import { startStatusStyleStore } from './config/statusStyleStore';
 import { startPanelSideStore } from './config/panelSideStore';
+import { startGroupStyleStore } from './config/groupStyleStore';
 import { startStatsStyleStore } from './config/statsStyleStore';
 import { startCombatStore } from './gmcp/combatStore';
 import { startEchoMarkStore } from './config/echoMarkStore';
@@ -89,6 +90,7 @@ export function startStores(): void {
   startStatusStyleStore();
   startPanelSideStore();
   startStatsStyleStore();
+  startGroupStyleStore();
   startEchoMarkStore();
   startLineMarkStore();
   startLineLookStore();

@@ -687,6 +687,16 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_stats_style"
     )]
     pub stats_style: String,
+    /// How the Group pane draws each member. `meters` (the default) is
+    /// a short health meter and the percent, and `tails` gives health,
+    /// mana and moves each a thin line for what is left and a dotted
+    /// tail for what is gone. Written only once it differs from the
+    /// default, and unknown values coerce back to `meters` on save.
+    #[serde(
+        default = "default_group_style",
+        skip_serializing_if = "is_default_group_style"
+    )]
+    pub group_style: String,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1238,6 +1248,27 @@ pub(crate) fn coerce_stats_style(value: String) -> String {
         value
     } else {
         default_stats_style()
+    }
+}
+
+/// The ways the Group pane draws. Anything else saves as the default,
+/// the meters.
+pub(crate) const GROUP_STYLES: [&str; 2] = ["meters", "tails"];
+
+fn default_group_style() -> String {
+    "meters".to_string()
+}
+
+fn is_default_group_style(value: &str) -> bool {
+    value == "meters"
+}
+
+/// Keep a known Group pane style and turn anything else into `meters`.
+pub(crate) fn coerce_group_style(value: String) -> String {
+    if GROUP_STYLES.contains(&value.as_str()) {
+        value
+    } else {
+        default_group_style()
     }
 }
 
@@ -1824,6 +1855,7 @@ impl Default for UiConfig {
             status_style: default_status_style(),
             panel_side: default_panel_side(),
             stats_style: default_stats_style(),
+            group_style: default_group_style(),
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -3969,6 +4001,30 @@ name = "haste"
         assert!(file("ledger").contains("stats_style = \"ledger\""));
         assert_eq!(file("sheet"), ProfileConfig::default().to_toml().unwrap());
         assert_eq!(super::coerce_stats_style("tall".into()), "sheet");
+    }
+
+    #[test]
+    fn the_group_style_round_trips_and_stays_out_of_the_file_at_meters() {
+        let mut ui = UiConfig::default();
+        assert_eq!(ui.group_style, "meters");
+        for style in super::GROUP_STYLES {
+            ui.group_style = style.into();
+            assert_eq!(through_toml(&ui).group_style, style);
+        }
+        let file = |group_style: &str| {
+            ProfileConfig {
+                ui: UiConfig {
+                    group_style: group_style.into(),
+                    ..UiConfig::default()
+                },
+                ..ProfileConfig::default()
+            }
+            .to_toml()
+            .unwrap()
+        };
+        assert!(file("tails").contains("group_style = \"tails\""));
+        assert_eq!(file("meters"), ProfileConfig::default().to_toml().unwrap());
+        assert_eq!(super::coerce_group_style("tall".into()), "meters");
     }
 
     #[test]

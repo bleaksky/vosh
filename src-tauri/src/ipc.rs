@@ -210,6 +210,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         ui_config::ui_set_theme,
         affects::ui_set_affects_display,
         stats::ui_set_stats_style,
+        stats::ui_set_group_style,
         ui_config::ui_get_chat_colors,
         ui_config::ui_set_chat_color,
         ui_config::ui_reset_chat_colors,

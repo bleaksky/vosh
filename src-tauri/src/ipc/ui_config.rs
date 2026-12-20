@@ -139,6 +139,7 @@ pub(crate) struct UiConfigPayload {
     pub status_style: String,
     pub panel_side: String,
     pub stats_style: String,
+    pub group_style: String,
     pub tick_count: String,
     pub game_time: String,
     pub affects_style: String,
@@ -253,6 +254,7 @@ impl UiConfigPayload {
             status_style: ui.status_style.clone(),
             panel_side: ui.panel_side.clone(),
             stats_style: ui.stats_style.clone(),
+            group_style: ui.group_style.clone(),
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
             affects_style: ui.affects_style.clone(),
@@ -386,6 +388,7 @@ pub(crate) enum UiField {
     StatusStyle(String),
     PanelSide(String),
     StatsStyle(String),
+    GroupStyle(String),
     TickCount(String),
     GameTime(String),
     AffectsStyle(String),
@@ -625,6 +628,7 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::StatusStyle(v) => ui.status_style = cfg::coerce_status_style(v),
             UiField::PanelSide(v) => ui.panel_side = cfg::coerce_panel_side(v),
             UiField::StatsStyle(v) => ui.stats_style = cfg::coerce_stats_style(v),
+            UiField::GroupStyle(v) => ui.group_style = cfg::coerce_group_style(v),
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
@@ -1718,6 +1722,18 @@ mod tests {
         }
         ui.panel_side = "up".into();
         assert_eq!(through_payload(&ui).panel_side, "right");
+    }
+
+    #[test]
+    fn group_style_round_trips() {
+        let mut ui = UiConfig::default();
+        assert_eq!(ui.group_style, "meters");
+        for style in ["meters", "tails"] {
+            ui.group_style = style.into();
+            assert_eq!(through_payload(&ui).group_style, style);
+        }
+        ui.group_style = "tall".into();
+        assert_eq!(through_payload(&ui).group_style, "meters");
     }
 
     #[test]

@@ -85,6 +85,7 @@
     "status_style": "compact",
     "panel_side": "right",
     "stats_style": "sheet",
+    "group_style": "meters",
     "tick_count": "up",
     "game_time": "24h",
     "affects_style": "timers",

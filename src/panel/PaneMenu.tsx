@@ -16,11 +16,12 @@ import {
   type ChatColors,
 } from './chat/chatColors';
 import { setAffectsDisplay } from '../ipc/affects';
-import { setStatsStyle } from '../ipc/stats';
+import { setGroupStyle, setStatsStyle } from '../ipc/stats';
 import { profilesList } from '../ipc/profiles';
 import { resetChatColors, setChatColor } from '../ipc/uiConfig';
 import { useAffectsDisplay } from '../stores/config/affectsDisplayStore';
 import { useChatColors } from '../stores/config/chatColorsStore';
+import { useGroupStyle } from '../stores/config/groupStyleStore';
 import { useStatsStyle } from '../stores/config/statsStyleStore';
 import { usePlayPalette } from '../theme/fitGameColors';
 import type { XtermPalette } from '../theme/themes';
@@ -31,6 +32,7 @@ import { MenuItem, MenuSeparator, MenuSurface, type MenuCloseReason } from '../u
 import { closeWithUndo, returnToCommandLine, toggleFold } from './paneActions';
 import { submenuAt } from '../ui/menuPlacement';
 import { CheckIcon, ChevronRightIcon } from '../ui/icons';
+import { groupStyleChoices } from './group/groupView';
 import { statsStyleChoices } from './stats/statsView';
 import { paneLabel } from './paneTypes';
 import { enterArrangeMode } from './arrange/arrangeActions';
@@ -73,6 +75,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
   const chanRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
   const display = useAffectsDisplay();
   const statsStyle = useStatsStyle();
+  const groupStyle = useGroupStyle();
   const chatColors = useChatColors();
   const palette = usePlayPalette();
   const menuId = `pane-menu-${leaf.id}`;
@@ -138,7 +141,11 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
           ? choices(statsStyleChoices(statsStyle), (style) => {
               void setStatsStyle(style).catch(() => undefined);
             })
-          : choices(affectsStyleChoices(display), (style) => pickDisplay({ style })),
+          : leaf.pane === 'group'
+            ? choices(groupStyleChoices(groupStyle), (style) => {
+                void setGroupStyle(style).catch(() => undefined);
+              })
+            : choices(affectsStyleChoices(display), (style) => pickDisplay({ style })),
     },
     marker: {
       label: 'Marker',
@@ -281,7 +288,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
         >
           Arrange panes
         </MenuItem>
-        {leaf.pane === 'stats' && (
+        {(leaf.pane === 'stats' || leaf.pane === 'group') && (
           <>
             <MenuSeparator />
             {submenuRow('style', false)}

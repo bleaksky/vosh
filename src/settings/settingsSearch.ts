@@ -446,6 +446,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('panes', 'affects', 'affects-almost-gone'),
   },
   {
+    label: 'Group style',
+    description: 'Meters or Dotted tails, the way the Group pane shows each member.',
+    keywords: 'group pane members health mana moves meter dotted tails party',
+    target: at('panes', 'group', 'group-style'),
+  },
+  {
     label: 'Stats style',
     description: 'Score sheet, Rows or Ledger, the way the Stats pane lays out your score sheet.',
     keywords: 'stats pane score sheet rows ledger strength luck hitroll damroll armor saves',

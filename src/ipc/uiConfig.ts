@@ -359,6 +359,8 @@ export interface UiConfig {
   panel_side: PanelSide;
   /** How the Stats pane draws, one of STATS_STYLES. */
   stats_style: StatsStyle;
+  /** How the Group pane draws, one of GROUP_STYLES. */
+  group_style: GroupStyle;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
   tick_count: TickCount;
   /** The clock the status line reads the game time on, one of
@@ -474,6 +476,19 @@ export type StatsStyle = (typeof STATS_STYLES)[number];
  *  score sheet, the default. */
 export function normalizeStatsStyle(raw: unknown): StatsStyle {
   return STATS_STYLES.find((style) => style === raw) ?? 'sheet';
+}
+
+/** The ways the Group pane draws. `meters`, the default, gives each
+ *  member a short health meter and the percent, and `tails` gives
+ *  health, mana and moves each a thin line for what is left and a
+ *  dotted tail for what is gone. */
+export const GROUP_STYLES = ['meters', 'tails'] as const;
+export type GroupStyle = (typeof GROUP_STYLES)[number];
+
+/** Read a stored or broadcast Group pane style. Anything unknown is the
+ *  meters, the default. */
+export function normalizeGroupStyle(raw: unknown): GroupStyle {
+  return GROUP_STYLES.find((style) => style === raw) ?? 'meters';
 }
 
 /** The ways the status line tick counts. `up`, the default, shows the
@@ -607,6 +622,7 @@ export interface RawUiConfig {
   status_style?: string;
   panel_side?: string;
   stats_style?: string;
+  group_style?: string;
   tick_count?: string;
   game_time?: string;
   affects_style?: string;
@@ -790,6 +806,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     status_style: normalizeStatusStyle(cfg.status_style),
     panel_side: normalizePanelSide(cfg.panel_side),
     stats_style: normalizeStatsStyle(cfg.stats_style),
+    group_style: normalizeGroupStyle(cfg.group_style),
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),
     affects_style: normalizeAffectsStyle(cfg.affects_style),

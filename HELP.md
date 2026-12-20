@@ -1232,6 +1232,7 @@ When the game hides your vitals, as it does under lamented tears, every value re
 The Group pane shows the health of each member of your group. The Affects pane shows what affects you and the hours each affect has left. To add either one, use arrange mode.
 
 - Read the Group rows. Each member gets a row with the name, a `lead` tag on the leader, a thin health meter, and the percent. The meter and the percent stay quiet at 67% and up. They turn yellow down to 34%, and red below that. The header counts the members.
+- To show more of each member, choose `Dotted tails` in `Style` in the menu of the Group pane, or in Settings under Panes, then Group. Each member then gets the name, the level and class, and a line each for health, mana, and moves. A thin line shows what is left, and a dotted tail shows what is gone. Each line turns yellow and red in the same way. Each character keeps its own choice.
 - To choose the affects you track, go to Settings under Characters, then Tracked affects. Choose `Add affect…`, and choose one of the affects on you now or type its name. Matching ignores case and extra spaces.
 - Under Advanced, you can give a tracked affect a short label to show in its place, such as `sanc`. You can also set the order of your slots.
 - To choose how the affects pane draws, go to Settings under Panes, then Affects. Or use `Style` and `Marker` in the menu of the pane. Each character keeps its own choice.

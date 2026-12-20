@@ -419,6 +419,102 @@
 
 /* ── Group ───────────────────────────────────────────────────────── */
 
+/* Dotted tails, a look for the Group pane (GroupPane.tsx). Each member
+   writes its name and its level and class on one line, then health,
+   mana and moves each as a thin line for what is left and a dotted tail
+   for what is gone, with the percent. A line in the middle third turns
+   warn and one in the bottom third danger. */
+.pane-tails {
+  display: flex;
+  flex-direction: column;
+  gap: round(10px * var(--mud-scale), 1px);
+  padding: round(8px * var(--mud-scale), 1px) 12px round(10px * var(--mud-scale), 1px) 18px;
+}
+
+.pane-tails-member {
+  display: flex;
+  flex-direction: column;
+  gap: round(3px * var(--mud-scale), 1px);
+  min-width: 0;
+}
+
+.pane-tails-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--mud-text);
+  line-height: var(--mud-line);
+}
+
+.pane-tails-about {
+  flex: none;
+  color: var(--tertiary);
+  font-size: round(11px * var(--mud-scale), 1px);
+}
+
+.pane-tails-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: round(13px * var(--mud-scale), 1px);
+  font-family: var(--font-panel-game);
+  font-size: round(11px * var(--mud-scale), 1px);
+  --tail-ink: var(--secondary);
+}
+
+.pane-tails-line.is-warn {
+  --tail-ink: var(--warn);
+}
+
+.pane-tails-line.is-danger {
+  --tail-ink: var(--danger);
+}
+
+.pane-tails-tag {
+  flex: none;
+  width: 2.2em;
+  color: var(--tertiary);
+}
+
+.pane-tails-track {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 2px;
+}
+
+.pane-tails-solid {
+  flex: none;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tail-ink);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--tail-ink) 40%, transparent);
+}
+
+.pane-tails-dots {
+  flex: 1 1 auto;
+  height: 2px;
+  margin-left: 3px;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tail-ink) 45%, transparent) 0.9px,
+    transparent 1.2px
+  );
+  background-size: 4px 2px;
+  background-repeat: repeat-x;
+}
+
+.pane-tails-pct {
+  flex: none;
+  width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--tail-ink);
+}
+
 .pane-member-lead {
   margin-left: 6px;
   font-size: round(11px * var(--mud-scale), 1px);
