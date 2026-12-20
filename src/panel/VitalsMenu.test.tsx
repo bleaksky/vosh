@@ -126,7 +126,7 @@ describe('vitals menu', () => {
         'Ticks',
         'Dashes',
       ],
-      ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles'],
+      ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles', 'Slats'],
       ['Text'],
     ]);
     expect(
@@ -162,6 +162,7 @@ describe('vitals menu', () => {
       'Vials',
       'Orbs',
       'Candles',
+      'Slats',
       'Text',
     ]);
     expect(rows.filter((row) => isValidElement(row.trailing)).map((row) => row.children)).toEqual([

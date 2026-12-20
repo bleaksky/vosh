@@ -551,7 +551,7 @@ pub(crate) struct UiConfig {
     pub vitals_hide_when_pinned: bool,
     /// The vitals style you picked from the gallery: `ledger`, `gauges`,
     /// `pips`, `bands`, `ladders`, `blocks`, `traces`, `ticks`, `dashes`,
-    /// `dials`, `rings`, `vials`, `orbs`, `candles` or `text`. None for Rows and One line, which stay in
+    /// `dials`, `rings`, `vials`, `orbs`, `candles`, `slats` or `text`. None for Rows and One line, which stay in
     /// `vitals_density`, so a build without styles reads your look. The
     /// keys from here to `vitals_text_previous` are written only once
     /// they differ from the default, so a profile that never picks saves
@@ -2105,9 +2105,9 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 17] = [
+pub(crate) const VITALS_STYLES: [&str; 18] = [
     "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
-    "ticks", "dashes", "dials", "rings", "vials", "orbs", "candles", "text",
+    "ticks", "dashes", "dials", "rings", "vials", "orbs", "candles", "slats", "text",
 ];
 
 /// The glyphs Blocks can draw with. Anything else saves as `blocks`.

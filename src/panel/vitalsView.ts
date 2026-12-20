@@ -158,6 +158,7 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
   vials: 'Vials',
   orbs: 'Orbs',
   candles: 'Candles',
+  slats: 'Slats',
   text: 'Text',
 };
 
@@ -167,7 +168,7 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
 export const VITALS_STYLE_FAMILIES: readonly (readonly VitalsStyle[])[] = [
   ['rows', 'line', 'ledger'],
   ['classic', 'inset', 'gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces', 'ticks', 'dashes'],
-  ['dials', 'rings', 'vials', 'orbs', 'candles'],
+  ['dials', 'rings', 'vials', 'orbs', 'candles', 'slats'],
   ['text'],
 ];
 

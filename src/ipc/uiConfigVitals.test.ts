@@ -78,6 +78,7 @@ describe('vitals style', () => {
       'vials',
       'orbs',
       'candles',
+      'slats',
       'text',
     ]);
   });

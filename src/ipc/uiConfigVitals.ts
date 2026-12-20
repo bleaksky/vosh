@@ -60,6 +60,7 @@ export const VITALS_STYLES = [
   'vials',
   'orbs',
   'candles',
+  'slats',
   'text',
 ] as const;
 
@@ -86,6 +87,7 @@ const SAVED_VITALS_STYLES = [
   'vials',
   'orbs',
   'candles',
+  'slats',
   'text',
 ] as const;
 

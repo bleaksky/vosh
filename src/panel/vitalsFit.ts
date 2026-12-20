@@ -30,6 +30,7 @@ export type VitalsFit =
   | { style: 'classic' | 'inset'; fit: EarlyFit }
   | { style: RowStyle; fit: RowMarkFit }
   | { style: 'ticks' | 'dashes' }
+  | { style: 'slats' }
   | { style: 'dials' | 'vials' | 'orbs'; fit: ColumnFit }
   | { style: 'rings'; fit: RingsFit };
 
@@ -44,6 +45,7 @@ const DRAWN = [
   ...ROW_STYLES,
   'ticks',
   'dashes',
+  'slats',
   'dials',
   'rings',
   'vials',

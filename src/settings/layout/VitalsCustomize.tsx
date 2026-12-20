@@ -90,6 +90,7 @@ const OWN_MARKS: Partial<Record<VitalsStyle, string>> = {
   vials: 'Vials show their own glass, so they have no meter.',
   orbs: 'Orbs show their own glass, so they have no meter.',
   candles: 'Candles show their own wax, so they have no meter.',
+  slats: 'Slats show their own column, so they have no meter.',
 };
 
 /** Each glyph choice for Blocks, named with a short run of it. */

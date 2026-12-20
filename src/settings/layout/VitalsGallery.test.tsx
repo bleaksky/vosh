@@ -111,6 +111,7 @@ describe('the Style gallery', () => {
       'Vials',
       'Orbs',
       'Candles',
+      'Slats',
     ]);
   });
 
