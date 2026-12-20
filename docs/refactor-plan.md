@@ -2796,6 +2796,15 @@ The third thing, a hex color of five digits that crashed Vosh, did not crash in 
 
 T2 and F1 went into main together on December 19, on your word, before your check. F1 keeps T2's `LineFrom::Trigger` for the `#` commands of a trigger, so a switch a trigger sends is quiet as a timer's is, and its echo shows the send with its variables filled in.
 
+#### December 20. GA1, no empty row after a GA
+
+The game sends IAC GA after each prompt once you turn on `telnetga`, a player command since December 14. You asked where else Vosh writes line ends of its own, so none add rows now that the game marks the end of a prompt. A test against the fake game found the GA itself. You approved the fix for it and for the notices that day.
+
+- A GA or EOR no longer ends the row. Vosh ended it at once after a prompt that does not settle, such as one ending in a number or a `%c` the game follows with a space, and after any partial it does not read as your prompt, and the line end the game starts its next text with then left an empty row under each one. Now the cursor waits after the prompt, as a prompt that settles always kept it. `End::Marker` writes nothing, and `Stage::end_partial` writes no line end. `Stage::owe_row` notes the open row after a GA, unless the prompt shows pinned, and `Stage::row_for`, which `text_step` runs on the game's next text, ends it. A line end at the start of that text ends the row, as it does with no GA. Text with none starts a row of its own, by `Output::fresh` before anything else in the output, so after your echo no line end goes. Your echo lands after the prompt, as with no GA, where it took a row of its own before.
+- Seven lines that always started with a line end now start a row of their own as F1's lines do, so a row that already starts gets no empty one above them. In Rust these are `[not connected]`, the tick warning, the yellow line that says a login switched the profile or could not, and the line that says another session reset or loaded the profile, each through `output::emit_said`. On the page these are the red line for a link error or a drop, the yellow notices at launch, and `[scrollback restored]`. `terminal_local_write` takes `fresh`, which `TermGrid::local_write_as` and `RegionWriter::local` follow from their own cursor, and names.txt lists it.
+
+The tests that drew the old empty row now draw none, among them a prompt ending in `%c` with a space and a GA, which shows as the same text with no GA does. A test against the fake game checks a prompt nothing reads and one read that ends in a number, with the GA on and off.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
