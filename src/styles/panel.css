@@ -1109,6 +1109,16 @@ body.is-arranging-drag * {
   height: 13px;
 }
 
+/* Points past the max, after a small gap, in yellow. */
+.pane-stats-segs > i.is-over {
+  background: var(--warn);
+  opacity: 1;
+}
+
+.pane-stats-segs > i:not(.is-over) + i.is-over {
+  margin-left: 3px;
+}
+
 .pane-stats-segs.is-share {
   height: 8px;
 }
@@ -1116,14 +1126,6 @@ body.is-arranging-drag * {
 .pane-stats-segs.is-share > i {
   flex-basis: 9px;
   height: 8px;
-}
-
-.pane-stats-readout-note {
-  margin: round(4px * var(--mud-scale), 1px) 0 0;
-  font-size: round(10px * var(--mud-scale), 1px);
-  line-height: round(14px * var(--mud-scale), 1px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pane-stats-readout-boxes {

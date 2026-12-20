@@ -148,7 +148,10 @@ export function signed(value: number): string {
 
 /** A stat as the pointer and a screen reader read it. */
 export function statTitle(key: StatKey, s: StatValue): string {
-  const over = s.over > 0 ? `, ${s.over} past the max, which counts for nothing` : '';
+  const over =
+    s.over > 0
+      ? `, and ${s.over} more from gear or spells ${s.over === 1 ? 'is' : 'are'} wasted`
+      : '';
   return `${STAT_NAMES[key]} ${s.cur} of ${s.max}, trained to ${s.perm}${over}`;
 }
 

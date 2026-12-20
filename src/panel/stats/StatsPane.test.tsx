@@ -89,9 +89,10 @@ describe('Readout', () => {
   it('draws each point of a stat from 3 to its max as a segment', () => {
     const html = draw('readout');
     // Str 22 of 23, trained to 20: 17 lit, 2 raised, 1 empty, and the
-    // twentieth point is the tall one.
+    // twentieth point is the tall one, then 1 past the max.
     const str = /title="Strength[^"]*"[\s\S]*?<\/li>/.exec(html)?.[0] ?? '';
-    expect(str.match(/<i/g)).toHaveLength(20);
+    expect(str.match(/<i/g)).toHaveLength(21);
+    expect(str.match(/class="is-over"/g)).toHaveLength(1);
     expect(str.match(/class="is-lit"/g)).toHaveLength(16);
     expect(str).toContain('class="is-lit is-trained"');
     expect(str.match(/class="is-raised"/g)).toHaveLength(2);
@@ -102,14 +103,11 @@ describe('Readout', () => {
     expect(wis).toContain('▼2');
   });
 
-  it('says in plain words that points past a max are wasted', () => {
-    expect(draw('readout')).toContain(
-      'Str and Con are maxed, so 3 points from gear or spells are wasted',
-    );
-    const one = parseStats({ dex: { cur: 25, perm: 25, max: 25, over: 1 } }) as Stats;
-    expect(draw('readout', one)).toContain(
-      'Dex is maxed, so 1 point from gear or spells is wasted',
-    );
+  it('puts the points past a max after the bar in yellow, with no line under the stats', () => {
+    const html = draw('readout');
+    expect(html.match(/class="is-over"/g)).toHaveLength(3);
+    expect(html).not.toContain('readout-note');
+    expect(html).not.toContain('maxed');
   });
 
   it('draws armor as ten segments in its tone', () => {
@@ -139,7 +137,8 @@ describe('Tiles', () => {
     expect(html.match(/class="pane-stats-line"/g)).toHaveLength(5);
     expect(html).toContain('▲2 /23');
     expect(html).toContain('style="--pct:71%"');
-    expect(html).toContain('Str and Con are maxed, so 3 points from gear or spells are wasted');
+    expect(html).toMatch(/\/\d+<span class="is-warn"> \+(<!-- -->)?2<\/span>/);
+    expect(html).not.toContain('maxed');
     expect(html).toContain('class="pane-stats-luck is-diamonds"');
     expect(html).toContain('<i class="is-lit">◆</i>');
   });

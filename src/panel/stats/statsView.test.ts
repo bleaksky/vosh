@@ -52,7 +52,7 @@ describe('the Stats pane numbers', () => {
 
   it('says every number on the pointer', () => {
     expect(statTitle('str', { cur: 22, perm: 20, max: 23, over: 1 })).toBe(
-      'Strength 22 of 23, trained to 20, 1 past the max, which counts for nothing',
+      'Strength 22 of 23, trained to 20, and 1 more from gear or spells is wasted',
     );
     expect(statTitle('int', { cur: 18, perm: 18, max: 20, over: 0 })).toBe(
       'Intelligence 18 of 20, trained to 18',
