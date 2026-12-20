@@ -134,6 +134,16 @@ function anyCut(node: HTMLElement): boolean {
   );
 }
 
+/** Whether a row of Readout's segments cannot fit even at a pixel
+ *  each. Its two steps drop the max and then the segments, which helps
+ *  the segments only, so a name cut short never sets them off. A wide
+ *  game face once cut Pierce by a pixel, and every bar went with it. */
+function segmentsCut(node: HTMLElement): boolean {
+  return [...node.querySelectorAll<HTMLElement>('.pane-stats-segs[data-fit]')].some(
+    (el) => el.scrollWidth > el.clientWidth,
+  );
+}
+
 /** The armor classes the packet carries, in the score sheet's order. */
 function armorRows(stats: Stats) {
   return ARMOR_KEYS.flatMap((k) => {
@@ -419,7 +429,7 @@ function ShareSegments({ pct, tone }: { pct: number; tone: string }) {
 
 function Readout({ stats }: { stats: Stats }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const level = useGiveWay(ref, 2, useWidthKey(stats), anyCut);
+  const level = useGiveWay(ref, 2, useWidthKey(stats), segmentsCut);
   const fit = `${level > 0 ? ' is-bare' : ''}${level > 1 ? ' is-tight' : ''}`;
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
@@ -435,9 +445,7 @@ function Readout({ stats }: { stats: Stats }) {
           const tone = toneClass(statTone(s));
           return (
             <li key={k} className="pane-stats-readout-row" title={statTitle(k, s)}>
-              <span className="pane-stats-readout-key" data-fit="">
-                {STAT_SHORT[k]}
-              </span>
+              <span className="pane-stats-readout-key">{STAT_SHORT[k]}</span>
               <StatSegments s={s} />
               <span className={`pane-stats-readout-value${tone}`}>{s.cur}</span>
               <span className="pane-stats-readout-max">/{s.max}</span>
@@ -449,9 +457,7 @@ function Readout({ stats }: { stats: Stats }) {
         })}
         {luck && (
           <li className="pane-stats-readout-row is-luck">
-            <span className="pane-stats-readout-key" data-fit="">
-              Lck
-            </span>
+            <span className="pane-stats-readout-key">Lck</span>
             <Luck {...luck} look="diamonds" />
             <span className="pane-stats-readout-max">
               {luck.bar}/{luck.of}
@@ -498,9 +504,7 @@ function Readout({ stats }: { stats: Stats }) {
             )}
             {armor.map((a) => (
               <li key={a.k} className="pane-stats-readout-row is-armor" title={armorTitle(a.k, a)}>
-                <span className="pane-stats-readout-key" data-fit="">
-                  {ARMOR_NAMES[a.k]}
-                </span>
+                <span className="pane-stats-readout-key">{ARMOR_NAMES[a.k]}</span>
                 <span className="pane-stats-readout-value">{signed(a.ac)}</span>
                 {a.soak === null ? <span /> : <ShareSegments pct={a.soak} tone=" is-soak" />}
                 <span className="pane-stats-readout-pct">
@@ -520,9 +524,7 @@ function Readout({ stats }: { stats: Stats }) {
           <ul className="pane-stats-readout-list">
             {saves.map(({ k, v }) => (
               <li key={k} className="pane-stats-readout-row is-save" title={saveTitle(k, v)}>
-                <span className="pane-stats-readout-key" data-fit="">
-                  {SAVE_NAMES[k]}
-                </span>
+                <span className="pane-stats-readout-key">{SAVE_NAMES[k]}</span>
                 <span className="pane-stats-readout-leader" aria-hidden="true" />
                 <span className={`pane-stats-readout-value${toneClass(saveTone(v))}`}>
                   {signed(v)}

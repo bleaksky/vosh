@@ -1042,18 +1042,21 @@ body.is-arranging-drag * {
   list-style: none;
 }
 
+/* Each name and number column keeps the width the design gives it, and
+   grows to fit its text in a wider game face: a key's letters with its
+   tracking, and a number's digits, each one ch in a monospaced face. */
 .pane-stats-readout-row {
   display: grid;
   grid-template-columns:
-    var(--readout-key-w) minmax(0, 1fr) var(--readout-value-w) var(--readout-max-w)
-    var(--readout-move-w);
+    max(var(--readout-key-w), calc(3 * (1ch + 0.08em))) minmax(0, 1fr)
+    max(var(--readout-value-w), 2ch) var(--readout-max-w) var(--readout-move-w);
   align-items: center;
   column-gap: 10px;
   height: var(--mud-row);
 }
 
 .pane-stats-readout-row.is-luck {
-  grid-template-columns: var(--readout-key-w) minmax(0, 1fr) auto;
+  grid-template-columns: max(var(--readout-key-w), calc(3 * (1ch + 0.08em))) minmax(0, 1fr) auto;
 }
 
 /* Armor: the kind, its value, ten segments for the share of each hit it
@@ -1061,8 +1064,8 @@ body.is-arranging-drag * {
    against being hit, dim. A row of small captions names the last three. */
 .pane-stats-readout-row.is-armor {
   grid-template-columns:
-    var(--readout-armor-w) var(--readout-ac-w) minmax(0, 1fr) var(--readout-soak-w)
-    var(--readout-hit-w);
+    max(var(--readout-armor-w), calc(6 * (1ch + 0.08em))) max(var(--readout-ac-w), 5ch)
+    minmax(0, 1fr) max(var(--readout-soak-w), 4ch) max(var(--readout-hit-w), 5ch);
 }
 
 .pane-stats-readout-row.is-head {
@@ -1095,7 +1098,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-readout-row.is-save {
-  grid-template-columns: auto minmax(12px, 1fr) var(--readout-pct-w);
+  grid-template-columns: auto minmax(12px, 1fr) max(var(--readout-pct-w), 4ch);
 }
 
 .pane-stats-readout-key {
