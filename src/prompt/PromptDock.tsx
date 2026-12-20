@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from 'react';
 import { bandRuns, type BandEnv, type UnderlineLine } from '../terminal/bandCells';
+import { markOf, type BandTick } from './marks';
 import type { PromptShowState } from '../ipc/prompt';
 import {
   BAND_LIFT,
@@ -186,11 +187,20 @@ export function PinnedBand({
           <div className="prompt-band" style={band} data-prompt-band="">
             {rows.map((row, r) => {
               const runs = bandRuns(row.cells, env, limit);
+              const fills = tickFills(runs);
               const top = BAND_OUTSET_Y + r * cell.height;
               return (
                 <div key={r} className="prompt-band-row" style={{ top }}>
                   {runs.map((run, i) => (
-                    <Run key={i} run={run} cell={cell} text={text} blinkHidden={blinkHidden} />
+                    <Run
+                      key={i}
+                      run={run}
+                      cell={cell}
+                      text={text}
+                      fontSize={fontSize}
+                      fills={fills}
+                      blinkHidden={blinkHidden}
+                    />
                   ))}
                   {row.more !== null && (
                     <span
@@ -251,15 +261,100 @@ function Line({
   );
 }
 
+type BandRun = ReturnType<typeof bandRuns>[number];
+
+/** The fill color of each tick cell of a bar on a row, by column: the
+ *  color of the bar's lit cells, so its unlit ticks draw at a fifth of
+ *  it, as the panel's do. A bar with no lit tick has none. */
+function tickFills(runs: readonly BandRun[]): Map<number, string> {
+  const fills = new Map<number, string>();
+  let bar: number[] = [];
+  let fill: string | null = null;
+  let next = -1;
+  const close = () => {
+    if (fill !== null) for (const col of bar) fills.set(col, fill);
+    bar = [];
+    fill = null;
+  };
+  for (const run of runs) {
+    for (const glyph of run.glyphs) {
+      const mark = markOf(glyph.ch);
+      if (mark?.kind !== 'ticks') {
+        close();
+        continue;
+      }
+      if (glyph.col !== next) close();
+      bar.push(glyph.col);
+      if (fill === null && mark.left.lit) fill = run.look.color;
+      next = glyph.col + glyph.cols;
+    }
+  }
+  close();
+  return fills;
+}
+
+/** The two ticks of a tick cell at `left`, each its own element, as the
+ *  panel's Ticks stand: brighter toward your value, the tallest with a
+ *  glow, and an unlit tick at a fifth of the bar's color. The heights
+ *  are shares of the font size from the baseline, as the Mac renderer
+ *  draws them. */
+function BandTicks({
+  ticks,
+  left,
+  cell,
+  fontSize,
+  color,
+  fill,
+}: {
+  ticks: readonly [BandTick, BandTick];
+  left: number;
+  cell: CellSize;
+  fontSize: number;
+  color: string;
+  fill: string | undefined;
+}) {
+  // The baseline of a line of the terminal font, whose ascent and
+  // descent are 1.02 and 0.3 of its size, centered in the row.
+  const foot = (cell.height - 1.32 * fontSize) / 2 + 1.14 * fontSize;
+  const width = Math.max(2, 0.12 * fontSize);
+  return (
+    <>
+      {ticks.map((tick, i) => {
+        const height = tick.height * fontSize;
+        const unlitOfBar = !tick.lit && fill !== undefined;
+        return (
+          <i
+            key={i}
+            className={`prompt-band-tick${tick.lit ? ' is-lit' : ''}${tick.now ? ' is-now' : ''}`}
+            style={{
+              left: left + (i === 0 ? 0.25 : 0.75) * cell.width - width / 2,
+              top: foot - height,
+              width,
+              height,
+              color: unlitOfBar ? fill : color,
+              opacity: unlitOfBar ? 0.2 : tick.strength,
+            }}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 function Run({
   run,
   cell,
   text,
+  fontSize,
+  fills,
   blinkHidden,
 }: {
-  run: ReturnType<typeof bandRuns>[number];
+  run: BandRun;
   cell: CellSize;
   text: CSSProperties;
+  fontSize: number;
+  /** The fill color of each tick cell, by column (tickFills). */
+  fills: ReadonlyMap<number, string>;
   /** Blinking text is in its hidden half. */
   blinkHidden: boolean;
 }) {
@@ -308,8 +403,23 @@ function Run({
           color={look.color}
         />
       )}
-      {run.glyphs.map((glyph) =>
-        hidden || glyph.ch.trim().length === 0 ? null : (
+      {run.glyphs.map((glyph) => {
+        if (hidden || glyph.ch.trim().length === 0) return null;
+        const mark = markOf(glyph.ch);
+        if (mark?.kind === 'ticks') {
+          return (
+            <BandTicks
+              key={glyph.col}
+              ticks={[mark.left, mark.right]}
+              left={BAND_OUTSET_X + glyph.col * cell.width}
+              cell={cell}
+              fontSize={fontSize}
+              color={look.color}
+              fill={fills.get(glyph.col)}
+            />
+          );
+        }
+        return (
           <span
             key={glyph.col}
             className="prompt-band-glyph"
@@ -321,8 +431,8 @@ function Run({
           >
             {glyph.ch}
           </span>
-        ),
-      )}
+        );
+      })}
     </>
   );
 }

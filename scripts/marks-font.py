@@ -24,7 +24,14 @@ FIRST = 0x100000
 
 # Shares of the font size, as in src-tauri/src/native/gpu/marks.rs.
 TICK_FOOT, TICK_W = 0.12, 0.12
-HEIGHTS = [0.12, 0.45, 0.65, 0.85]  # stub, short, quarter, last
+HEIGHTS = [0.45, 0.65, 0.85]  # short, quarter, last
+# Each tick is one of 15 states: its height times 5, plus its level, 0 for
+# unlit and 1 to 4 for lit. A cell is the left state times 15 plus the
+# right, as in crates/prompt/src/marks.rs.
+STATES = 15
+# A font draws no part strength, so an unlit tick beside a lit one, which
+# the Mac renderer draws at a fifth, draws a third as wide here.
+FAINT_W = 1 / 3
 DASH_GAP, DASH_THICK, DASH_THIN, DASH_MID = 0.14, 0.2, 0.07, 0.3
 
 
@@ -41,11 +48,14 @@ def rect(pen, x0, x1, y0, y1):
 
 
 def tick_glyph(left, right):
+    """The two ticks of a cell, each a state of STATES."""
     pen = TTGlyphPen(None)
-    w = TICK_W * EM
     foot = -TICK_FOOT * EM
-    for center, height in ((0.25 * ADVANCE, left), (0.75 * ADVANCE, right)):
-        rect(pen, center - w / 2, center + w / 2, foot, foot + HEIGHTS[height] * EM)
+    lit = lambda state: state % 5 > 0
+    for center, state, other in ((0.25 * ADVANCE, left, right), (0.75 * ADVANCE, right, left)):
+        w = TICK_W * EM * (FAINT_W if not lit(state) and lit(other) else 1)
+        height = HEIGHTS[state // 5]
+        rect(pen, center - w / 2, center + w / 2, foot, foot + height * EM)
     return pen.glyph()
 
 
@@ -67,19 +77,18 @@ def main():
     names = [".notdef"]
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     cmap = {}
-    # 32 tick cells: full or empty, then the left and right heights. The
-    # full ones draw the same shapes, since the color tells them apart.
-    for n in range(32):
-        name = f"tick{n:02d}"
-        at = n % 16
-        glyphs[name] = tick_glyph(at >> 2, at & 3)
+    # The tick cells, a pair of tick states each. The levels of lit ticks
+    # draw the same shape, since a font has one strength.
+    for n in range(STATES * STATES):
+        name = f"tick{n:03d}"
+        glyphs[name] = tick_glyph(n // STATES, n % STATES)
         names.append(name)
         cmap[FIRST + n] = name
     for q in range(5):
         name = f"dash{q}"
         glyphs[name] = dash_glyph(q)
         names.append(name)
-        cmap[FIRST + 32 + q] = name
+        cmap[FIRST + STATES * STATES + q] = name
 
     fb = FontBuilder(EM, isTTF=True)
     fb.setupGlyphOrder(names)

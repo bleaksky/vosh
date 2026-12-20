@@ -67,6 +67,21 @@
   font-variant-ligatures: none;
 }
 
+/* One tick of a `ticks` bar (PromptDock.tsx), drawn as the panel's
+   Ticks stand: in its cell's color at its own strength, the tallest at
+   your value with a glow. */
+.prompt-band-tick {
+  position: absolute;
+  border-radius: 0.5px;
+  background: currentColor;
+}
+
+.prompt-band-tick.is-now {
+  box-shadow:
+    0 0 6px currentColor,
+    0 0 2px currentColor;
+}
+
 .prompt-band-ground {
   position: absolute;
   top: 0;
