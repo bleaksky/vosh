@@ -469,13 +469,15 @@ function Line(p: StyleProps & { vital: (props: VitalProps) => ReactNode }) {
       {p.tick && tick && (
         <span className={`shell-bar-item shell-bar-tick${tickClass(p.tick)}`} title={tick.label}>
           <Shown shown={!gone.has('labels')}>{tick.label}</Shown>
-          {!gone.has('gauges') && (
-            <span className="shell-bar-gauge is-tick" aria-hidden="true">
-              <span style={{ width: `${tick.share * 100}%` }} />
+          <span className={`shell-bar-tick-run${gone.has('gauges') ? '' : ' has-gauge'}`}>
+            {!gone.has('gauges') && (
+              <span className="shell-bar-gauge is-tick" aria-hidden="true">
+                <span style={{ width: `${tick.share * 100}%` }} />
+              </span>
+            )}
+            <span className="shell-bar-value shell-bar-secs">
+              <TickValue text={tick.text} spoken={tick.spoken} />
             </span>
-          )}
-          <span className="shell-bar-value shell-bar-secs">
-            <TickValue text={tick.text} spoken={tick.spoken} />
           </span>
         </span>
       )}

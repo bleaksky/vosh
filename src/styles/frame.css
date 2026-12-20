@@ -859,6 +859,28 @@
   text-align: right;
 }
 
+/* Beside a bar, the bar takes what the seconds leave of their three
+   places, so the gaps on either side of it stay even at 3s and at 31s
+   and the item keeps its width. */
+.shell-bar-tick-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-bar-tick-run.has-gauge {
+  min-width: calc(80px + 3ch);
+}
+
+.shell-bar-tick-run.has-gauge > .shell-bar-gauge.is-tick {
+  flex: 1 1 72px;
+  width: auto;
+}
+
+.shell-bar-tick-run.has-gauge > .shell-bar-secs {
+  min-width: 0;
+}
+
 .shell-bar-foe {
   --bar-ink: var(--warn);
 }
