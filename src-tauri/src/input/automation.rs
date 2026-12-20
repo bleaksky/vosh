@@ -112,9 +112,15 @@ pub(super) fn slash_aliases_list(profile: &Profile, c: &Connection) -> InputResu
     ))
 }
 
-pub(super) fn slash_trigger(profile: &mut Profile, c: &mut Connection, args: &str) -> InputResult {
+/// `#trigger`. A switch says nothing while `quiet`, apart from an error.
+pub(super) fn slash_trigger(
+    profile: &mut Profile,
+    c: &mut Connection,
+    args: &str,
+    quiet: bool,
+) -> InputResult {
     if let Some((name, on, hold)) = switch_words(args) {
-        return switch_trigger(profile, c, name, on, hold);
+        return switch_trigger(profile, c, name, on, hold, quiet);
     }
     let (name, rest) = split_first_word(args);
     if name.is_empty() {
@@ -180,13 +186,15 @@ fn switch_words(args: &str) -> Option<(&str, bool, Option<Hold>)> {
     Some((name.trim(), state(word)?, Some(Hold::parse(last)?)))
 }
 
-/// `#trigger <name> [group] on|off [time]`.
+/// `#trigger <name> [group] on|off [time]`. It says what it did unless
+/// `quiet`, and says an error always.
 fn switch_trigger(
     profile: &mut Profile,
     c: &mut Connection,
     name: &str,
     on: bool,
     hold: Option<Hold>,
+    quiet: bool,
 ) -> InputResult {
     let mut trigger = match find_trigger(profile, name, "#trigger") {
         Ok(trigger) => trigger,
@@ -201,7 +209,7 @@ fn switch_trigger(
     );
     let was = trigger.enabled;
     if hold.is_some() && was == on {
-        return InputResult::echo_line(format!("trigger {label} is {state} already"));
+        return InputResult::reported(quiet, format!("trigger {label} is {state} already"));
     }
     trigger.enabled = on;
     let name = match &trigger.group {
@@ -220,11 +228,14 @@ fn switch_trigger(
                 hold,
                 tokio::time::Instant::now(),
             );
-            InputResult::echo_line(format!("trigger {label} is {state}, {}", hold.says(back)))
+            InputResult::reported(
+                quiet,
+                format!("trigger {label} is {state}, {}", hold.says(back)),
+            )
         }
         None => {
             c.switches.forget(&key);
-            InputResult::echo_line(format!("trigger {label} is {state}"))
+            InputResult::reported(quiet, format!("trigger {label} is {state}"))
         }
     }
 }
@@ -616,7 +627,12 @@ fn describe_action(action: &TriggerAction) -> String {
 /// `#group <name> [on|off]` — flip a group's enabled state across
 /// triggers, aliases, macros and timers in one call. With no on/off
 /// arg, echo the current state in each store the group appears in.
-pub(super) fn slash_group(profile: &mut Profile, c: &mut Connection, args: &str) -> InputResult {
+pub(super) fn slash_group(
+    profile: &mut Profile,
+    c: &mut Connection,
+    args: &str,
+    quiet: bool,
+) -> InputResult {
     const USAGE: &str = "usage #group <name> [on|off] [time], like #group fight off 30";
     let (name, rest) = split_first_word(args);
     if name.is_empty() {
@@ -647,7 +663,7 @@ pub(super) fn slash_group(profile: &mut Profile, c: &mut Connection, args: &str)
                 )
             });
             if hold.is_some() && was == enabled {
-                return InputResult::echo_line(format!("group `{name}` is {state} already"));
+                return InputResult::reported(quiet, format!("group `{name}` is {state} already"));
             }
             let report = crate::script::toggle_group(profile, name, enabled);
             if !report.touched() {
@@ -684,11 +700,14 @@ pub(super) fn slash_group(profile: &mut Profile, c: &mut Connection, args: &str)
                     String::new()
                 }
             };
-            InputResult::echo_line(format!(
-                "group `{name}` {} for {}{tail}",
-                if enabled { "enabled" } else { "disabled" },
-                stores.join(" + "),
-            ))
+            InputResult::reported(
+                quiet,
+                format!(
+                    "group `{name}` {} for {}{tail}",
+                    if enabled { "enabled" } else { "disabled" },
+                    stores.join(" + "),
+                ),
+            )
         }
         other => InputResult::error(format!("unknown group state `{other}`. {USAGE}")),
     }

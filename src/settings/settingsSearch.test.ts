@@ -166,7 +166,8 @@ describe('searchSettingsRows', () => {
 
   it('finds the rows of the Scripts list by lua', () => {
     const scripts = ['Plugins', 'Play sounds from scripts', 'Script sound volume', 'Console'];
-    expect(labels('lua')).toEqual(scripts);
+    // The row for what Lua sends names Lua in its label, so it comes first.
+    expect(labels('lua')).toEqual(['Show the commands triggers and Lua send', ...scripts]);
     expect(labels('install plugin')).toEqual(['Plugins']);
     expect(labels('print')).toEqual(['Console']);
     // A label that names scripts comes first.
@@ -178,6 +179,7 @@ describe('searchSettingsRows', () => {
     ]);
     expect(labels('music')).toEqual(['Play sounds from scripts', 'Script sound volume']);
     expect(searchSettingsRows('lua', mac).map(settingsRowKey)).toEqual([
+      'input:sent#echo-automation',
       'scripts#plugins',
       'scripts#script-sound',
       'scripts#script-volume',

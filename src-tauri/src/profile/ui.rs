@@ -331,6 +331,17 @@ pub(crate) struct UiConfig {
     /// when stacked macro sends make the scrollback too noisy.
     #[serde(default = "default_echo_macros")]
     pub echo_macros: bool,
+    /// Print the line `#trigger <name> on` or `#group <name> off` gives
+    /// when your automation runs it: a trigger, an alias, a timer, Lua or
+    /// a plugin. A line you type always prints it. Off by default and
+    /// written only once you turn it on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub echo_switches: bool,
+    /// Echo the commands your triggers and your Lua send to the game, a
+    /// plugin button's among them, as your typed commands echo. Off by
+    /// default and written only once you turn it on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub echo_automation: bool,
     /// The switch the mark grew from, kept in step with
     /// `input_echo_mark` on every save (true unless the mark is `off`), so
     /// an older build still marks your commands or leaves them bare. A
@@ -1752,6 +1763,8 @@ impl Default for UiConfig {
             split_divider_color: None,
             input_echo_color: None,
             echo_macros: true,
+            echo_switches: false,
+            echo_automation: false,
             input_echo_caret: true,
             input_echo_mark: default_input_echo_mark(),
             input_echo_mark_text: String::new(),

@@ -569,7 +569,7 @@ pub(super) fn run_fired_locked(
     command: &str,
     shared: Option<&SharedLayer>,
 ) -> LinesRun {
-    run_lines_locked(state, p, c, [(LineFrom::You, command)], shared)
+    run_lines_locked(state, p, c, [(LineFrom::Timer, command)], shared)
 }
 
 /// [`run_fired_command`] for a command `#delay` held, which runs for

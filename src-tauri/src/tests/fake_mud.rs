@@ -2003,6 +2003,8 @@ async fn a_trigger_send_runs_a_command_and_a_switch_turns_back_at_the_end() {
             vosh_automation::trigger::TriggerAction::Gag,
         );
         glow.group = Some("Fight".into());
+        // A switch a trigger runs says so only while you ask.
+        p.ui.echo_switches = true;
         p.triggers.set(glow).expect("the trigger compiles");
         p.triggers
             .set(vosh_automation::trigger::Trigger::new(

@@ -3635,3 +3635,55 @@ fn a_walk_in_a_loop_ends_it() {
     assert_eq!(r.bytes, b"kick\r\n");
     assert!(r.walk.is_some());
 }
+
+#[test]
+fn a_switch_your_automation_runs_says_nothing_until_you_ask() {
+    let state = AppState::default();
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    p.triggers
+        .set(vosh_automation::trigger::Trigger::new(
+            "tells",
+            "tells you",
+            vosh_automation::trigger::TriggerAction::Gag,
+        ))
+        .expect("the trigger compiles");
+    let said = |line: &str| vec![crate::input::said(line)];
+    // A line you type says what it did.
+    let ran = run_line_from(&state, &mut p, &mut c, "#trigger tells off", LineFrom::You);
+    assert_eq!(ran.result.echo, said("trigger tells is off"));
+    // Your Lua, a trigger or a timer turns it the same way and says nothing.
+    for from in [LineFrom::YourLua, LineFrom::Timer] {
+        let ran = run_line_from(&state, &mut p, &mut c, "#trigger tells on", from);
+        assert!(
+            ran.result.echo.is_empty(),
+            "{from:?}: {:?}",
+            ran.result.echo
+        );
+        assert!(p.triggers.get("tells").is_some_and(|t| t.enabled));
+        let ran = run_line_from(&state, &mut p, &mut c, "#group none off", from);
+        assert_eq!(
+            ran.result.echo,
+            said("group `none` not found in triggers, aliases, macros, or timers"),
+            "an error always shows"
+        );
+    }
+    let ran = run_line_from(
+        &state,
+        &mut p,
+        &mut c,
+        "#trigger tells on 30",
+        LineFrom::Timer,
+    );
+    assert!(ran.result.echo.is_empty(), "{:?}", ran.result.echo);
+    // Once you ask, it says so for your automation too.
+    p.ui.echo_switches = true;
+    let ran = run_line_from(
+        &state,
+        &mut p,
+        &mut c,
+        "#trigger tells off",
+        LineFrom::YourLua,
+    );
+    assert_eq!(ran.result.echo, said("trigger tells is off"));
+}
