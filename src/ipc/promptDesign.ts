@@ -118,6 +118,8 @@ export type PromptFormatName =
   | 'bar'
   | 'inset'
   | 'classic'
+  | 'spark'
+  | 'glyph'
   | 'game'
   | 'word'
   | 'ampm'

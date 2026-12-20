@@ -360,9 +360,11 @@ fn form(
         // The game's percent reads as the rounded one most of the time,
         // so it goes by its name, as a bar does. The name says it has no
         // sign, since picking it on a Percent drops the sign.
-        FormatName::Bar | FormatName::Inset | FormatName::Classic | FormatName::PctGame => {
-            label.to_string()
-        }
+        FormatName::Bar
+        | FormatName::Inset
+        | FormatName::Classic
+        | FormatName::Spark
+        | FormatName::PctGame => label.to_string(),
         FormatName::Game if edit::kind_of(field) == Some(Kind::TankPct) => label.to_string(),
         _ if sample.plain.is_empty() || sample.plain.chars().count() > 16 => label.to_string(),
         _ => sample.plain.clone(),
@@ -396,6 +398,7 @@ fn form_list(kind: Option<Kind>) -> &'static [(FormatName, &'static str, bool)] 
             (F::Bar, "Bar", true),
             (F::Inset, "Inset", false),
             (F::Classic, "Classic", false),
+            (F::Spark, "Recent past", true),
         ],
         Kind::Num => &[
             (F::Value, "Number", true),
@@ -436,6 +439,7 @@ fn form_list(kind: Option<Kind>) -> &'static [(FormatName, &'static str, bool)] 
             (F::Game, "Game style", true),
             (F::Word, "Word", true),
             (F::Name, "Phase name", true),
+            (F::Glyph, "Icon", true),
         ],
         Kind::Hour => &[
             (F::Value, "Number", true),
@@ -489,6 +493,8 @@ fn format_label(format: FormatName) -> &'static str {
         FormatName::Bar => "Bar",
         FormatName::Inset => "Inset",
         FormatName::Classic => "Classic",
+        FormatName::Spark => "Recent past",
+        FormatName::Glyph => "Icon",
         FormatName::Game => "Game style",
         FormatName::Word => "Word",
         FormatName::Ampm => "Compact clock",
@@ -532,6 +538,8 @@ fn shown_as(value: &crate::design::ValueRef) -> (FieldRef, FormatName, Option<u8
             },
             Some(*width),
         ),
+        Format::Spark(w) => (FormatName::Spark, Some(*w)),
+        Format::Glyph => (FormatName::Glyph, None),
         Format::Game => (FormatName::Game, None),
         Format::Word => (FormatName::Word, None),
         Format::Ampm => (FormatName::Ampm, None),

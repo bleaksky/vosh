@@ -1020,6 +1020,17 @@ pub(super) fn label(f: &FieldRef, gmcp: Option<&Snapshot>) -> String {
 }
 
 impl Values for Resolver<'_> {
+    fn recent(&self, f: &FieldRef, cells: usize) -> Vec<f64> {
+        match field(f) {
+            Some(Field::Entry(e)) if !self.vars.name_hidden(e.name) => {
+                super::trail::Vital::of(e.name)
+                    .map(|v| self.gmcp().trail().recent(v, cells))
+                    .unwrap_or_default()
+            }
+            _ => Vec::new(),
+        }
+    }
+
     fn resolve(&self, f: &FieldRef) -> Resolved {
         let hidden = self.vars.hidden;
         match field(f) {

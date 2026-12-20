@@ -33,6 +33,7 @@ mod changes;
 mod hidden;
 mod resolver;
 mod samples;
+pub mod trail;
 
 pub use catalog::{entry, is_sourced, known, FormatId, Group, Source, CATALOG};
 pub use hidden::Hidden;
@@ -66,6 +67,13 @@ pub trait Values {
     /// formats.
     fn label(&self, field: &FieldRef) -> String {
         field.to_string()
+    }
+
+    /// The last `cells` slots of a vital's recent past, each a share of
+    /// its max, oldest first, for the `spark` format. Empty for a field
+    /// with no past.
+    fn recent(&self, _field: &FieldRef, _cells: usize) -> Vec<f64> {
+        Vec::new()
     }
 }
 

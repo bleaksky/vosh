@@ -74,6 +74,7 @@ pub struct Snapshot {
     pulse: u64,
     vitals_seen: bool,
     prompt: Option<CharPrompt>,
+    trail: super::trail::Trail,
 }
 
 impl Snapshot {
@@ -92,6 +93,20 @@ impl Snapshot {
             self.pulse += 1;
             self.vitals_seen = true;
             observed.pulse = true;
+            // Vitals are far below 2^52, so they are exact as f64.
+            #[allow(clippy::cast_precision_loss)]
+            let share = |cur: &str, max: &str| {
+                let (cur, max) = (data.get(cur).and_then(int)?, data.get(max).and_then(int)?);
+                (max > 0).then(|| (cur as f64 / max as f64).clamp(0.0, 1.0))
+            };
+            self.trail.note(
+                at.timestamp(),
+                [
+                    share("hp", "maxhp"),
+                    share("mana", "maxmana"),
+                    share("move", "maxmove"),
+                ],
+            );
         }
         if package.eq_ignore_ascii_case(CHAR_PROMPT) {
             if let Some(obj) = data.as_object() {
@@ -169,6 +184,11 @@ impl Snapshot {
     }
 
     /// Forget everything, as a disconnect does.
+    /// The recent past of your vitals.
+    pub fn trail(&self) -> &super::trail::Trail {
+        &self.trail
+    }
+
     pub(crate) fn clear(&mut self) {
         *self = Self::default();
     }

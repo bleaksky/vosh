@@ -428,14 +428,16 @@ export function rowsOf(piece: Pick<PromptPiece, 'kind' | 'format' | 'forms' | 'u
 } {
   const value = piece.kind === 'value' || piece.kind === 'cur_max' || piece.kind === 'percent';
   const bar = piece.format === 'bar' || piece.format === 'inset' || piece.format === 'classic';
+  // A spark colors each cell by how full it is, so it takes no color.
+  const spark = piece.format === 'spark';
   const breaks = piece.kind === 'nl' || piece.kind === 'right';
-  const style = !breaks && !bar;
+  const style = !breaks && !bar && !spark;
   return {
     showAs: value && piece.forms.length > 0,
     text: piece.kind === 'text',
-    width: bar,
+    width: bar || spark,
     look: bar,
-    color: !breaks,
+    color: !breaks && !spark,
     background: !breaks,
     style,
     underline: style && piece.underline,

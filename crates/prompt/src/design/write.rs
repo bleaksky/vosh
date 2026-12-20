@@ -89,6 +89,8 @@ fn format_body(format: &Format) -> Option<String> {
             }
             body
         }
+        Format::Spark(n) => format!("spark:{n}"),
+        Format::Glyph => "glyph".into(),
         Format::Game => "game".into(),
         Format::Word => "word".into(),
         Format::Ampm => "ampm".into(),

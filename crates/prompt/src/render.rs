@@ -610,7 +610,7 @@ fn placeholder(w: &mut Writer, values: &dyn Values, field: &FieldRef, options: R
 /// The hidden mark for a format, `?` or a dotted bar.
 fn hidden_mark(field: &FieldRef, format: &Format) -> String {
     match format {
-        Format::Bar { width, .. } => HIDDEN_CELL.repeat(usize::from(*width)),
+        Format::Bar { width, .. } | Format::Spark(width) => HIDDEN_CELL.repeat(usize::from(*width)),
         Format::Game if field.name == "tank_hp" => {
             let third = HIDDEN_CELL.repeat(3);
             format!("[{third}|{third}|{third}|{third}]")
@@ -635,6 +635,17 @@ fn write_value(
             w.text(&values.label(field), false);
         }
         Resolved::Absent | Resolved::Missing => placeholder(w, values, field, options),
+        Resolved::Value(v) if v.has_bar() && matches!(value.format, Format::Spark(_)) => {
+            let Format::Spark(cells) = value.format else {
+                return;
+            };
+            let cells = usize::from(cells);
+            let mut past = values.recent(field, cells);
+            if past.is_empty() {
+                past.extend(v.fraction());
+            }
+            write_spark(w, &past, cells);
+        }
         Resolved::Value(v) => {
             if !write_formatted(w, &v, &value.format, values, &values.label(field)) {
                 w.text(template.token_text(token), false);
@@ -798,6 +809,37 @@ fn write_pair(
     if rest > 0 {
         w.sgr(DIM_FG);
         w.text(&empty.repeat(rest), false);
+    }
+    w.restore(before);
+}
+
+/// The eight heights of a spark cell, lowest first.
+const SPARK_STEPS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+
+/// A spark `cells` wide of `past`, oldest first, each cell its height by
+/// how full and its color by how full, as an Auto bar. A past shorter
+/// than the spark starts with dim low cells, so the spark holds its width.
+fn write_spark(w: &mut Writer, past: &[f64], cells: usize) {
+    let before = w.state;
+    let start = past.len().saturating_sub(cells);
+    let pad = cells - (past.len() - start);
+    if pad > 0 {
+        w.sgr(DIM_FG);
+        w.text(&SPARK_STEPS[0].to_string().repeat(pad), false);
+        w.restore(before);
+    }
+    let shown: Vec<(char, String)> = past[start..]
+        .iter()
+        .map(|&f| {
+            let f = f.clamp(0.0, 1.0);
+            let step = ((f * 7.0).round() as usize).min(7);
+            (SPARK_STEPS[step], how_full(f).params(false))
+        })
+        .collect();
+    for run in shown.chunk_by(|a, b| a.1 == b.1) {
+        w.restore(before);
+        w.sgr(&run[0].1);
+        w.text(&run.iter().map(|(c, _)| *c).collect::<String>(), false);
     }
     w.restore(before);
 }

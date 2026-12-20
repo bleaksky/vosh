@@ -88,7 +88,23 @@ pub struct Samples {
     pub now: NaiveDateTime,
 }
 
+/// A sample past for a vital in a preview: a fall in a fight and the
+/// climb back, one slot a cell.
+const SAMPLE_TRAIL: [f64; 20] = [
+    1.0, 1.0, 0.96, 0.84, 0.7, 0.55, 0.42, 0.38, 0.46, 0.55, 0.62, 0.68, 0.74, 0.79, 0.83, 0.86,
+    0.89, 0.91, 0.92, 0.92,
+];
+
 impl Values for Samples {
+    fn recent(&self, f: &FieldRef, cells: usize) -> Vec<f64> {
+        match field(f) {
+            Some(Field::Entry(e)) if super::trail::Vital::of(e.name).is_some() => {
+                SAMPLE_TRAIL[SAMPLE_TRAIL.len().saturating_sub(cells)..].to_vec()
+            }
+            _ => Vec::new(),
+        }
+    }
+
     fn resolve(&self, f: &FieldRef) -> Resolved {
         match field(f) {
             Some(Field::Entry(e)) => e.sample_value(self.now),

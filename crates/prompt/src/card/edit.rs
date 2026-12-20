@@ -188,6 +188,8 @@ pub enum FormatName {
     Bar,
     Inset,
     Classic,
+    Spark,
+    Glyph,
     Game,
     Word,
     Ampm,
@@ -458,6 +460,8 @@ fn content_for(
             FormatName::Pct => F::Pct,
             FormatName::PctGame => F::PctGame,
             FormatName::Bar | FormatName::Inset | FormatName::Classic => F::Bar,
+            FormatName::Spark => F::Spark,
+            FormatName::Glyph => F::Glyph,
             FormatName::Game => F::Game,
             FormatName::Word => F::Word,
             FormatName::Ampm => F::Ampm,
@@ -566,6 +570,17 @@ fn content_for(
                 style,
             })
         }
+        FormatName::Spark => one(Format::Spark(
+            choice
+                .width
+                .or(match was {
+                    Some(Format::Spark(w)) => Some(*w),
+                    _ => None,
+                })
+                .unwrap_or(crate::design::SPARK_DEFAULT_WIDTH)
+                .clamp(1, crate::design::BAR_MAX_WIDTH),
+        )),
+        FormatName::Glyph => one(Format::Glyph),
         FormatName::Game => one(Format::Game),
         FormatName::Word => one(Format::Word),
         FormatName::Ampm => one(Format::Ampm),

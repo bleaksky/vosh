@@ -318,4 +318,8 @@ impl Values for Overridden<'_> {
     fn label(&self, field: &FieldRef) -> String {
         self.inner.label(field)
     }
+
+    fn recent(&self, field: &FieldRef, cells: usize) -> Vec<f64> {
+        self.inner.recent(field, cells)
+    }
 }
