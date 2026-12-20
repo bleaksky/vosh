@@ -56,9 +56,10 @@ describe('Rows', () => {
 
   it('follows each value with how far spells and gear move it, or the max', () => {
     const html = draw('rows');
-    // Str 22 trained to 20, Wis 15 trained to 17, Int 18 as trained.
-    expect(html).toMatch(/is-up">22<\/span><span class="pane-stats-row-aux is-up">\+2</);
-    expect(html).toMatch(/is-down">15<\/span><span class="pane-stats-row-aux is-down">−2</);
+    // Str 22 trained to 20 with 1 past the max, Wis 15 trained to 17,
+    // Int 18 as trained.
+    expect(html).toMatch(/is-up">22<\/span><span class="pane-stats-row-aux is-up">▲3</);
+    expect(html).toMatch(/is-down">15<\/span><span class="pane-stats-row-aux is-down">▼2</);
     expect(html).toContain('>18</span><span class="pane-stats-row-aux">/ 20<');
   });
 
@@ -96,20 +97,18 @@ describe('Readout', () => {
     expect(str.match(/class="is-lit"/g)).toHaveLength(16);
     expect(str).toContain('class="is-lit is-trained"');
     expect(str.match(/class="is-raised"/g)).toHaveLength(2);
-    expect(str).toContain('▲2');
+    expect(str).toContain('▲3');
     // Wis 15 trained to 17: two segments outlined as taken away.
     const wis = /title="Wisdom[^"]*"[\s\S]*?<\/li>/.exec(html)?.[0] ?? '';
     expect(wis.match(/is-lowered/g)).toHaveLength(2);
     expect(wis).toContain('▼2');
   });
 
-  it('shows a wasted point to the right in yellow, as the mockup puts a raise there', () => {
+  it('marks a maxed stat with a wasted point as raised by one, in every style', () => {
     const dex = parseStats({ dex: { cur: 25, perm: 25, max: 25, over: 1 } }) as Stats;
-    const html = draw('readout', dex);
-    expect(html).toContain('pane-stats-readout-list has-over');
-    expect(html).toMatch(
-      /<span class="pane-stats-readout-move"><span class="is-warn">\+(<!-- -->)?1<\/span><\/span>/,
-    );
+    expect(draw('readout', dex)).toMatch(/<span class="pane-stats-readout-move is-up">▲1<\/span>/);
+    expect(draw('rows', dex)).toMatch(/<span class="pane-stats-row-aux is-up">▲1<\/span>/);
+    expect(draw('tiles', dex)).toContain('▲1 /25');
   });
 
   it('puts the points past a max after the bar in yellow, with no line under the stats', () => {
@@ -144,9 +143,11 @@ describe('Tiles', () => {
   it('puts each stat in a tile with a line and armor in a ring', () => {
     const html = draw('tiles');
     expect(html.match(/class="pane-stats-line"/g)).toHaveLength(5);
-    expect(html).toContain('▲2 /23');
+    expect(html).toContain('▲3 /23');
     expect(html).toContain('style="--pct:71%"');
-    expect(html).toMatch(/\/\d+<span class="is-warn"> \+(<!-- -->)?2<\/span>/);
+    // Con 23 of 23 trained to 21, with 2 more past the max, reads as
+    // raised by 4.
+    expect(html).toContain('▲4 /23');
     expect(html).not.toContain('maxed');
     expect(html).toContain('class="pane-stats-luck is-diamonds"');
     expect(html).toContain('<i class="is-lit">◆</i>');

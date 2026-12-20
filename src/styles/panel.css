@@ -1017,10 +1017,6 @@ body.is-arranging-drag * {
   list-style: none;
 }
 
-.pane-stats-readout-list.has-over {
-  --readout-move-w: round(40px * var(--mud-scale), 1px);
-}
-
 .pane-stats-readout-row {
   display: grid;
   grid-template-columns:
@@ -1073,9 +1069,6 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-readout-move {
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
   font-size: round(11px * var(--mud-scale), 1px);
   color: var(--tertiary);
 }

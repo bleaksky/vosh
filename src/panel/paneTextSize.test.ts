@@ -310,7 +310,6 @@ const SCALED: [string, string, string, string][] = [
   ['.pane-stats-readout', '--readout-value-w', '22px', '29px'],
   ['.pane-stats-readout', '--readout-max-w', '28px', '37px'],
   ['.pane-stats-readout', '--readout-move-w', '22px', '29px'],
-  ['.pane-stats-readout-list.has-over', '--readout-move-w', '40px', '53px'],
   ['.pane-stats-readout', '--readout-armor-w', '60px', '80px'],
   ['.pane-stats-readout', '--readout-ac-w', '40px', '53px'],
   ['.pane-stats-readout', '--readout-pct-w', '34px', '45px'],

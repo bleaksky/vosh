@@ -147,12 +147,14 @@ function Luck({ bar, of, look }: { bar: number; of: number; look: 'pips' | 'diam
   );
 }
 
-/** How far spells and gear move a stat from what you trained, as `+2`
- *  or `−2`, or '' when they do not. */
-function moved(s: StatValue): string {
-  const d = s.cur - s.perm;
-  if (d === 0) return '';
-  return d > 0 ? `+${d}` : `−${-d}`;
+/** What spells and gear do to a stat, as the mockup marks it: `▲2`
+ *  for what they add, points past the max included, or `▼2` for what
+ *  they take away, with its tone. Null when they do nothing. */
+function shift(s: StatValue): { text: string; tone: string } | null {
+  const up = s.cur - s.perm + s.over;
+  if (up > 0) return { text: `▲${up}`, tone: ' is-up' };
+  if (s.cur < s.perm) return { text: `▼${s.perm - s.cur}`, tone: ' is-down' };
+  return null;
 }
 
 /** A save's bar, from the center: left as it helps you and right in red
@@ -236,7 +238,7 @@ function Rows({ stats }: { stats: Stats }) {
         {STAT_KEYS.map((k) => {
           const s = stats.stats[k];
           if (!s) return null;
-          const move = moved(s);
+          const move = shift(s);
           return (
             <li key={k} className="pane-stats-row" title={tip(statTitle(k, s))}>
               <span className="pane-stats-row-name" data-fit="">
@@ -245,8 +247,8 @@ function Rows({ stats }: { stats: Stats }) {
               </span>
               <SplitMeter s={s} />
               <span className={`pane-stats-row-value${toneClass(statTone(s))}`}>{s.cur}</span>
-              <span className={`pane-stats-row-aux${toneClass(statTone(s))}`}>
-                {move || `/ ${s.max}`}
+              <span className={`pane-stats-row-aux${move?.tone ?? ''}`}>
+                {move ? move.text : `/ ${s.max}`}
               </span>
             </li>
           );
@@ -389,13 +391,11 @@ function Readout({ stats }: { stats: Stats }) {
   return (
     <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`}>
       <Rule>Attributes</Rule>
-      <ul
-        className={`pane-stats-readout-list${STAT_KEYS.some((k) => (stats.stats[k]?.over ?? 0) > 0) ? ' has-over' : ''}`}
-      >
+      <ul className="pane-stats-readout-list">
         {STAT_KEYS.map((k) => {
           const s = stats.stats[k];
           if (!s) return null;
-          const move = moved(s);
+          const move = shift(s);
           const tone = toneClass(statTone(s));
           return (
             <li key={k} className="pane-stats-readout-row" title={statTitle(k, s)}>
@@ -405,14 +405,7 @@ function Readout({ stats }: { stats: Stats }) {
               <StatSegments s={s} />
               <span className={`pane-stats-readout-value${tone}`}>{s.cur}</span>
               <span className="pane-stats-readout-max">/{s.max}</span>
-              <span className="pane-stats-readout-move">
-                {move && (
-                  <span className={tone.trim()}>
-                    {s.cur > s.perm ? `▲${s.cur - s.perm}` : `▼${s.perm - s.cur}`}
-                  </span>
-                )}
-                {s.over > 0 && <span className="is-warn">+{s.over}</span>}
-              </span>
+              <span className={`pane-stats-readout-move${move?.tone ?? ''}`}>{move?.text}</span>
             </li>
           );
         })}
@@ -514,15 +507,13 @@ function Tiles({ stats }: { stats: Stats }) {
           const s = stats.stats[k];
           if (!s) return null;
           const tone = toneClass(statTone(s));
-          const move =
-            s.cur > s.perm ? `▲${s.cur - s.perm} ` : s.cur < s.perm ? `▼${s.perm - s.cur} ` : '';
+          const move = shift(s);
           return (
             <div key={k} className="pane-stats-tile" title={statTitle(k, s)}>
               <span className="pane-stats-tile-label">{STAT_SHORT[k]}</span>
               <span className={`pane-stats-tile-figure${tone}`}>{s.cur}</span>
               <span className={`pane-stats-tile-small${s.cur < s.perm ? tone : ''}`}>
-                {move}/{s.max}
-                {s.over > 0 && <span className="is-warn"> +{s.over}</span>}
+                {move ? `${move.text} ` : ''}/{s.max}
               </span>
               <span className="pane-stats-line" aria-hidden="true">
                 <span
