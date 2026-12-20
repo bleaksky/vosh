@@ -25,6 +25,7 @@ import { panelVitals } from './vitalsView';
 import { AffectsPane } from './affects/AffectsPane';
 import { ChatPane } from './chat/ChatPane';
 import { GroupPane } from './group/GroupPane';
+import { HistoryPane } from './history/HistoryPane';
 import { StatsPane } from './stats/StatsPane';
 import { ImmPane } from './imm/ImmPane';
 import { LuaPane } from './lua/LuaPane';
@@ -95,6 +96,7 @@ const PANES: Record<PaneType, () => React.ReactNode> = {
   affects: () => <AffectsPane />,
   group: () => <GroupPane />,
   stats: () => <StatsPane />,
+  history: () => <HistoryPane />,
   chat: () => <ChatPane />,
   imm: () => <ImmPane />,
   writing: () => <WritingPane />,
@@ -260,7 +262,8 @@ function PaneArea({
       )}
       {!view && which === 'panel' && root && root.children.length === 0 && (
         <p className="pane-empty panel-empty">
-          Arrange panes to show the map, your affects, your group, your stats, or chat.
+          Arrange panes to show the map, your affects, your group, your stats, your health history,
+          or chat.
         </p>
       )}
       {!view && which === 'sidebar' && hint && root && root.children.length === 0 && (

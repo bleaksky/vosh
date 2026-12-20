@@ -196,6 +196,7 @@ const PANE_TITLES: Record<OfferedPaneType, string> = {
   affects: 'Show affects',
   group: 'Show group',
   stats: 'Show stats',
+  history: 'Show history',
   chat: 'Show chat',
   imm: 'Show staff queues',
 };

@@ -2475,8 +2475,114 @@ body.is-arranging-drag * {
   overflow: visible;
 }
 
-.vitals-trace-area {
-  fill: var(--vital-soft);
+/* The dither under a trace and under the History chart: a 1 px checker
+   in the line's color, kept to the area under the line by a mask
+   (dither.ts). */
+.vitals-trace-dither,
+.history-dither {
+  position: absolute;
+  inset: 0;
+  background-image: conic-gradient(
+    var(--dither-ink) 25%,
+    transparent 0 50%,
+    var(--dither-ink) 0 75%,
+    transparent 0
+  );
+  background-size: 2px 2px;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.vitals-trace-dither {
+  --dither-ink: var(--vital-mark);
+  opacity: 0.4;
+}
+
+/* The History pane (HistoryPane.tsx). The chart fills the body under
+   the header, with room under it for the axis. Each fight is a red wash
+   behind the line, the thirds are faint dashes, and the area under the
+   line is the dither of Traces in the health color. */
+.history-body {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px round(18px * var(--mud-scale), 1px) 18px;
+}
+
+.history-chart {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 40px;
+  margin: 0;
+  border-bottom: 1px solid var(--divider);
+  --dither-ink: var(--secondary);
+}
+
+.history-fight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.history-third {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--divider) 70%, transparent);
+}
+
+.history-third.is-upper {
+  top: 33%;
+}
+
+.history-third.is-lower {
+  top: 67%;
+}
+
+.history-dither {
+  opacity: 0.45;
+}
+
+.history-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.history-line {
+  fill: none;
+  stroke: var(--dither-ink);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+}
+
+.history-now {
+  position: absolute;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--dither-ink);
+  box-shadow: 0 0 6px var(--dither-ink);
+}
+
+.history-axis {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 3px;
+  font-size: round(10px * var(--mud-scale), 1px);
+  line-height: round(12px * var(--mud-scale), 1px);
+  color: var(--tertiary);
 }
 
 .vitals-trace-line {

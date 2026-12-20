@@ -429,6 +429,7 @@ describe('buildMenuState', () => {
       ['affects', true],
       ['group', false],
       ['stats', false],
+      ['history', false],
       ['chat', false],
       ['imm', false],
     ]);

@@ -14,6 +14,7 @@ import { startPanelSideStore } from './config/panelSideStore';
 import { startGroupStyleStore } from './config/groupStyleStore';
 import { startStatsStyleStore } from './config/statsStyleStore';
 import { startCombatStore } from './gmcp/combatStore';
+import { startHistoryStore } from './gmcp/historyStore';
 import { startEchoMarkStore } from './config/echoMarkStore';
 import { startLineLookStore } from './config/lineLookStore';
 import { startLineMarkStore } from './config/lineMarkStore';
@@ -78,6 +79,7 @@ export function startStores(): void {
   startAffectFullStore();
   startTrackedAffectsStore();
   startCombatStore();
+  startHistoryStore();
   startGamePromptStore();
   startWorldStore();
   startRoomStore();

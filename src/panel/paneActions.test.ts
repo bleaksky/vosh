@@ -80,7 +80,7 @@ describe('the Writing pane', () => {
   it('is never offered, since only the card pins it', () => {
     lay('map', 'affects', 'group', 'stats', 'chat');
     expect(paneTypesToAdd(state.layout?.root ?? null)).not.toContain('writing');
-    expect(paneTypesToAdd(null)).toEqual(['map', 'affects', 'group', 'stats', 'chat']);
+    expect(paneTypesToAdd(null)).toEqual(['map', 'affects', 'group', 'stats', 'history', 'chat']);
   });
 });
 

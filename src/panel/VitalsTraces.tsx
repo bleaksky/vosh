@@ -1,11 +1,12 @@
 import type { Fight } from '../stores/gmcp/combatStore';
 import type { VitalSample } from '../stores/gmcp/vitalsStore';
 import { DrawnOpponent, DrawnVitals, MarkRows, type DrawnVitalsProps } from './VitalsDrawn';
+import { areaMask } from './dither';
 import { traceSeries, type RowMarkFit } from './vitalsDrawnFit';
 
 // Traces: each vital over its last
-// minute, a line over the area it fills, from empty at the foot to
-// your max at the top, after Edward Tufte's sparklines. The height at
+// minute, a line over the area it fills with a fine dither, from empty
+// at the foot to your max at the top, after Edward Tufte's sparklines. The height at
 // the right edge reads like a gauge, a dot marks now, and the value
 // sits beside it. Your opponent's trace spans the whole fight. A trace
 // already draws each hit, so Show each hit leaves it alone. On a narrow
@@ -65,12 +66,13 @@ function Trace({ series }: { series: readonly number[] | null }) {
   const y = (share: number) => round(16 - share * 15);
   const xy = points.map((share, i) => `${round((i / (points.length - 1)) * 100)} ${y(share)}`);
   const last = points[points.length - 1];
+  const area = `M0 16 L${xy.join(' L')} L100 16 Z`;
   return (
     <span className="vitals-trace">
+      {last !== undefined && (
+        <span className="vitals-trace-dither" style={areaMask(area, 100, 16)} aria-hidden="true" />
+      )}
       <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
-        {last !== undefined && (
-          <path className="vitals-trace-area" d={`M0 16 L${xy.join(' L')} L100 16 Z`} />
-        )}
         <line
           className="vitals-trace-base"
           x1="0"

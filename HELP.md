@@ -1336,6 +1336,19 @@ The Stats pane shows the numbers on your score sheet. These are your five stats,
 
 The numbers come from `Char.Stats`. The game sends it when you log in. Each time the game shows you a prompt, it also sends the numbers again if one of them changed. So the pane is never older than your last prompt. Before the first numbers come, the pane says that your stats show when you log in. When you disconnect, the pane empties again.
 
+### 4.10 Look back at your health
+
+<!-- id: shape.history -->
+
+The History pane shows your health over the last half hour. To add the pane, use arrange mode.
+
+- The left edge is half an hour ago, and the right edge is now. A dot marks your health now.
+- A red area behind the line shows each fight. A fight starts when you have an opponent, and it stops when you have none. Put the pointer on a red area to see the name of the opponent.
+- Two dashed lines show two thirds and one third of your health, where the vitals turn yellow and red.
+- Each point is the lowest health in five seconds. So a hit shows even when you heal right after it.
+- Vosh records your health from the time it starts, also while the pane is closed. After a disconnect, the line has a gap.
+- The `Traces` vitals fill the area under each line in the same way.
+
 ## Tick and target
 
 ### 5.1 Set the tick timer
