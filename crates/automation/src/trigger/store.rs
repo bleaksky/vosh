@@ -2,6 +2,7 @@
 //! insert, and exposes them in priority order.
 
 use std::borrow::Cow;
+use std::sync::{Mutex, PoisonError};
 
 use regex::Regex;
 use serde::ser::SerializeStruct;
@@ -13,6 +14,8 @@ use crate::groups::{clean_group, compare_groups, GroupSwitch};
 use crate::revision::next_revision;
 use crate::stops::{split_stop_id, stop_id, StopKey, Stops};
 use crate::trigger::action::TriggerAction;
+use crate::trigger::fill;
+use crate::vars::VarView;
 
 /// A single pattern row inside a trigger. Mirrors Mudlet's per-pattern
 /// editor: each row carries its own enable flag so a user can toggle
@@ -501,11 +504,67 @@ pub enum TriggerError {
 
 /// Compiled trigger held inside the store. Each enabled pattern
 /// compiles to its own Regex on insert so matching does not pay a
-/// parsing cost per line. The Vec is parallel to the user-facing
-/// `Trigger.patterns` list, but only includes ENABLED entries.
+/// parsing cost per line. The patterns are the enabled entries of the
+/// user-facing `Trigger.patterns` list, in order.
 pub(crate) struct CompiledTrigger {
     pub trigger: Trigger,
-    pub regexes: Vec<Regex>,
+    patterns: Vec<Compiled>,
+    /// The regexes when no pattern names a variable, which is the case
+    /// for nearly every trigger, so a line reads them with no copy.
+    fixed: Option<Vec<Regex>>,
+}
+
+/// One enabled pattern, compiled.
+enum Compiled {
+    Fixed(Regex),
+    /// A pattern that names a variable, with the last regex its values
+    /// built and the source it came from. It builds again only when a
+    /// value it reads changes.
+    Filled {
+        pattern: String,
+        mode: MatchMode,
+        last: Mutex<Option<(String, Regex)>>,
+    },
+}
+
+impl Compiled {
+    /// The regex of this pattern now. None when a variable it names
+    /// has no value, so it matches nothing.
+    fn regex(&self, vars: Option<VarView<'_>>) -> Option<Regex> {
+        match self {
+            Compiled::Fixed(regex) => Some(regex.clone()),
+            Compiled::Filled {
+                pattern,
+                mode,
+                last,
+            } => {
+                let source = fill::fill_pattern(pattern, *mode, vars?)?;
+                let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
+                if let Some((built, regex)) = last.as_ref() {
+                    if *built == source {
+                        return Some(regex.clone());
+                    }
+                }
+                // Each value is escaped and the rest of the pattern was
+                // checked as the store took it, so this builds. A list
+                // too big for the regex size limit matches nothing.
+                let regex = Regex::new(&source).ok()?;
+                *last = Some((source, regex.clone()));
+                Some(regex)
+            }
+        }
+    }
+}
+
+impl CompiledTrigger {
+    /// The regex of each enabled pattern as the variables in `vars`
+    /// stand, in order, without a pattern whose variable has no value.
+    pub(crate) fn regexes(&self, vars: Option<VarView<'_>>) -> Cow<'_, [Regex]> {
+        match &self.fixed {
+            Some(regexes) => Cow::Borrowed(regexes),
+            None => Cow::Owned(self.patterns.iter().filter_map(|p| p.regex(vars)).collect()),
+        }
+    }
 }
 
 /// `trigger` as the store keeps it, its name and group trimmed and an
@@ -563,23 +622,45 @@ impl TriggerStore {
     /// of its priority.
     pub fn set(&mut self, trigger: Trigger) -> Result<(), TriggerError> {
         let trigger = cleaned(trigger);
-        let mut regexes = Vec::with_capacity(trigger.patterns.len());
+        let mut patterns = Vec::with_capacity(trigger.patterns.len());
         for entry in &trigger.patterns {
             if !entry.enabled {
                 continue;
             }
-            let regex =
-                Regex::new(&entry.regex_source()).map_err(|e| TriggerError::InvalidRegex {
-                    pattern: entry.pattern.clone(),
-                    source: e,
-                })?;
-            regexes.push(regex);
+            let invalid = |e| TriggerError::InvalidRegex {
+                pattern: entry.pattern.clone(),
+                source: e,
+            };
+            // A pattern that names a variable builds as lines come in.
+            // Its rest is checked now, with each variable as a word.
+            patterns.push(match fill::fixed_source(&entry.pattern, entry.mode) {
+                Some(source) => Compiled::Fixed(Regex::new(&source).map_err(invalid)?),
+                None => {
+                    Regex::new(&fill::shape_of(&entry.pattern, entry.mode)).map_err(invalid)?;
+                    Compiled::Filled {
+                        pattern: entry.pattern.clone(),
+                        mode: entry.mode,
+                        last: Mutex::new(None),
+                    }
+                }
+            });
         }
+        let fixed = patterns
+            .iter()
+            .map(|p| match p {
+                Compiled::Fixed(regex) => Some(regex.clone()),
+                Compiled::Filled { .. } => None,
+            })
+            .collect();
         self.items.retain(|t| t.trigger.id() != trigger.id());
         // Saving a trigger Vosh stopped turns it back on everywhere.
         let (group, name) = trigger.id();
         self.stopped.clear(&stop_id(group, name));
-        self.items.push(CompiledTrigger { trigger, regexes });
+        self.items.push(CompiledTrigger {
+            trigger,
+            patterns,
+            fixed,
+        });
         self.items
             .sort_by_key(|t| std::cmp::Reverse(t.trigger.priority));
         self.revision = next_revision();

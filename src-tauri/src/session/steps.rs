@@ -64,6 +64,7 @@ fn line_pass(
             game_ground: highlight_ground::game(),
             key: c.stop_key,
             target_name: c.target.mention.as_ref(),
+            vars: Some(c.var_view(p)),
         },
     );
     let tick_step = tick_reset(p, c, plain, now);
@@ -116,12 +117,14 @@ pub(super) fn game_ticked(c: &mut Connection, step: Option<&TickStep>) {
 /// through the input pipeline once the line has shown, as a line your
 /// own Lua gives `mud.input` runs: under its limits, and without the
 /// commands kept from Lua, which read a file or replace your profile.
+/// The trigger filled in their variables as it fired, so the pipeline
+/// fills in none.
 fn queue_trigger_commands(apply: &mut ApplyResult, result: &LineResult) {
     apply.inputs.extend(
         result
             .commands
             .iter()
-            .map(|command| (crate::input::LineFrom::YourLua, command.clone())),
+            .map(|command| (crate::input::LineFrom::Trigger, command.clone())),
     );
 }
 
@@ -466,6 +469,7 @@ pub(super) fn recolor_target(
             game_ground: highlight_ground::game(),
             key: c.stop_key,
             target_name: c.target.mention.as_ref(),
+            vars: Some(c.var_view(p)),
         },
     )
     .display
@@ -712,11 +716,12 @@ fn prompt_block(
         }
         // Line triggers no longer see it. Note the ones that would have
         // fired, for the one-time notice.
-        let matched = vosh_automation::trigger::matching(
+        let matched = vosh_automation::trigger::matching_with(
             &p.triggers,
             &line.plain,
             MatchScope::Line,
             c.stop_key,
+            Some(c.var_view(p)),
         );
         // Each by its label, so two of one name in two groups both show.
         let labels: Vec<String> = matched
@@ -729,14 +734,18 @@ fn prompt_block(
     }
 
     let last = block.final_line().clone();
-    let mut result = vosh_automation::trigger::process_on_ground(
+    let mut result = vosh_automation::trigger::process_pass(
         &p.triggers,
         &last.raw,
         &last.plain,
-        MatchScope::Prompt,
-        highlight_ground::get(),
-        highlight_ground::game(),
-        c.stop_key,
+        &vosh_automation::trigger::Pass {
+            scope: MatchScope::Prompt,
+            ground: highlight_ground::get(),
+            game_ground: highlight_ground::game(),
+            key: c.stop_key,
+            target_name: None,
+            vars: Some(c.var_view(p)),
+        },
     );
     if !result.scripts.is_empty() {
         script::snapshot_vars(p, c);
@@ -865,14 +874,18 @@ fn unread_partial(
     plain: &str,
 ) -> LineStep {
     let game = highlight_ground::game();
-    let mut result = vosh_automation::trigger::process_on_ground(
+    let mut result = vosh_automation::trigger::process_pass(
         &p.triggers,
         &partial.bytes,
         plain,
-        MatchScope::Prompt,
-        highlight_ground::get(),
-        game,
-        c.stop_key,
+        &vosh_automation::trigger::Pass {
+            scope: MatchScope::Prompt,
+            ground: highlight_ground::get(),
+            game_ground: game,
+            key: c.stop_key,
+            target_name: None,
+            vars: Some(c.var_view(p)),
+        },
     );
     // What the partial shows when no trigger acts on it, the game's faded
     // 256 colors lifted while Fit game colors is on.
@@ -1343,7 +1356,10 @@ fn note_gag_without_reader(
     if c.prompt.stage.has_recognizer() {
         return;
     }
-    for trigger in vosh_automation::trigger::matching(&p.triggers, plain, scope, c.stop_key) {
+    let vars = Some(c.var_view(p));
+    for trigger in
+        vosh_automation::trigger::matching_with(&p.triggers, plain, scope, c.stop_key, vars)
+    {
         if hides_and_reads_prompt(trigger) && c.prompt.stage.gag_without_reader(&trigger.name) {
             batch.gag_without_reader.push(trigger.name.clone());
         }

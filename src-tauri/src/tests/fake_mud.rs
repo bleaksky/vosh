@@ -2040,6 +2040,39 @@ async fn a_trigger_send_runs_a_command_and_a_switch_turns_back_at_the_end() {
     h.finish(grid).await;
 }
 
+// A trigger whose pattern names a variable matches with its value, and
+// its send fills in its variables as it fires. The # command it sends
+// runs as it came, so a value that holds a `$` name is not filled
+// again. The guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_trigger_matches_and_sends_with_your_variables() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(codes(PROMPT)).await;
+    h.connect().await;
+    h.until_last_row("<1020>").await;
+    h.type_line("#var dir south").await;
+    h.type_line("#var tag $dir").await;
+    {
+        let mut p = h.state.selected_profile().await;
+        p.triggers
+            .set(vosh_automation::trigger::Trigger::new(
+                "exits",
+                r"^\[Exits: $dir\]$",
+                vosh_automation::trigger::TriggerAction::Send {
+                    template: "#echo saw $dir and $tag;afk".into(),
+                },
+            ))
+            .expect("the trigger compiles");
+    }
+
+    h.type_line("look").await;
+    h.until_shown("You are now in AFK mode.").await;
+    h.until_shown("saw south and $dir").await;
+    h.finish(grid).await;
+}
+
 // A command #delay holds reaches the game once its time has come, and
 // not before. The guard keeps other tests off the shared native grid.
 #[allow(clippy::await_holding_lock)]

@@ -6,6 +6,8 @@ import {
   MATCH_MODE_DESCRIPTIONS,
   MATCH_MODE_OPTIONS,
   patternSource,
+  patternVarNames,
+  patternVarsNote,
   triggerMode,
   withMainPattern,
   withMainPatternSource,
@@ -65,6 +67,7 @@ export function PatternRow({
   } else if (changed === null && ship && triggerMode(ship) !== mode) {
     changed = <Changed>{modeLabel(triggerMode(ship))}</Changed>;
   }
+  const varsNote = patternVarsNote(patternVarNames(source, mode));
   return (
     <div className="st-row st-auto-block">
       <div className="st-auto-block-head">
@@ -94,6 +97,7 @@ export function PatternRow({
         disabled={locked}
         onChange={(pattern) => update((v) => withMainPatternSource(v, pattern))}
       />
+      {varsNote && <p className="st-auto-under">{varsNote}</p>}
       {changed && <p className="st-auto-under">{changed}</p>}
     </div>
   );

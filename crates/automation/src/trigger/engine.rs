@@ -12,8 +12,10 @@ use crate::alert::AlertParts;
 use crate::split::split_commands;
 use crate::stops::StopKey;
 use crate::trigger::action::{HighlightStyle, TriggerAction};
+use crate::trigger::fill::fill_send;
 use crate::trigger::readable;
 use crate::trigger::store::{Trigger, TriggerStore, TriggerTarget};
+use crate::vars::VarView;
 use crate::ScriptCall;
 
 /// Which dispatch lane the engine is running. Mirrors
@@ -160,7 +162,9 @@ pub fn process_scoped(
 /// colors as sent.
 ///
 /// A trigger Vosh stopped under `key`, the session the line came to,
-/// matches nothing.
+/// matches nothing. Only tests call it, with no variables. The session
+/// calls [`process_pass`].
+#[cfg(any(test, feature = "testkit"))]
 pub fn process_on_ground(
     store: &TriggerStore,
     original: &[u8],
@@ -180,6 +184,7 @@ pub fn process_on_ground(
             game_ground,
             key,
             target_name: None,
+            vars: None,
         },
     )
 }
@@ -198,6 +203,11 @@ pub struct Pass<'a> {
     /// whose own patterns fit the line runs its actions on each place
     /// this finds, and with None it stays quiet.
     pub target_name: Option<&'a Regex>,
+    /// The variables of the session and its profile. A pattern that
+    /// names a variable matches with its value as this line comes in,
+    /// and a send fills in its variables. With None such a pattern
+    /// matches nothing and a send fills in none.
+    pub vars: Option<VarView<'a>>,
 }
 
 /// [`process_on_ground`] with the name of your target, which the session
@@ -214,6 +224,7 @@ pub fn process_pass(
         game_ground,
         key,
         target_name,
+        vars,
     } = *pass;
     // The game's bytes with its faded 256 colors lifted, which every path
     // below draws from in place of the bytes as sent. Only SGR parameters
@@ -260,15 +271,16 @@ pub fn process_pass(
         // regardless of which sibling pattern fired.
         // A Your target's name trigger is gated by its own patterns and
         // then acts on the name, once, wherever the line holds it.
+        let regexes = compiled.regexes(vars);
         let named: &[Regex] = if compiled.trigger.target == TriggerTarget::TargetName {
             match target_name {
-                Some(name) if compiled.regexes.iter().any(|r| r.is_match(plain)) => {
+                Some(name) if regexes.iter().any(|r| r.is_match(plain)) => {
                     std::slice::from_ref(name)
                 }
                 _ => continue,
             }
         } else {
-            &compiled.regexes
+            &regexes
         };
         for regex in named {
             if !regex.is_match(plain) {
@@ -333,9 +345,13 @@ pub fn process_pass(
                         // command of Vosh or text for the game by what
                         // you wrote, and a capture stays inside its
                         // piece.
+                        // Each piece fills in its variables now, before
+                        // the captures go in, so text from the game
+                        // never fills one. A `#` command runs as it is,
+                        // with no second fill.
                         let pieces: Vec<String> = split_commands(template)
                             .into_iter()
-                            .map(|piece| piece.trim().to_string())
+                            .map(|piece| fill_send(piece.trim(), regex, vars))
                             .filter(|piece| !piece.is_empty())
                             .collect();
                         if pieces.iter().any(|piece| piece.starts_with('#')) {
@@ -353,9 +369,10 @@ pub fn process_pass(
                             }
                             continue;
                         }
+                        let template = fill_send(template, regex, vars);
                         for caps in caps_list.iter() {
                             let mut buf = String::new();
-                            caps.expand(template, &mut buf);
+                            caps.expand(&template, &mut buf);
                             // Split the expanded template into one
                             // command per `;` or newline so a Send
                             // template like `get 1.;wield 1.` fires
@@ -499,19 +516,34 @@ pub fn process_pass(
 /// Your target's name trigger never counts. It answers to the name you
 /// gave `tar`, which this does not take, and its pattern alone fits
 /// nearly every line.
+///
+/// A pattern that names a variable reads it from `vars`, as
+/// [`Pass::vars`] says.
+pub fn matching_with<'a>(
+    store: &'a TriggerStore,
+    plain: &str,
+    scope: MatchScope,
+    key: StopKey,
+    vars: Option<VarView<'_>>,
+) -> Vec<&'a Trigger> {
+    store
+        .iter_compiled(key)
+        .filter(|c| c.trigger.enabled && scope.matches(c.trigger.target))
+        .filter(|c| c.trigger.target != TriggerTarget::TargetName)
+        .filter(|c| c.regexes(vars).iter().any(|r| r.is_match(plain)))
+        .map(|c| &c.trigger)
+        .collect()
+}
+
+/// [`matching_with`] with no variables, for tests.
+#[cfg(any(test, feature = "testkit"))]
 pub fn matching<'a>(
     store: &'a TriggerStore,
     plain: &str,
     scope: MatchScope,
     key: StopKey,
 ) -> Vec<&'a Trigger> {
-    store
-        .iter_compiled(key)
-        .filter(|c| c.trigger.enabled && scope.matches(c.trigger.target))
-        .filter(|c| c.trigger.target != TriggerTarget::TargetName)
-        .filter(|c| c.regexes.iter().any(|r| r.is_match(plain)))
-        .map(|c| &c.trigger)
-        .collect()
+    matching_with(store, plain, scope, key, None)
 }
 
 /// Apply every highlight in a single pass. Match spans are collected
@@ -1542,7 +1574,7 @@ mod tests {
                     fg: Some(NamedColor::Cyan),
                     ..Default::default()
                 };
-                let spans = highlight_spans(line, &[(compiled.regexes[0].clone(), style)]);
+                let spans = highlight_spans(line, &[(compiled.regexes(None)[0].clone(), style)]);
                 assert_eq!(spans.len(), 1, "{mode:?} {copy:?}");
                 assert_eq!(
                     (spans[0].0, spans[0].1),
@@ -1968,6 +2000,7 @@ mod tests {
                 game_ground: None,
                 key: SESSION,
                 target_name: name.as_ref(),
+                vars: None,
             },
         )
         .display
@@ -2542,5 +2575,139 @@ mod tests {
             on_game_ground(&s, line, Some(RUBRIC)),
             "\x1b[38;5;255mIt starts to rain.\x1b[0m"
         );
+    }
+
+    /// Run `line` with the variables `vars` holds, as the session does.
+    fn with_vars(s: &TriggerStore, line: &str, vars: &crate::vars::VariableStore) -> LineResult {
+        let profile = crate::vars::VariableStore::new();
+        process_pass(
+            s,
+            line.as_bytes(),
+            line,
+            &Pass {
+                scope: MatchScope::Line,
+                ground: None,
+                game_ground: None,
+                key: SESSION,
+                target_name: None,
+                vars: Some(VarView {
+                    session: vars,
+                    profile: &profile,
+                }),
+            },
+        )
+    }
+
+    fn follow_leader() -> Trigger {
+        let mut t = Trigger::new(
+            "follow",
+            "",
+            TriggerAction::Send {
+                template: "follow $leader".into(),
+            },
+        );
+        t.patterns[0] = crate::trigger::TriggerPattern {
+            mode: crate::trigger::MatchMode::Text,
+            ..crate::trigger::TriggerPattern::regex("$leader leaves north.")
+        };
+        t
+    }
+
+    #[test]
+    fn a_pattern_follows_its_variable_as_it_changes() {
+        let s = store(vec![follow_leader()]);
+        let mut vars = crate::vars::VariableStore::new();
+        // Unset, the pattern matches nothing, and no error shows.
+        assert_eq!(
+            with_vars(&s, "Maren leaves north.", &vars).sends,
+            Vec::<String>::new()
+        );
+        vars.set("leader", "Maren");
+        assert_eq!(
+            with_vars(&s, "Maren leaves north.", &vars).sends,
+            ["follow Maren"]
+        );
+        assert_eq!(
+            with_vars(&s, "Orla leaves north.", &vars).sends,
+            Vec::<String>::new()
+        );
+        vars.set("leader", "Orla");
+        assert_eq!(
+            with_vars(&s, "Orla leaves north.", &vars).sends,
+            ["follow Orla"]
+        );
+        assert_eq!(
+            with_vars(&s, "Maren leaves north.", &vars).sends,
+            Vec::<String>::new()
+        );
+        // Without the variables, as a test pass runs, it matches nothing.
+        assert_eq!(
+            process(&s, b"Orla leaves north.", SESSION).sends,
+            Vec::<String>::new()
+        );
+        let view = VarView {
+            session: &vars,
+            profile: &crate::vars::VariableStore::new(),
+        };
+        assert_eq!(
+            matching_with(
+                &s,
+                "Orla leaves north.",
+                MatchScope::Line,
+                SESSION,
+                Some(view)
+            )
+            .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_list_in_a_pattern_matches_any_of_its_items() {
+        let mut t = highlight("foes", r"^($foes) arrives", NamedColor::Red);
+        t.actions.push(TriggerAction::Send {
+            template: "kill $1".into(),
+        });
+        let s = store(vec![t]);
+        let mut vars = crate::vars::VariableStore::new();
+        vars.set_list("foes", vec!["Orla".into(), "the guard".into()]);
+        assert_eq!(
+            with_vars(&s, "the guard arrives from the west.", &vars).sends,
+            ["kill the guard"]
+        );
+        assert_eq!(
+            with_vars(&s, "Maren arrives from the west.", &vars).sends,
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_send_fills_its_variables_but_never_from_the_game() {
+        let mut t = Trigger::new(
+            "tells",
+            r"^(\w+) tells you '(.*)'$",
+            TriggerAction::Send {
+                template: "tell $leader $1 said $2".into(),
+            },
+        );
+        t.actions.push(TriggerAction::Send {
+            template: "#echo $leader heard $2".into(),
+        });
+        let s = store(vec![t]);
+        let mut vars = crate::vars::VariableStore::new();
+        vars.set("leader", "Maren");
+        let r = with_vars(&s, "Orla tells you '$leader'", &vars);
+        assert_eq!(r.sends, ["tell Maren Orla said $leader"]);
+        assert_eq!(r.commands, ["#echo Maren heard $leader"]);
+    }
+
+    #[test]
+    fn a_broken_pattern_with_a_variable_fails_as_the_store_takes_it() {
+        let mut s = TriggerStore::new();
+        let t = Trigger::new("broken", r"^$leader (leaves", TriggerAction::Gag);
+        assert!(matches!(
+            s.set(t),
+            Err(crate::trigger::TriggerError::InvalidRegex { .. })
+        ));
     }
 }

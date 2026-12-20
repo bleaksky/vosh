@@ -18,17 +18,18 @@
 pub mod action;
 pub mod color;
 pub mod engine;
+mod fill;
 pub mod readable;
 pub mod store;
 pub mod tokens;
 
 pub use action::{HighlightStyle, TriggerAction};
 pub use color::{card_field, HexColor, MarkColor, NamedColor, CARD_TINT, ECHO_TINT};
-pub use engine::{
-    matching, process_on_ground, process_pass, LineMark, LineResult, MatchScope, Pass, TriggerAlert,
-};
 #[cfg(any(test, feature = "testkit"))]
-pub use engine::{process, process_scoped};
+pub use engine::{matching, process, process_on_ground, process_scoped};
+pub use engine::{
+    matching_with, process_pass, LineMark, LineResult, MatchScope, Pass, TriggerAlert,
+};
 pub use store::{
     target_name_regex, MatchMode, Trigger, TriggerError, TriggerPattern, TriggerStore,
     TriggerTarget, TARGET_NAME_MIN,

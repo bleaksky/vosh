@@ -250,8 +250,18 @@ pub(super) fn slash_walk_args(rest: &str) -> Option<&str> {
 /// `#walk` typed, or from a timer, the tick or Lua. A line typed after
 /// it with `;` waits for the walk, expanded the way any typed line is,
 /// with its variables and aliases.
-pub(super) fn slash_walk(profile: &mut Profile, c: &Connection, args: &str) -> InputResult {
-    let args = c.var_view(profile).interpolate(args);
+pub(super) fn slash_walk(
+    profile: &mut Profile,
+    c: &Connection,
+    args: &str,
+    from: super::LineFrom,
+) -> InputResult {
+    // A trigger filled in its variables as it fired.
+    let args = if from.fills_vars() {
+        c.var_view(profile).interpolate(args)
+    } else {
+        args.to_string()
+    };
     let (head, tail) = split_at_separator(&args);
     let rest = match tail {
         Some(tail) => match profile

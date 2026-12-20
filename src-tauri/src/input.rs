@@ -143,6 +143,18 @@ pub(crate) enum LineFrom {
     YourLua,
     /// A plugin through `mud.input`.
     Plugin,
+    /// A `#` command a trigger sends. It runs as your own Lua does, and
+    /// the trigger already filled in its variables, before the text it
+    /// captured went in, so the pipeline fills in none. So text from the
+    /// game never fills a variable.
+    Trigger,
+}
+
+impl LineFrom {
+    /// Whether the pipeline fills in the variables of the line.
+    pub(crate) fn fills_vars(self) -> bool {
+        self != LineFrom::Trigger
+    }
 }
 
 impl LineFrom {
@@ -188,7 +200,7 @@ fn slash_refusal(from: LineFrom, line: &str) -> Option<String> {
         LineFrom::You => None,
         LineFrom::Plugin => (!matches!(cmd, "echo" | "showme"))
             .then(|| format!("Vosh never runs #{cmd} for a plugin.")),
-        LineFrom::YourLua => {
+        LineFrom::YourLua | LineFrom::Trigger => {
             if let Some(command) = kept_from_lua(line) {
                 return Some(format!("Vosh runs {command} only when you type it."));
             }
@@ -609,7 +621,7 @@ fn process_line(
         if let Some(ran) = run_repeat(state, profile, c, rest, from, replaced, lua) {
             return ran;
         }
-        return handle_slash(state, profile, c, rest, replaced, lua);
+        return handle_slash(state, profile, c, rest, from, replaced, lua);
     }
 
     // A bare Enter sends a blank line to the server. MUDs use this to
@@ -666,7 +678,11 @@ fn process_line(
     // Plain input. Interpolate variables, then expand aliases, then encode.
     // An alias that runs Lua runs its body where it stands, so what the
     // body sends goes out in the order you typed the line.
-    let interpolated = c.var_view(profile).interpolate(trimmed);
+    let interpolated = if from.fills_vars() {
+        c.var_view(profile).interpolate(trimmed)
+    } else {
+        trimmed.to_string()
+    };
     let steps = match profile
         .aliases
         .expand_line_full(&interpolated, &c.plugin_aliases, c.stop_key)

@@ -4,7 +4,7 @@
 //! theme's terminal background here, through
 //! `ipc::terminal::highlight_ground_set`, on every theme change, and the
 //! session hands it to the trigger engine with each line it runs
-//! (`vosh_automation::trigger::process_on_ground`). The engine lifts each
+//! (`vosh_automation::trigger::process_pass`). The engine lifts each
 //! fixed color a trigger paints, a true color or a 256 color past the 16,
 //! until it reads on that ground. While the switch is off, and before the
 //! page reports, there is no ground, and trigger colors draw as you set

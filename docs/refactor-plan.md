@@ -2767,6 +2767,20 @@ The card keeps one size while you edit, 880 wide and 660 high, less in a short w
 
 Your first try in the dev window found two things. A click left the editor selecting as the pointer moved, because the card stopped the mouseup before the window heard it, and the editor now listens in the capture phase. The chips and tags now use your terminal font, as the text you type does. P1 passed your check in the dev window on December 19 and went into main that day.
 
+#### December 19. T2, variables in trigger patterns and sends
+
+You approved T2 on December 19, after the check of the open notes in this plan found `$variable` in a pattern proposed on December 10 and never built. A pattern ignored your variables. In Regex a `$leader` was the end of the line and a word, so it never matched, and in Text and Starts with it matched the text `$leader`. A send ignored them too. Its template went through the regex expand, which made every `$name` that named no group empty, so `kill $target` sent `kill`.
+
+A pattern that names a variable, as `$leader leaves north.`, matches with the value the variable holds as each line comes in, read from the session and then the profile as a line you type reads them. A change to the variable moves the trigger with no edit. A list matches any of its items, the longest first, and `$foes[1]`, `$foes[-1]` and `$foes[#]` match one item or the count. A value matches as plain text in all three modes. A variable that is unset or empty, a list with no items and an item past the end match nothing. In Regex a `$` before a letter, `_` or `{` names a variable, since the end of a line there could never match, and any other `$`, a `\$` and a `$` inside `[ ]` keep their meaning. In Text and Starts with, `$$` is one `$` of the line, in a pattern with no variable too.
+
+`crates/automation/src/trigger/fill.rs` holds the rules. The store checks a pattern that names a variable as it takes it, with each variable as a word, so a broken regex still fails at Save. It builds the regex as lines come in and builds it again only when a value it reads changes. A trigger with no such pattern reads its regexes as before, with no copy. `Pass` and `matching_with` take the variables, and the session passes them on every line, on the prompt and for the names of the Line triggers your prompt hides.
+
+A send fills in its variables when the trigger fires, before the captures go in, so the text of the game never fills one. A group number or the name of a group of the pattern stays for its capture, so a group wins over a variable of its name. A value's own `$` stays a `$`. A name that is no variable stays as written, as in a line you type, where the expand made it empty before. A `#` command a send holds runs as `LineFrom::Trigger`, with the rights of your own Lua. The trigger filled its variables, so the pipeline fills none in a plain line, `#echo`, `#walk`, `#delay` or `#loop`. Before, a captured `$name` in `#5 say $1` filled from your variables when it ran.
+
+The Pattern row in Settings says which variables the main pattern uses, and that it matches nothing while one is empty. Help 3.2 and 3.5 and the `#help` list say how a pattern and a send use variables.
+
+Where it departs, for you to check. A Replace template still reads only captures, as the approval named patterns and sends. Lua triggers made with `mud.trigger` match their pattern as written, since their function can read any variable. The CMUD import still reports an `@name` in a pattern as one Vosh cannot read, though `$name` now does that job. A test holds that no pattern or send a preset ships names a variable, so every preset matches and sends what it did.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
