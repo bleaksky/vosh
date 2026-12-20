@@ -1115,14 +1115,10 @@ body.is-arranging-drag * {
   height: 14px;
 }
 
-/* Points past the max, after a small gap, in yellow. */
+/* Points past the max, right after it, in yellow. */
 .pane-stats-segs > i.is-over {
   background: var(--warn);
   opacity: 1;
-}
-
-.pane-stats-segs > i:not(.is-over) + i.is-over {
-  margin-left: 3px;
 }
 
 .pane-stats-segs.is-share {
