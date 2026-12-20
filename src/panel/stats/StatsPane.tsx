@@ -147,15 +147,20 @@ function Luck({ bar, of, look }: { bar: number; of: number; look: 'pips' | 'diam
   );
 }
 
-/** What spells and gear do to a stat, as the mockup marks it: `▲2`
- *  for what they add, points past the max included, or `▼2` for what
- *  they take away, with its tone. Null when they do nothing. */
-function shift(s: StatValue): { text: string; tone: string } | null {
+/** What spells and gear do to a stat: what they add, points past the
+ *  max included, or what they take away. Null when they do nothing. */
+function shift(s: StatValue): { up: boolean; n: number } | null {
   const up = s.cur - s.perm + s.over;
-  if (up > 0) return { text: `▲${up}`, tone: ' is-up' };
-  if (s.cur < s.perm) return { text: `▼${s.perm - s.cur}`, tone: ' is-down' };
+  if (up > 0) return { up: true, n: up };
+  if (s.cur < s.perm) return { up: false, n: s.perm - s.cur };
   return null;
 }
+
+/** A shift as Readout and Tiles mark it, `▲2` or `▼2`. */
+const caret = (m: { up: boolean; n: number }) => `${m.up ? '▲' : '▼'}${m.n}`;
+
+/** A shift's tone in Readout and Tiles. */
+const caretTone = (m: { up: boolean }) => (m.up ? ' is-up' : ' is-down');
 
 /** A save's bar, from the center: left as it helps you and right in red
  *  as it hurts, against the largest save. */
@@ -227,7 +232,7 @@ function Rows({ stats }: { stats: Stats }) {
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
-  const most = Math.max(10, ...saves.map(({ v }) => Math.abs(v)));
+  const most = Math.max(15, ...saves.map(({ v }) => Math.abs(v)));
   // Every number shows on its row, so the pointer reads them only once
   // the pane is too narrow for them all.
   const tip = (text: string | undefined) => (bare ? text : undefined);
@@ -247,8 +252,8 @@ function Rows({ stats }: { stats: Stats }) {
               </span>
               <SplitMeter s={s} />
               <span className={`pane-stats-row-value${toneClass(statTone(s))}`}>{s.cur}</span>
-              <span className={`pane-stats-row-aux${move?.tone ?? ''}`}>
-                {move ? move.text : `/ ${s.max}`}
+              <span className="pane-stats-row-aux">
+                {move ? `${move.up ? '+' : '−'}${move.n}` : `/ ${s.max}`}
               </span>
             </li>
           );
@@ -276,7 +281,7 @@ function Rows({ stats }: { stats: Stats }) {
                   Hitroll
                 </span>
                 {hitrollPct === null ? <span /> : <ShareMeter pct={hitrollPct} tone="" />}
-                <span className="pane-stats-row-value">{hitroll}</span>
+                <span className="pane-stats-row-value is-bright">{hitroll}</span>
                 <span className="pane-stats-row-aux">
                   {hitrollPct === null ? '' : `${hitrollPct}%`}
                 </span>
@@ -287,7 +292,7 @@ function Rows({ stats }: { stats: Stats }) {
                 <span className="pane-stats-row-name" data-fit="">
                   Damroll
                 </span>
-                <span className="pane-stats-row-value">{damroll}</span>
+                <span className="pane-stats-row-value is-bright">{damroll}</span>
               </li>
             )}
           </ul>
@@ -305,10 +310,8 @@ function Rows({ stats }: { stats: Stats }) {
                     {ARMOR_NAMES[k]}
                   </span>
                   {pct === null ? <span /> : <ShareMeter pct={pct} tone={tone} />}
-                  <span className="pane-stats-row-value">{signed(ac)}</span>
-                  <span className={`pane-stats-row-aux${tone}`}>
-                    {pct === null ? '' : `${pct}%`}
-                  </span>
+                  <span className="pane-stats-row-value is-bright">{signed(ac)}</span>
+                  <span className="pane-stats-row-aux">{pct === null ? '' : `${pct}%`}</span>
                 </li>
               );
             })}
@@ -405,7 +408,9 @@ function Readout({ stats }: { stats: Stats }) {
               <StatSegments s={s} />
               <span className={`pane-stats-readout-value${tone}`}>{s.cur}</span>
               <span className="pane-stats-readout-max">/{s.max}</span>
-              <span className={`pane-stats-readout-move${move?.tone ?? ''}`}>{move?.text}</span>
+              <span className={`pane-stats-readout-move${move ? caretTone(move) : ''}`}>
+                {move && caret(move)}
+              </span>
             </li>
           );
         })}
@@ -513,7 +518,7 @@ function Tiles({ stats }: { stats: Stats }) {
               <span className="pane-stats-tile-label">{STAT_SHORT[k]}</span>
               <span className={`pane-stats-tile-figure${tone}`}>{s.cur}</span>
               <span className={`pane-stats-tile-small${s.cur < s.perm ? tone : ''}`}>
-                {move ? `${move.text} ` : ''}/{s.max}
+                {move ? `${caret(move)} ` : ''}/{s.max}
               </span>
               <span className="pane-stats-line" aria-hidden="true">
                 <span

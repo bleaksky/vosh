@@ -731,9 +731,10 @@ body.is-arranging-drag * {
 .pane-stats-caption {
   margin: 0;
   padding: round(10px * var(--mud-scale), 1px) 12px round(4px * var(--mud-scale), 1px) 18px;
-  font-size: round(10px * var(--mud-scale), 1px);
-  line-height: round(12px * var(--mud-scale), 1px);
-  font-weight: 600;
+  font-size: round(11px * var(--mud-scale), 1px);
+  line-height: round(14px * var(--mud-scale), 1px);
+  font-weight: 400;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--tertiary);
 }
@@ -750,7 +751,7 @@ body.is-arranging-drag * {
   width: 10px;
   height: 8px;
   border-radius: 2px;
-  background: color-mix(in oklab, var(--secondary) 18%, transparent);
+  background: color-mix(in oklab, var(--secondary) 16%, transparent);
 }
 
 .pane-stats-luck.is-pips > i.is-lit {
@@ -774,7 +775,7 @@ body.is-arranging-drag * {
   width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: color-mix(in oklab, var(--secondary) 18%, transparent);
+  background: color-mix(in oklab, var(--secondary) 16%, transparent);
 }
 
 .pane-stats-fill {
@@ -799,7 +800,7 @@ body.is-arranging-drag * {
 .pane-stats-rows {
   --stats-name-w: round(92px * var(--mud-scale), 1px);
   --stats-value-w: round(34px * var(--mud-scale), 1px);
-  --stats-aux-w: round(30px * var(--mud-scale), 1px);
+  --stats-aux-w: round(36px * var(--mud-scale), 1px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -864,10 +865,15 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-row-aux {
-  text-align: right;
-  font-size: round(11px * var(--mud-scale), 1px);
+  font-size: round(12px * var(--mud-scale), 1px);
   white-space: nowrap;
   color: var(--tertiary);
+}
+
+/* Hitroll, damroll and armor read in the bright tint, as the mockup
+   drew them. */
+.pane-stats-row-value.is-bright {
+  color: var(--stats-bright);
 }
 
 /* A stat's bar, split into what you trained, what spells and gear raise
@@ -897,12 +903,12 @@ body.is-arranging-drag * {
   background: var(--stats-bright);
 }
 
+:root[data-text-glow][data-panel-glow] .pane-stats-part.is-raised {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--secondary) 55%, transparent);
+}
+
 .pane-stats-part.is-lowered {
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--warn) 85%, transparent) 0 2px,
-    transparent 2px 4px
-  );
+  background: repeating-linear-gradient(135deg, var(--warn) 0 2px, transparent 2px 4px);
 }
 
 .pane-stats-part.is-over {

@@ -58,8 +58,8 @@ describe('Rows', () => {
     const html = draw('rows');
     // Str 22 trained to 20 with 1 past the max, Wis 15 trained to 17,
     // Int 18 as trained.
-    expect(html).toMatch(/is-up">22<\/span><span class="pane-stats-row-aux is-up">▲3</);
-    expect(html).toMatch(/is-down">15<\/span><span class="pane-stats-row-aux is-down">▼2</);
+    expect(html).toMatch(/is-up">22<\/span><span class="pane-stats-row-aux">\+3</);
+    expect(html).toMatch(/is-down">15<\/span><span class="pane-stats-row-aux">−2</);
     expect(html).toContain('>18</span><span class="pane-stats-row-aux">/ 20<');
   });
 
@@ -79,9 +79,10 @@ describe('Rows', () => {
 
   it('draws saves from the center, left as they help and right as they hurt', () => {
     const html = draw('rows');
-    // Spell at −12 is the largest save, so it fills the left half.
-    expect(html).toContain('class="pane-stats-part is-for" style="left:0.0%;width:50.0%"');
-    expect(html).toContain('class="pane-stats-part is-against" style="left:50.0%;width:8.3%"');
+    // Saves draw against 15 at least, so Spell at −12 fills most of the
+    // left half, as the mockup drew it.
+    expect(html).toContain('class="pane-stats-part is-for" style="left:10.0%;width:40.0%"');
+    expect(html).toContain('class="pane-stats-part is-against" style="left:50.0%;width:6.7%"');
     expect(html.match(/class="pane-stats-center"/g)).toHaveLength(5);
   });
 });
@@ -107,7 +108,7 @@ describe('Readout', () => {
   it('marks a maxed stat with a wasted point as raised by one, in every style', () => {
     const dex = parseStats({ dex: { cur: 25, perm: 25, max: 25, over: 1 } }) as Stats;
     expect(draw('readout', dex)).toMatch(/<span class="pane-stats-readout-move is-up">▲1<\/span>/);
-    expect(draw('rows', dex)).toMatch(/<span class="pane-stats-row-aux is-up">▲1<\/span>/);
+    expect(draw('rows', dex)).toMatch(/<span class="pane-stats-row-aux">\+1<\/span>/);
     expect(draw('tiles', dex)).toContain('▲1 /25');
   });
 
