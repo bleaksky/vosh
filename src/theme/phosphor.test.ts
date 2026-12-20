@@ -31,6 +31,21 @@ describe('phosphor', () => {
     }
   });
 
+  it('draws red and yellow in the glow too when you turn Keep red and yellow off', () => {
+    for (const { glow } of PHOSPHOR_PRESETS) {
+      const p = phosphorPalette(glow, false);
+      const bg = parseHex(p.background)!;
+      expect(p.red).not.toBe('#ff5f56');
+      expect(p.yellow).not.toBe('#ffd23f');
+      // Each takes the glow's hue, and still reads on the ground.
+      for (const slot of ['red', 'yellow', 'brightRed', 'brightYellow'] as const) {
+        expect(Math.abs(glowHue(p[slot]) - glowHue(glow))).toBeLessThanOrEqual(2);
+        expect(contrast(parseHex(p[slot])!, bg)).toBeGreaterThan(4.5);
+      }
+      expect(p.green).toBe(phosphorPalette(glow).green);
+    }
+  });
+
   it('keeps a glow as hex and turns the dial into a glow and back', () => {
     expect(normalizePhosphorGlow('#FFB000')).toBe('#ffb000');
     expect(normalizePhosphorGlow('#ffb00')).toBe(DEFAULT_PHOSPHOR_GLOW);

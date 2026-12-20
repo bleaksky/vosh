@@ -473,6 +473,7 @@ fn full_ui() -> UiConfig {
         phosphor_glow: "#ffb000".into(),
         text_glow: "soft".into(),
         scan_lines: true,
+        phosphor_red_yellow: false,
         tick_count: "down_past_zero".into(),
         game_time: "12h".into(),
         affects_style: "chips".into(),

@@ -6,6 +6,7 @@ import {
   PHOSPHOR_ID,
   PHOSPHOR_PRESETS,
   setPhosphorGlow,
+  setPhosphorRedYellow,
 } from '../../theme/phosphor';
 import type { UpdateConfig } from '../useSettingsAutoSave';
 import { ColorField, Row, Section, Segmented, Toggle } from '../../ui';
@@ -24,6 +25,8 @@ export function GlowSection({ config, update }: GlowProps) {
   const glow = config.phosphor_glow;
   // This window draws the Phosphor tile and its own chrome in the glow.
   useEffect(() => setPhosphorGlow(glow), [glow]);
+  const keep = config.phosphor_red_yellow;
+  useEffect(() => setPhosphorRedYellow(keep), [keep]);
   const pick = (value: string) => update({ phosphor_glow: value }, { now: true });
   const onPhosphor = config.theme === PHOSPHOR_ID;
   return (
@@ -33,7 +36,9 @@ export function GlowSection({ config, update }: GlowProps) {
         label="Glow color"
         description={
           onPhosphor
-            ? 'The Phosphor theme shows all text in this color. Red and yellow stay for danger and warnings.'
+            ? keep
+              ? 'The Phosphor theme shows all text in this color. Red and yellow stay for danger and warnings.'
+              : 'The Phosphor theme shows all text in this color, red and yellow too.'
             : 'The Phosphor theme shows all text in this color. Select Phosphor in the gallery to use it.'
         }
       >
@@ -64,6 +69,16 @@ export function GlowSection({ config, update }: GlowProps) {
           />
           <ColorField value={glow} onChange={(value) => value && pick(value)} width={120} />
         </div>
+      </Row>
+      <Row
+        anchor="red-yellow"
+        label="Keep red and yellow"
+        description="Red and yellow keep their own colors, so low health and warnings stand out. Turn this off to show them in the glow color too."
+      >
+        <Toggle
+          checked={keep}
+          onChange={(on) => update({ phosphor_red_yellow: on }, { now: true })}
+        />
       </Row>
       <Row
         anchor="text-glow"

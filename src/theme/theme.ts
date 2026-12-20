@@ -41,7 +41,12 @@ import { createStore } from '../stores/store';
 import { tokensToCssVars, type Appearance } from './chrome';
 import { parseHex, toHex, toRgba } from './color';
 import { toColorVision, type ColorVision } from './gameFit';
-import { onPhosphorGlowChanged, PHOSPHOR_ID } from './phosphor';
+import {
+  onPhosphorGlowChanged,
+  PHOSPHOR_ID,
+  setPhosphorGlow,
+  setPhosphorRedYellow,
+} from './phosphor';
 import {
   bootPaintPhase,
   bootPaintSide,
@@ -309,12 +314,21 @@ export interface ThemePrefsOptions {
 /** Remember the theme fields, show the theme they resolve to, and follow
  *  the OS or the game while Switch themes says so. Returns the id it
  *  applied. A whole UiConfig also brings the color vision the window
- *  paints for. */
+ *  paints for, and the glow color and Keep red and yellow of Phosphor,
+ *  so a window that opens on Phosphor draws in your glow at once. */
 export function applyThemePrefs(
-  prefs: ThemePrefs & { color_vision?: unknown },
+  prefs: ThemePrefs & {
+    color_vision?: unknown;
+    phosphor_glow?: unknown;
+    phosphor_red_yellow?: unknown;
+  },
   options: ThemePrefsOptions = {},
 ): string {
   if (prefs.color_vision !== undefined) visionStore.set(toColorVision(prefs.color_vision));
+  if (prefs.phosphor_glow !== undefined) setPhosphorGlow(prefs.phosphor_glow);
+  if (typeof prefs.phosphor_red_yellow === 'boolean') {
+    setPhosphorRedYellow(prefs.phosphor_red_yellow);
+  }
   themePrefs = themePrefsOf(prefs);
   if (options.broadcastFlips !== undefined) broadcastFlips = options.broadcastFlips;
   const follow = themeFollowOf(themePrefs);

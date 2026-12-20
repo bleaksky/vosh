@@ -82,6 +82,7 @@ export function normalizePhosphorGlow(raw: unknown): string {
 }
 
 let glowNow = DEFAULT_PHOSPHOR_GLOW;
+let redYellowNow = true;
 let paletteNow: XtermPalette | null = null;
 const glowListeners = new Set<() => void>();
 
@@ -100,7 +101,17 @@ export function setPhosphorGlow(raw: unknown): void {
   for (const listener of glowListeners) listener();
 }
 
-/** Hear each new glow. Returns the call that stops listening. */
+/** Keep red and yellow as their own colors, or draw them in the glow
+ *  too, from the Keep red and yellow setting. Listeners hear a change. */
+export function setPhosphorRedYellow(keep: boolean): void {
+  if (keep === redYellowNow) return;
+  redYellowNow = keep;
+  paletteNow = null;
+  for (const listener of glowListeners) listener();
+}
+
+/** Hear each new glow, and each change to Keep red and yellow. Returns
+ *  the call that stops listening. */
 export function onPhosphorGlowChanged(listener: () => void): () => void {
   glowListeners.add(listener);
   return () => {
@@ -109,14 +120,16 @@ export function onPhosphorGlowChanged(listener: () => void): () => void {
 }
 
 /** The palette of Phosphor in the glow it draws in now. The same object
- *  until the glow moves. */
+ *  until the glow or Keep red and yellow changes. */
 export function phosphorPaletteNow(): XtermPalette {
-  paletteNow ??= phosphorPalette(glowNow);
+  paletteNow ??= phosphorPalette(glowNow, redYellowNow);
   return paletteNow;
 }
 
-/** The palette of Phosphor in `glow`. */
-export function phosphorPalette(glow: string): XtermPalette {
+/** The palette of Phosphor in `glow`. Red and yellow keep their own
+ *  colors for danger and warnings, unless `keepRedYellow` is false, which
+ *  draws them as strengths of the glow too, yellow the brightest. */
+export function phosphorPalette(glow: string, keepRedYellow = true): XtermPalette {
   const { h, s } = toHsl(parseHex(glow) ?? parseHex(DEFAULT_PHOSPHOR_GLOW)!);
   // A gray glow has no hue to tint with, so it stays gray.
   const sat = Math.min(1, s);
@@ -129,17 +142,17 @@ export function phosphorPalette(glow: string): XtermPalette {
     selectionBackground: at(0.24, 0.6),
     selectionForeground: at(0.94),
     black: at(0.14, 0.4),
-    red: '#ff5f56',
+    red: keepRedYellow ? '#ff5f56' : at(0.7),
     green: at(0.68),
-    yellow: '#ffd23f',
+    yellow: keepRedYellow ? '#ffd23f' : at(0.88),
     blue: at(0.56),
     magenta: at(0.62),
     cyan: at(0.72),
     white: at(0.76),
     brightBlack: at(0.4, 0.4),
-    brightRed: '#ff8a80',
+    brightRed: keepRedYellow ? '#ff8a80' : at(0.78),
     brightGreen: at(0.82),
-    brightYellow: '#ffe680',
+    brightYellow: keepRedYellow ? '#ffe680' : at(0.94),
     brightBlue: at(0.7),
     brightMagenta: at(0.76),
     brightCyan: at(0.86),

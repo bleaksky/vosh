@@ -248,6 +248,13 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'glow', 'glow-color'),
   },
   {
+    label: 'Keep red and yellow',
+    description:
+      'Red and yellow keep their own colors, so low health and warnings stand out. Turn this off to show them in the glow color too.',
+    keywords: 'phosphor monochrome mono one color all colors danger warning red yellow',
+    target: at('theme', 'glow', 'red-yellow'),
+  },
+  {
     label: 'Text glow',
     description:
       'Puts a soft light around the text in the terminal, the panel and the status line.',

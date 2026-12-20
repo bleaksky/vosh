@@ -9,22 +9,26 @@ export interface PhosphorLook {
   glow: string;
   text_glow: TextGlow;
   scan_lines: boolean;
+  /** Red and yellow keep their own colors in Phosphor. */
+  red_yellow: boolean;
 }
 
 export const DEFAULT_PHOSPHOR_LOOK: PhosphorLook = {
   glow: DEFAULT_PHOSPHOR_GLOW,
   text_glow: 'off',
   scan_lines: false,
+  red_yellow: true,
 };
 
 /** The look a config holds. */
 export function phosphorLookOf(
-  config: Pick<UiConfig, 'phosphor_glow' | 'text_glow' | 'scan_lines'>,
+  config: Pick<UiConfig, 'phosphor_glow' | 'text_glow' | 'scan_lines' | 'phosphor_red_yellow'>,
 ): PhosphorLook {
   return {
     glow: config.phosphor_glow,
     text_glow: config.text_glow,
     scan_lines: config.scan_lines,
+    red_yellow: config.phosphor_red_yellow,
   };
 }
 
@@ -35,6 +39,7 @@ export function normalizePhosphorLook(raw: unknown): PhosphorLook {
     glow: normalizePhosphorGlow(r.glow),
     text_glow: normalizeTextGlow(r.text_glow),
     scan_lines: r.scan_lines === true,
+    red_yellow: r.red_yellow !== false,
   };
 }
 

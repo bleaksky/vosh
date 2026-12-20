@@ -726,6 +726,11 @@ pub(crate) struct UiConfig {
     /// Off by default, and written only while on.
     #[serde(default, skip_serializing_if = "is_false")]
     pub scan_lines: bool,
+    /// Phosphor keeps red and yellow as their own colors, for danger and
+    /// warnings. Off draws every color in the glow color. On by default,
+    /// and written only while off.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub phosphor_red_yellow: bool,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1938,6 +1943,7 @@ impl Default for UiConfig {
             phosphor_glow: default_phosphor_glow(),
             text_glow: default_text_glow(),
             scan_lines: false,
+            phosphor_red_yellow: true,
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -4105,6 +4111,18 @@ name = "haste"
         assert!(file("ledger").contains("stats_style = \"ledger\""));
         assert_eq!(file("sheet"), ProfileConfig::default().to_toml().unwrap());
         assert_eq!(super::coerce_stats_style("tall".into()), "sheet");
+    }
+
+    #[test]
+    fn keep_red_and_yellow_is_on_until_you_turn_it_off() {
+        let mut ui = UiConfig::default();
+        assert!(ui.phosphor_red_yellow);
+        assert!(!ProfileConfig::default()
+            .to_toml()
+            .unwrap()
+            .contains("phosphor_red_yellow"));
+        ui.phosphor_red_yellow = false;
+        assert!(!through_toml(&ui).phosphor_red_yellow);
     }
 
     #[test]

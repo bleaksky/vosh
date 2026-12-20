@@ -34,6 +34,7 @@ import { useProfileOf } from '../stores/session/sessionsStore';
 import { applyThemePrefs, subscribeThemePrefs } from '../theme/theme';
 import { customToAppTheme, resolveThemeTerminalColors, setCustomThemes } from '../theme/themes';
 import { DEFAULT_FONT_FAMILY } from './useUiConfigFollow';
+import { subscribePhosphorLookChanged } from '../ipc/phosphorLook';
 
 /** What the snoop terminals draw with. */
 export interface SnoopLook {
@@ -105,6 +106,7 @@ export function useSnoopWindowLook(session: number): SnoopLook {
   useTauriEvent(subscribeBaseAnsiChanged, follow);
   useTauriEvent(subscribeFitGameColorsChanged, follow);
   useTauriEvent(subscribeColorVisionChanged, follow);
+  useTauriEvent(subscribePhosphorLookChanged, follow);
 
   return {
     fontFamily,

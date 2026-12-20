@@ -116,6 +116,7 @@
     "phosphor_glow": "#ffb000",
     "text_glow": "soft",
     "scan_lines": true,
+    "phosphor_red_yellow": false,
     "tick_count": "down",
     "game_time": "12h",
     "affects_style": "chips",
