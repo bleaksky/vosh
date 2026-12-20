@@ -1232,7 +1232,7 @@ pub(crate) fn coerce_panel_side(value: String) -> String {
 
 /// The ways the Stats pane draws. Anything else saves as the default,
 /// the score sheet.
-pub(crate) const STATS_STYLES: [&str; 3] = ["sheet", "rows", "ledger"];
+pub(crate) const STATS_STYLES: [&str; 4] = ["sheet", "rows", "ledger", "bars"];
 
 fn default_stats_style() -> String {
     "sheet".to_string()

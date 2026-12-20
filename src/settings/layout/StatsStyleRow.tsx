@@ -15,6 +15,7 @@ const DESCRIPTIONS: Readonly<Record<StatsStyle, string>> = {
   rows: 'A row for each number, with a small meter next to your stats, your armor and your hitroll.',
   ledger:
     'Large numbers under small captions, as in the Ledger vitals, with a line under each stat.',
+  bars: 'Rows with a wide bar for each stat. Green shows what gear and spells add, red stripes what they take away, and yellow the points past the max.',
 };
 
 const OPTIONS: readonly SegmentedOption<StatsStyle>[] = STATS_STYLES.map((value) => ({

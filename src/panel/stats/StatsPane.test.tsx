@@ -11,11 +11,11 @@ vi.mock('@tauri-apps/api/event', () => ({
 }));
 
 const STATS = parseStats(aabahranPacket('char-stats.gmcp').data) as Stats;
-const draw = (style: 'sheet' | 'rows' | 'ledger', stats: Stats = STATS) =>
+const draw = (style: 'sheet' | 'rows' | 'ledger' | 'bars', stats: Stats = STATS) =>
   renderToStaticMarkup(<StatsBody stats={stats} style={style} />);
 
 describe('the Stats pane', () => {
-  for (const style of ['sheet', 'rows', 'ledger'] as const) {
+  for (const style of ['sheet', 'rows', 'ledger', 'bars'] as const) {
     describe(style, () => {
       it('shows every number on the score sheet', () => {
         const html = draw(style);
@@ -60,5 +60,29 @@ describe('the Stats pane', () => {
   it('lays out armor in two columns or one, so no kind sits alone', () => {
     const at = panelCss.indexOf('.pane-stats-ledger.is-armor {');
     expect(panelCss.slice(at, panelCss.indexOf('}', at))).toContain('(100% - 12px) / 2');
+  });
+});
+
+describe('Split bars', () => {
+  it('draws Rows with a split bar for each stat', () => {
+    const html = draw('bars');
+    expect(html).toContain('class="pane-stats-rows is-split"');
+    expect(html.match(/class="pane-stats-meter is-split"/g)).toHaveLength(5);
+    expect(html).toContain('class="pane-stats-part is-trained"');
+  });
+
+  it('marks what spells lower in red stripes and the points past the max in yellow', () => {
+    const stats: Stats = {
+      ...STATS,
+      stats: {
+        ...STATS.stats,
+        str: { cur: 25, perm: 24, max: 25, over: 3 },
+        wis: { cur: 18, perm: 22, max: 25, over: 0 },
+      },
+    };
+    const html = draw('bars', stats);
+    expect(html).toContain('class="pane-stats-part is-over" style="left:88.0%;width:12.0%"');
+    expect(html).toContain('class="pane-stats-max" style="left:88.0%"');
+    expect(html).toContain('class="pane-stats-part is-lowered" style="left:68.2%;width:18.2%"');
   });
 });

@@ -467,9 +467,11 @@ export function normalizePanelSide(raw: unknown): PanelSide {
 
 /** The ways the Stats pane draws. `sheet`, the default, lays the
  *  numbers out in two columns as `score` does, `rows` gives each one a
- *  row with a small meter, and `ledger` draws big figures with a line
- *  under each stat. */
-export const STATS_STYLES = ['sheet', 'rows', 'ledger'] as const;
+ *  row with a small meter, `ledger` draws big figures with a line
+ *  under each stat, and `bars` gives each stat a wide bar split into
+ *  what you trained, what spells and gear raise or lower, and the part
+ *  past the max. */
+export const STATS_STYLES = ['sheet', 'rows', 'ledger', 'bars'] as const;
 export type StatsStyle = (typeof STATS_STYLES)[number];
 
 /** Read a stored or broadcast Stats pane style. Anything unknown is the

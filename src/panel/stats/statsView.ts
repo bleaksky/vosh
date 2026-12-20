@@ -14,6 +14,7 @@ export const STATS_STYLE_LABELS: Readonly<Record<StatsStyle, string>> = {
   sheet: 'Score sheet',
   rows: 'Rows',
   ledger: 'Ledger',
+  bars: 'Split bars',
 };
 
 /** The pane menu's style choices, checked on `style`. */
@@ -94,6 +95,35 @@ function fromThree(value: number, max: number): number {
 /** A stat meter's fill, the stat in use from 3 toward its max. */
 export function statFill(s: StatValue): number {
   return fromThree(s.cur, s.max);
+}
+
+/** The parts of a split bar, each a percent of the bar from 3, the
+ *  lowest a stat goes, to the max and on past it by the points that
+ *  count for nothing. `trained` runs from the start to what you trained
+ *  or to the stat in use, whichever is lower. `raised` follows it while
+ *  spells and gear put the stat above what you trained, and `lowered`
+ *  while they put it below. `over` starts at `maxAt`, the max. */
+export interface SplitParts {
+  trained: number;
+  raised: number;
+  lowered: number;
+  maxAt: number;
+  over: number;
+}
+
+export function splitParts(s: StatValue): SplitParts {
+  const span = s.max - 3 + s.over;
+  if (span <= 0) return { trained: 100, raised: 0, lowered: 0, maxAt: 100, over: 0 };
+  const at = (v: number) => (100 * Math.min(s.max, Math.max(3, v)) - 300) / span;
+  const cur = at(s.cur);
+  const perm = at(s.perm);
+  return {
+    trained: Math.min(cur, perm),
+    raised: Math.max(0, cur - perm),
+    lowered: Math.max(0, perm - cur),
+    maxAt: at(s.max),
+    over: (100 * s.over) / span,
+  };
 }
 
 /** Where a stat meter marks what you trained. */

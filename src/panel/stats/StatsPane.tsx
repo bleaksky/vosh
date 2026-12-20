@@ -24,6 +24,7 @@ import {
   saveTitle,
   saveTone,
   signed,
+  splitParts,
   statFill,
   statTitle,
   statTone,
@@ -43,6 +44,11 @@ import {
 // save above zero red, as the score sheet does. A stat meter fills from
 // 3, the lowest a stat goes, to its max, with a tick where you trained
 // it. `^1` marks points past the max, which count for nothing.
+//
+// Split bars draws Rows with a wide bar for each stat. The bar holds
+// what you trained, then what spells and gear raise in green or what
+// they lower in red stripes, then a yellow block past a mark at the max
+// for the points that count for nothing.
 //
 // Each style gives way as the pane narrows (useGiveWay), before the
 // frame paints, until nothing is cut. Rows drops its meters and writes
@@ -74,6 +80,7 @@ export function StatsPane() {
  *  test. */
 export function StatsBody({ stats, style }: { stats: Stats; style: StatsStyle }) {
   if (style === 'rows') return <Rows stats={stats} />;
+  if (style === 'bars') return <Rows stats={stats} split />;
   if (style === 'ledger') return <Ledger stats={stats} />;
   return <Sheet stats={stats} />;
 }
@@ -158,6 +165,27 @@ function StatMeter({ s }: { s: StatValue }) {
   );
 }
 
+/** A stat's split bar: trained, raised or lowered, and past the max. */
+function SplitMeter({ s }: { s: StatValue }) {
+  const p = splitParts(s);
+  const part = (kind: string, left: number, width: number) =>
+    width > 0 && (
+      <span
+        className={`pane-stats-part is-${kind}`}
+        style={{ left: `${left.toFixed(1)}%`, width: `${width.toFixed(1)}%` }}
+      />
+    );
+  return (
+    <span className="pane-stats-meter is-split" aria-hidden="true">
+      {part('trained', 0, p.trained)}
+      {part('raised', p.trained, p.raised)}
+      {part('lowered', p.trained, p.lowered)}
+      {part('over', p.maxAt, p.over)}
+      {p.over > 0 && <span className="pane-stats-max" style={{ left: `${p.maxAt.toFixed(1)}%` }} />}
+    </span>
+  );
+}
+
 function ShareMeter({ pct, tone }: { pct: number; tone: string }) {
   return (
     <span className="pane-stats-meter" aria-hidden="true">
@@ -168,11 +196,13 @@ function ShareMeter({ pct, tone }: { pct: number; tone: string }) {
 
 /* ── Rows ──────────────────────────────────────────────────────────── */
 
-function Rows({ stats }: { stats: Stats }) {
+function Rows({ stats, split = false }: { stats: Stats; split?: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const level = useGiveWay(ref, 2, useWidthKey(stats), anyCut);
   const bare = level > 0;
-  const list = `pane-stats-rows${bare ? ' is-bare' : ''}${level > 1 ? ' is-tight' : ''}`;
+  const list = `pane-stats-rows${split ? ' is-split' : ''}${bare ? ' is-bare' : ''}${
+    level > 1 ? ' is-tight' : ''
+  }`;
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
@@ -188,7 +218,7 @@ function Rows({ stats }: { stats: Stats }) {
                 {bare ? STAT_SHORT[k] : STAT_NAMES[k]}
                 <Over over={s.over} className="pane-stats-row-note is-warn" />
               </span>
-              <StatMeter s={s} />
+              {split ? <SplitMeter s={s} /> : <StatMeter s={s} />}
               <span className={`pane-stats-row-value${toneClass(statTone(s))}`}>{s.cur}</span>
               <span className="pane-stats-row-aux">/ {s.max}</span>
             </li>

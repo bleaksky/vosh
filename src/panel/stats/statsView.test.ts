@@ -8,6 +8,7 @@ import {
   statFill,
   statTitle,
   statTone,
+  splitParts,
   statsStyleChoices,
   trainedAt,
 } from './statsView';
@@ -65,6 +66,37 @@ describe('the Stats pane numbers', () => {
       { value: 'sheet', label: 'Score sheet', checked: false },
       { value: 'rows', label: 'Rows', checked: true },
       { value: 'ledger', label: 'Ledger', checked: false },
+      { value: 'bars', label: 'Split bars', checked: false },
     ]);
+  });
+
+  it('splits a bar into trained, raised or lowered, and past the max', () => {
+    const near = (p: ReturnType<typeof splitParts>) =>
+      Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+    // Trained to 20 of 25, spells raise it to 23.
+    expect(near(splitParts({ cur: 23, perm: 20, max: 25, over: 0 }))).toEqual({
+      trained: 77.3,
+      raised: 13.6,
+      lowered: 0,
+      maxAt: 100,
+      over: 0,
+    });
+    // Trained to 22, a curse lowers it to 18.
+    expect(near(splitParts({ cur: 18, perm: 22, max: 25, over: 0 }))).toEqual({
+      trained: 68.2,
+      raised: 0,
+      lowered: 18.2,
+      maxAt: 100,
+      over: 0,
+    });
+    // At the max with 3 points past it.
+    expect(near(splitParts({ cur: 25, perm: 24, max: 25, over: 3 }))).toEqual({
+      trained: 84,
+      raised: 4,
+      lowered: 0,
+      maxAt: 88,
+      over: 12,
+    });
+    expect(splitParts({ cur: 3, perm: 3, max: 3, over: 0 }).trained).toBe(100);
   });
 });

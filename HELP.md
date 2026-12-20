@@ -1326,6 +1326,7 @@ The Stats pane shows the numbers on your score sheet. These are your five stats,
 - `Score sheet` is the default. It puts the numbers in two columns, as `score` does. Each stat shows the value that you trained, and then the value now in brackets.
 - `Rows` gives each number its own row. A small meter beside each stat fills from 3 to the highest value that your race and class can have. A short line across the meter shows the value that you trained.
 - `Ledger` shows large numbers under small captions, like the `Ledger` vitals. The line under each stat works like the meter in `Rows`.
+- `Split bars` works like `Rows`, with a wide bar for each stat. The first part of the bar is the value that you trained. A green part after it shows the points that your gear and spells add. Red stripes show the points that they take away. A yellow part after a short line at the highest value shows the points past that value, which do nothing.
 - A stat above the value that you trained is green. A stat below it is yellow. The score sheet uses the same colors.
 - `^1` after a stat means that your gear or your spells put 1 point past the highest value. That point does nothing.
 - Each armor class shows the percent of it that counts. The percent is yellow below 80%, and red below 50%, as on the score sheet. A lower armor class is better.

@@ -857,6 +857,59 @@ body.is-arranging-drag * {
   color: var(--tertiary);
 }
 
+/* Split bars. Rows with a wide bar for each stat, 6 px tall, split
+   into what you trained, what spells and gear raise in green or lower
+   in red stripes, and a yellow block past a mark at the max for the
+   points that count for nothing. */
+.pane-stats-rows.is-split > .pane-stats-row {
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 1.4fr) var(--stats-value-w) var(--stats-aux-w);
+}
+
+.pane-stats-rows.is-split .pane-stats-meter {
+  width: 100%;
+}
+
+.pane-stats-meter.is-split {
+  height: 6px;
+  border-radius: 1px;
+}
+
+.pane-stats-part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.pane-stats-part.is-trained {
+  background: var(--secondary);
+}
+
+.pane-stats-part.is-raised {
+  background: var(--success);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--success) 45%, transparent);
+}
+
+.pane-stats-part.is-lowered {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--danger) 80%, transparent) 0 2px,
+    transparent 2px 4px
+  );
+}
+
+.pane-stats-part.is-over {
+  background: var(--warn);
+}
+
+.pane-stats-max {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--text);
+}
+
 /* The luck bar takes the meter's place, or the values' in a bare row. */
 .pane-stats-row-luck {
   display: flex;
