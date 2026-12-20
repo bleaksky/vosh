@@ -36,8 +36,9 @@ const NAMES: [&str; 16] = [
 pub(crate) const FORMS: &str =
     "an ANSI name like red, #rrggbb hex, or a palette index from 0 to 255";
 
-/// A color from Lua: an ANSI name, `#rrggbb` or `#rgb` hex, or a whole
-/// number from 0 to 255. None for anything else.
+/// A color from Lua: an ANSI name, `#rrggbb` or `#rgb` hex, six hex
+/// digits with no `#`, or a whole number from 0 to 255. None for
+/// anything else.
 pub(crate) fn pane_color(value: &Value) -> Option<PaneColor> {
     match value {
         Value::Integer(n) => u8::try_from(*n).ok().map(PaneColor::Index),
@@ -47,10 +48,12 @@ pub(crate) fn pane_color(value: &Value) -> Option<PaneColor> {
             if let Some(slot) = NAMES.iter().position(|name| *name == text) {
                 return u8::try_from(slot).ok().map(PaneColor::Index);
             }
-            // A name spells no hex, so a bare word stays an error.
-            text.strip_prefix('#')
-                .and_then(parse_hex)
-                .map(|(r, g, b)| PaneColor::Rgb(r, g, b))
+            // Six digits read as hex without the `#` too. Three do not,
+            // since short words like `bad` spell hex.
+            let hex = text
+                .strip_prefix('#')
+                .or_else(|| (text.len() == 6).then_some(text))?;
+            parse_hex(hex).map(|(r, g, b)| PaneColor::Rgb(r, g, b))
         }
         _ => None,
     }

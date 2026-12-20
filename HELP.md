@@ -991,7 +991,7 @@ pane:set({
 | `track` | The color of the empty part of the meter.                                                                      |
 | `text`  | `"percent"` shows `23%`. `"value"` shows `25 / 110`. `"none"` shows nothing. Other text shows as you write it. |
 
-A color is `#rrggbb` hex, a palette index from 0 to 255, or an ANSI name such as `red` or `bright_blue`. A hex color stays the same in all themes. The ANSI names and the indexes from 0 to 15 use the colors of your theme.
+A color is `#rrggbb` hex, a palette index from 0 to 255, or an ANSI name such as `red` or `bright_blue`. Six hex digits without the `#` also work, such as `301016`. A hex color stays the same in all themes. The ANSI names and the indexes from 0 to 15 use the colors of your theme. When Vosh cannot read a color, such as `#30101` with five digits, that part shows in its usual color. A red `[lua]` line tells you which value it is and the line of your Lua. The pane shows the line one time, until the plugin loads again.
 
 #### Change the color of a gauge at set values
 

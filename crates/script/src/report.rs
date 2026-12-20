@@ -255,7 +255,7 @@ fn file_in(name: &str, source: &str) -> String {
 }
 
 /// The place a stop happened, as Lua names it in a message.
-fn place(at: &At) -> Place {
+pub(crate) fn place(at: &At) -> Place {
     Place {
         source: shown_source(&at.source).to_string(),
         line: at.line,
