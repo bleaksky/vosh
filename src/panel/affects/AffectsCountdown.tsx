@@ -1,5 +1,6 @@
 import { useMemo, useRef, type CSSProperties } from 'react';
 import {
+  affectDashes,
   affectsPaneRows,
   DEFAULT_AFFECT_THRESHOLDS,
   gaugeFraction,
@@ -29,6 +30,16 @@ import { VisuallyHidden } from '../../ui';
 // missing one, and is gone when the server sent no hours. What does not
 // fit is the end of the countdown, counted in the last cell of a page,
 // and a click on the count scrolls to it.
+//
+// Dashes and Dotted tails, two more styles, draw the same countdown
+// with another meter. Dashes gives each tick the affect had its own
+// dash and lights the ones left, up to 24, so the dashes drain one a
+// tick. Dotted tails draws a thin line for what is left and a dotted
+// tail for what is gone. Both take the same yellow and red.
+
+/** The meter under each countdown row: the 2 px line, one dash a tick,
+ *  or a line with a dotted tail. */
+export type CountdownMeter = 'line' | 'dashes' | 'tails';
 
 export interface CountdownViewProps {
   current: readonly AffectInput[] | null;
@@ -44,6 +55,8 @@ export interface CountdownViewProps {
   /** When an affect runs out and is almost gone. Two and one hours
    *  when left out. */
   thresholds?: AffectThresholds | undefined;
+  /** The meter under each row. The line when left out. */
+  meter?: CountdownMeter | undefined;
 }
 
 /** The Countdown pane drawn from plain values, so each state renders
@@ -57,6 +70,7 @@ export function CountdownView({
   tint = false,
   full,
   thresholds = DEFAULT_AFFECT_THRESHOLDS,
+  meter = 'line',
 }: CountdownViewProps) {
   const rows = useMemo(
     () => affectsPaneRows(current, tracked, hidden, thresholds),
@@ -80,7 +94,7 @@ export function CountdownView({
         {empty !== null ? (
           <AffectsEmpty text={empty} />
         ) : (
-          <CountdownPages grid={grid} full={full} row={text.countdownRow} />
+          <CountdownPages grid={grid} full={full} row={text.countdownRow} meter={meter} />
         )}
       </div>
     </>
@@ -93,10 +107,12 @@ function CountdownPages({
   grid,
   full,
   row,
+  meter,
 }: {
   grid: CountdownGrid;
   full: AffectFulls;
   row: number;
+  meter: CountdownMeter;
 }) {
   const pageHeight = grid.pageRows * row;
   const paged = usePagedWindow(pageHeight);
@@ -126,6 +142,7 @@ function CountdownPages({
                 full={full}
                 pageStart={cell.pageStart}
                 style={place}
+                meter={meter}
               />
             );
           }
@@ -145,11 +162,13 @@ function CountdownCell({
   full,
   pageStart,
   style,
+  meter,
 }: {
   row: AffectRow;
   full: AffectFulls;
   pageStart: boolean;
   style: CSSProperties;
+  meter: CountdownMeter;
 }) {
   const tone = row.tone;
   const gauge = gaugeFraction(row, full);
@@ -171,11 +190,40 @@ function CountdownCell({
           {affectHours(row.state, row.ticks)}
         </span>
       </span>
-      {gauge !== null && (
-        <span className="pane-countdown-meter" aria-hidden="true">
-          <span className="pane-countdown-fill" style={{ width: `${(gauge * 100).toFixed(1)}%` }} />
-        </span>
+      {meter === 'dashes' ? (
+        <CountdownDashes row={row} full={full} />
+      ) : (
+        gauge !== null &&
+        (meter === 'tails' ? (
+          <span className="pane-countdown-meter is-tails" aria-hidden="true">
+            <span
+              className="pane-countdown-fill"
+              style={{ width: `${(gauge * 100).toFixed(1)}%` }}
+            />
+            <span className="pane-countdown-dots" />
+          </span>
+        ) : (
+          <span className="pane-countdown-meter" aria-hidden="true">
+            <span
+              className="pane-countdown-fill"
+              style={{ width: `${(gauge * 100).toFixed(1)}%` }}
+            />
+          </span>
+        ))
       )}
     </li>
+  );
+}
+
+/** One dash a tick the affect had, the ones left lit. */
+function CountdownDashes({ row, full }: { row: AffectRow; full: AffectFulls }) {
+  const dashes = affectDashes(row, full);
+  if (dashes === null) return null;
+  return (
+    <span className="pane-countdown-meter is-dashes" aria-hidden="true">
+      {Array.from({ length: dashes.count }, (_, i) => (
+        <span key={i} className={`pane-countdown-dash${i < dashes.lit ? ' is-lit' : ''}`} />
+      ))}
+    </span>
   );
 }

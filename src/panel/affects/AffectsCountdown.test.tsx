@@ -5,6 +5,7 @@ import type { AffectInput, TrackedInput } from './affectsView';
 import type { PaneLeaf } from '../paneLayout';
 import type { AffectsMarker } from '../../ipc/affects';
 import { CountdownView } from './AffectsCountdown';
+import { affectDashes, type AffectRow } from './affectsView';
 import { PaneLeafContext } from '../paneActions';
 import { PaneTextSizeContext } from '../paneTextSize';
 
@@ -66,6 +67,7 @@ function draw(
     full?: Record<string, number>;
     box?: { width: number; height: number };
     thresholds?: { runningOut: number; almostGone: number };
+    meter?: 'line' | 'dashes' | 'tails';
   } = {},
 ): string {
   return renderToStaticMarkup(
@@ -78,6 +80,7 @@ function draw(
         marker={options.marker}
         full={options.full ?? FULL}
         thresholds={options.thresholds}
+        meter={options.meter}
       />
     </PaneLeafContext.Provider>,
   );
@@ -380,5 +383,55 @@ describe('CountdownView at your terminal size', () => {
   it('fits six rows of 31 px in the same body at 16 px', () => {
     expect(at(16)).toContain('style="height:186px"');
     expect(at(16)).toMatch(/grid-template-rows:repeat\(\d+, 31px\)/);
+  });
+});
+
+describe('Dashes and Dotted tails', () => {
+  const row = (ticks: number | null, state: AffectRow['state'] = 'untracked'): AffectRow =>
+    ({ key: 'haste', name: 'haste', state, ticks, tone: null }) as unknown as AffectRow;
+
+  it('gives each tick the affect had a dash and lights the ones left', () => {
+    expect(affectDashes(row(14), { haste: 26 })).toEqual({ count: 24, lit: 13 });
+    expect(affectDashes(row(8), { haste: 12 })).toEqual({ count: 12, lit: 8 });
+    // No full yet reads as full.
+    expect(affectDashes(row(5), {})).toEqual({ count: 5, lit: 5 });
+    expect(affectDashes(row(-1), {})).toEqual({ count: 12, lit: 12 });
+    expect(affectDashes(row(0, 'missing'), {})).toEqual({ count: 12, lit: 0 });
+    expect(affectDashes(row(null), {})).toBeNull();
+  });
+
+  it('keeps one lit dash while an hour is left', () => {
+    expect(affectDashes(row(1), { haste: 200 })).toEqual({ count: 24, lit: 1 });
+  });
+
+  it('draws the dashes under each row in the countdown order', () => {
+    const html = draw(FOURTEEN, { meter: 'dashes' });
+    expect(html).toContain('aria-label="Affects by hours left"');
+    const pass = html.indexOf('pass door');
+    const meter = html.slice(pass, html.indexOf('</li>', pass));
+    expect(meter).toContain('pane-countdown-meter is-dashes');
+    expect(meter.match(/class="pane-countdown-dash is-lit"/g)).toHaveLength(8);
+    expect(meter.match(/class="pane-countdown-dash"/g)).toHaveLength(4);
+    expect(html).not.toContain('class="pane-countdown-meter"');
+  });
+
+  it('draws a line and a dotted tail with Dotted tails', () => {
+    const html = draw(FOURTEEN, { meter: 'tails' });
+    expect(html).toContain(
+      '<span class="pane-countdown-meter is-tails" aria-hidden="true"><span class="pane-countdown-fill" style="width:66.7%"></span><span class="pane-countdown-dots"></span></span>',
+    );
+  });
+
+  it('colors the dashes yellow and red with the row', () => {
+    for (const [selector, ink] of [
+      ['.pane-countdown-cell.is-warn .pane-countdown-meter', 'var(--warn)'],
+      ['.pane-countdown-cell.is-danger .pane-countdown-meter', 'var(--danger)'],
+    ]) {
+      const at = affectsCss.indexOf(`${selector} {`);
+      expect(at, selector).toBeGreaterThan(-1);
+      expect(affectsCss.slice(at, affectsCss.indexOf('}', at))).toContain(
+        `--countdown-ink: ${ink}`,
+      );
+    }
   });
 });

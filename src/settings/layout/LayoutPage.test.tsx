@@ -176,13 +176,15 @@ describe('AffectsSection', () => {
     expect(html).toContain(
       'It is next to each affect you track. Its color shows if the affect is up, low or missing.',
     );
-    // Four styles do not fit as segments beside the words, so they sit
+    // Six styles do not fit as segments beside the words, so they sit
     // in a select.
     expect(styles(html)).toEqual([
       'Timers first selected',
       'Countdown',
       'Grouped chips',
       'Draining chips',
+      'Dashes',
+      'Dotted tails',
     ]);
     expect(segments(html)).toEqual(['Dot pressed', 'Square', 'Plus and minus', 'None']);
     expect(html).toContain(

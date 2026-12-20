@@ -86,7 +86,14 @@ export async function subscribeAffectFullChanged(
  *  what to recast first. `chips_drain` groups them the same way, and a
  *  chip running out colors only the share of it that matches the hours
  *  it has left. */
-export const AFFECTS_STYLES = ['timers', 'countdown', 'chips', 'chips_drain'] as const;
+export const AFFECTS_STYLES = [
+  'timers',
+  'countdown',
+  'chips',
+  'chips_drain',
+  'dashes',
+  'tails',
+] as const;
 
 export type AffectsStyle = (typeof AFFECTS_STYLES)[number];
 

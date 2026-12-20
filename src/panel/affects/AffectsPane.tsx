@@ -13,7 +13,9 @@ import { TimersView } from './AffectsTimers';
 // (AffectsCountdown.tsx) lists every affect by the hours it has left,
 // and Grouped chips (AffectsChips.tsx) puts what to recast first.
 // Draining chips draws the same chips, and a chip running out colors
-// only the share that matches the hours it has left.
+// only the share that matches the hours it has left. Dashes and Dotted
+// tails draw the countdown with one dash a tick or a dotted tail under
+// each affect.
 //
 // The hours at which an affect runs out and is almost gone come from
 // there as well, two and one unless you change them, and every style
@@ -41,7 +43,7 @@ export function AffectsPane() {
       />
     );
   }
-  if (display.style === 'countdown') {
+  if (display.style === 'countdown' || display.style === 'dashes' || display.style === 'tails') {
     return (
       <CountdownView
         current={current}
@@ -51,6 +53,7 @@ export function AffectsPane() {
         tint={display.tint}
         full={full}
         thresholds={thresholds}
+        meter={display.style === 'countdown' ? 'line' : display.style}
       />
     );
   }

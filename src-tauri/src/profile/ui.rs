@@ -1295,7 +1295,14 @@ pub(crate) fn coerce_game_time(value: String) -> String {
 
 /// The layouts the Affects pane draws. Anything else saves as the
 /// default, Timers first.
-pub(crate) const AFFECTS_STYLES: [&str; 4] = ["timers", "countdown", "chips", "chips_drain"];
+pub(crate) const AFFECTS_STYLES: [&str; 6] = [
+    "timers",
+    "countdown",
+    "chips",
+    "chips_drain",
+    "dashes",
+    "tails",
+];
 
 fn default_affects_style() -> String {
     "timers".to_string()
@@ -4046,7 +4053,7 @@ name = "haste"
     #[test]
     fn affects_style_round_trips() {
         let mut ui = UiConfig::default();
-        for id in ["timers", "countdown", "chips", "chips_drain"] {
+        for id in AFFECTS_STYLES {
             ui.affects_style = id.into();
             assert_eq!(through_toml(&ui).affects_style, id);
         }

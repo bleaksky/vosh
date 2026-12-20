@@ -17,6 +17,8 @@ export const AFFECTS_STYLE_LABELS: Readonly<Record<AffectsStyle, string>> = {
   countdown: 'Countdown',
   chips: 'Grouped chips',
   chips_drain: 'Draining chips',
+  dashes: 'Dashes',
+  tails: 'Dotted tails',
 };
 
 export const AFFECTS_MARKER_LABELS: Readonly<Record<AffectsMarker, string>> = {

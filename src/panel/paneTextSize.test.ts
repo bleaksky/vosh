@@ -180,6 +180,8 @@ const SCALED: [string, string, string, string][] = [
   ['.pane-countdown-meter', 'top', '19px', '25px'],
   ['.pane-countdown-meter', 'height', '2px', '3px'],
   ['.pane-countdown-fill', 'height', '2px', '3px'],
+  ['.pane-countdown-dash', 'height', '2px', '3px'],
+  ['.pane-countdown-dots', 'height', '2px', '3px'],
   ['.pane-countdown-more-cell', 'height', '23px', '31px'],
   ['.pane-countdown-more-cell .pane-affects-more', 'height', '16px', '21px'],
   ['.pane-chips-line', 'height', '20px', '27px'],

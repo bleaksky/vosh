@@ -1752,7 +1752,7 @@ mod tests {
     fn affects_style_round_trips() {
         let mut ui = UiConfig::default();
         assert_eq!(ui.affects_style, "timers");
-        for id in ["timers", "countdown", "chips", "chips_drain"] {
+        for id in crate::profile::ui::AFFECTS_STYLES {
             ui.affects_style = id.into();
             assert_eq!(through_payload(&ui).affects_style, id);
         }

@@ -279,7 +279,7 @@ export function AffectsSection({
     >
       <Row
         label="Style"
-        description="Timers first keeps your slots. Countdown sorts by the hours left. Grouped chips puts what to cast again first. Draining chips colors only the hours that are left."
+        description="Timers first keeps your slots. Countdown sorts by the hours left. Grouped chips puts what to cast again first. Draining chips colors only the hours that are left. Dashes and Dotted tails sort as Countdown does and show the time that is left as dashes or a dotted tail."
         anchor="affects-style"
       >
         <Select

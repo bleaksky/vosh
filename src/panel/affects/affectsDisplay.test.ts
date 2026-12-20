@@ -16,6 +16,8 @@ describe('the affects display choices', () => {
       countdown: 'Countdown',
       chips: 'Grouped chips',
       chips_drain: 'Draining chips',
+      dashes: 'Dashes',
+      tails: 'Dotted tails',
     });
     expect(AFFECTS_MARKER_LABELS).toEqual({
       dot: 'Dot',
@@ -36,6 +38,8 @@ describe('the affects display choices', () => {
       { value: 'countdown', label: 'Countdown', checked: true },
       { value: 'chips', label: 'Grouped chips', checked: false },
       { value: 'chips_drain', label: 'Draining chips', checked: false },
+      { value: 'dashes', label: 'Dashes', checked: false },
+      { value: 'tails', label: 'Dotted tails', checked: false },
     ]);
     expect(affectsMarkerChoices(display).filter((c) => c.checked)).toEqual([
       { value: 'plus_minus', label: 'Plus and minus', checked: true },
