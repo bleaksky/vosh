@@ -451,10 +451,15 @@ fn content_for(
         };
         let id = match name {
             FormatName::CurMax | FormatName::Max => {
-                return kind == Kind::Gauge || (name == FormatName::Max && kind == Kind::Seconds);
+                return kind == Kind::Gauge
+                    || (name == FormatName::Max
+                        && matches!(kind, Kind::Seconds | Kind::Remaining));
             }
             FormatName::Percent => {
-                return matches!(kind, Kind::Gauge | Kind::Pct | Kind::TankPct | Kind::Member);
+                return matches!(
+                    kind,
+                    Kind::Gauge | Kind::Remaining | Kind::Pct | Kind::TankPct | Kind::Member
+                );
             }
             FormatName::Value => F::Value,
             FormatName::Pct => F::Pct,

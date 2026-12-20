@@ -27,7 +27,7 @@ pub(crate) fn value_of(kind: Kind, label: &str, text: &str, now: NaiveDateTime) 
             date: kind == Kind::Date,
         },
         _ if s.is_empty() => return Resolved::Absent,
-        Kind::Gauge => {
+        Kind::Gauge | Kind::Remaining => {
             let (cur, max) = s.split_once('/').unwrap_or((s, ""));
             Value::Gauge {
                 cur: num(cur).unwrap_or(0),

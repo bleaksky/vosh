@@ -406,6 +406,15 @@ fn form_list(kind: Option<Kind>) -> &'static [(FormatName, &'static str, bool)] 
             (F::Short, "Short", true),
             (F::Thousands, "Thousands", true),
         ],
+        Kind::Remaining => &[
+            (F::Value, "Number", true),
+            (F::Grouped, "Grouped", true),
+            (F::Short, "Short", true),
+            (F::Thousands, "Thousands", true),
+            (F::Max, "Total", false),
+            (F::Percent, "Percent", true),
+            (F::Bar, "Bar", true),
+        ],
         Kind::Pct => &[
             (F::Percent, "Percent", true),
             (F::Bar, "Bar", true),
@@ -644,7 +653,14 @@ fn drawn_pieces(rendered: &Rendered, count: usize) -> Vec<(String, SpanColor, Sp
 fn full(field: &FieldRef) -> bool {
     matches!(
         edit::kind_of(field),
-        Some(Kind::Gauge | Kind::Pct | Kind::TankPct | Kind::Member | Kind::Seconds)
+        Some(
+            Kind::Gauge
+                | Kind::Remaining
+                | Kind::Pct
+                | Kind::TankPct
+                | Kind::Member
+                | Kind::Seconds
+        )
     )
 }
 

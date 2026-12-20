@@ -24,6 +24,10 @@ pub struct Resolver<'a> {
     pub(super) client: &'a ClientValues,
 }
 
+/// The last level of Aabahran. A character there cannot level, so the
+/// experience to the next level means nothing.
+const LAST_LEVEL: i64 = 50;
+
 /// What one source says about a field.
 enum Got {
     /// It decides the field.
@@ -849,7 +853,8 @@ impl<'a> Resolver<'a> {
             "wizi" => self.level("wizi", "Wizi"),
             "incog" => self.level("incog", "Incog"),
             "afk" => first(&[&|| self.var_flag("afk")]),
-            "gold" | "exp" | "tnl" => first(&[&|| self.var_num(name), &|| {
+            "tnl" => self.tnl(),
+            "gold" | "exp" => first(&[&|| self.var_num(name), &|| {
                 self.packet_num(CHAR_WORTH, name)
             }]),
             "cp" => first(&[&|| self.var_num("cp"), &|| {
@@ -955,6 +960,34 @@ impl<'a> Resolver<'a> {
             }]),
             slot if slot.starts_with("slot") => first(&[&|| self.var_text(slot)]),
             _ => Resolved::Unknown,
+        }
+    }
+
+    /// The experience to your next level over what the whole level takes,
+    /// the `tnl_total` of Char.Worth, so a bar drains as the level nears.
+    /// After an experience loss tnl is more than the total, and the bar
+    /// stays full. A character at [`LAST_LEVEL`] cannot level, so tnl
+    /// stays a bare number there and a bar or a percent draws nothing.
+    fn tnl(&self) -> Resolved {
+        let left = first(&[&|| self.var_num("tnl"), &|| {
+            self.packet_num(CHAR_WORTH, "tnl")
+        }]);
+        let Resolved::Value(Value::Num(cur)) = left else {
+            return left;
+        };
+        let level = first(&[&|| self.var_num("level"), &|| {
+            self.packet_num(CHAR_STATUS, "level")
+        }]);
+        if matches!(level, Resolved::Value(Value::Num(n)) if n >= LAST_LEVEL) {
+            return left;
+        }
+        match first(&[&|| self.packet_num(CHAR_WORTH, "tnl_total")]) {
+            Resolved::Value(Value::Num(total)) if total > 0 => Resolved::Value(Value::Gauge {
+                cur,
+                max: Some(total),
+                pct: None,
+            }),
+            _ => left,
         }
     }
 

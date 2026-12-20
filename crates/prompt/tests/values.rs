@@ -777,6 +777,54 @@ fn the_gate_pieces_draw_from_the_new_build_packets() {
 }
 
 #[test]
+fn tnl_drains_against_the_level_total_and_rests_at_the_last_level() {
+    let mut vars = Vars::new(true);
+    packet(&mut vars, "Char.Status", json!({"level": 30}));
+    packet(
+        &mut vars,
+        "Char.Worth",
+        json!({"exp": 500_780, "tnl": 4_928, "tnl_total": 19_710}),
+    );
+    // A quarter of the level is left, so a quarter of the bar shows.
+    assert_eq!(draw(&vars, "%tnl %{tnl:max} %{tnl:pct}"), "4928 19710 25");
+    let quarter = draw(&vars, "%{tnl:bar:8}");
+    assert_ne!(quarter, "");
+
+    // After an experience loss tnl is more than the total, and the bar
+    // draws full, as it does at the start of a level.
+    packet(
+        &mut vars,
+        "Char.Worth",
+        json!({"exp": 500_780, "tnl": 39_420, "tnl_total": 19_710}),
+    );
+    let over = draw(&vars, "%{tnl:bar:8}");
+    packet(
+        &mut vars,
+        "Char.Worth",
+        json!({"exp": 500_780, "tnl": 19_710, "tnl_total": 19_710}),
+    );
+    assert_eq!(over, draw(&vars, "%{tnl:bar:8}"));
+    assert_ne!(over, quarter);
+
+    // A game without tnl_total gives a number and no bar.
+    packet(
+        &mut vars,
+        "Char.Worth",
+        json!({"exp": 500_780, "tnl": 4_928}),
+    );
+    assert_eq!(draw(&vars, "%tnl[%{tnl:bar:8}]"), "4928[]");
+
+    // At the last level the numbers mean nothing, so no bar draws.
+    packet(&mut vars, "Char.Status", json!({"level": 50}));
+    packet(
+        &mut vars,
+        "Char.Worth",
+        json!({"exp": 500_780, "tnl": 39_420, "tnl_total": 19_710}),
+    );
+    assert_eq!(draw(&vars, "%tnl[%{tnl:bar:8}]"), "39420[]");
+}
+
+#[test]
 fn detailed_out_of_a_fight_draws_one_line() {
     let mut vars = Vars::new(true);
     for file in [

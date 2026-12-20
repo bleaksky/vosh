@@ -512,6 +512,7 @@ export type PromptFieldGroup =
 
 export type PromptFieldKind =
   | 'gauge'
+  | 'remaining'
   | 'num'
   | 'pct'
   | 'tank_pct'

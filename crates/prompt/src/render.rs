@@ -648,7 +648,16 @@ fn write_value(
         }
         Resolved::Value(v) => {
             if !write_formatted(w, &v, &value.format, values, &values.label(field)) {
-                w.text(template.token_text(token), false);
+                // A value that counts down has a bar, a total and a
+                // percent only while the game sends its total, so without
+                // one they draw as an absent value and not as the code.
+                let remaining = crate::values::entry_for(field)
+                    .is_some_and(|e| e.kind == crate::values::Kind::Remaining);
+                if remaining {
+                    placeholder(w, values, field, options);
+                } else {
+                    w.text(template.token_text(token), false);
+                }
             }
         }
     }
