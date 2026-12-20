@@ -738,32 +738,43 @@ body.is-arranging-drag * {
   color: var(--tertiary);
 }
 
-/* The luck bar's six steps on the meter's 3 px, lit ones secondary. */
+/* The luck bar's six steps, lit ones secondary. Rows draws pips as tall
+   as a bar's notch, and Readout and Tiles draw diamonds. */
 .pane-stats-luck {
   display: flex;
-  gap: 2px;
+  align-items: center;
+  gap: 4px;
 }
 
-.pane-stats-luck > i {
-  width: 6px;
-  height: 3px;
-  border-radius: 1px;
-  background: color-mix(in oklab, var(--tertiary) 38%, transparent);
+.pane-stats-luck.is-pips > i {
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--secondary) 18%, transparent);
 }
 
-.pane-stats-luck > i.is-lit {
+.pane-stats-luck.is-pips > i.is-lit {
   background: var(--secondary);
 }
 
-/* A meter 3 px tall across its column, with a tick where you trained a
-   stat. */
+.pane-stats-luck.is-diamonds > i {
+  font-style: normal;
+  color: var(--tertiary);
+}
+
+.pane-stats-luck.is-diamonds > i.is-lit {
+  color: var(--secondary);
+}
+
+/* A meter 4 px tall across its column on a faint track, with a notch
+   where you trained a stat. */
 .pane-stats-meter {
   position: relative;
   display: block;
   width: 100%;
-  height: 3px;
-  border-radius: 1.5px;
-  background: var(--divider);
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--secondary) 18%, transparent);
 }
 
 .pane-stats-fill {
@@ -786,6 +797,7 @@ body.is-arranging-drag * {
    aligned down the pane. A row with no bar gives its room to the name.
    Bare drops the bars, and the stats read in three letters. */
 .pane-stats-rows {
+  --stats-name-w: round(92px * var(--mud-scale), 1px);
   --stats-value-w: round(34px * var(--mud-scale), 1px);
   --stats-aux-w: round(30px * var(--mud-scale), 1px);
   margin: 0;
@@ -795,7 +807,7 @@ body.is-arranging-drag * {
 
 .pane-stats-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(64px, 1.4fr) var(--stats-value-w) var(--stats-aux-w);
+  grid-template-columns: var(--stats-name-w) minmax(0, 1fr) var(--stats-value-w) var(--stats-aux-w);
   align-items: center;
   column-gap: 8px;
   height: var(--mud-row);
@@ -844,6 +856,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-row-value {
+  font-family: var(--font-panel-game);
   text-align: right;
   font-weight: 500;
   white-space: nowrap;
@@ -857,20 +870,16 @@ body.is-arranging-drag * {
   color: var(--tertiary);
 }
 
-/* A stat's bar, 6 px tall, split into what you trained, what spells
-   and gear raise in green or lower in yellow stripes, and a yellow block
-   past a mark at the max for the points that count for nothing, with a
-   notch where you trained it. */
-.pane-stats-meter.is-split {
-  height: 6px;
-  border-radius: 1px;
-}
-
+/* A stat's bar, split into what you trained, what spells and gear raise
+   in green or lower in yellow stripes, and a yellow block past the max
+   for the points that count for nothing, with a notch 10 px tall where
+   you trained it. */
 .pane-stats-meter.is-split > .pane-stats-mark {
-  top: -2px;
+  top: -3px;
   width: 2px;
   height: 10px;
   margin-left: -1px;
+  border-radius: 1px;
 }
 
 .pane-stats-part {
@@ -880,6 +889,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-part.is-trained {
+  border-radius: 2px;
   background: var(--secondary);
 }
 
@@ -897,22 +907,14 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-part.is-over {
+  border-radius: 0 2px 2px 0;
   background: var(--warn);
-}
-
-.pane-stats-max {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--text);
+  opacity: 0.85;
 }
 
 /* A save's bar from a line at the center, left as it helps you and
    right in red as it hurts. */
 .pane-stats-meter.is-save {
-  height: 6px;
   background: none;
 }
 
@@ -928,25 +930,20 @@ body.is-arranging-drag * {
 
 .pane-stats-center {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
+  top: -3px;
+  bottom: -3px;
   left: 50%;
   width: 1px;
   background: var(--tertiary);
 }
 
-/* The luck bar takes the meter's place, or the values' in a bare row. */
+/* The luck pips take the bar's place, and go with the bars. */
 .pane-stats-row-luck {
   display: flex;
 }
 
 .pane-stats-rows.is-bare .pane-stats-row-luck {
-  grid-column: span 2;
-  justify-content: flex-end;
-}
-
-.pane-stats-rows.is-tight .pane-stats-row-luck {
-  grid-column: auto;
+  display: none;
 }
 
 .pane-stats-line {
@@ -1121,20 +1118,6 @@ body.is-arranging-drag * {
   height: 8px;
 }
 
-.pane-stats-readout-luck {
-  display: flex;
-  gap: 4px;
-}
-
-.pane-stats-readout-luck > i {
-  font-style: normal;
-  opacity: 0.4;
-}
-
-.pane-stats-readout-luck > i.is-lit {
-  opacity: 1;
-}
-
 .pane-stats-readout-note {
   margin: round(4px * var(--mud-scale), 1px) 0 0;
   font-size: round(10px * var(--mud-scale), 1px);
@@ -1241,6 +1224,7 @@ body.is-arranging-drag * {
   padding: round(7px * var(--mud-scale), 1px) 6px round(6px * var(--mud-scale), 1px);
   border: 1px solid var(--divider);
   border-radius: 6px;
+  background: color-mix(in oklab, var(--secondary) 5%, transparent);
 }
 
 .pane-stats-tile.is-wide {
@@ -1314,8 +1298,8 @@ body.is-arranging-drag * {
     currentColor var(--pct),
     color-mix(in oklab, var(--tertiary) 30%, transparent) 0
   );
-  -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 76%);
-  mask: radial-gradient(closest-side, transparent 74%, #000 76%);
+  -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 86%);
+  mask: radial-gradient(closest-side, transparent 84%, #000 86%);
 }
 
 .pane-stats-ring-text {

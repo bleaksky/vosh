@@ -133,11 +133,15 @@ function hitrollTitle(hitroll: number, pct: number | null): string | undefined {
   return pct === null ? undefined : `Hitroll ${hitroll}, ${pct}% of it counts`;
 }
 
-function Luck({ bar, of }: { bar: number; of: number }) {
+/** The luck bar's steps: pips as tall as a bar's notch in Rows, or
+ *  diamonds in Readout and Tiles, lit up to `bar`. */
+function Luck({ bar, of, look }: { bar: number; of: number; look: 'pips' | 'diamonds' }) {
   return (
-    <span className="pane-stats-luck" role="img" aria-label={`Luck ${bar} of ${of}`}>
+    <span className={`pane-stats-luck is-${look}`} role="img" aria-label={`Luck ${bar} of ${of}`}>
       {Array.from({ length: of }, (_, i) => (
-        <i key={i} className={i < bar ? 'is-lit' : undefined} />
+        <i key={i} className={i < bar ? 'is-lit' : undefined}>
+          {look === 'diamonds' ? (i < bar ? '◆' : '◇') : null}
+        </i>
       ))}
     </span>
   );
@@ -209,7 +213,6 @@ function SplitMeter({ s }: { s: StatValue }) {
       {part('raised', p.trained, p.raised)}
       {part('lowered', p.trained, p.lowered)}
       {part('over', p.maxAt, p.over)}
-      {p.over > 0 && <span className="pane-stats-max" style={{ left: `${p.maxAt.toFixed(1)}%` }} />}
       <span className="pane-stats-mark" style={{ left: `${trainedAt(s).toFixed(1)}%` }} />
     </span>
   );
@@ -234,15 +237,19 @@ function Rows({ stats }: { stats: Stats }) {
   const armor = armorRows(stats);
   const saves = saveRows(stats);
   const most = Math.max(10, ...saves.map(({ v }) => Math.abs(v)));
+  // Every number shows on its row, so the pointer reads them only once
+  // the pane is too narrow for them all.
+  const tip = (text: string | undefined) => (bare ? text : undefined);
   return (
     <div ref={ref} className="pane-body pane-stats-body">
+      <h3 className="pane-stats-caption">Attributes</h3>
       <ul className={list}>
         {STAT_KEYS.map((k) => {
           const s = stats.stats[k];
           if (!s) return null;
           const move = moved(s);
           return (
-            <li key={k} className="pane-stats-row" title={statTitle(k, s)}>
+            <li key={k} className="pane-stats-row" title={tip(statTitle(k, s))}>
               <span className="pane-stats-row-name" data-fit="">
                 {bare ? STAT_SHORT[k] : STAT_NAMES[k]}
                 {bare && <Over over={s.over} className="pane-stats-row-note is-warn" />}
@@ -261,8 +268,10 @@ function Rows({ stats }: { stats: Stats }) {
               Luck
             </span>
             <span className="pane-stats-row-luck">
-              <Luck {...luck} />
+              <Luck {...luck} look="pips" />
             </span>
+            <span className="pane-stats-row-value">{luck.bar}</span>
+            <span className="pane-stats-row-aux">of {luck.of}</span>
           </li>
         )}
       </ul>
@@ -271,7 +280,7 @@ function Rows({ stats }: { stats: Stats }) {
           <h3 className="pane-stats-caption">Combat</h3>
           <ul className={list}>
             {hitroll !== null && (
-              <li className="pane-stats-row" title={hitrollTitle(hitroll, hitrollPct)}>
+              <li className="pane-stats-row" title={tip(hitrollTitle(hitroll, hitrollPct))}>
                 <span className="pane-stats-row-name" data-fit="">
                   Hitroll
                 </span>
@@ -300,7 +309,7 @@ function Rows({ stats }: { stats: Stats }) {
             {armor.map(({ k, ac, pct }) => {
               const tone = toneClass(armorTone(pct));
               return (
-                <li key={k} className="pane-stats-row" title={armorTitle(k, ac, pct)}>
+                <li key={k} className="pane-stats-row" title={tip(armorTitle(k, ac, pct))}>
                   <span className="pane-stats-row-name" data-fit="">
                     {ARMOR_NAMES[k]}
                   </span>
@@ -320,7 +329,7 @@ function Rows({ stats }: { stats: Stats }) {
           <h3 className="pane-stats-caption">Saves</h3>
           <ul className={list}>
             {saves.map(({ k, v }) => (
-              <li key={k} className="pane-stats-row" title={saveTitle(k, v)}>
+              <li key={k} className="pane-stats-row" title={tip(saveTitle(k, v))}>
                 <span className="pane-stats-row-name" data-fit="">
                   {SAVE_NAMES[k]}
                 </span>
@@ -414,17 +423,7 @@ function Readout({ stats }: { stats: Stats }) {
             <span className="pane-stats-readout-key" data-fit="">
               Lck
             </span>
-            <span
-              className="pane-stats-readout-luck"
-              role="img"
-              aria-label={`Luck ${luck.bar} of ${luck.of}`}
-            >
-              {Array.from({ length: luck.of }, (_, i) => (
-                <i key={i} className={i < luck.bar ? 'is-lit' : undefined}>
-                  {i < luck.bar ? '◆' : '◇'}
-                </i>
-              ))}
-            </span>
+            <Luck {...luck} look="diamonds" />
             <span className="pane-stats-readout-max">
               {luck.bar}/{luck.of}
             </span>
@@ -543,7 +542,7 @@ function Tiles({ stats }: { stats: Stats }) {
           {luck && (
             <>
               <span className="pane-stats-tile-label">Luck</span>
-              <Luck {...luck} />
+              <Luck {...luck} look="diamonds" />
             </>
           )}
           {over && <span className="is-warn">{over} past the max</span>}

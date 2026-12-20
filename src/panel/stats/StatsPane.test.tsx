@@ -73,7 +73,6 @@ describe('Rows', () => {
     };
     const html = draw('rows', stats);
     expect(html).toContain('class="pane-stats-part is-over" style="left:88.0%;width:12.0%"');
-    expect(html).toContain('class="pane-stats-max" style="left:88.0%"');
     expect(html).toContain('class="pane-stats-part is-lowered" style="left:68.2%;width:18.2%"');
   });
 
@@ -113,6 +112,21 @@ describe('Readout', () => {
   });
 });
 
+describe('Rows, as the mockup drew it', () => {
+  it('puts the stats under a caption and the luck as pips with its value', () => {
+    const html = draw('rows');
+    expect(html).toContain('<h3 class="pane-stats-caption">Attributes</h3>');
+    expect(html).toContain('class="pane-stats-luck is-pips"');
+    expect(html).toContain(
+      '<span class="pane-stats-row-value">4</span><span class="pane-stats-row-aux">of 6</span>',
+    );
+  });
+
+  it('leaves the pointer text off while every number shows', () => {
+    expect(draw('rows')).not.toContain('title=');
+  });
+});
+
 describe('Tiles', () => {
   it('puts each stat in a tile with a line and armor in a ring', () => {
     const html = draw('tiles');
@@ -120,5 +134,7 @@ describe('Tiles', () => {
     expect(html).toContain('▲2 /23');
     expect(html).toContain('style="--pct:71%"');
     expect(html).toContain('Str +1 and Con +2 past the max');
+    expect(html).toContain('class="pane-stats-luck is-diamonds"');
+    expect(html).toContain('<i class="is-lit">◆</i>');
   });
 });

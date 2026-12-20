@@ -297,6 +297,7 @@ const SCALED: [string, string, string, string][] = [
   ['.pane-stats-caption', 'padding', '10px 12px 4px 18px', '13px 12px 5px 18px'],
   ['.pane-stats-caption', 'font-size', '10px', '13px'],
   ['.pane-stats-caption', 'line-height', '12px', '16px'],
+  ['.pane-stats-rows', '--stats-name-w', '92px', '123px'],
   ['.pane-stats-rows', '--stats-value-w', '34px', '45px'],
   ['.pane-stats-rows', '--stats-aux-w', '30px', '40px'],
   ['.pane-stats-row', 'height', '22px', '29px'],
