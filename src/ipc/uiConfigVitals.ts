@@ -154,6 +154,19 @@ export function normalizeVitalsOpponent(value: unknown): VitalsOpponent {
   return value === 'bottom' ? 'bottom' : 'top';
 }
 
+/** How your opponent shows in a fight. `row`, the default, gives it a
+ *  row in the style of your vitals, and `chart` draws your health above
+ *  a line and your opponent's below, one column a round. Mirrors
+ *  VITALS_FIGHTS in src-tauri/src/profile/ui.rs. */
+export const VITALS_FIGHTS = ['row', 'chart'] as const;
+
+export type VitalsFight = (typeof VITALS_FIGHTS)[number];
+
+/** Coerce an unknown way to show your opponent back to the row. */
+export function normalizeVitalsFight(value: unknown): VitalsFight {
+  return value === 'chart' ? 'chart' : 'row';
+}
+
 /** Each vital's color as an ANSI slot from 0 to 15. A vital left out
  *  takes Default. */
 export type VitalsColors = Partial<Record<Vital, number>>;
@@ -236,6 +249,8 @@ export interface VitalsOptions {
   order: Vital[];
   off: VitalOff[];
   opponent: VitalsOpponent;
+  /** How your opponent shows in a fight. */
+  fight: VitalsFight;
   /** What each vital draws in, with Theme colors only applied. */
   colors: VitalsPicks;
   values: VitalsValues;
@@ -287,6 +302,7 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   | 'vitals_hex'
   | 'vitals_theme_only'
   | 'vitals_opponent'
+  | 'vitals_fight'
   | 'vitals_values'
   | 'vitals_meter'
   | 'vitals_warn_thirds'
@@ -300,6 +316,7 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   vitals_hex: {},
   vitals_theme_only: false,
   vitals_opponent: 'top',
+  vitals_fight: 'row',
   vitals_values: 'current-max',
   vitals_meter: 'line',
   vitals_warn_thirds: false,
@@ -316,6 +333,7 @@ type VitalsFields =
   | 'vitals_order'
   | 'vitals_off'
   | 'vitals_opponent'
+  | 'vitals_fight'
   | 'vitals_colors'
   | 'vitals_hex'
   | 'vitals_theme_only'
@@ -335,6 +353,7 @@ export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOpt
     order: config.vitals_order,
     off: config.vitals_off,
     opponent: config.vitals_opponent,
+    fight: config.vitals_fight,
     colors: vitalsPicksOf(config.vitals_colors, config.vitals_hex, config.vitals_theme_only),
     values: config.vitals_values,
     meter: config.vitals_meter,
@@ -364,6 +383,7 @@ export function normalizeVitalsOptions(raw: unknown): VitalsOptions {
     order: normalizeVitalsOrder(o.order),
     off: normalizeVitalsOff(o.off),
     opponent: normalizeVitalsOpponent(o.opponent),
+    fight: normalizeVitalsFight(o.fight),
     colors: normalizeVitalsPicks(o.colors),
     values: normalizeVitalsValues(o.values),
     meter: normalizeVitalsMeter(o.meter),

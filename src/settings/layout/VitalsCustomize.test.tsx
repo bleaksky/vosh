@@ -130,6 +130,7 @@ describe('CustomizeVitalsSection', () => {
     expect(labels(html)).toEqual([
       'Vitals and their order',
       'Your opponent',
+      'Show your opponent as',
       'Values',
       'Meter',
       'Theme colors only',
@@ -155,6 +156,8 @@ describe('CustomizeVitalsSection', () => {
     expect(segments(html)).toEqual([
       'On top pressed',
       'At the bottom',
+      'Row pressed',
+      'Fight chart',
       'Current and max pressed',
       'Current',
       'Percent',
@@ -229,7 +232,7 @@ describe('CustomizeVitalsSection', () => {
   it('quiets Meter for the styles that draw their own mark', () => {
     const gauges = draw({ vitals_style: 'gauges' });
     expect(gauges).toContain('Gauges show their own pill, so they have no meter.');
-    expect(segments(gauges).slice(5)).toEqual([
+    expect(segments(gauges).slice(7)).toEqual([
       'Line pressed disabled',
       'Bar disabled',
       'None disabled',
@@ -237,7 +240,7 @@ describe('CustomizeVitalsSection', () => {
     expect(draw({ vitals_style: 'pips' })).toContain(
       'Pips show their own discs, so they have no meter.',
     );
-    expect(segments(draw({ vitals_style: 'ledger' })).slice(5)).toEqual([
+    expect(segments(draw({ vitals_style: 'ledger' })).slice(7)).toEqual([
       'Line pressed',
       'Bar',
       'None',

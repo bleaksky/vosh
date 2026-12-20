@@ -183,6 +183,8 @@ const SCALED: [string, string, string, string][] = [
   ['.pane-countdown-dash', 'height', '2px', '3px'],
   ['.history-body', 'padding', '6px 12px 18px 18px', '6px 12px 24px 18px'],
   ['.history-axis', 'font-size', '10px', '13px'],
+  ['.vitals-fight-line', 'font-size', '11px', '15px'],
+  ['.vitals-fight-line', 'line-height', '15px', '20px'],
   ['.history-axis', 'line-height', '12px', '16px'],
   ['.pane-countdown-dots', 'height', '2px', '3px'],
   ['.pane-countdown-more-cell', 'height', '23px', '31px'],

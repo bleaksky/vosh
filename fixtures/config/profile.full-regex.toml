@@ -229,6 +229,7 @@ vitals_values = "percent"
 vitals_meter = "bar"
 vitals_warn_thirds = true
 vitals_hide_when_pinned = false
+vitals_fight = "chart"
 moons_position = "before-time"
 chip_style = "icon_value"
 status_style = "strip"

@@ -32,6 +32,7 @@ import {
   normalizeVitalsMeter,
   normalizeVitalsOff,
   normalizeVitalsOpponent,
+  normalizeVitalsFight,
   normalizeVitalsOrder,
   normalizeVitalsPlace,
   normalizeVitalsStyle,
@@ -46,6 +47,7 @@ import {
   type VitalsHex,
   type VitalsDensity,
   type VitalsMeter,
+  type VitalsFight,
   type VitalsOpponent,
   type VitalsPlace,
   type VitalsStyle,
@@ -324,6 +326,8 @@ export interface UiConfig {
   vitals_off: VitalOff[];
   /** Where your opponent's row sits, one of VITALS_OPPONENT_PLACES. */
   vitals_opponent: VitalsOpponent;
+  /** How your opponent shows in a fight, one of VITALS_FIGHTS. */
+  vitals_fight: VitalsFight;
   /** Each vital's ANSI slot. A vital left out takes Default. */
   vitals_colors: VitalsColors;
   /** Each vital's exact color, `#rrggbb`, which wins its slot. */
@@ -610,6 +614,7 @@ export interface RawUiConfig {
   vitals_order?: unknown;
   vitals_off?: unknown;
   vitals_opponent?: string;
+  vitals_fight?: string;
   vitals_colors?: unknown;
   vitals_hex?: unknown;
   vitals_theme_only?: boolean;
@@ -791,6 +796,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_order: normalizeVitalsOrder(cfg.vitals_order),
     vitals_off: normalizeVitalsOff(cfg.vitals_off),
     vitals_opponent: normalizeVitalsOpponent(cfg.vitals_opponent),
+    vitals_fight: normalizeVitalsFight(cfg.vitals_fight),
     vitals_colors: normalizeVitalsColors(cfg.vitals_colors),
     vitals_hex: normalizeVitalsHex(cfg.vitals_hex),
     vitals_theme_only: cfg.vitals_theme_only === true,

@@ -584,6 +584,14 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_vitals_opponent"
     )]
     pub vitals_opponent: String,
+    /// How your opponent shows in a fight: `row`, the default, a row in
+    /// the style of your vitals, or `chart`, your health above a line
+    /// and your opponent's below it, one column a round.
+    #[serde(
+        default = "default_vitals_fight",
+        skip_serializing_if = "is_default_vitals_fight"
+    )]
+    pub vitals_fight: String,
     /// The color each vital takes, as one of the theme's 16 ANSI slots,
     /// 0 to 15. A vital left out takes Default. A hand edit that holds
     /// no slot drops that vital and never stops the profile loading.
@@ -1849,6 +1857,7 @@ impl Default for UiConfig {
             vitals_order: default_vitals_order(),
             vitals_off: Vec::new(),
             vitals_opponent: default_vitals_opponent(),
+            vitals_fight: default_vitals_fight(),
             vitals_colors: BTreeMap::new(),
             vitals_hex: BTreeMap::new(),
             vitals_theme_only: false,
@@ -2256,6 +2265,28 @@ pub(crate) fn coerce_vitals_opponent(value: String) -> String {
         value
     } else {
         default_vitals_opponent()
+    }
+}
+
+/// The ways your opponent shows in a fight. Anything else saves as the
+/// default.
+pub(crate) const VITALS_FIGHTS: [&str; 2] = ["row", "chart"];
+
+fn default_vitals_fight() -> String {
+    "row".to_string()
+}
+
+fn is_default_vitals_fight(value: &str) -> bool {
+    value == "row"
+}
+
+/// Keep a known way to show your opponent and turn anything else into
+/// `row`.
+pub(crate) fn coerce_vitals_fight(value: String) -> String {
+    if VITALS_FIGHTS.contains(&value.as_str()) {
+        value
+    } else {
+        default_vitals_fight()
     }
 }
 
@@ -4032,6 +4063,21 @@ name = "haste"
         assert!(file("tails").contains("group_style = \"tails\""));
         assert_eq!(file("meters"), ProfileConfig::default().to_toml().unwrap());
         assert_eq!(super::coerce_group_style("tall".into()), "meters");
+    }
+
+    #[test]
+    fn the_fight_chart_round_trips_and_stays_out_of_the_file_at_row() {
+        let mut ui = UiConfig::default();
+        assert_eq!(ui.vitals_fight, "row");
+        for fight in super::VITALS_FIGHTS {
+            ui.vitals_fight = fight.into();
+            assert_eq!(through_toml(&ui).vitals_fight, fight);
+        }
+        assert!(!ProfileConfig::default()
+            .to_toml()
+            .unwrap()
+            .contains("vitals_fight"));
+        assert_eq!(super::coerce_vitals_fight("bars".into()), "row");
     }
 
     #[test]

@@ -5,10 +5,12 @@ import {
   normalizeVitalsGlyphs,
   normalizeVitalsOff,
   VITALS_GLYPHS,
+  VITALS_FIGHTS,
   VITALS_VALUES,
   shownStyle,
   type Vital,
   type VitalsMeter,
+  type VitalsFight,
   type VitalsOpponent,
   type VitalsStyle,
   type VitalsColors,
@@ -16,6 +18,7 @@ import {
   type VitalsValues,
 } from '../../ipc/uiConfigVitals';
 import { partShift, useRowDrag } from '../../lib/useRowDrag';
+import { VITALS_FIGHT_LABELS } from '../../panel/vitalsPicks';
 import { VITAL_LABELS, VITALS_VALUES_LABELS } from '../../panel/vitalsView';
 import { ANSI_SLOTS, type AnsiSlot } from '../../theme/baseAnsi';
 import { playPalette, themeTokens, type XtermPalette } from '../../theme/themes';
@@ -63,6 +66,11 @@ const OPPONENT_PLACES: readonly SegmentedOption<VitalsOpponent>[] = [
   { value: 'top', label: 'On top' },
   { value: 'bottom', label: 'At the bottom' },
 ];
+
+const FIGHTS: readonly SegmentedOption<VitalsFight>[] = VITALS_FIGHTS.map((value) => ({
+  value,
+  label: VITALS_FIGHT_LABELS[value],
+}));
 
 const VALUES: readonly SegmentedOption<VitalsValues>[] = VITALS_VALUES.map((value) => ({
   value,
@@ -219,6 +227,23 @@ function CustomRows({
           onChange={(on) => update({ vitals_off: switched(config.vitals_off, 'opponent', on) })}
         />
       </Row>
+      {!status && (
+        <Row
+          label="Show your opponent as"
+          description={
+            config.vitals_fight === 'chart'
+              ? 'Each round is a column. Your health stands above the line and your opponent hangs below it.'
+              : 'A row in the style of your vitals.'
+          }
+          anchor="opponent-fight"
+        >
+          <Segmented
+            options={opponentOn ? FIGHTS : FIGHTS.map((o) => ({ ...o, disabled: true }))}
+            value={config.vitals_fight}
+            onChange={(fight) => update({ vitals_fight: fight })}
+          />
+        </Row>
+      )}
       <Row
         label="Values"
         description="Current does not show the maximum. Percent is the same as the Group pane."

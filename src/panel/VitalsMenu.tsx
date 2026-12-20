@@ -13,12 +13,14 @@ import {
   pickVitalsValues,
   vitalsStyleFamilies,
   vitalsValuesChoices,
+  vitalsFightChoices,
+  pickVitalsFight,
 } from './vitalsPicks';
 
 // The menu a right click on your vitals opens, on the panel footer or
 // on the status line's vitals. It opens at the pointer, as the terminal's menu does, with
-// Style and Values, each a submenu with a check on your pick, Style's
-// with a line between families of styles, then
+// Style, Values and Opponent, each a submenu with a check on your pick,
+// Style's with a line between families of styles, then
 // Edit the vitals…, which opens Settings there. Under Text it adds Edit
 // your text…, which opens the card for your text, and Values goes quiet, since your text writes its own
 // values. Colors stay in Edit the vitals. A pick saves alone for the
@@ -26,7 +28,7 @@ import {
 // Settings follow at once. The footer and the status line take no
 // focus, so the keyboard reaches every choice in Settings.
 
-type VitalsSubmenu = 'style' | 'values';
+type VitalsSubmenu = 'style' | 'values' | 'opponent';
 
 const MENU_ID = 'vitals-menu';
 const subId = (which: VitalsSubmenu) => `${MENU_ID}-${which}`;
@@ -106,6 +108,16 @@ export function VitalsMenu({ x, y, onClose }: Props) {
         />
       ),
     },
+    opponent: {
+      label: 'Opponent',
+      items: () => (
+        <VitalsChoiceItems
+          choices={vitalsFightChoices(options)}
+          pick={pickVitalsFight}
+          done={done}
+        />
+      ),
+    },
   };
 
   let sub: ReactNode = null;
@@ -157,6 +169,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
       <MenuSurface id={MENU_ID} label="Vitals" at={{ x, y }} onClose={close}>
         {submenuRow('style', false)}
         {submenuRow('values', text)}
+        {submenuRow('opponent', text)}
         <MenuSeparator />
         {text && (
           <MenuItem

@@ -1,6 +1,8 @@
 import { setUiFields, type UiFields } from '../ipc/uiConfig';
 import {
+  VITALS_FIGHTS,
   VITALS_VALUES,
+  type VitalsFight,
   type VitalsOptions,
   type VitalsStyle,
   type VitalsValues,
@@ -50,4 +52,23 @@ export function pickVitalsStyle(style: VitalsStyle): Promise<void> {
 
 export function pickVitalsValues(values: VitalsValues): Promise<void> {
   return pickVitals({ vitals_values: values }, { values });
+}
+
+/** Each way your opponent shows, as the vitals menu and Settings name it. */
+export const VITALS_FIGHT_LABELS: Readonly<Record<VitalsFight, string>> = {
+  row: 'Row',
+  chart: 'Fight chart',
+};
+
+/** The Opponent submenu's choices. */
+export function vitalsFightChoices(options: VitalsOptions): MenuChoice<VitalsFight>[] {
+  return VITALS_FIGHTS.map((value) => ({
+    value,
+    label: VITALS_FIGHT_LABELS[value],
+    checked: options.fight === value,
+  }));
+}
+
+export function pickVitalsFight(fight: VitalsFight): Promise<void> {
+  return pickVitals({ vitals_fight: fight }, { fight });
 }

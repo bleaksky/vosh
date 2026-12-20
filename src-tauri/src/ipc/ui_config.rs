@@ -114,6 +114,8 @@ pub(crate) struct UiConfigPayload {
     pub vitals_off: Vec<String>,
     /// `top` or `bottom`.
     pub vitals_opponent: String,
+    /// `row` or `chart`.
+    pub vitals_fight: String,
     /// Each vital's ANSI slot, 0 to 15. A vital left out takes Default.
     pub vitals_colors: std::collections::BTreeMap<String, u8>,
     /// Each vital's exact color, `#rrggbb`, in place of a slot.
@@ -240,6 +242,7 @@ impl UiConfigPayload {
             vitals_order: ui.vitals_order.clone(),
             vitals_off: ui.vitals_off.clone(),
             vitals_opponent: ui.vitals_opponent.clone(),
+            vitals_fight: ui.vitals_fight.clone(),
             vitals_colors: ui.vitals_colors.clone(),
             vitals_hex: ui.vitals_hex.clone(),
             vitals_theme_only: ui.vitals_theme_only,
@@ -373,6 +376,7 @@ pub(crate) enum UiField {
     VitalsOrder(Vec<String>),
     VitalsOff(Vec<String>),
     VitalsOpponent(String),
+    VitalsFight(String),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_colors")]
     VitalsColors(std::collections::BTreeMap<String, u8>),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_hex")]
@@ -614,6 +618,7 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::VitalsOrder(v) => ui.vitals_order = cfg::coerce_vitals_order(v),
             UiField::VitalsOff(v) => ui.vitals_off = cfg::coerce_vitals_off(v),
             UiField::VitalsOpponent(v) => ui.vitals_opponent = cfg::coerce_vitals_opponent(v),
+            UiField::VitalsFight(v) => ui.vitals_fight = cfg::coerce_vitals_fight(v),
             UiField::VitalsColors(v) => ui.vitals_colors = v,
             UiField::VitalsHex(v) => ui.vitals_hex = v,
             UiField::VitalsThemeOnly(v) => ui.vitals_theme_only = v,
@@ -1722,6 +1727,17 @@ mod tests {
         }
         ui.panel_side = "up".into();
         assert_eq!(through_payload(&ui).panel_side, "right");
+    }
+
+    #[test]
+    fn vitals_fight_round_trips() {
+        let mut ui = UiConfig::default();
+        for fight in ["row", "chart"] {
+            ui.vitals_fight = fight.into();
+            assert_eq!(through_payload(&ui).vitals_fight, fight);
+        }
+        ui.vitals_fight = "bars".into();
+        assert_eq!(through_payload(&ui).vitals_fight, "row");
     }
 
     #[test]

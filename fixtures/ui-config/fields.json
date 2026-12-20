@@ -99,6 +99,7 @@
     "vitals_order": ["move", "hp", "mana"],
     "vitals_off": ["mana", "opponent"],
     "vitals_opponent": "bottom",
+    "vitals_fight": "chart",
     "vitals_colors": { "mana": 4 },
     "vitals_hex": { "hp": "#3b6fd4" },
     "vitals_theme_only": true,

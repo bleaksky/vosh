@@ -455,6 +455,7 @@ fn full_ui() -> UiConfig {
         vitals_order: vec!["hp".into(), "mana".into(), "move".into()],
         vitals_off: Vec::new(),
         vitals_opponent: "top".into(),
+        vitals_fight: "chart".into(),
         vitals_colors: BTreeMap::new(),
         vitals_hex: BTreeMap::new(),
         vitals_theme_only: false,

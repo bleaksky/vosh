@@ -327,6 +327,13 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('vitals', 'customize-vitals', 'opponent'),
   },
   {
+    label: 'Show your opponent as',
+    description:
+      'A row in the style of your vitals, or a fight chart with a column for each round.',
+    keywords: 'opponent fight chart rounds columns enemy mob combat row',
+    target: at('vitals', 'customize-vitals', 'opponent-fight'),
+  },
+  {
     label: 'Values',
     description: 'Current does not show the maximum. Percent is the same as the Group pane.',
     keywords: 'vitals numbers current max maximum percent percentage health mana moves',

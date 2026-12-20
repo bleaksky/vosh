@@ -73,6 +73,7 @@
     "vitals_order": ["hp", "mana", "move"],
     "vitals_off": [],
     "vitals_opponent": "top",
+    "vitals_fight": "row",
     "vitals_colors": {},
     "vitals_hex": {},
     "vitals_theme_only": false,
