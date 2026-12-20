@@ -17,6 +17,7 @@ import type { BufferView, LineMark } from './splitDrag';
 import type { RegionWriter } from './terminalRegion';
 import { nativeSurfaceEnabled } from './terminalRenderer';
 import { gameSize } from './terminalRows';
+import { plainMarks } from './plainMarks';
 
 export interface FindOptions {
   /** Treat the term as a regex. Default false (plain substring). */
@@ -342,7 +343,7 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     clearSearch: live(() => searchAddon.clearDecorations(), undefined),
     clearSelection: live(() => term.clearSelection(), undefined),
     hasSelection: live(() => term.hasSelection(), false),
-    getSelection: live(() => term.getSelection(), ''),
+    getSelection: live(() => plainMarks(term.getSelection()), ''),
     select: live(
       (column: number, row: number, length: number) => term.select(column, row, length),
       undefined,

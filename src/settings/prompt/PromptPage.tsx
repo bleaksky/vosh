@@ -1,4 +1,4 @@
-import { renderFontStack } from '../../lib/fontLoader';
+import { renderFontStack, withMarks } from '../../lib/fontLoader';
 import { resolveThemeTerminalColors } from '../../theme/themes';
 import { PromptSection } from '../input/InputPrompt';
 import type { SettingsPageProps } from '../pageTypes';
@@ -16,7 +16,7 @@ export function PromptPage({ config, setConfig, onError }: SettingsPageProps) {
   if (!config) return null;
   return (
     <PromptSection
-      fontFamily={renderFontStack(config.font_family)}
+      fontFamily={withMarks(renderFontStack(config.font_family))}
       themeTerminalColors={resolveThemeTerminalColors(config.theme_terminal_colors)}
       brightBold={config.bright_bold}
       onError={onError}

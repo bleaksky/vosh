@@ -209,17 +209,23 @@ pub enum BarStyle {
     /// The percent before a thin line and the value after it, as the
     /// first status bar drew a vital.
     Classic,
+    /// Two thin ticks to a cell, as the Ticks vitals draw.
+    Ticks,
+    /// One short dash to a cell with a gap, as the Dashes vitals draw.
+    Dashes,
 }
 
 impl BarStyle {
     /// The glyph pairs a bar takes as its third word, `bar:12:shade`.
-    pub(crate) const GLYPHS: [BarStyle; 6] = [
+    pub(crate) const GLYPHS: [BarStyle; 8] = [
         BarStyle::Smooth,
         BarStyle::Shade,
         BarStyle::Medium,
         BarStyle::Braille,
         BarStyle::BrailleThin,
         BarStyle::Line,
+        BarStyle::Ticks,
+        BarStyle::Dashes,
     ];
 
     /// The word a template writes the style with.
@@ -234,6 +240,8 @@ impl BarStyle {
             BarStyle::Line => "line",
             BarStyle::Inset => "inset",
             BarStyle::Classic => "classic",
+            BarStyle::Ticks => "ticks",
+            BarStyle::Dashes => "dashes",
         }
     }
 
@@ -253,7 +261,7 @@ impl BarStyle {
             BarStyle::Braille => ("⣿", "⣀"),
             BarStyle::BrailleThin => ("⠿", "⠤"),
             BarStyle::Line | BarStyle::Classic => ("━", "─"),
-            BarStyle::Smooth | BarStyle::Inset => return None,
+            BarStyle::Smooth | BarStyle::Inset | BarStyle::Ticks | BarStyle::Dashes => return None,
         })
     }
 }

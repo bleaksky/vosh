@@ -356,7 +356,10 @@ impl TermGrid {
 
     /// The selected text, or None when there is no selection.
     pub(crate) fn selection_text(&self) -> Option<String> {
-        self.term.selection_to_string()
+        // The ticks and dashes of a prompt bar copy as plain lines.
+        self.term
+            .selection_to_string()
+            .map(|text| vosh_prompt::marks::plain_marks(&text))
     }
 
     /// Drop every line above the screen, for Clear the scrollback in the

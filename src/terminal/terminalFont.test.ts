@@ -147,6 +147,16 @@ describe('the terminal cell after a face loads', () => {
     ]);
   });
 
+  it('loads the marks face first with one of its cells, then the first face', async () => {
+    const fonts = fakeFonts([]);
+    await loadDrawnFace(fonts.set, 13, 'monospace, "VoshMarks Bundled"');
+    expect(fonts.asked).toEqual([
+      '13px "VoshMarks Bundled"',
+      '13px monospace',
+      'bold 13px monospace',
+    ]);
+  });
+
   it('stops at a generic family', async () => {
     const fonts = fakeFonts([]);
     await loadDrawnFace(fonts.set, 13, 'monospace, Menlo');

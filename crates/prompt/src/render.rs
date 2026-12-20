@@ -748,6 +748,16 @@ fn write_bar(
     };
     match style {
         BarStyle::Smooth => write_smooth(w, fraction, width, &fill),
+        BarStyle::Ticks => write_marks(
+            w,
+            &crate::marks::tick_cells(fraction.unwrap_or(0.0), width),
+            &fill,
+        ),
+        BarStyle::Dashes => write_marks(
+            w,
+            &crate::marks::dash_cells(fraction.unwrap_or(0.0), width),
+            &fill,
+        ),
         BarStyle::Inset => write_inset(w, value, fraction, width, &fill),
         BarStyle::Classic => {
             // The percent takes four cells, so the line holds still as
@@ -788,6 +798,18 @@ fn write_pair(
     if rest > 0 {
         w.sgr(DIM_FG);
         w.text(&empty.repeat(rest), false);
+    }
+    w.restore(before);
+}
+
+/// Mark cells of `crate::marks`, a full one in `fill` and an empty one
+/// in the dim color, each run of one color in one write.
+fn write_marks(w: &mut Writer, cells: &[(char, bool)], fill: &str) {
+    let before = w.state;
+    for run in cells.chunk_by(|a, b| a.1 == b.1) {
+        w.restore(before);
+        w.sgr(if run[0].1 { fill } else { DIM_FG });
+        w.text(&run.iter().map(|&(c, _)| c).collect::<String>(), false);
     }
     w.restore(before);
 }

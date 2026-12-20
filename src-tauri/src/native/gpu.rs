@@ -26,6 +26,7 @@ pub(crate) mod atlas;
 pub(crate) mod bands;
 mod decor;
 mod frame;
+mod marks;
 pub(crate) mod style;
 
 use atlas::{AtlasFonts, GlyphAtlas};

@@ -75,6 +75,8 @@ const LOOK_OPTIONS: SelectOption[] = [
   { value: 'braille', label: 'Braille  ⣿⣿⣿⣀⣀' },
   { value: 'braille_thin', label: 'Thin braille  ⠿⠿⠿⠤⠤' },
   { value: 'line', label: 'Line  ━━━──' },
+  { value: 'ticks', label: 'Ticks, two to a cell' },
+  { value: 'dashes', label: 'Dashes, one to a cell' },
   { value: 'inset', label: 'Inset, numbers in the bar' },
   { value: 'classic', label: 'Classic, percent and line' },
 ];

@@ -16,6 +16,8 @@
 // until a theme change. The terminal waits for both faces, and the
 // remeasure after them has xterm draw every letter again.
 
+import { MARKS_FAMILY, MARKS_SAMPLE } from '../lib/fontLoader';
+
 /** The part of an xterm the remeasure reads and sets. */
 export interface FontOptions {
   options: { fontFamily?: string; fontSize?: number };
@@ -23,7 +25,7 @@ export interface FontOptions {
 
 /** The part of a FontFaceSet the remeasure loads faces through. */
 export interface FaceLoader {
-  load(font: string): Promise<unknown>;
+  load(font: string, text?: string): Promise<unknown>;
 }
 
 /** Make xterm measure its cell again. xterm ignores a set to the value it
@@ -54,7 +56,13 @@ function familyNames(list: string): string[] {
  *  does. A family with no face to load, such as a generic, ends the walk,
  *  since the browser has it at once. */
 export async function loadDrawnFace(fonts: FaceLoader, px: number, list: string): Promise<void> {
-  for (const name of familyNames(list)) {
+  // The marks face draws only the ticks and dashes of a prompt bar, and
+  // xterm keeps a letter drawn before its face loaded, so it loads first.
+  const names = familyNames(list);
+  if (names.includes(MARKS_FAMILY)) {
+    await fonts.load(`${px}px "${MARKS_FAMILY}"`, MARKS_SAMPLE).catch(() => {});
+  }
+  for (const name of names.filter((n) => n !== MARKS_FAMILY)) {
     const css = /^[a-z-]+$/i.test(name) ? name : JSON.stringify(name);
     try {
       await fonts.load(`${px}px ${css}`);

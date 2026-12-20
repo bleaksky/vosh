@@ -157,7 +157,9 @@ export type PromptBarGlyphs =
   | 'medium'
   | 'braille'
   | 'braille_thin'
-  | 'line';
+  | 'line'
+  | 'ticks'
+  | 'dashes';
 
 /** How a value shows. A bar, an inset or a classic takes a width of 1 to
  *  80 cells and a color, a bar its glyphs, and `trunc` how many

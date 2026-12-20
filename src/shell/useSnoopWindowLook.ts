@@ -26,7 +26,7 @@ import {
   subscribeThemeTerminalColorsChanged,
 } from '../ipc/uiConfigEvents';
 import { useTauriEvent } from '../ipc/useTauriEvent';
-import { loadFontStack, renderFontStack } from '../lib/fontLoader';
+import { loadFontStack, renderFontStack, withMarks } from '../lib/fontLoader';
 import { showAfterThemePaint } from '../lib/reveal';
 import { setBaseAnsi } from '../theme/baseAnsi';
 import { setColorVision, setFitGameColors } from '../theme/fitGameColors';
@@ -50,7 +50,7 @@ export function useSnoopWindowLook(session: number): SnoopLook {
   const [fontSize, setFontSize] = useState(14);
   const [lineHeight, setLineHeight] = useState<TerminalLineHeight>('default');
   const [themeTerminalColors, setThemeTerminalColors] = useState(false);
-  const fontFamily = useMemo(() => renderFontStack(family), [family]);
+  const fontFamily = useMemo(() => withMarks(renderFontStack(family)), [family]);
 
   const take = (cfg: UiConfig) => {
     // The custom themes go in before the theme, which may be one.

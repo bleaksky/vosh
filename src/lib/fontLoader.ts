@@ -120,6 +120,20 @@ export function renderFontStack(stack: string): string {
   return out.map(cssFamily).join(', ');
 }
 
+/** The face that draws the ticks and dashes of a prompt bar, in
+ *  fonts.css. It holds no other character. */
+export const MARKS_FAMILY = 'VoshMarks Bundled';
+
+/** One of the mark cells, which loads the face. */
+export const MARKS_SAMPLE = String.fromCodePoint(0x100000);
+
+/** A rendered font list with the marks face after every family, so a
+ *  prompt bar's ticks and dashes draw in any font. */
+export function withMarks(stack: string): string {
+  if (stack.includes(MARKS_FAMILY)) return stack;
+  return stack.trim() ? `${stack}, "${MARKS_FAMILY}"` : `"${MARKS_FAMILY}"`;
+}
+
 export function loadFontStack(stack: string): void {
   if (!stack) return;
   for (const piece of stack.split(',')) {

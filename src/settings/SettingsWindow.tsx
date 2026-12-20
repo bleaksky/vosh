@@ -32,7 +32,7 @@ import {
 } from '../theme/theme';
 import { showAfterThemePaint } from '../lib/reveal';
 import { customToAppTheme, setCustomThemes } from '../theme/themes';
-import { loadFontStack, renderFontStack } from '../lib/fontLoader';
+import { loadFontStack, renderFontStack, withMarks } from '../lib/fontLoader';
 import { settingsShortcutOf } from '../lib/appMenu';
 import { isMacPlatform, shortcutKey } from '../lib/shortcuts';
 import {
@@ -395,7 +395,7 @@ export function SettingsWindow() {
   const fontSize = config?.font_size;
   useEffect(() => {
     if (!fontFamily) return;
-    const rendered = renderFontStack(fontFamily);
+    const rendered = withMarks(renderFontStack(fontFamily));
     loadFontStack(rendered);
     document.documentElement.style.setProperty('--app-font-family', rendered);
   }, [fontFamily]);
