@@ -3073,3 +3073,5 @@ R0 to R2, R7 to R13 and R23 to R26 keep their numbers. The rest moved.
 | R20 One field saves          | R19        |
 | R21 Styles reorganized       | R18        |
 | R22 Design merges            | R21        |
+
+- A fix from your report that day. Scrolled back on a Mac, a selection drag taken above the top of the terminal scrolled nothing, so you could not copy past the top line shown. Now the history scrolls into older lines, faster the further above the pointer goes, and the selection reaches the start of the top line, until the oldest line. xterm already did this.

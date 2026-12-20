@@ -372,6 +372,11 @@ fn pointer_dragged(ev: &PointerEvent) {
             history_drag(ev);
             return;
         }
+        // Above the surface, any selection scrolls into older lines.
+        if ev.y < 0.0 {
+            history_drag(ev);
+            return;
+        }
         if let Some((line, col)) = phys_point_to_cell(ev) {
             grid::update_selection(ev.session, line, col);
             redraw_now();
@@ -379,9 +384,11 @@ fn pointer_dragged(ev: &PointerEvent) {
     }
 }
 
-/// Extend a selection drag that began in the history half. Past the
-/// divider it stops at the last history line, and a ticker scrolls the
-/// history toward the tail while the pointer stays there.
+/// Extend a selection drag that began in the history half, or any
+/// selection drag above the surface. Past the divider it stops at the
+/// last history line, and a ticker scrolls the history toward the tail
+/// while the pointer stays there. Above the surface it reaches the top
+/// line, and the ticker scrolls into older lines.
 fn history_drag(ev: &PointerEvent) {
     if let Ok(mut last) = POINTER.last_drag.lock() {
         *last = Some((ev.x, ev.y, ev.height));
@@ -392,7 +399,7 @@ fn history_drag(ev: &PointerEvent) {
     })
     .unwrap_or(0);
     redraw_now();
-    if scroll > 0 {
+    if scroll != 0 {
         arm_autoscroll();
     }
 }
@@ -435,15 +442,15 @@ fn arm_autoscroll() {
 }
 
 /// One autoscroll tick of a drag from the history half of the shown
-/// grid. Runs on the main thread. False, with the ticker's flag cleared,
-/// once the drag ended, the pointer came back above the divider, or the
-/// split closed at the tail.
+/// grid, or of any drag above it. Runs on the main thread. False, with
+/// the ticker's flag cleared, once the drag ended, the pointer came back
+/// inside, the split closed at the tail, or no older line was left.
 fn autoscroll_tick() -> bool {
     let point = POINTER.last_drag.lock().ok().and_then(|last| *last);
     let more = match point {
         Some((x, y, height))
             if POINTER.selecting.load(Ordering::Acquire)
-                && POINTER.from_history.load(Ordering::Acquire) =>
+                && (POINTER.from_history.load(Ordering::Acquire) || y < 0.0) =>
         {
             let frame = surface_frame(height);
             let more =
