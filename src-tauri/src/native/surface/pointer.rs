@@ -472,8 +472,12 @@ fn pointer_up(session: SessionId) {
     let was_scrollbar = POINTER.dragging_scrollbar.swap(false, Ordering::AcqRel);
     let was_divider = POINTER.dragging_divider.swap(false, Ordering::AcqRel);
     if !was_scrollbar && !was_divider && POINTER.selecting.swap(false, Ordering::AcqRel) {
-        // Copy the selection to the clipboard on release.
+        // Copy the selection to the clipboard on release, then let the
+        // highlight go. The text is on the clipboard, and the click below
+        // puts you back on the command line.
         copy_selection(session);
+        grid::clear_selection(session);
+        redraw_now();
     }
     // Clicking the terminal focuses the command input, like clicking any
     // other part of the window. The page cancels the press it forwards,
