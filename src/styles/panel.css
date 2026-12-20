@@ -811,7 +811,7 @@ body.is-arranging-drag * {
   grid-template-columns: var(--stats-name-w) minmax(0, 1fr) var(--stats-value-w) var(--stats-aux-w);
   align-items: center;
   column-gap: 8px;
-  height: var(--mud-row);
+  height: round(24px * var(--mud-scale), 1px);
   padding: 0 12px 0 18px;
   font-size: var(--mud-text);
   line-height: var(--mud-line);
@@ -843,12 +843,13 @@ body.is-arranging-drag * {
   display: none;
 }
 
+/* Names and values in the pane color, as the mockup drew them. */
 .pane-stats-row-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text);
+  color: var(--secondary);
 }
 
 .pane-stats-row-note {
@@ -861,7 +862,7 @@ body.is-arranging-drag * {
   text-align: right;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--text);
+  color: var(--secondary);
 }
 
 .pane-stats-row-aux {

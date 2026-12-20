@@ -300,7 +300,7 @@ const SCALED: [string, string, string, string][] = [
   ['.pane-stats-rows', '--stats-name-w', '92px', '123px'],
   ['.pane-stats-rows', '--stats-value-w', '34px', '45px'],
   ['.pane-stats-rows', '--stats-aux-w', '36px', '48px'],
-  ['.pane-stats-row', 'height', '22px', '29px'],
+  ['.pane-stats-row', 'height', '24px', '32px'],
   ['.pane-stats-row', 'font-size', '12px', '16px'],
   ['.pane-stats-row', 'line-height', '16px', '21px'],
   ['.pane-stats-row-note', 'font-size', '11px', '15px'],
