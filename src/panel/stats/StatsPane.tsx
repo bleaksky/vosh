@@ -389,7 +389,9 @@ function Readout({ stats }: { stats: Stats }) {
   return (
     <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`}>
       <Rule>Attributes</Rule>
-      <ul className="pane-stats-readout-list">
+      <ul
+        className={`pane-stats-readout-list${STAT_KEYS.some((k) => (stats.stats[k]?.over ?? 0) > 0) ? ' has-over' : ''}`}
+      >
         {STAT_KEYS.map((k) => {
           const s = stats.stats[k];
           if (!s) return null;
@@ -403,8 +405,13 @@ function Readout({ stats }: { stats: Stats }) {
               <StatSegments s={s} />
               <span className={`pane-stats-readout-value${tone}`}>{s.cur}</span>
               <span className="pane-stats-readout-max">/{s.max}</span>
-              <span className={`pane-stats-readout-move${tone}`}>
-                {move && (s.cur > s.perm ? `▲${s.cur - s.perm}` : `▼${s.perm - s.cur}`)}
+              <span className="pane-stats-readout-move">
+                {move && (
+                  <span className={tone.trim()}>
+                    {s.cur > s.perm ? `▲${s.cur - s.perm}` : `▼${s.perm - s.cur}`}
+                  </span>
+                )}
+                {s.over > 0 && <span className="is-warn">+{s.over}</span>}
               </span>
             </li>
           );
@@ -518,7 +525,10 @@ function Tiles({ stats }: { stats: Stats }) {
                 {s.over > 0 && <span className="is-warn"> +{s.over}</span>}
               </span>
               <span className="pane-stats-line" aria-hidden="true">
-                <span className={`pane-stats-fill${tone}`} style={{ width: `${statFill(s)}%` }} />
+                <span
+                  className={`pane-stats-fill${s.cur < s.perm ? tone : ''}`}
+                  style={{ width: `${statFill(s)}%` }}
+                />
                 <span className="pane-stats-mark" style={{ left: `${trainedAt(s)}%` }} />
               </span>
             </div>

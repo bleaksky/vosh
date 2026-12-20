@@ -103,6 +103,15 @@ describe('Readout', () => {
     expect(wis).toContain('▼2');
   });
 
+  it('shows a wasted point to the right in yellow, as the mockup puts a raise there', () => {
+    const dex = parseStats({ dex: { cur: 25, perm: 25, max: 25, over: 1 } }) as Stats;
+    const html = draw('readout', dex);
+    expect(html).toContain('pane-stats-readout-list has-over');
+    expect(html).toMatch(
+      /<span class="pane-stats-readout-move"><span class="is-warn">\+(<!-- -->)?1<\/span><\/span>/,
+    );
+  });
+
   it('puts the points past a max after the bar in yellow, with no line under the stats', () => {
     const html = draw('readout');
     expect(html.match(/class="is-over"/g)).toHaveLength(3);

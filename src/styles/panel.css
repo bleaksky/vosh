@@ -790,7 +790,7 @@ body.is-arranging-drag * {
   width: 1px;
   height: 7px;
   margin-left: -0.5px;
-  background: var(--text);
+  background: var(--stats-bright);
 }
 
 /* Rows. One column: the name, the bar, the value and a short note,
@@ -894,8 +894,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-part.is-raised {
-  background: var(--success);
-  box-shadow: 0 0 4px color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--stats-bright);
 }
 
 .pane-stats-part.is-lowered {
@@ -909,7 +908,7 @@ body.is-arranging-drag * {
 .pane-stats-part.is-over {
   border-radius: 0 2px 2px 0;
   background: var(--warn);
-  opacity: 0.85;
+  opacity: 0.8;
 }
 
 /* A save's bar from a line at the center, left as it helps you and
@@ -949,14 +948,17 @@ body.is-arranging-drag * {
 .pane-stats-line {
   position: relative;
   display: block;
-  height: 2px;
+  height: 3px;
   margin-top: round(4px * var(--mud-scale), 1px);
-  border-radius: 1px;
-  background: var(--divider);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--secondary) 16%, transparent);
 }
 
 .pane-stats-line > .pane-stats-mark {
-  height: 6px;
+  top: -3px;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
 }
 
 /* Readout. A terminal readout in the game face, each caption in caps
@@ -964,10 +966,10 @@ body.is-arranging-drag * {
    segment 7 px wide that narrows to 1 px as the pane does, the one you
    trained 4 px taller. Bare drops the max and tight the segments. */
 .pane-stats-readout {
-  --readout-key-w: round(32px * var(--mud-scale), 1px);
+  --readout-key-w: round(30px * var(--mud-scale), 1px);
   --readout-value-w: round(22px * var(--mud-scale), 1px);
   --readout-max-w: round(28px * var(--mud-scale), 1px);
-  --readout-move-w: round(26px * var(--mud-scale), 1px);
+  --readout-move-w: round(22px * var(--mud-scale), 1px);
   --readout-armor-w: round(60px * var(--mud-scale), 1px);
   --readout-ac-w: round(40px * var(--mud-scale), 1px);
   --readout-pct-w: round(34px * var(--mud-scale), 1px);
@@ -1015,13 +1017,17 @@ body.is-arranging-drag * {
   list-style: none;
 }
 
+.pane-stats-readout-list.has-over {
+  --readout-move-w: round(40px * var(--mud-scale), 1px);
+}
+
 .pane-stats-readout-row {
   display: grid;
   grid-template-columns:
     var(--readout-key-w) minmax(0, 1fr) var(--readout-value-w) var(--readout-max-w)
     var(--readout-move-w);
   align-items: center;
-  column-gap: 8px;
+  column-gap: 10px;
   height: var(--mud-row);
 }
 
@@ -1044,9 +1050,9 @@ body.is-arranging-drag * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--stats-bright);
 }
 
 .pane-stats-readout-value,
@@ -1057,7 +1063,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-readout-value {
-  color: var(--text);
+  color: var(--secondary);
 }
 
 .pane-stats-readout-max {
@@ -1067,6 +1073,9 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-readout-move {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
   font-size: round(11px * var(--mud-scale), 1px);
   color: var(--tertiary);
 }
@@ -1076,7 +1085,7 @@ body.is-arranging-drag * {
   align-items: flex-end;
   gap: 2px;
   min-width: 0;
-  height: 13px;
+  height: 14px;
   overflow: hidden;
 }
 
@@ -1086,7 +1095,7 @@ body.is-arranging-drag * {
   height: 9px;
   border-radius: 1px;
   background: currentColor;
-  opacity: 0.18;
+  opacity: 0.16;
 }
 
 .pane-stats-segs > i.is-lit {
@@ -1094,9 +1103,13 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-segs > i.is-raised {
-  background: var(--success);
-  box-shadow: 0 0 4px var(--success);
+  background: var(--stats-bright);
   opacity: 1;
+}
+
+/* With Glow on the panel, raised points glow as the mockup drew them. */
+:root[data-text-glow][data-panel-glow] .pane-stats-segs > i.is-raised {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--secondary) 55%, transparent);
 }
 
 .pane-stats-segs > i.is-lowered {
@@ -1106,7 +1119,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats-segs > i.is-trained {
-  height: 13px;
+  height: 14px;
 }
 
 /* Points past the max, after a small gap, in yellow. */
@@ -1156,7 +1169,7 @@ body.is-arranging-drag * {
 .pane-stats-readout-big {
   font-size: round(24px * var(--mud-scale), 1px);
   line-height: round(28px * var(--mud-scale), 1px);
-  color: var(--text);
+  color: var(--stats-bright);
 }
 
 .pane-stats-readout-share {
@@ -1311,9 +1324,16 @@ body.is-arranging-drag * {
   color: var(--text);
 }
 
-/* The tones come last, so they win over each part's own color. */
+/* The bright tint of the pane color that the stats mockup drew raised
+   points, notches and keys in. */
+.pane-stats {
+  --stats-bright: color-mix(in srgb, var(--secondary) 55%, var(--selection-text));
+}
+
+/* The tones come last, so they win over each part's own color. What
+   gear and spells raise draws in a bright tint of the pane color. */
 .pane-stats .is-up {
-  color: var(--success);
+  color: var(--stats-bright);
 }
 
 .pane-stats .is-down,
@@ -1330,7 +1350,7 @@ body.is-arranging-drag * {
 }
 
 .pane-stats .pane-stats-fill.is-up {
-  background: var(--success);
+  background: var(--stats-bright);
 }
 
 .pane-stats .pane-stats-fill.is-down,
