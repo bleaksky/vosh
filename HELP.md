@@ -1346,7 +1346,7 @@ The Stats pane shows the numbers on your score sheet. These are your five stats,
 - `Readout` shows the numbers like a terminal, in the game font. Each point of a stat is a small segment, so a longer bar means that the stat can go higher. Green segments show the points that your gear and spells add. Segments with a yellow edge show the points that they take away. The taller segment shows the value that you trained.
 - `Tiles` puts each number in its own box with a large figure. A ring around each armor percent shows how much of that armor class counts.
 - A stat above the value that you trained is green. A stat below it is yellow. The score sheet uses the same colors.
-- A yellow part at the end of a bar in `Rows` shows the points that your gear or your spells put past the highest value. `Readout` and `Tiles` give the stats with these points in a yellow line. When `Rows` has no room for its bars, `^1` after a stat shows 1 point past the highest value. These points do nothing.
+- A yellow part at the end of a bar in `Rows` shows the points that your gear or your spells put past the highest value. `Readout` and `Tiles` say in a yellow line which stats are maxed and how many points are wasted. When `Rows` has no room for its bars, `^1` after a stat shows 1 point past the highest value. These points do nothing.
 - In `Rows`, a save goes left from the center line when it helps you, and right in red when it works against you.
 - Each armor class shows the percent of it that counts. The percent is yellow below 80%, and red below 50%, as on the score sheet. A lower armor class is better.
 - A lower save is better. A save above zero is red, because it works against you. A save of 0 is dim.

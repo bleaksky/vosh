@@ -155,15 +155,24 @@ function moved(s: StatValue): string {
   return d > 0 ? `+${d}` : `−${-d}`;
 }
 
-/** The stats with points past their max, as `Str +1 and Con +2`, or
- *  '' when none has any. */
-function pastMax(stats: Stats): string {
-  const parts = STAT_KEYS.flatMap((k) => {
+/** What the points past a stat's max mean, in plain words, as `Dex is
+ *  maxed, so 1 point from gear or spells is wasted`, or '' when no stat
+ *  has any. Gear and spells can lift a stat past the most your race and
+ *  class allow, and the game counts those points for nothing. */
+function wasted(stats: Stats): string {
+  const maxed = STAT_KEYS.flatMap((k) => {
     const s = stats.stats[k];
-    return s && s.over > 0 ? [`${STAT_SHORT[k]} +${s.over}`] : [];
+    return s && s.over > 0 ? [{ name: STAT_SHORT[k], over: s.over }] : [];
   });
-  if (parts.length < 2) return parts.join('');
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  if (maxed.length === 0) return '';
+  const points = maxed.reduce((sum, m) => sum + m.over, 0);
+  const names = maxed.map((m) => m.name);
+  const list =
+    names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const are = maxed.length === 1 ? 'is' : 'are';
+  const what =
+    points === 1 ? '1 point from gear or spells is' : `${points} points from gear or spells are`;
+  return `${list} ${are} maxed, so ${what} wasted`;
 }
 
 /** A save's bar, from the center: left as it helps you and right in red
@@ -394,7 +403,7 @@ function Readout({ stats }: { stats: Stats }) {
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
-  const over = pastMax(stats);
+  const over = wasted(stats);
   return (
     <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`}>
       <Rule>Attributes</Rule>
@@ -430,9 +439,7 @@ function Readout({ stats }: { stats: Stats }) {
           </li>
         )}
       </ul>
-      {over && (
-        <p className="pane-stats-readout-note is-warn">! {over} past the max count for nothing</p>
-      )}
+      {over && <p className="pane-stats-readout-note is-warn">{over}</p>}
       {(hitroll !== null || damroll !== null) && (
         <>
           <Rule>Combat</Rule>
@@ -512,7 +519,7 @@ function Tiles({ stats }: { stats: Stats }) {
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
-  const over = pastMax(stats);
+  const over = wasted(stats);
   return (
     <div className="pane-body pane-stats-body pane-stats-tiles">
       <div className="pane-stats-tile-grid is-stats">
@@ -545,7 +552,7 @@ function Tiles({ stats }: { stats: Stats }) {
               <Luck {...luck} look="diamonds" />
             </>
           )}
-          {over && <span className="is-warn">{over} past the max</span>}
+          {over && <span className="is-warn">{over}</span>}
         </div>
       )}
       {(hitroll !== null || damroll !== null) && (

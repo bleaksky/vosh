@@ -102,8 +102,14 @@ describe('Readout', () => {
     expect(wis).toContain('▼2');
   });
 
-  it('says which stats sit past their max', () => {
-    expect(draw('readout')).toContain('! Str +1 and Con +2 past the max count for nothing');
+  it('says in plain words that points past a max are wasted', () => {
+    expect(draw('readout')).toContain(
+      'Str and Con are maxed, so 3 points from gear or spells are wasted',
+    );
+    const one = parseStats({ dex: { cur: 25, perm: 25, max: 25, over: 1 } }) as Stats;
+    expect(draw('readout', one)).toContain(
+      'Dex is maxed, so 1 point from gear or spells is wasted',
+    );
   });
 
   it('draws armor as ten segments in its tone', () => {
@@ -133,7 +139,7 @@ describe('Tiles', () => {
     expect(html.match(/class="pane-stats-line"/g)).toHaveLength(5);
     expect(html).toContain('▲2 /23');
     expect(html).toContain('style="--pct:71%"');
-    expect(html).toContain('Str +1 and Con +2 past the max');
+    expect(html).toContain('Str and Con are maxed, so 3 points from gear or spells are wasted');
     expect(html).toContain('class="pane-stats-luck is-diamonds"');
     expect(html).toContain('<i class="is-lit">◆</i>');
   });
