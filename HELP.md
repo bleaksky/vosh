@@ -919,6 +919,8 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `pane:set(blocks)`                  | Replaces what the pane shows.                                                                                        |
 | `{ row = { label, value } }`        | A row with a label and a value.                                                                                      |
 | `{ gauge = { label, value, max } }` | A row with a meter, like the Group pane.                                                                             |
+| `{ chart = { label, list, max } }`  | A chart of a list of numbers, oldest first, as a line over dots, like the `Traces` vitals.                           |
+| `{ digits = { label, number } }`    | A whole number from -999 to 9999 in large pixels.                                                                    |
 | `{ line = text }`                   | Terminal font text. `{red}` and `{reset}` color it.                                                                  |
 | `{ buttons = { button, ... } }`     | A row of buttons. In a narrow pane the row continues on the next line.                                               |
 | `{ rule = true }`                   | A thin line across the pane that sets the blocks apart.                                                              |
@@ -939,6 +941,22 @@ pane:set({
 ```
 
 A bar takes the same `color`, `track`, and `text` as the thin gauge. Without `style`, or with `style = "line"`, a gauge shows the thin meter.
+
+#### Draw ticks, dashes, a chart and large digits
+
+A gauge with `style = "ticks"` shows thin ticks in place of the meter, like the `Ticks` vitals. A gauge with `style = "dashes"` shows short dashes, like the `Dashes` vitals. Both take a `color`.
+
+A chart shows a list of numbers, oldest first, as a line with dots under it. Vosh keeps the newest 240 numbers. The max must be more than 0. Digits show a whole number in large pixels under the label. Both take a `color`.
+
+```lua
+local hits = { 40, 85, 0, 120, 60 }
+pane:set({
+  { gauge = { "Mana", 820, 1100, style = "ticks", color = "#6aa8ff" } },
+  { gauge = { "Moves", 140, 300, style = "dashes" } },
+  { chart = { "Damage", hits, 200, color = "red" } },
+  { digits = { "Kills", 12 } },
+})
+```
 
 #### Add buttons
 
@@ -1373,7 +1391,7 @@ When the tick comes, the count starts again, the sound plays, and your `Send eac
 - While the game is late, the tick pulses gently in the warn color until the tick comes. When Reduce motion is on in your system settings, it stays still in the warn color.
 - To choose which way the tick counts, use the `Tick count` row in Settings under Layout, then Status line. `Up` shows the seconds since the last tick. It keeps counting past `Every` while the game is late, such as `31s`.
 - `Down` shows the seconds left until the tick. It goes from `Every` right after a tick down to `1s` in its last second. It waits at `0s` when the game is late. `Down past 0` counts down in the same way, but continues below zero until the tick comes. An early tick starts either count again at once.
-- The Tick and time row sets how the `Compact` style shows the tick, the time, and the moons. `Value` shows each value alone, such as `14s` and `8:42`. `Caption` puts Tick, Time, and Moons before them. `Icon` puts a ring before the tick. The other styles label these on their own, so the row is off while one of them is on.
+- The Tick and time row sets how the `Compact` style shows the tick, the time, and the moons. `Value` shows each value alone, such as `14s` and `8:42`. `Caption` puts Tick, Time, and Moons before them. `Icon` puts a ring before the tick. `Pixels` shows the tick in large pixels. The other styles label these on their own, so the row is off while one of them is on.
 - Meters and Strip show the tick as a bar that fills as the seconds go by. Dashboard shows a ring. With `Down`, the label reads `Next tick`.
 - When the ring counts up, it fills clockwise as the seconds go by. It closes when the tick is due, and stays closed while the game is late. When it counts down, it shows the time left and empties clockwise toward the top. While the game is late, only the faint ring shows.
 - With `Icon`, a sun on its path over the horizon shows before the time. The sun rises on the left, is highest at midday, and sets on the right. After dark, it goes under the horizon as an open dot.

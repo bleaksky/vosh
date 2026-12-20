@@ -112,7 +112,11 @@ export type LuaBlock =
       /** Drawn as a bar the width of the row, its label and words
        *  inside it. */
       bar?: boolean;
+      /** Ticks or dashes in place of the thin meter. */
+      marks?: 'ticks' | 'dashes';
     }
+  | { kind: 'chart'; label: string; values: number[]; max: number; color?: LuaColor }
+  | { kind: 'digits'; label: string; value: number; color?: LuaColor }
   | { kind: 'line'; text: string }
   | { kind: 'buttons'; buttons: LuaButton[] }
   | { kind: 'rule' };

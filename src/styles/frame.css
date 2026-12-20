@@ -1734,3 +1734,11 @@
   font-size: 12px;
   line-height: 16px;
 }
+
+/* The tick in large pixels, the Pixels choice under Tick and time. Two
+   px a pixel, so a digit stands ten px tall in the line. */
+.shell-status-pixels {
+  --pixel: 2px;
+  --pixel-gap: 1px;
+  vertical-align: middle;
+}

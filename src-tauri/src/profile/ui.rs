@@ -653,7 +653,8 @@ pub(crate) struct UiConfig {
     /// Rendering style for tick / mud time chips. Values:
     /// `"value_only"` (just the value, no caption — minimal chrome),
     /// `"caption_value"` (caption + value, e.g. "tick 14s"),
-    /// `"icon_value"` (small unicode icon + value). Default matches
+    /// `"icon_value"` (small unicode icon + value), `"pixel_value"`
+    /// (the tick in large pixels, the rest as value only). Default matches
     /// today's "value only" terseness for the mud time chip; with
     /// the new chip frame the tick chip switches to the same style
     /// so both chips look consistent regardless of host. Unknown
@@ -1154,7 +1155,8 @@ fn default_moons_position() -> String {
 
 /// The ways the status line chips draw. Anything else saves as the
 /// default, the value alone.
-pub(crate) const CHIP_STYLES: [&str; 3] = ["value_only", "caption_value", "icon_value"];
+pub(crate) const CHIP_STYLES: [&str; 4] =
+    ["value_only", "caption_value", "icon_value", "pixel_value"];
 
 fn default_chip_style() -> String {
     "value_only".to_string()

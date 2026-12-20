@@ -16,6 +16,7 @@ const OPTIONS: readonly SegmentedOption<ChipStyle>[] = [
   { value: 'value_only', label: 'Value' },
   { value: 'caption_value', label: 'Caption' },
   { value: 'icon_value', label: 'Icon' },
+  { value: 'pixel_value', label: 'Pixels' },
 ];
 
 type TickTimeStyleRowProps = Pick<SettingsPageProps, 'config' | 'setConfig' | 'onError'>;

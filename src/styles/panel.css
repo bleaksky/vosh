@@ -3263,3 +3263,87 @@ body.is-arranging-drag * {
   background: var(--mark-tint);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+
+/* Pixel digits (src/ui/PixelDigits.tsx), for a Lua pane's digits and
+   the tick in the status line. Each character is three pixels by five,
+   a pixel --pixel square with a gap of a third of it, the lit ones in
+   the ink with a soft glow and the rest faint. */
+.pixel-digits {
+  --pixel: 4px;
+  --pixel-gap: max(1px, calc(var(--pixel) / 3));
+  display: inline-flex;
+  gap: calc(var(--pixel) + var(--pixel-gap));
+  color: var(--pixel-ink, var(--text));
+}
+
+.pixel-glyph {
+  display: grid;
+  grid-template-columns: repeat(3, var(--pixel));
+  grid-auto-rows: var(--pixel);
+  gap: var(--pixel-gap);
+}
+
+.pixel-glyph > i {
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.1;
+}
+
+.pixel-glyph > i.is-on {
+  opacity: 1;
+  box-shadow: 0 0 calc(var(--pixel) * 1.2) color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* A Lua pane's digits: the label over the number. A chart: the label,
+   then a line over a dithered area 40 px tall. */
+.pane-lua-digits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 12px 6px 18px;
+}
+
+.pane-lua-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 12px 6px 18px;
+}
+
+.pane-lua-chart-plot {
+  position: relative;
+  display: block;
+  height: 40px;
+  border-bottom: 1px solid var(--divider);
+  --dither-ink: var(--chart-ink, var(--secondary));
+}
+
+.pane-lua-chart-plot .vitals-trace-dither {
+  --dither-ink: var(--chart-ink, var(--secondary));
+}
+
+.pane-lua-chart-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pane-lua-chart-line {
+  fill: none;
+  stroke: var(--chart-ink, var(--secondary));
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+}
+
+/* A Lua gauge with ticks or dashes draws them in the meter's place, in
+   the plugin's color or the quiet ink. */
+.pane-lua-marks {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 8px;
+  --vital-mark: var(--marks-ink, var(--secondary));
+  --vital-soft: color-mix(in srgb, var(--vital-mark) 30%, transparent);
+  --vital-ghost: color-mix(in srgb, var(--vital-mark) 55%, transparent);
+}

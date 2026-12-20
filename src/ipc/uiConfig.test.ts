@@ -537,6 +537,7 @@ describe('chip style', () => {
   it('reads unknown stored styles as the value alone', () => {
     expect(normalizeChipStyle('caption_value')).toBe('caption_value');
     expect(normalizeChipStyle('icon_value')).toBe('icon_value');
+    expect(normalizeChipStyle('pixel_value')).toBe('pixel_value');
     expect(normalizeChipStyle('value_only')).toBe('value_only');
     expect(normalizeChipStyle('emoji')).toBe('value_only');
     expect(normalizeChipStyle(undefined)).toBe('value_only');

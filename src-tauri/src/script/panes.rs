@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
-use vosh_script::{GaugeText, PaneBlock, PaneColor};
+use vosh_script::{GaugeMarks, GaugeText, PaneBlock, PaneColor};
 
 /// One block of a pane as the page reads it, told apart by `kind`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -40,6 +40,25 @@ pub(crate) enum Block {
         /// True for a gauge drawn as a bar, left out for the thin meter.
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         bar: bool,
+        /// `ticks` or `dashes` in place of the thin meter, left out for
+        /// the meter.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        marks: Option<&'static str>,
+    },
+    /// A chart of `values`, oldest first, each a share of `max`.
+    Chart {
+        label: String,
+        values: Vec<f64>,
+        max: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
+    },
+    /// A whole number drawn in large pixels.
+    Digits {
+        label: String,
+        value: i64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        color: Option<Color>,
     },
     Line {
         text: String,
@@ -99,6 +118,7 @@ impl From<PaneBlock> for Block {
                 track,
                 text,
                 bar,
+                marks,
             } => {
                 let (show, text) = match text {
                     GaugeText::Percent => (None, None),
@@ -115,8 +135,32 @@ impl From<PaneBlock> for Block {
                     show,
                     text,
                     bar,
+                    marks: marks.map(|m| match m {
+                        GaugeMarks::Ticks => "ticks",
+                        GaugeMarks::Dashes => "dashes",
+                    }),
                 }
             }
+            PaneBlock::Chart {
+                label,
+                values,
+                max,
+                color,
+            } => Block::Chart {
+                label,
+                values,
+                max,
+                color: color.map(Color::from),
+            },
+            PaneBlock::Digits {
+                label,
+                value,
+                color,
+            } => Block::Digits {
+                label,
+                value,
+                color: color.map(Color::from),
+            },
             PaneBlock::Line(text) => Block::Line { text },
             PaneBlock::Buttons(buttons) => Block::Buttons {
                 buttons: buttons
@@ -290,6 +334,7 @@ mod tests {
                 track: None,
                 text: GaugeText::Percent,
                 bar: false,
+                marks: None,
             }
             .into(),
             PaneBlock::Gauge {
@@ -300,6 +345,7 @@ mod tests {
                 track: Some(PaneColor::Index(5)),
                 text: GaugeText::Own("novice".into()),
                 bar: false,
+                marks: None,
             }
             .into(),
             PaneBlock::Gauge {
@@ -310,6 +356,20 @@ mod tests {
                 track: None,
                 text: GaugeText::Value,
                 bar: true,
+                marks: Some(GaugeMarks::Dashes),
+            }
+            .into(),
+            PaneBlock::Chart {
+                label: "Health".into(),
+                values: vec![90.0, 80.0],
+                max: 100.0,
+                color: None,
+            }
+            .into(),
+            PaneBlock::Digits {
+                label: "Tick".into(),
+                value: 42,
+                color: Some(PaneColor::Index(2)),
             }
             .into(),
             PaneBlock::Line("{red}Coastal North{reset}".into()).into(),
@@ -339,7 +399,9 @@ mod tests {
                 {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0,
                  "color": "#3b6fd4", "track": 5, "show": "text", "text": "novice"},
                 {"kind": "gauge", "label": "Beast", "value": 25.0, "max": 110.0, "show": "value",
-                 "bar": true},
+                 "bar": true, "marks": "dashes"},
+                {"kind": "chart", "label": "Health", "values": [90.0, 80.0], "max": 100.0},
+                {"kind": "digits", "label": "Tick", "value": 42, "color": 2},
                 {"kind": "line", "text": "{red}Coastal North{reset}"},
                 {"kind": "buttons", "buttons": [
                     {"label": "Sneak", "pressed": true, "color": "#3b6fd4", "click": 41},

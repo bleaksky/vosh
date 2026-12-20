@@ -415,12 +415,17 @@ export interface UiConfig {
   writing_card_pinned: boolean;
 }
 
-export type ChipStyle = 'value_only' | 'caption_value' | 'icon_value';
+/** How the Compact status line labels the tick, the time and the moons.
+ *  `pixel_value` draws the tick in large pixels and the rest as
+ *  `value_only` does. */
+export type ChipStyle = 'value_only' | 'caption_value' | 'icon_value' | 'pixel_value';
 
 /** Read a stored or broadcast chip style. Anything unknown is the
  *  value alone, the default. */
 export function normalizeChipStyle(raw: unknown): ChipStyle {
-  return raw === 'caption_value' || raw === 'icon_value' ? raw : 'value_only';
+  return raw === 'caption_value' || raw === 'icon_value' || raw === 'pixel_value'
+    ? raw
+    : 'value_only';
 }
 
 /** The ways the status bar draws. `compact`, the default, is the
