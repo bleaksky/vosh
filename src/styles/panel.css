@@ -904,7 +904,7 @@ body.is-arranging-drag * {
   background: var(--stats-bright);
 }
 
-:root[data-text-glow][data-panel-glow] .pane-stats-part.is-raised {
+.pane.is-glow .pane-stats-part.is-raised {
   box-shadow: 0 0 5px color-mix(in srgb, var(--secondary) 55%, transparent);
 }
 
@@ -1107,8 +1107,8 @@ body.is-arranging-drag * {
   opacity: 1;
 }
 
-/* With Glow on the panel, raised points glow as the mockup drew them. */
-:root[data-text-glow][data-panel-glow] .pane-stats-segs > i.is-raised {
+/* In a pane with Glow on, raised points glow as the mockup drew them. */
+.pane.is-glow .pane-stats-segs > i.is-raised {
   box-shadow: 0 0 5px color-mix(in srgb, var(--secondary) 55%, transparent);
 }
 

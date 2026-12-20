@@ -1453,11 +1453,12 @@ Phosphor shows all text in one color on a dark background, as an old screen does
 - Under Glow, set the `Glow color`. Click Arctic, Green, Amber, or Violet, or move the dial to the color you want. You can also type a hex color in the field.
 - Turn off `Keep red and yellow` to show red and yellow in the glow color too. Yellow shows brightest, and red shows a little less bright.
 - Set `Text glow` to `Soft` or `Strong` to put a soft light around the text. It applies to the terminal and your pinned prompt. It works with every theme, but it shows best on a dark theme.
-- Turn on `Glow on the panel` to put the glow on the panel and the status line too. This switch works while `Text glow` is `Soft` or `Strong`.
+- Turn on `Glow on the status line` to put a soft light around the text in the status line.
 - Turn on `Scan lines` to show thin dark lines across the terminal.
-- Turn on `Scan lines on the panel` to show the lines across the panel and the status line too. This switch works while `Scan lines` is on.
+- Turn on `Scan lines on the status line` to show the lines across the status line.
+- Each pane has its own glow and scan lines. Open the menu of the pane and choose `Glow` or `Scan lines`. A check shows each one that is on. The glow of a pane and of the status line uses the `Text glow` strength, and it is soft while `Text glow` is `Off`.
 
-Each profile keeps its own glow color, Keep red and yellow, text glow, scan lines, and the two panel switches. The two panel switches are off at first.
+Each profile keeps its own glow color, Keep red and yellow, text glow, and scan lines. The glow and the scan lines of the status line and of each pane are off at first. Each layout keeps the glow and the scan lines of its panes.
 
 ### 6.2 Create a custom theme
 

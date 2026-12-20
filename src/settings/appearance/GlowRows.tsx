@@ -92,14 +92,13 @@ export function GlowSection({ config, update }: GlowProps) {
         />
       </Row>
       <Row
-        anchor="panel-glow"
-        label="Glow on the panel"
-        description="Puts the text glow on the panel and the status line too. This works while Text glow is Soft or Strong."
+        anchor="status-glow"
+        label="Glow on the status line"
+        description="Puts a soft light around the text in the status line. To put it on a pane, choose Glow in the menu of the pane."
       >
         <Toggle
-          checked={config.panel_glow}
-          disabled={config.text_glow === 'off'}
-          onChange={(on) => update({ panel_glow: on }, { now: true })}
+          checked={config.status_glow}
+          onChange={(on) => update({ status_glow: on }, { now: true })}
         />
       </Row>
       <Row
@@ -113,14 +112,13 @@ export function GlowSection({ config, update }: GlowProps) {
         />
       </Row>
       <Row
-        anchor="panel-scan-lines"
-        label="Scan lines on the panel"
-        description="Shows the scan lines across the panel and the status line too. This works while Scan lines is on."
+        anchor="status-scan-lines"
+        label="Scan lines on the status line"
+        description="Shows thin dark lines across the status line. To put them on a pane, choose Scan lines in the menu of the pane."
       >
         <Toggle
-          checked={config.panel_scan_lines}
-          disabled={!config.scan_lines}
-          onChange={(on) => update({ panel_scan_lines: on }, { now: true })}
+          checked={config.status_scan_lines}
+          onChange={(on) => update({ status_scan_lines: on }, { now: true })}
         />
       </Row>
     </Section>

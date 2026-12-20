@@ -261,11 +261,11 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'glow', 'text-glow'),
   },
   {
-    label: 'Glow on the panel',
+    label: 'Glow on the status line',
     description:
-      'Puts the text glow on the panel and the status line too. This works while Text glow is Soft or Strong.',
-    keywords: 'glow bloom halo phosphor crt panes sidebar status bar',
-    target: at('theme', 'glow', 'panel-glow'),
+      'Puts a soft light around the text in the status line. To put it on a pane, choose Glow in the menu of the pane.',
+    keywords: 'glow bloom halo phosphor crt status bar panes panel',
+    target: at('theme', 'glow', 'status-glow'),
   },
   {
     label: 'Scan lines',
@@ -274,11 +274,11 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'glow', 'scan-lines'),
   },
   {
-    label: 'Scan lines on the panel',
+    label: 'Scan lines on the status line',
     description:
-      'Shows the scan lines across the panel and the status line too. This works while Scan lines is on.',
-    keywords: 'scanlines crt old screen stripes phosphor panes sidebar status bar',
-    target: at('theme', 'glow', 'panel-scan-lines'),
+      'Shows thin dark lines across the status line. To put them on a pane, choose Scan lines in the menu of the pane.',
+    keywords: 'scanlines crt old screen stripes phosphor status bar panes panel',
+    target: at('theme', 'glow', 'status-scan-lines'),
   },
   {
     label: 'The 16 basic colors',

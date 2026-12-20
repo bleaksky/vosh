@@ -21,8 +21,8 @@ const store = createConfigStore<PhosphorLook>({
     a.glow === b.glow &&
     a.text_glow === b.text_glow &&
     a.scan_lines === b.scan_lines &&
-    a.panel_glow === b.panel_glow &&
-    a.panel_scan_lines === b.panel_scan_lines &&
+    a.status_glow === b.status_glow &&
+    a.status_scan_lines === b.status_scan_lines &&
     a.red_yellow === b.red_yellow,
 });
 

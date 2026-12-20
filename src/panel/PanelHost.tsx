@@ -230,7 +230,7 @@ function PaneArea({
       {leaves.map(({ leaf, rect }) => (
         <section
           key={leafKey(leaf)}
-          className={`pane pane-${leaf.pane}${view ? ' is-arranging' : ''}${leaf.folded ? ' is-folded' : ''}`}
+          className={`pane pane-${leaf.pane}${view ? ' is-arranging' : ''}${leaf.folded ? ' is-folded' : ''}${leaf.props.glow === 'on' ? ' is-glow' : ''}${leaf.props.scan === 'on' ? ' is-scan' : ''}`}
           data-leaf={leaf.id}
           aria-label={sectionLabel(leaf)}
           style={{

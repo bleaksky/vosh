@@ -29,7 +29,7 @@ import { LUA_PANE, type PaneLeaf } from './paneLayout';
 import { openSettingsTab } from '../lib/settingsLink';
 import { formatSettingsTarget } from '../lib/settingsNav';
 import { MenuItem, MenuSeparator, MenuSurface, type MenuCloseReason } from '../ui/MenuSurface';
-import { closeWithUndo, returnToCommandLine, toggleFold } from './paneActions';
+import { closeWithUndo, returnToCommandLine, toggleFold, updateLeafProps } from './paneActions';
 import { submenuAt } from '../ui/menuPlacement';
 import { CheckIcon, ChevronRightIcon } from '../ui/icons';
 import { groupStyleChoices } from './group/groupView';
@@ -39,7 +39,8 @@ import { enterArrangeMode } from './arrange/arrangeActions';
 
 // The more menu on every pane header: Fold the pane or Unfold the pane, then
 // Arrange panes, which turns on arrange mode to move, add and put away
-// panes, then what the pane itself offers, and Close the pane, which a
+// panes, then Glow and Scan lines, each a check the pane keeps in its
+// props, then what the pane itself offers, and Close the pane, which a
 // toast can undo.
 // The Affects pane adds Style and Marker, each a submenu with a check
 // on the current pick, Change when affects warn, which opens Settings
@@ -288,6 +289,27 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
         >
           Arrange panes
         </MenuItem>
+        <MenuSeparator />
+        {(
+          [
+            ['glow', 'Glow'],
+            ['scan', 'Scan lines'],
+          ] as const
+        ).map(([prop, label]) => {
+          const on = leaf.props[prop] === 'on';
+          return (
+            <MenuItem
+              key={prop}
+              checked={on}
+              trailing={on ? <CheckIcon className="menu-check" /> : null}
+              onHover={closeSub}
+              onFocus={closeSub}
+              onSelect={run(() => updateLeafProps(leaf.id, { [prop]: on ? '' : 'on' }))}
+            >
+              {label}
+            </MenuItem>
+          );
+        })}
         {(leaf.pane === 'stats' || leaf.pane === 'group') && (
           <>
             <MenuSeparator />
