@@ -748,7 +748,7 @@ fn warn_echo(config: &TickConfig) -> String {
             None => "TICK INCOMING".to_string(),
         });
     let color = warn_color_escape(config.warn_color.as_deref());
-    format!("\r\n{color}{message}\x1b[0m\r\n")
+    format!("{color}{message}\x1b[0m\r\n")
 }
 
 /// Compile a Reset on pattern without touching any runtime, so a caller
@@ -1336,7 +1336,7 @@ mod tests {
         let step = t.poll(&s, late + secs(26.0));
         assert_eq!(
             step.warn_echo.as_deref(),
-            Some("\r\n\x1b[1;31mTICK IN 5s\x1b[0m\r\n")
+            Some("\x1b[1;31mTICK IN 5s\x1b[0m\r\n")
         );
     }
 

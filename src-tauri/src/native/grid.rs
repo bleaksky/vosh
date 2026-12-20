@@ -664,14 +664,20 @@ pub(crate) fn claim_seed(session: SessionId) -> bool {
 
 /// Write text the webview wrote itself into the grid of `session`,
 /// creating it on first use: your typed echo, a notice, the restored
-/// scrollback. See [`TermGrid::local_write`]. Lock guarded, and the
+/// scrollback. See [`TermGrid::local_write_as`]. Lock guarded, and the
 /// renderer reads the same grid while it shows. Returns the newest output
 /// of the prompt stage the grid took before the text, which the text
 /// follows.
 pub(crate) fn feed_local(session: SessionId, bytes: &[u8]) -> u64 {
+    feed_local_as(session, bytes, false)
+}
+
+/// [`feed_local`], and when `fresh` says so the text starts a row of its
+/// own (see [`TermGrid::local_write_as`]).
+pub(crate) fn feed_local_as(session: SessionId, bytes: &[u8], fresh: bool) -> u64 {
     with_session(session, |held| {
         let grid = held.written();
-        grid.local_write(bytes);
+        grid.local_write_as(bytes, fresh);
         grid.taken()
     })
     .unwrap_or(0)

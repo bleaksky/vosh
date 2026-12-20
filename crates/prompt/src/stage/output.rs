@@ -277,12 +277,20 @@ impl Output {
         if lines.is_empty() {
             return;
         }
+        self.start_row();
+        self.text(lines);
+    }
+
+    /// What comes next starts a row of its own. Before anything else in
+    /// this output each renderer decides from its own cursor, as
+    /// [`Output::fresh`] says. After other bytes a line end comes unless
+    /// they already end a row.
+    pub(super) fn start_row(&mut self) {
         if self.untouched() {
             self.fresh = true;
         } else {
             self.new_row();
         }
-        self.text(lines);
     }
 
     /// Write `bytes` as region `gen`, such as the partial a read ended on.
@@ -388,6 +396,26 @@ impl Output {
         };
         without_trailing_marks(last).ends_with(b"\n")
     }
+}
+
+/// Whether `text` starts with a line end, past any escape sequences: a
+/// line feed, or carriage returns and a line feed. None when it holds
+/// only escape sequences, or ends on carriage returns the next text can
+/// follow with a line feed.
+pub(super) fn leads_with_line_end(text: &[u8]) -> Option<bool> {
+    let mut i = 0;
+    while i < text.len() {
+        match text[i] {
+            0x1b => i = escape_end(text, i),
+            b'\n' => return Some(true),
+            b'\r' => {
+                let rest = text[i..].iter().position(|&b| b != b'\r');
+                return rest.map(|at| text[i + at] == b'\n');
+            }
+            _ => return Some(false),
+        }
+    }
+    None
 }
 
 /// True when `bytes` put a visible character on screen: anything but line

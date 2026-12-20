@@ -159,6 +159,7 @@ impl Reads {
             batch.room_ahead = ahead.get(i).cloned().flatten();
             match event {
                 TelnetEvent::Data(bytes) => {
+                    text_step(c, &mut batch, &bytes);
                     for line in self.acc.feed(&bytes) {
                         let plain = vosh_protocol::ansi::plain_text(&line.bytes);
                         let _ = line_step(p, c, &mut batch, line, plain, now, None);
@@ -245,6 +246,9 @@ fn reads_apart(events: &[LookEvent]) -> Vec<Vec<u8>> {
 /// looks.json names for it. Each prompt shows as sent.
 fn expected(events: &[LookEvent], shows: &dyn Fn(&str, Listed, Option<&str>) -> String) -> String {
     let mut out = String::new();
+    // A GA leaves the cursor after the prompt, so the row ends only when
+    // a line comes after it.
+    let mut open = false;
     for event in events {
         match event {
             LookEvent::Gmcp { .. } => {}
@@ -254,6 +258,9 @@ fn expected(events: &[LookEvent], shows: &dyn Fn(&str, Listed, Option<&str>) -> 
                 target,
                 preset,
             } => {
+                if std::mem::take(&mut open) {
+                    out.push_str("\r\n");
+                }
                 let listed = match (room, target) {
                     (_, true) => Listed::Target,
                     (true, false) => Listed::Room,
@@ -264,7 +271,7 @@ fn expected(events: &[LookEvent], shows: &dyn Fn(&str, Listed, Option<&str>) -> 
             }
             LookEvent::Prompt { prompt } => {
                 out.push_str(prompt);
-                out.push_str("\r\n");
+                open = true;
             }
         }
     }

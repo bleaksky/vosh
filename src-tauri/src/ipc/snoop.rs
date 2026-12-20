@@ -58,7 +58,7 @@ pub(crate) async fn snoop_stop<R: tauri::Runtime>(
         .as_ref()
         .is_some_and(|handle| handle.send(format!("{line}\r\n").into_bytes()));
     if !sent {
-        output::emit_output(&app, &session, NOT_CONNECTED.to_vec());
+        output::emit_said(&app, &session, NOT_CONNECTED);
     }
     Ok(())
 }

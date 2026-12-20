@@ -88,6 +88,7 @@ describe('text the page writes to the terminal itself', () => {
       text: 'look\r\n',
       after: 42,
       keep: false,
+      fresh: false,
     });
   });
 
@@ -99,6 +100,7 @@ describe('text the page writes to the terminal itself', () => {
       text: 'look\r\n',
       after: null,
       keep: false,
+      fresh: false,
     });
   });
 
@@ -111,6 +113,20 @@ describe('text the page writes to the terminal itself', () => {
       after: 42,
       session: 3,
       keep: true,
+      fresh: false,
+    });
+  });
+
+  it('asks for a row of its own for a notice', async () => {
+    const sent = vi.mocked(invoke);
+    sent.mockClear();
+    await terminalLocalWrite('\x1b[31m[Connection lost]\x1b[0m\r\n', null, 3, false, true);
+    expect(sent).toHaveBeenCalledWith('terminal_local_write', {
+      text: '\x1b[31m[Connection lost]\x1b[0m\r\n',
+      after: null,
+      session: 3,
+      keep: false,
+      fresh: true,
     });
   });
 });

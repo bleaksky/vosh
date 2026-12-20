@@ -330,24 +330,26 @@ fn a_ga_ends_a_prompt_in_the_same_read_or_the_next() {
         })
     );
 
-    // Drawing off, a GA ends the row after the prompt.
+    // Drawing off, a GA leaves the cursor after the prompt, so the
+    // line end the game sends next ends its row.
     let mut out = Output::new(false);
     let block = read(&stage, PROMPT, End::Marker);
     stage.show_as_sent(&mut out, block, None, b"", Some(PROMPT.as_bytes()));
-    assert_eq!(out.bytes, with(&[PROMPT.as_bytes(), b"\r\n"]));
+    assert_eq!(out.bytes, PROMPT.as_bytes());
 }
 
 #[test]
-fn a_ga_on_a_partial_vosh_does_not_read_ends_the_row() {
+fn a_ga_on_a_partial_vosh_does_not_read_leaves_the_cursor_after_it() {
     let mut stage = stage(JAMES, false);
     // Same read, never painted.
     let mut out = Output::new(false);
     stage.end_partial(&mut out, b"[Hit Return]", None, b"", Some(b"[Hit Return]"));
-    assert_eq!(out.bytes, b"[Hit Return]\r\n");
-    // Painted as it is, so only the row ends.
+    assert_eq!(out.bytes, b"[Hit Return]");
+    // Painted as it is, so nothing more goes.
     let mut out = Output::new(false);
     stage.end_partial(&mut out, b"> ", Some((4, 2)), b"", Some(b"> "));
-    assert_eq!(out.bytes, b"\r\n");
+    let leftover = &out.bytes;
+    assert!(leftover.is_empty(), "{leftover:?}");
     assert_eq!(out.replace, None);
     // It grew in the read the GA came in, so the painted start is
     // replaced by the whole of it.
@@ -363,7 +365,7 @@ fn a_ga_on_a_partial_vosh_does_not_read_ends_the_row() {
         out.replace,
         Some(Replace {
             gen: 4,
-            bytes: b"<100hp 50m 30mv> \r\n".to_vec(),
+            bytes: b"<100hp 50m 30mv> ".to_vec(),
             fresh: true,
             above: None,
             tail: Vec::new(),
@@ -384,7 +386,7 @@ fn a_ga_on_a_partial_vosh_does_not_read_ends_the_row() {
         out.replace,
         Some(Replace {
             gen: 4,
-            bytes: b"\x1b[31m> \x1b[0m\r\n".to_vec(),
+            bytes: b"\x1b[31m> \x1b[0m".to_vec(),
             fresh: true,
             above: None,
             tail: Vec::new(),
@@ -407,6 +409,67 @@ fn a_ga_on_a_partial_vosh_does_not_read_ends_the_row() {
     let mut out = Output::new(false);
     stage.end_partial(&mut out, b"> ", None, b"", None);
     assert!(out.is_empty());
+}
+
+#[test]
+fn the_text_after_a_ga_ends_the_row_it_left_open() {
+    // A line end at the start of the text ends the row, so nothing more
+    // goes and no empty row shows under the prompt.
+    let mut stage = stage(JAMES, false);
+    stage.owe_row(false);
+    let mut out = Output::new(false);
+    stage.row_for(&mut out, b"\n\rTolliver arrives from the north.\n\r");
+    assert!(!out.fresh);
+    assert!(out.bytes.is_empty(), "{:?}", out.bytes);
+    assert!(!stage.owes_row());
+
+    // Text that would land on the row starts a row of its own. Before
+    // anything else in the output, each renderer decides from its own
+    // cursor, so after your echo no line end goes.
+    stage.owe_row(false);
+    let mut out = Output::new(false);
+    stage.row_for(&mut out, b"\x1b[0;32mThe Bank of Aabahran");
+    assert!(out.fresh);
+    assert!(out.bytes.is_empty(), "{:?}", out.bytes);
+    assert!(!stage.owes_row());
+
+    // After the prompt in the same output, the line end goes at once.
+    stage.owe_row(false);
+    let mut out = Output::new(false);
+    stage.end_partial(&mut out, b"[Hit Return]", None, b"", Some(b"[Hit Return]"));
+    stage.row_for(&mut out, b"Welcome back.");
+    assert_eq!(out.bytes, b"[Hit Return]\r\n");
+    assert!(!out.fresh);
+
+    // Escape sequences alone, or a carriage return that a line feed can
+    // still follow, leave it to the next text.
+    stage.owe_row(false);
+    let mut out = Output::new(false);
+    stage.row_for(&mut out, b"\x1b[0m");
+    stage.row_for(&mut out, b"\r");
+    assert!(stage.owes_row());
+    stage.row_for(&mut out, b"\r\nMaren waves.");
+    assert!(!stage.owes_row());
+    assert!(!out.fresh);
+    assert!(out.bytes.is_empty(), "{:?}", out.bytes);
+
+    // With nothing owed, text goes as it is.
+    let mut out = Output::new(false);
+    stage.row_for(&mut out, b"Maren waves.");
+    assert!(!out.fresh);
+    assert!(out.bytes.is_empty(), "{:?}", out.bytes);
+
+    // A pinned prompt left no row in the text, so nothing is owed. A
+    // partial Vosh does not read shows in the text, pinned or not.
+    let mut stage = self::stage(JAMES, false);
+    stage.set_show(PromptShow::Pinned);
+    let mut out = Output::new(false);
+    let block = read(&stage, PROMPT, End::Marker);
+    stage.pin_view(&mut out, block, None, b"", drawn_view("DRAWN", &[]));
+    stage.owe_row(true);
+    assert!(!stage.owes_row());
+    stage.owe_row(false);
+    assert!(stage.owes_row());
 }
 
 #[test]

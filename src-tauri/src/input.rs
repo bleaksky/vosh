@@ -287,8 +287,9 @@ pub(crate) fn may_replace_profile(state: &AppState, line: &str) -> bool {
         && profile_replace(line).is_some()
 }
 
-/// What the terminal prints when you send a line with no connection.
-pub(crate) const NOT_CONNECTED: &[u8] = b"\r\n\x1b[2m[not connected]\x1b[0m\r\n";
+/// What the terminal prints when you send a line with no connection, on
+/// a row of its own (see [`crate::output::emit_said`]).
+pub(crate) const NOT_CONNECTED: &[u8] = b"\x1b[2m[not connected]\x1b[0m\r\n";
 
 /// Run a line you typed in `session`, the body of
 /// `session_send_input`. `#help` and `#logs` take their short cuts. Any
@@ -421,7 +422,7 @@ async fn deliver_script_result<R: tauri::Runtime>(
         // it. Take the handle out, so this line and every one after it
         // finds no connection, as after a disconnect.
         *current = None;
-        output::emit_output(app, session, NOT_CONNECTED.to_vec());
+        output::emit_said(app, session, NOT_CONNECTED);
         return Ok(());
     }
     // With no connection no walk is under way, so `#walk` and `#walk stop`
@@ -442,7 +443,7 @@ async fn deliver_script_result<R: tauri::Runtime>(
         );
     }
     if !bytes.is_empty() || reaches_game {
-        output::emit_output(app, session, NOT_CONNECTED.to_vec());
+        output::emit_said(app, session, NOT_CONNECTED);
     }
     Ok(())
 }
@@ -880,7 +881,7 @@ fn echo_band(ui: &crate::profile::ui::UiConfig) -> Option<String> {
 /// 90) when none is set, on the band signal while your echo has a band,
 /// then `›`, `❯`, `>` or your own text, then a space and a reset. Each renderer leaves it out when the row your echo lands on
 /// already ends in `>`, as a game's prompt such as `Account name> ` does
-/// (`TermGrid::local_write` and `TermGrid::session_output` in the native
+/// (`TermGrid::local_write_as` and `TermGrid::session_output` in the native
 /// grid, which strips these bytes, and the page's `RegionWriter`).
 pub(crate) fn echo_mark(ui: &crate::profile::ui::UiConfig) -> String {
     let text = match ui.input_echo_mark.as_str() {

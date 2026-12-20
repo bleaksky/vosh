@@ -629,6 +629,7 @@ pub(crate) fn output(payload: &str) -> vosh_prompt::stage::Output {
     let json: Json = serde_json::from_str(payload).expect("an output payload");
     let mut out = vosh_prompt::stage::Output::new(false);
     out.bytes = base64_decode(json["b64"].as_str().unwrap_or_default());
+    out.fresh = json["fresh"].as_bool().unwrap_or(false);
     if let Some(replace) = json.get("replace").filter(|r| !r.is_null()) {
         out.replace = Some(vosh_prompt::stage::Replace {
             gen: replace["gen"].as_u64().expect("a generation"),

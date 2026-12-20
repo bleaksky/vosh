@@ -247,7 +247,7 @@ interface Mark {
 
 type Item =
   | { kind: 'output'; out: RegionOutput }
-  | { kind: 'local'; text: string }
+  | { kind: 'local'; text: string; fresh: boolean }
   | { kind: 'pad'; text: string }
   | { kind: 'parsed'; then: () => void };
 
@@ -306,9 +306,12 @@ export class RegionWriter {
   }
 
   /** Write text the webview drew itself, such as your typed echo. It
-   *  lands after the open region, so it closes it. */
-  local(text: string): void {
-    if (text.length > 0) this.push({ kind: 'local', text });
+   *  lands after the open region, so it closes it. `fresh` text, such as
+   *  a notice, starts a row of its own: a line end goes first when the
+   *  cursor sits past the start of a row, and none where a row already
+   *  starts. */
+  local(text: string, fresh = false): void {
+    if (text.length > 0) this.push({ kind: 'local', text, fresh });
   }
 
   /** Take the mark your echo starts with now, as echoMark builds it,
@@ -521,7 +524,7 @@ export class RegionWriter {
       return;
     }
     if (item.kind === 'pad') {
-      if (this.openGen === null) this.run({ kind: 'local', text: item.text });
+      if (this.openGen === null) this.run({ kind: 'local', text: item.text, fresh: false });
       return;
     }
     // A preview goes back to the live render before anything lands after
@@ -540,6 +543,15 @@ export class RegionWriter {
       // other reply does. Only a pinned prompt brings held line ends or
       // leaves its row open.
       const pinned = this.pendingHold.length > 0 || this.pinRow;
+      if (item.fresh) {
+        // Held line ends end their row, which xterm has not parsed yet.
+        this.afterParse(() => {
+          const held = this.writeHold();
+          const lead = held || this.term.buffer.active.cursorX === 0 ? '' : '\r\n';
+          this.landText(lead + item.text, undefined, pinned);
+        });
+        return;
+      }
       this.landText(item.text, undefined, pinned);
       return;
     }

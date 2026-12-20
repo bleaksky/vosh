@@ -2614,6 +2614,103 @@ async fn a_line_from_mud_input_moves_the_target_display_and_repaints_your_prompt
     h.finish(grid).await;
 }
 
+// With telnetga on, the game ends each prompt with IAC GA. A GA used to
+// end the row at once, so the line end the game starts its next text
+// with left an empty row under every prompt Vosh did not read as one
+// that settles. Now the cursor waits after the prompt, as it does with
+// no GA: the game's line end ends the row, your echo lands after the
+// prompt, and text with no line end first starts a row of its own. The
+// guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_go_ahead_leaves_no_empty_row_under_your_prompt() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let number = "%n%P%C<%hhp %v";
+    let cases = [
+        (
+            "a prompt nothing reads",
+            PROMPT_ALL,
+            vosh_prompt::PromptConfig {
+                draw: false,
+                ..no_capture()
+            },
+            "<1020hp 800m 930mv> ",
+        ),
+        (
+            "a prompt read that ends in a number",
+            number,
+            vosh_prompt::PromptConfig {
+                draw: false,
+                ..codes(number)
+            },
+            "<1020hp 930",
+        ),
+    ];
+    for (what, prompt, config, shown) in cases {
+        let row = shown.trim_end();
+        for ga in [true, false] {
+            let h = Harness::new(Options {
+                ga,
+                prompt: prompt.to_string(),
+                ..Options::new(Build::Older)
+            })
+            .await;
+            h.set_prompt(config.clone()).await;
+            h.connect().await;
+            h.until_last_row(row).await;
+            let end = if ga { vec![255, 249] } else { Vec::new() };
+
+            // Someone arrives. The game starts the text with a line end.
+            let mut bytes = b"\n\rTolliver arrives from the north.\n\r".to_vec();
+            bytes.extend_from_slice(shown.as_bytes());
+            bytes.extend_from_slice(&end);
+            h.servers[0].push(&bytes);
+            h.until("the arrival and the prompt after it", |h| {
+                let rows = h.screen();
+                rows.len() > 2 && rows[rows.len() - 2].starts_with("Tolliver")
+            })
+            .await;
+            let rows = h.screen();
+            let at = rows.len() - 2;
+            assert_eq!(rows[at - 1], row, "{what}, GA {ga}: {rows:#?}");
+
+            // Your echo lands after the prompt, and the answer, which
+            // comes with no line end first, starts on the row after it.
+            h.type_line("look").await;
+            h.until_last_row(row).await;
+            h.until_shown("[Exits: south]").await;
+            let rows = h.screen();
+            let echo = rows
+                .iter()
+                .rposition(|r| r.starts_with(row) && r.ends_with("look"))
+                .unwrap_or_else(|| {
+                    panic!("{what}, GA {ga}: the echo after the prompt in {rows:#?}")
+                });
+            assert_eq!(
+                rows[echo + 1],
+                "The Bank of Aabahran",
+                "{what}, GA {ga}: {rows:#?}"
+            );
+
+            // After a GA, text with no line end first starts a row of its
+            // own. With no GA, nothing tells Vosh the prompt ended.
+            if ga {
+                h.servers[0].push(b"Maren waves.\n\r");
+                h.until_shown("Maren waves.").await;
+                let rows = h.screen();
+                let at = rows
+                    .iter()
+                    .rposition(|r| r.contains("Maren waves."))
+                    .expect("the line");
+                assert_eq!(rows[at], "Maren waves.", "{what}: {rows:#?}");
+                assert_eq!(rows[at - 1], row, "{what}: {rows:#?}");
+            }
+            h.disconnect().await;
+        }
+    }
+    drop(grid);
+}
+
 // Bug 9. The game closing the link ends the session, and a line you type
 // after it says [not connected], as it does after you disconnect.
 // The guard keeps other tests off the shared native grid, which every

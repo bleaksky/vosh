@@ -200,8 +200,9 @@ impl Stage {
     }
 
     /// A GA or EOR ended a partial Vosh does not read as your prompt. It
-    /// shows as Prompts triggers left it and the row ends, as a GA always
-    /// ended it. `display` is None when a trigger hid it. `painted` is the
+    /// shows as Prompts triggers left it, and the cursor waits after it
+    /// until the game's next text ends the row (see [`Stage::row_for`]).
+    /// `display` is None when a trigger hid it. `painted` is the
     /// region and length an earlier read painted it as. A partial that
     /// grew in the read the GA came in replaces that region whole.
     pub fn end_partial(
@@ -217,9 +218,8 @@ impl Stage {
         let whole = painted.is_some_and(|(_, len)| len == raw.len());
         if whole && before.is_empty() && display == Some(raw) {
             self.open = None;
-            // Already on screen as it is. Only the row ends.
+            // Already on screen as it is.
             self.carry_through(raw);
-            out.new_row();
             out.closed = true;
             return;
         }
@@ -227,7 +227,6 @@ impl Stage {
         let mut bytes = before.to_vec();
         if let Some(display) = display {
             bytes.extend_from_slice(display);
-            bytes.extend_from_slice(b"\r\n");
         }
         self.carry_through(&bytes);
         write(out, &mut self.open, painted, bytes);

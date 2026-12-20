@@ -28,7 +28,7 @@ describe('launch notices', () => {
   });
 
   it('puts a notice on a yellow line of its own', () => {
-    expect(launchNoticeLine(HEALER)).toBe(`\r\n\x1b[33m${HEALER}\x1b[0m\r\n`);
+    expect(launchNoticeLine(HEALER)).toBe(`\x1b[33m${HEALER}\x1b[0m\r\n`);
   });
 
   it('shows each notice in the terminal and as a toast', async () => {

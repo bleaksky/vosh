@@ -84,18 +84,19 @@ export function useSessionTerminals(selected: number, opened: readonly number[])
   // came before the newest output the renderer that shows took: xterm
   // names it here, and the native grid names its own as it takes the
   // text, as it does for a session with no terminal here yet.
-  const writeTo = (session: number, text: string, keep = false) => {
+  // `fresh` text, a notice, starts a row of its own on either renderer.
+  const writeTo = (session: number, text: string, keep = false, fresh = false) => {
     const term = terminals.current.get(session);
-    term?.write(text);
+    term?.write(text, fresh);
     const after = nativeSurfaceEnabled() || !term ? null : term.outputTaken();
-    void terminalLocalWrite(text, after, session, keep).catch(() => {});
+    void terminalLocalWrite(text, after, session, keep, fresh).catch(() => {});
   };
   const writeLive = (text: string) => writeTo(getSelected(), text);
   // The session it was for shows the error in its title band and its
   // terminal.
   const handleError = (message: string, session = getSelected()) => {
     noteConnectionError(session, message);
-    writeTo(session, `\r\n\x1b[31m[${message}]\x1b[0m\r\n`);
+    writeTo(session, `\x1b[31m[${message}]\x1b[0m\r\n`, false, true);
   };
 
   // The Connection lost toast of the selected session's last drop, which
@@ -114,7 +115,7 @@ export function useSessionTerminals(selected: number, opened: readonly number[])
       // user-initiated disconnect carries none and stays quiet. The
       // reason goes into the terminal of the session that dropped.
       if (payload.reason) {
-        writeTo(payload.session, `\r\n\x1b[31m[${payload.reason}]\x1b[0m\r\n`);
+        writeTo(payload.session, `\x1b[31m[${payload.reason}]\x1b[0m\r\n`, false, true);
         if (shown) {
           lostToast.current = pushToast({
             kind: 'error',
@@ -171,7 +172,7 @@ export function useSessionTerminals(selected: number, opened: readonly number[])
   // selected.
   const onScrollbackLoaded = (session: number) =>
     session === launchSession.current
-      ? () => void showLaunchNotices((text) => writeTo(session, text))
+      ? () => void showLaunchNotices((text) => writeTo(session, text, false, true))
       : undefined;
 
   return { termRef, writeTo, writeLive, handleError, onTerminalReady, onScrollbackLoaded };

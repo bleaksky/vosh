@@ -21,7 +21,7 @@ use vosh_protocol::telnet::{option as telnet_option, Negotiator, Parser};
 
 use crate::app::events;
 use crate::input::walk::WalkCommand;
-use crate::output::{echo_command, echo_lines, emit_output, emit_repaint};
+use crate::output::{echo_command, echo_lines, emit_repaint};
 use crate::profile::live::Profile;
 use crate::sessions::Session;
 
@@ -984,7 +984,7 @@ async fn handle_tick<R: tauri::Runtime>(
         return Ok(());
     }
     if let Some(text) = &step.warn_echo {
-        emit_output(app, session, text.clone().into_bytes());
+        crate::output::emit_said(app, session, text.as_bytes());
     }
     deliver_tick_step(
         app,

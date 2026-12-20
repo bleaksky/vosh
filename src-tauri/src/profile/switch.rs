@@ -412,7 +412,7 @@ pub(crate) async fn auto_switch_for_character<R: tauri::Runtime>(
             auto_switch_failed_line(&e)
         }
     };
-    output::emit_output(app, session, line.into_bytes());
+    output::emit_said(app, session, line.as_bytes());
 }
 
 /// The profile that `character` logging in on the connection `session`
@@ -438,7 +438,7 @@ async fn auto_switch_target(
 /// yellow that tick warnings use.
 fn auto_switch_line(profile: &str) -> String {
     format!(
-        "\r\n\x1b[33mVosh switched to the {} profile.\x1b[0m\r\n",
+        "\x1b[33mVosh switched to the {} profile.\x1b[0m\r\n",
         crate::profile::set::display_name(profile)
     )
 }
@@ -446,7 +446,7 @@ fn auto_switch_line(profile: &str) -> String {
 /// The terminal line that says a login switch did not happen, in the
 /// same yellow. `error` is the sentence the switch returned.
 pub(crate) fn auto_switch_failed_line(error: &str) -> String {
-    format!("\r\n\x1b[33m{error}\x1b[0m\r\n")
+    format!("\x1b[33m{error}\x1b[0m\r\n")
 }
 
 /// global.toml as a switch reads it, for `#profile reset` and `#profile
@@ -491,11 +491,11 @@ pub(crate) mod tests {
     fn auto_switch_line_names_the_profile_in_a_sentence() {
         assert_eq!(
             super::auto_switch_line("Ilsabet"),
-            "\r\n\x1b[33mVosh switched to the Ilsabet profile.\x1b[0m\r\n"
+            "\x1b[33mVosh switched to the Ilsabet profile.\x1b[0m\r\n"
         );
         assert_eq!(
             super::auto_switch_line("default"),
-            "\r\n\x1b[33mVosh switched to the Default profile.\x1b[0m\r\n"
+            "\x1b[33mVosh switched to the Default profile.\x1b[0m\r\n"
         );
     }
 
@@ -978,7 +978,7 @@ pub(crate) mod tests {
             .unwrap_err();
         assert_eq!(
             super::auto_switch_failed_line(&err),
-            "\r\n\x1b[33mVosh could not open the Healer profile because it could not read \
+            "\x1b[33mVosh could not open the Healer profile because it could not read \
              the profile file. You are still using the Default profile.\x1b[0m\r\n"
         );
         assert_eq!(active(&state).await, DEFAULT_PROFILE_NAME);

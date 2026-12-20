@@ -247,7 +247,7 @@ pub(crate) async fn session_send_masked<R: tauri::Runtime>(
     let session = state.session(session)?;
     let current = session.slot.lock().await;
     let Some(handle) = current.as_ref() else {
-        output::emit_output(&app, &session, input::NOT_CONNECTED.to_vec());
+        output::emit_said(&app, &session, input::NOT_CONNECTED);
         return Ok(());
     };
     if !handle.send_masked(crate::session::echo::masked_line_bytes(&line)) {
@@ -271,7 +271,7 @@ pub(crate) async fn session_send_raw<R: tauri::Runtime>(
     let session = state.session(session)?;
     let current = session.slot.lock().await;
     let Some(handle) = current.as_ref() else {
-        output::emit_output(&app, &session, input::NOT_CONNECTED.to_vec());
+        output::emit_said(&app, &session, input::NOT_CONNECTED);
         return Ok(());
     };
     if !handle.send(format!("{line}\r\n").into_bytes()) {

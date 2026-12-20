@@ -7,9 +7,9 @@ import { pushToast } from '../stores/toasts';
 // once its terminal holds the restored scrollback.
 
 /** The terminal line for one notice, in the yellow the login switch
- *  line uses, on a line of its own. */
+ *  line uses. Its writer starts it on a row of its own. */
 export function launchNoticeLine(sentence: string): string {
-  return `\r\n\x1b[33m${sentence}\x1b[0m\r\n`;
+  return `\x1b[33m${sentence}\x1b[0m\r\n`;
 }
 
 /** Take the launch notices and show each one in the terminal through

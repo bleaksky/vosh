@@ -41,6 +41,12 @@ import { PaneSizer } from './paneSizer';
 import { terminalHandle, type TerminalHandle } from './terminalHandle';
 import { useTerminalOptions } from './useTerminalOptions';
 
+/** The line under the scrollback a launch restores. Explicit 256-palette
+ *  gray, not dim, since xterm and the native renderer dim differently. It
+ *  starts a row of its own, so it follows a restored prompt and adds no
+ *  empty row under a line. */
+const RESTORED_BANNER = '\x1b[38;5;244m[scrollback restored]\x1b[0m\r\n';
+
 interface Props {
   /** The session whose terminal this is. It hears that session's output
    *  only and names that session on every call. The host keys each pane
@@ -583,7 +589,7 @@ export function Terminal({
             return;
           }
           writer.local(shaper.whole(text));
-          if (banner) writer.local('\r\n\x1b[38;5;244m[scrollback restored]\x1b[0m\r\n');
+          if (banner) writer.local(RESTORED_BANNER, true);
           // The pad reads where the cursor sits once xterm parsed it all.
           writer.whenParsed(settle);
         })
@@ -652,17 +658,15 @@ export function Terminal({
             writer.local(WashPainter.whole(localDecoder.decode(bytes), washRef.current, washed));
           }
           if (!quietRef.current) {
-            // Explicit 256-palette gray, not dim: xterm and the native
-            // renderer dim differently, so dim would show two shades.
-            const banner = '\r\n\x1b[38;5;244m[scrollback restored]\x1b[0m\r\n';
-            if (toXterm) writer.local(banner);
+            const banner = RESTORED_BANNER;
+            if (toXterm) writer.local(banner, true);
             // Mirror the banner into the native grid so xterm and the surface
             // have the same line count; otherwise a dropdown swap to xterm
             // shifts the content up by these rows. Only when this load
             // seeded the grid: after a reload the grid already holds the
             // history and its first banner, and another would stack.
             if (seededNative) {
-              void terminalLocalWrite(banner, null, session).catch(() => {});
+              void terminalLocalWrite(banner, null, session, false, true).catch(() => {});
             }
           }
         }
@@ -831,9 +835,9 @@ export function Terminal({
       paneSizer,
       sizer,
       host,
-      write: (data) => {
+      write: (data, fresh = false) => {
         const text = typeof data === 'string' ? data : localDecoder.decode(data);
-        const run = () => mirror.write(() => writer.local(text));
+        const run = () => mirror.write(() => writer.local(text, fresh));
         if (held) held.push(run);
         else run();
       },

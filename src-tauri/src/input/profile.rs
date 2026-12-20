@@ -175,7 +175,7 @@ pub(crate) async fn hand_to_other_sessions<R: tauri::Runtime>(
     };
     let line = replaced_line(session.label(&others).as_deref(), how);
     for other in &players {
-        crate::output::emit_output(app, other, line.clone().into_bytes());
+        crate::output::emit_said(app, other, line.as_bytes());
     }
 }
 
@@ -188,7 +188,7 @@ fn replaced_line(who: Option<&str>, how: ProfileReplace) -> String {
         ProfileReplace::Load => "loaded this profile from its file",
     };
     let who = who.unwrap_or("Another session");
-    format!("\r\n\x1b[33m{who} {did}.\x1b[0m\r\n")
+    format!("\x1b[33m{who} {did}.\x1b[0m\r\n")
 }
 
 pub(super) fn slash_import_tintin(profile: &mut Profile, args: &str) -> InputResult {
