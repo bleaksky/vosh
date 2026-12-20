@@ -31,11 +31,8 @@ use tokio::time::Instant;
 use crate::alert::presets::{self, Link};
 use crate::app::events;
 use crate::app::state::SharedState;
-use crate::output::emit_output;
 use crate::profile::live::Profile;
 use crate::sessions::{Address, Session};
-
-use super::effects::framed_echoes;
 
 /// The waits before each try, the first from the drop and each other one
 /// from the end of the try before.
@@ -710,7 +707,7 @@ fn taken_line(character: Option<&str>) -> String {
 }
 
 fn print<R: tauri::Runtime>(app: &AppHandle<R>, session: &Session, line: &str) {
-    emit_output(app, session, framed_echoes(&[line]));
+    crate::output::echo_lines(app, session, &[line.to_string()]);
 }
 
 #[cfg(test)]

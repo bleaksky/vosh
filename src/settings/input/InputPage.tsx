@@ -249,6 +249,23 @@ export function InputPage({ target, navSeq, config, setConfig, onError }: Settin
         <Row label="Show the commands your macros send" anchor="echo-macros">
           <Toggle checked={config.echo_macros} onChange={(on) => update({ echo_macros: on })} />
         </Row>
+        <Row
+          label="Show the commands triggers and Lua send"
+          description="What a plugin button sends shows too."
+          anchor="echo-automation"
+        >
+          <Toggle
+            checked={config.echo_automation}
+            onChange={(on) => update({ echo_automation: on })}
+          />
+        </Row>
+        <Row
+          label="Show trigger and group switches you didn't type"
+          description="Lines like [trigger tells is off] from your triggers, timers and Lua. A command you type always shows its line."
+          anchor="echo-switches"
+        >
+          <Toggle checked={config.echo_switches} onChange={(on) => update({ echo_switches: on })} />
+        </Row>
       </Section>
 
       <Section id="command-line" title="Command line">

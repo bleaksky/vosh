@@ -18,6 +18,7 @@ use vosh_protocol::telnet::Negotiator;
 use vosh_script::{Owner, ScriptOutcome};
 
 use crate::profile::live::Profile;
+use crate::profile::ui::UiConfig;
 use crate::script::{self, ApplyResult};
 use crate::tick::TickStep;
 
@@ -76,7 +77,7 @@ fn line_pass(
     outcome.append(run_trigger_scripts(p, c, &result));
     let mut apply = script::apply_actions(p, c, outcome);
     change_line(&mut result, &mut apply);
-    queue_trigger_commands(&mut apply, &result);
+    queue_trigger_commands(&p.ui, &mut apply, &result);
     // The alerts ride on the match, so a line a trigger hides rings too,
     // and so does a line that names you.
     apply.alerts.extend(
@@ -113,13 +114,22 @@ pub(super) fn game_ticked(c: &mut Connection, step: Option<&TickStep>) {
     }
 }
 
-/// Queue the `#` commands the Send actions of `result` hold, to run
+/// Echo what the Send actions of `result` send to the game while `ui`
+/// asks, and queue the `#` commands they hold, to run
 /// through the input pipeline once the line has shown, as a line your
 /// own Lua gives `mud.input` runs: under its limits, and without the
 /// commands kept from Lua, which read a file or replace your profile.
 /// The trigger filled in their variables as it fired, so the pipeline
 /// fills in none.
-fn queue_trigger_commands(apply: &mut ApplyResult, result: &LineResult) {
+fn queue_trigger_commands(ui: &UiConfig, apply: &mut ApplyResult, result: &LineResult) {
+    if ui.echo_automation {
+        apply.echoes.extend(
+            result
+                .sends
+                .iter()
+                .map(|send| crate::input::command_echo(send, ui)),
+        );
+    }
     apply.inputs.extend(
         result
             .commands
@@ -753,7 +763,7 @@ fn prompt_block(
     let outcome = run_trigger_scripts(p, c, &result);
     let mut apply = script::apply_actions(p, c, outcome);
     change_line(&mut result, &mut apply);
-    queue_trigger_commands(&mut apply, &result);
+    queue_trigger_commands(&p.ui, &mut apply, &result);
     batch.prompt_vars = true;
     batch.prompt = true;
     // The prompt draws with the packets that came before it.
@@ -905,7 +915,7 @@ fn unread_partial(
         let outcome = run_trigger_scripts(p, c, &result);
         apply = script::apply_actions(p, c, outcome);
         change_line(&mut result, &mut apply);
-        queue_trigger_commands(&mut apply, &result);
+        queue_trigger_commands(&p.ui, &mut apply, &result);
         // The webview hears every prompt a Prompts trigger acted on.
         batch.prompt_vars = true;
     }

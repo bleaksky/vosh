@@ -207,7 +207,9 @@ function mud.pane(id, title) end
 ------------------------------------------------------------------------
 
 ---A color is `#rrggbb` hex, a palette index from 0 to 255, or an ANSI
----name such as `red` or `bright_blue`.
+---name such as `red` or `bright_blue`. Six hex digits without the `#`
+---work too. A value that names no color draws in the usual color, and a
+---red line says which value it was.
 ---@alias vosh.Color string|integer
 
 ---@class vosh.Pane

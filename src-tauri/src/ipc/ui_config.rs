@@ -63,6 +63,8 @@ pub(crate) struct UiConfigPayload {
     pub split_divider_color: Option<String>,
     pub input_echo_color: Option<String>,
     pub echo_macros: bool,
+    pub echo_switches: bool,
+    pub echo_automation: bool,
     /// `off`, `chevron`, `gt` or `own`.
     pub input_echo_mark: String,
     pub input_echo_mark_text: String,
@@ -197,6 +199,8 @@ impl UiConfigPayload {
             split_divider_color: ui.split_divider_color.clone(),
             input_echo_color: ui.input_echo_color.clone(),
             echo_macros: ui.echo_macros,
+            echo_switches: ui.echo_switches,
+            echo_automation: ui.echo_automation,
             input_echo_mark: ui.input_echo_mark.clone(),
             input_echo_mark_text: ui.input_echo_mark_text.clone(),
             input_echo_mark_color: ui.input_echo_mark_color.clone(),
@@ -325,6 +329,8 @@ pub(crate) enum UiField {
     SplitDividerColor(Option<String>),
     InputEchoColor(Option<String>),
     EchoMacros(bool),
+    EchoSwitches(bool),
+    EchoAutomation(bool),
     /// Mark before your commands keeps `input_echo_caret` in step for an older
     /// build.
     InputEchoMark(String),
@@ -537,6 +543,8 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             }
             UiField::InputEchoColor(v) => ui.input_echo_color = cfg::normalize_optional_color(v),
             UiField::EchoMacros(v) => ui.echo_macros = v,
+            UiField::EchoSwitches(v) => ui.echo_switches = v,
+            UiField::EchoAutomation(v) => ui.echo_automation = v,
             UiField::InputEchoMark(v) => cfg::set_input_echo_mark(ui, v),
             UiField::InputEchoMarkText(v) => {
                 ui.input_echo_mark_text = cfg::coerce_input_echo_mark_text(v);

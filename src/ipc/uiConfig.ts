@@ -226,6 +226,8 @@ export interface UiConfig {
    *  locally like typed commands, so under lag the keybind visibly
    *  registered before the world responds. */
   echo_macros: boolean;
+  echo_switches: boolean;
+  echo_automation: boolean;
   /** The mark each command you send echoes after, one of
    *  INPUT_ECHO_MARKS. `›` by default. */
   input_echo_mark: InputEchoMark;
@@ -548,6 +550,8 @@ export interface RawUiConfig {
   split_divider_color?: string | null;
   input_echo_color?: string | null;
   echo_macros?: boolean;
+  echo_switches?: boolean;
+  echo_automation?: boolean;
   input_echo_mark?: string;
   input_echo_mark_text?: string;
   input_echo_mark_color?: string | null;
@@ -714,6 +718,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
         ? cfg.input_echo_color
         : null,
     echo_macros: cfg.echo_macros !== false,
+    echo_switches: cfg.echo_switches === true,
+    echo_automation: cfg.echo_automation === true,
     input_echo_mark: normalizeInputEchoMark(cfg.input_echo_mark),
     input_echo_mark_text:
       typeof cfg.input_echo_mark_text === 'string'

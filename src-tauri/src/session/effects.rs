@@ -16,7 +16,6 @@ use crate::app::events::{self, broadcast_list_changes, ListChanges, ListRevision
 use crate::app::state::{AppState, SharedState};
 use crate::input::walk::WalkCommand;
 use crate::input::{self, LineFrom};
-use crate::output::emit_output;
 use crate::profile::live::Profile;
 use crate::profile::shared::SharedLayer;
 use crate::script::output::LuaOutputPayload;
@@ -39,11 +38,12 @@ pub(super) enum OutputSink<'a> {
 }
 
 impl OutputSink<'_> {
-    /// Write `bytes` to the terminal of `session`.
-    fn write<R: tauri::Runtime>(&mut self, app: &AppHandle<R>, session: &Session, bytes: Vec<u8>) {
+    /// Print `lines`, which Vosh says about itself, on rows of their own
+    /// in the terminal of `session`, with no empty row above them.
+    fn said<R: tauri::Runtime>(&mut self, app: &AppHandle<R>, session: &Session, lines: &[String]) {
         match self {
-            OutputSink::Batch(batch) => batch.out.text(&bytes),
-            OutputSink::Direct => emit_output(app, session, bytes),
+            OutputSink::Batch(batch) => batch.out.said(&ended_lines(lines)),
+            OutputSink::Direct => crate::output::echo_lines(app, session, lines),
         }
     }
 
@@ -111,7 +111,7 @@ impl ScriptIo<'_, '_> {
         lines: Vec<String>,
     ) {
         match self {
-            ScriptIo::Session(_, sink, _) => sink.write(app, session, framed_echoes(&lines)),
+            ScriptIo::Session(_, sink, _) => sink.said(app, session, &lines),
             ScriptIo::Collect { echoes, .. } => echoes.extend(lines),
         }
     }
@@ -148,7 +148,7 @@ impl ScriptIo<'_, '_> {
                     stream.flush().await?;
                 }
                 if !out.lines.is_empty() {
-                    sink.write(app, session, framed_echoes(&out.lines));
+                    sink.said(app, session, &out.lines);
                 }
                 if out.release.is_empty() {
                     return Ok(None);
@@ -440,15 +440,15 @@ pub(crate) async fn deliver_detached<R: tauri::Runtime>(
     });
 }
 
-/// Echo lines outside a trigger's own line, each on its own row with a
-/// line end before the first.
-pub(super) fn framed_echoes<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
+/// `lines`, each ended with a line end, for [`Output::said`].
+///
+/// [`Output::said`]: vosh_prompt::stage::Output::said
+pub(super) fn ended_lines<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
     let mut buf = Vec::new();
     for line in lines {
-        buf.extend_from_slice(b"\r\n");
         buf.extend_from_slice(line.as_ref().as_bytes());
+        buf.extend_from_slice(b"\r\n");
     }
-    buf.extend_from_slice(b"\r\n");
     buf
 }
 
@@ -569,7 +569,7 @@ pub(super) fn run_fired_locked(
     command: &str,
     shared: Option<&SharedLayer>,
 ) -> LinesRun {
-    run_lines_locked(state, p, c, [(LineFrom::You, command)], shared)
+    run_lines_locked(state, p, c, [(LineFrom::Timer, command)], shared)
 }
 
 /// [`run_fired_command`] for a command `#delay` held, which runs for

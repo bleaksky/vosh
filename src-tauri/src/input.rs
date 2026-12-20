@@ -104,6 +104,16 @@ impl InputResult {
     fn empty() -> Self {
         Self::send(Vec::new())
     }
+
+    /// Answer with `line`, or with nothing while `quiet`: what a switch
+    /// your automation ran did, which you asked not to see.
+    fn reported(quiet: bool, line: String) -> Self {
+        if quiet {
+            Self::empty()
+        } else {
+            Self::echo_line(line)
+        }
+    }
 }
 
 /// The two `#profile` commands that lay a profile over the live one.
@@ -136,7 +146,7 @@ pub(crate) fn profile_replace(line: &str) -> Option<ProfileReplace> {
 /// slash commands it may run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum LineFrom {
-    /// You: a line you type, a Settings timer or the tick command.
+    /// You: a line you type, or one an alias you type runs.
     You,
     /// Your own Lua through `mud.input`: a `#lua` line, the Lua of a
     /// trigger or an alias, or a script from `#script load`.
@@ -148,6 +158,11 @@ pub(crate) enum LineFrom {
     /// captured went in, so the pipeline fills in none. So text from the
     /// game never fills a variable.
     Trigger,
+    /// A command Vosh fires for you: a Settings timer, the tick command,
+    /// or a switch that turns back once its time is up. It runs with
+    /// your rights, but Vosh says less about it than about a line you
+    /// type (see `UiConfig::echo_switches`).
+    Timer,
 }
 
 impl LineFrom {
@@ -197,7 +212,7 @@ fn slash_refusal(from: LineFrom, line: &str) -> Option<String> {
     let (cmd, args) = split_first_word(rest);
     let runs_slash = |text: &str| text.trim_start().starts_with('#');
     match from {
-        LineFrom::You => None,
+        LineFrom::You | LineFrom::Timer => None,
         LineFrom::Plugin => (!matches!(cmd, "echo" | "showme"))
             .then(|| format!("Vosh never runs #{cmd} for a plugin.")),
         LineFrom::YourLua | LineFrom::Trigger => {

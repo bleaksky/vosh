@@ -8,8 +8,9 @@ use crate::actions::{Action, GaugeText, PaneBlock, PaneButton};
 use crate::api::{alloc_callback_id, hold};
 use crate::api::{capped, with_state};
 use crate::color::{pane_color, PaneColor, FORMS};
-use crate::limits::{NAME_BYTES, PANE_BLOCKS, PANE_BUTTONS, PANE_LINE_CHARS};
+use crate::limits::{caller, NAME_BYTES, PANE_BLOCKS, PANE_BUTTONS, PANE_LINE_CHARS};
 use crate::owner::Owner;
+use crate::report::place;
 
 /// A Lua error with `text`.
 fn fail<T>(text: impl Into<String>) -> LuaResult<T> {
@@ -60,7 +61,10 @@ fn handle(lua: &Lua, plugin: &str, id: &str) -> LuaResult<Table> {
             // The functions the buttons of this set run. A set that
             // fails lets them go, so the pane keeps the ones it had.
             let mut held = Vec::new();
-            let blocks = match blocks(lua, &p, &list, &mut held) {
+            // A color Vosh cannot read draws in its usual color, and the
+            // set says so once for the pane.
+            let mut notes = Vec::new();
+            let blocks = match blocks(lua, &p, &list, &mut held, &mut notes) {
                 Ok(blocks) => blocks,
                 Err(err) => {
                     with_state(lua, |s| {
@@ -72,7 +76,26 @@ fn handle(lua: &Lua, plugin: &str, id: &str) -> LuaResult<Table> {
                     return Err(err);
                 }
             };
+            let at = (!notes.is_empty()).then(|| caller(lua)).flatten();
             with_state(lua, |s| {
+                let said = s.color_notes.entry((p.clone(), i.clone())).or_default();
+                let new: Vec<String> = notes
+                    .into_iter()
+                    .filter(|(what, _)| said.insert(what.clone()))
+                    .map(|(_, note)| note)
+                    .collect();
+                for note in new {
+                    let at = at.as_ref().map(place);
+                    let text = match &at {
+                        Some(at) => format!("{}:{}: {note}", at.source, at.line),
+                        None => note,
+                    };
+                    s.queue(Action::Error {
+                        owner: Owner::Plugin(p.clone()),
+                        text,
+                        at,
+                    });
+                }
                 s.queue(Action::PaneSet {
                     plugin: p.clone(),
                     id: i.clone(),
@@ -102,10 +125,17 @@ fn handle(lua: &Lua, plugin: &str, id: &str) -> LuaResult<Table> {
 
 /// The first [`PANE_BLOCKS`] blocks of `list`, each checked. A longer
 /// list notes the drop, so the call ends with a line that says so.
-fn blocks(lua: &Lua, plugin: &str, list: &Table, held: &mut Vec<i64>) -> LuaResult<Vec<PaneBlock>> {
+/// `notes` gains a line for each color Vosh could not read.
+fn blocks(
+    lua: &Lua,
+    plugin: &str,
+    list: &Table,
+    held: &mut Vec<i64>,
+    notes: &mut Vec<(String, String)>,
+) -> LuaResult<Vec<PaneBlock>> {
     let len = list.raw_len();
     let blocks = (1..=len.min(PANE_BLOCKS))
-        .map(|n| block(lua, plugin, n, list.raw_get(n)?, held))
+        .map(|n| block(lua, plugin, n, list.raw_get(n)?, held, notes))
         .collect::<LuaResult<Vec<PaneBlock>>>()?;
     let buttons: usize = blocks
         .iter()
@@ -134,6 +164,7 @@ fn block(
     n: usize,
     value: Value,
     held: &mut Vec<i64>,
+    notes: &mut Vec<(String, String)>,
 ) -> LuaResult<PaneBlock> {
     let shape = || format!("Pane block {n} needs one of row, gauge, line, buttons, or rule.");
     let Value::Table(block) = value else {
@@ -148,7 +179,7 @@ fn block(
         ("row", Value::Table(row)) => {
             let label = label(lua, n, "row", &row)?;
             let value = text_of(lua, &row.raw_get(2)?)?.unwrap_or_default();
-            let color = color_of(n, "color", "row", &row)?;
+            let color = color_of(n, "color", "row", &row, notes)?;
             Ok(PaneBlock::Row {
                 label,
                 value,
@@ -167,8 +198,8 @@ fn block(
                 label,
                 value,
                 max,
-                color: gauge_color(n, "color", &gauge)?,
-                track: gauge_color(n, "track", &gauge)?,
+                color: color_of(n, "color", "gauge", &gauge, notes)?,
+                track: color_of(n, "track", "gauge", &gauge, notes)?,
                 text: gauge_text(lua, &gauge)?,
                 bar: gauge_bar(lua, n, &gauge)?,
             })
@@ -184,7 +215,7 @@ fn block(
             }
             // Past the cap the set fails, so no more than one extra reads.
             (1..=len.min(PANE_BUTTONS + 1))
-                .map(|at| button(lua, plugin, n, list.raw_get(at)?, held))
+                .map(|at| button(lua, plugin, n, list.raw_get(at)?, held, notes))
                 .collect::<LuaResult<_>>()
                 .map(PaneBlock::Buttons)
         }
@@ -193,22 +224,49 @@ fn block(
     }
 }
 
-/// The `color` or `track` of a gauge, None when the gauge names none.
-fn gauge_color(n: usize, key: &str, gauge: &Table) -> LuaResult<Option<PaneColor>> {
-    color_of(n, key, "gauge", gauge)
+/// The color `item` names under `key`, None when it names none. A value
+/// that names no color is None too, so the part draws in its usual
+/// color, and `notes` gains a line that says which value it was, under
+/// the part and the value, once for each. `kind` says what `item` is,
+/// for the line.
+fn color_of(
+    n: usize,
+    key: &str,
+    kind: &str,
+    item: &Table,
+    notes: &mut Vec<(String, String)>,
+) -> LuaResult<Option<PaneColor>> {
+    let value = item.raw_get::<Value>(key)?;
+    if value.is_nil() {
+        return Ok(None);
+    }
+    let color = pane_color(&value);
+    if color.is_none() {
+        // One line for each value, however many blocks give it.
+        let shown = shown(&value);
+        let what = format!("{kind} {key} {shown}");
+        if !notes.iter().any(|(said, _)| *said == what) {
+            notes.push((
+                what,
+                format!(
+                    "The {key} of the {kind} in pane block {n} is {shown}, which is no color, \
+                     so it draws in its usual color. A color is {FORMS}."
+                ),
+            ));
+        }
+    }
+    Ok(color)
 }
 
-/// The color `item` names under `key`, None when it names none. `kind`
-/// says what `item` is, for the error.
-fn color_of(n: usize, key: &str, kind: &str, item: &Table) -> LuaResult<Option<PaneColor>> {
-    match item.raw_get::<Value>(key)? {
-        Value::Nil => Ok(None),
-        value => match pane_color(&value) {
-            Some(color) => Ok(Some(color)),
-            None => fail(format!(
-                "The {key} of the {kind} in pane block {n} needs {FORMS}."
-            )),
-        },
+/// `value` as a line about it names it: text in quotes, a number as
+/// written, and anything else by its kind.
+fn shown(value: &Value) -> String {
+    match value {
+        Value::String(text) => format!("\"{}\"", text.to_string_lossy()),
+        Value::Integer(n) => n.to_string(),
+        Value::Number(n) => n.to_string(),
+        Value::Boolean(on) => on.to_string(),
+        other => format!("a {}", other.type_name()),
     }
 }
 
@@ -221,6 +279,7 @@ fn button(
     n: usize,
     value: Value,
     held: &mut Vec<i64>,
+    notes: &mut Vec<(String, String)>,
 ) -> LuaResult<PaneButton> {
     let Value::Table(item) = value else {
         return fail(format!(
@@ -235,7 +294,7 @@ fn button(
         item.raw_get::<Value>("pressed")?,
         Value::Nil | Value::Boolean(false)
     );
-    let color = color_of(n, "color", "button", &item)?;
+    let color = color_of(n, "color", "button", &item, notes)?;
     let click = match item.raw_get::<Value>("on_click")? {
         Value::Nil => None,
         Value::Function(run) => {
@@ -670,36 +729,128 @@ mod tests {
     }
 
     #[test]
-    fn a_gauge_color_that_names_no_color_stops_the_set() {
-        for (code, key) in [
-            (
-                "{ { gauge = { 'Beast', 25, 110, color = 'purplish' } } }",
-                "color",
-            ),
-            (
-                "{ { gauge = { 'Beast', 25, 110, color = 'abcdef' } } }",
-                "color",
-            ),
-            ("{ { gauge = { 'Beast', 25, 110, track = 256 } } }", "track"),
-            ("{ { gauge = { 'Beast', 25, 110, track = 1.5 } } }", "track"),
-            (
-                "{ { gauge = { 'Beast', 25, 110, track = true } } }",
-                "track",
-            ),
+    fn a_color_that_names_no_color_draws_as_usual_and_says_so_once() {
+        for (code, key, shown) in [
+            ("color = 'purplish'", "color", "\"purplish\""),
+            ("color = 'abcdeg'", "color", "\"abcdeg\""),
+            ("color = '#30101'", "color", "\"#30101\""),
+            ("track = '30101'", "track", "\"30101\""),
+            ("track = 'bad'", "track", "\"bad\""),
+            ("track = 256", "track", "256"),
+            ("track = 1.5", "track", "1.5"),
+            ("track = true", "track", "true"),
         ] {
             let mut e = ScriptEngine::new().unwrap();
             let out = load(
                 &mut e,
-                &format!("mud.pane('weather', 'Weather'):set({code})"),
+                &format!(
+                    "pane = mud.pane('weather', 'Weather')\n\
+                     pane:set({{ {{ gauge = {{ 'Beast', 25, 110, {code} }} }} }})"
+                ),
             );
             let want = format!(
-                "The {key} of the gauge in pane block 1 needs an ANSI name like red, #rrggbb hex, \
-                 or a palette index from 0 to 255."
+                "weather_pane/main.lua:2: The {key} of the gauge in pane block 1 is {shown}, \
+                 which is no color, so it draws in its usual color. A color is an ANSI name like \
+                 red, #rrggbb hex, or a palette index from 0 to 255."
             );
-            let lines = error_lines(&out);
-            assert!(lines.iter().any(|l| l.contains(&want)), "{code}: {lines:?}");
+            assert_eq!(error_lines(&out), [want], "{code}");
+            // The pane still draws, with the part in its usual color.
+            assert_eq!(
+                gauges_of(&out.actions),
+                vec![PaneBlock::Gauge {
+                    label: "Beast".into(),
+                    value: 25.0,
+                    max: 110.0,
+                    color: None,
+                    track: None,
+                    text: GaugeText::Percent,
+                    bar: false,
+                }],
+                "{code}"
+            );
+            // It draws again without a word, and says it once more after a
+            // load of the plugin.
+            let again = e.eval_in_plugin(
+                WEATHER,
+                &format!("pane:set({{ {{ gauge = {{ 'Beast', 26, 110, {code} }} }} }})"),
+            );
+            assert!(
+                error_lines(&again).is_empty(),
+                "{code}: {:?}",
+                error_lines(&again)
+            );
+            let reloaded = load(
+                &mut e,
+                &format!(
+                    "pane = mud.pane('weather', 'Weather')\n\
+                     pane:set({{ {{ gauge = {{ 'Beast', 25, 110, {code} }} }} }})"
+                ),
+            );
+            assert_eq!(error_lines(&reloaded).len(), 1, "{code}");
         }
     }
+
+    #[test]
+    fn one_bad_value_in_many_blocks_says_so_once() {
+        let out = set("{ { gauge = { 'Beast', 1, 100, track = '#102A1' } }, \
+               { gauge = { 'Elf', 2, 100, track = '#102A1' } }, \
+               { gauge = { 'Giant', 3, 100, track = '#30101' } } }");
+        let lines = error_lines(&out);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].contains("pane block 1 is \"#102A1\""), "{lines:?}");
+        assert!(lines[1].contains("pane block 3 is \"#30101\""), "{lines:?}");
+        assert_eq!(gauges_of(&out.actions).len(), 3);
+    }
+
+    #[test]
+    fn a_row_and_a_button_with_no_color_still_draw() {
+        let out = set("{ { row = { 'Chest', 'Damage', color = 'greenish' } }, \
+               { buttons = { { label = 'Go', color = 'purplish' } } } }");
+        let lines = error_lines(&out);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].contains("The color of the row in pane block 1 is \"greenish\""));
+        assert!(lines[1].contains("The color of the button in pane block 2 is \"purplish\""));
+        let blocks = gauges_of(&out.actions);
+        assert!(
+            matches!(&blocks[0], PaneBlock::Row { color: None, .. }),
+            "{blocks:?}"
+        );
+        assert!(
+            matches!(&blocks[1], PaneBlock::Buttons(b) if b[0].color.is_none() && b[0].label == "Go"),
+            "{blocks:?}"
+        );
+    }
+
+    #[test]
+    fn six_hex_digits_read_as_a_color_without_the_hash() {
+        let out = set("{ { gauge = { 'Beast', 25, 110, color = '301016', track = '#30180D' } } }");
+        assert!(error_lines(&out).is_empty(), "{:?}", error_lines(&out));
+        assert_eq!(
+            gauges_of(&out.actions),
+            vec![PaneBlock::Gauge {
+                label: "Beast".into(),
+                value: 25.0,
+                max: 110.0,
+                color: Some(PaneColor::Rgb(0x30, 0x10, 0x16)),
+                track: Some(PaneColor::Rgb(0x30, 0x18, 0x0d)),
+                text: GaugeText::Percent,
+                bar: false,
+            }]
+        );
+    }
+
+    /// The blocks of the newest set among `actions`.
+    fn gauges_of(actions: &[Action]) -> Vec<PaneBlock> {
+        actions
+            .iter()
+            .rev()
+            .find_map(|action| match action {
+                Action::PaneSet { blocks, .. } => Some(blocks.clone()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
     /// The buttons of the newest set among `actions`, in order.
     fn buttons_of(actions: &[Action]) -> Vec<PaneButton> {
         actions
@@ -816,10 +967,6 @@ mod tests {
                 "pane:set({ { buttons = { { label = 'A', on_click = 4 } } } })",
                 "The on_click of a button in pane block 1 needs a function.",
             ),
-            (
-                "pane:set({ { buttons = { { label = 'A', color = 'purplish' } } } })",
-                "The color of the button in pane block 1 needs an ANSI name like red",
-            ),
             ("pane:set({ { buttons = {} } })", "The buttons in pane block 1 need a button."),
             (
                 "local row = {} for i = 1, 61 do row[i] = { label = 'B', on_click = function() end } end \
@@ -897,23 +1044,13 @@ mod tests {
                 },
             ]
         );
-        for (code, want) in [
-            (
-                "{ { gauge = { 'Beast', 46, 110, style = 'pill' } } }",
-                "The style of the gauge in pane block 1 needs line or bar.",
-            ),
-            (
-                "{ { row = { 'Chest', 'Damage', color = 'greenish' } } }",
-                "The color of the row in pane block 1 needs an ANSI name like red",
-            ),
-        ] {
-            let mut e = ScriptEngine::new().unwrap();
-            let out = load(
-                &mut e,
-                &format!("mud.pane('weather', 'Weather'):set({code})"),
-            );
-            let lines = error_lines(&out);
-            assert!(lines.iter().any(|l| l.contains(want)), "{code}: {lines:?}");
-        }
+        let mut e = ScriptEngine::new().unwrap();
+        let out = load(
+            &mut e,
+            "mud.pane('weather', 'Weather'):set({ { gauge = { 'Beast', 46, 110, style = 'pill' } } })",
+        );
+        let lines = error_lines(&out);
+        let want = "The style of the gauge in pane block 1 needs line or bar.";
+        assert!(lines.iter().any(|l| l.contains(want)), "{lines:?}");
     }
 }

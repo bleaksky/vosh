@@ -2926,3 +2926,36 @@ fn held_lines_a_read_split_after_the_run_leave_it_whole() {
     stage.line(&mut second, b"", "", None, b"\r\n");
     assert_eq!(repeat(&mut stage, &mut second, DODGE), Repeat::Joins(2));
 }
+
+#[test]
+fn what_vosh_says_starts_its_own_row_with_no_empty_row_above() {
+    // First in an output, each renderer decides from its own cursor.
+    let mut out = Output::new(false);
+    out.said(b"[trigger tells is on]\r\n");
+    assert!(out.fresh);
+    assert_eq!(out.bytes, b"[trigger tells is on]\r\n");
+    // After a game line the row already starts, so no line end comes first.
+    let mut out = Output::new(false);
+    out.text(b"Orla tells you, 'come north.'\r\n");
+    out.said(b"[trigger tells is on]\r\n");
+    assert!(!out.fresh);
+    assert_eq!(
+        out.bytes,
+        with(&[
+            b"Orla tells you, 'come north.'\r\n",
+            b"[trigger tells is on]\r\n"
+        ])
+    );
+    // After a row a prompt left open, a line end ends it first.
+    let mut out = Output::new(false);
+    out.text(b"<1020hp>");
+    out.said(b"[walk] Stopped.\r\n");
+    assert_eq!(
+        out.bytes,
+        with(&[b"<1020hp>", b"\r\n", b"[walk] Stopped.\r\n"])
+    );
+    // Nothing to say writes nothing.
+    let mut out = Output::new(false);
+    out.said(b"");
+    assert!(out.is_empty());
+}

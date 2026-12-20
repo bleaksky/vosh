@@ -486,6 +486,17 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('input', 'sent', 'echo-macros'),
   },
   {
+    label: 'Show the commands triggers and Lua send',
+    description: 'What a plugin button sends shows too.',
+    keywords: 'echo trigger send plugin button',
+    target: at('input', 'sent', 'echo-automation'),
+  },
+  {
+    label: "Show trigger and group switches you didn't type",
+    keywords: 'trigger group switch on off quiet timer',
+    target: at('input', 'sent', 'echo-switches'),
+  },
+  {
     label: 'Caret shape',
     keywords: 'cursor block outline underline pipe command line',
     target: at('input', 'command-line', 'caret'),

@@ -33,6 +33,8 @@
     "split_divider_color": null,
     "input_echo_color": null,
     "echo_macros": true,
+    "echo_switches": false,
+    "echo_automation": false,
     "input_echo_mark": "chevron",
     "input_echo_mark_text": "",
     "input_echo_mark_color": null,

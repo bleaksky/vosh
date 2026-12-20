@@ -87,6 +87,9 @@ pub(super) fn handle_slash(
         return slash_walk(profile, c, args, from);
     }
     let (cmd, args) = split_first_word(rest);
+    // What turns a trigger or a group on or off says so for a line you
+    // type, and for your automation only while you ask.
+    let quiet = from != super::LineFrom::You && !profile.ui.echo_switches;
     match cmd {
         "alias" => slash_alias(profile, c, args),
         "unalias" => slash_unalias(profile, args),
@@ -96,7 +99,7 @@ pub(super) fn handle_slash(
         "vars" => slash_vars_list(profile, c),
         "list" => slash_list(profile, c, args),
         "lists" => slash_lists(profile, c),
-        "trigger" => slash_trigger(profile, c, args),
+        "trigger" => slash_trigger(profile, c, args, quiet),
         "untrigger" => slash_untrigger(profile, args),
         "triggers" => slash_triggers_list(profile),
         "highlight" | "high" => slash_highlight(profile, args),
@@ -107,7 +110,7 @@ pub(super) fn handle_slash(
         "gags" => slash_gags_list(profile),
         "prompt" => slash_prompt(profile, c, args),
         "unprompt" => slash_unprompt(profile, c),
-        "group" => slash_group(profile, c, args),
+        "group" => slash_group(profile, c, args, quiet),
         "groups" => slash_groups_list(profile),
         "tick" => slash_tick(profile, c, args),
         "lag" => InputResult::echo_lines(c.round_trip.report(tokio::time::Instant::now())),

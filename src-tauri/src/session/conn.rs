@@ -28,8 +28,7 @@ use crate::sessions::Session;
 use super::batch::Settle;
 use super::echo::ServerEcho;
 use super::effects::{
-    collect_script_result, deliver_tick_step, framed_echoes, run_fired_command, Collected,
-    OutputSink, ScriptIo,
+    collect_script_result, deliver_tick_step, run_fired_command, Collected, OutputSink, ScriptIo,
 };
 use super::lines::LineAccumulator;
 use super::log_sink::{capture_held_lines, capture_pending_line, LogSink};
@@ -150,7 +149,7 @@ impl<R: tauri::Runtime> Conn<R> {
     fn tell_pace(&mut self) {
         let notices = self.stream.pace_notices();
         if !notices.is_empty() {
-            emit_output(&self.app, &self.session, framed_echoes(&notices));
+            echo_lines(&self.app, &self.session, &notices);
         }
         let paced = self.stream.paced_lines();
         if paced != self.paced_told {
@@ -501,7 +500,7 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
             () = sleep_until_hold(walk_until), if walk_until.is_some() => {
                 let out = conn.walker.expire(Instant::now());
                 if !out.lines.is_empty() {
-                    emit_output(&conn.app, &conn.session, framed_echoes(&out.lines));
+                    echo_lines(&conn.app, &conn.session, &out.lines);
                 }
             }
             () = sleep_until_hold(pace_until), if pace_until.is_some() => {
@@ -904,7 +903,7 @@ async fn walk_command<R: tauri::Runtime>(
         }
         if key {
             if !out.lines.is_empty() {
-                emit_output(&conn.app, &conn.session, framed_echoes(&out.lines));
+                echo_lines(&conn.app, &conn.session, &out.lines);
             }
         } else {
             echo_lines(&conn.app, &conn.session, &out.lines);

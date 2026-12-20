@@ -2003,6 +2003,8 @@ async fn a_trigger_send_runs_a_command_and_a_switch_turns_back_at_the_end() {
             vosh_automation::trigger::TriggerAction::Gag,
         );
         glow.group = Some("Fight".into());
+        // A switch a trigger runs says so only while you ask.
+        p.ui.echo_switches = true;
         p.triggers.set(glow).expect("the trigger compiles");
         p.triggers
             .set(vosh_automation::trigger::Trigger::new(
@@ -2070,6 +2072,64 @@ async fn a_trigger_matches_and_sends_with_your_variables() {
     h.type_line("look").await;
     h.until_shown("You are now in AFK mode.").await;
     h.until_shown("saw south and $dir").await;
+    h.finish(grid).await;
+}
+
+// A switch a trigger runs says nothing until you ask, and once you ask,
+// what the trigger sends and what the switch did each start their own row
+// under the line, with no empty row above them. The guard keeps other
+// tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_trigger_switch_is_quiet_until_you_ask_and_leaves_no_empty_row() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(codes(PROMPT)).await;
+    h.connect().await;
+    h.until_last_row("<1020>").await;
+    {
+        let mut p = h.state.selected_profile().await;
+        let mut glow = vosh_automation::trigger::Trigger::new(
+            "glow",
+            "never",
+            vosh_automation::trigger::TriggerAction::Gag,
+        );
+        glow.group = Some("Fight".into());
+        p.triggers.set(glow).expect("the trigger compiles");
+        p.triggers
+            .set(vosh_automation::trigger::Trigger::new(
+                "exits",
+                r"^\[Exits: south\]$",
+                vosh_automation::trigger::TriggerAction::Send {
+                    template: "#group Fight off;afk".into(),
+                },
+            ))
+            .expect("the trigger compiles");
+    }
+    let switched = |row: &String| row.contains("group `Fight` disabled");
+    let sent = |row: &String| row.contains("\u{203a} afk");
+
+    h.type_line("look").await;
+    h.until_shown("You are now in AFK mode.").await;
+    let screen = h.screen();
+    assert!(!screen.iter().any(switched), "{screen:#?}");
+    assert!(!screen.iter().any(sent), "{screen:#?}");
+
+    {
+        let mut p = h.state.selected_profile().await;
+        p.ui.echo_switches = true;
+        p.ui.echo_automation = true;
+    }
+    h.type_line("look").await;
+    h.until_shown("group `Fight` disabled for triggers").await;
+    let screen = h.screen();
+    let at = screen
+        .iter()
+        .rposition(|row| row.contains("[Exits: south]"))
+        .expect("the exits line");
+    assert!(sent(&screen[at + 1]), "{screen:#?}");
+    let said = screen.iter().rposition(switched).expect("the switch line");
+    assert!(!screen[said - 1].trim().is_empty(), "{screen:#?}");
     h.finish(grid).await;
 }
 

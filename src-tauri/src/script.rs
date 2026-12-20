@@ -326,6 +326,11 @@ pub(crate) fn apply_actions(
             Action::Send(line) => {
                 result.send_bytes.extend_from_slice(line.as_bytes());
                 result.send_bytes.extend_from_slice(b"\r\n");
+                if profile.ui.echo_automation {
+                    result
+                        .echoes
+                        .push(crate::input::command_echo(&line, &profile.ui));
+                }
             }
             // The input pipeline decides what the line may run, from
             // whose Lua asked for it.
@@ -929,6 +934,26 @@ mod tests {
         let apply = apply_actions(&mut p, &mut Connection::default(), plays());
         assert_eq!(apply.sounds, vec![crate::audio::Ask::StopMusic]);
         assert_eq!(apply.sound_level, 0.0);
+    }
+
+    #[test]
+    fn what_lua_sends_echoes_only_while_you_ask() {
+        let sends = || ScriptOutcome {
+            actions: vec![Action::Send("critical heart".into())],
+            ..ScriptOutcome::default()
+        };
+        let mut p = Profile::default();
+        let apply = apply_actions(&mut p, &mut Connection::default(), sends());
+        assert_eq!(apply.send_bytes, b"critical heart\r\n");
+        assert!(apply.echoes.is_empty(), "{:?}", apply.echoes);
+
+        p.ui.echo_automation = true;
+        let apply = apply_actions(&mut p, &mut Connection::default(), sends());
+        assert_eq!(apply.send_bytes, b"critical heart\r\n");
+        assert_eq!(
+            apply.echoes,
+            vec![crate::input::command_echo("critical heart", &p.ui)]
+        );
     }
 
     /// What `actions`, from the plugin `weather_pane`, do to `c`.

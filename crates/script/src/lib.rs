@@ -525,6 +525,10 @@ impl ScriptEngine {
     /// its end, whatever a handler it made did with a packet after.
     fn run_script(&mut self, owner: &Owner, chunk: &str, code: &str) -> (ScriptOutcome, bool) {
         let before = self.owned_callbacks(owner);
+        // A plugin that loads again says each color it cannot read once more.
+        if let Owner::Plugin(name) = owner {
+            self.forget_color_notes(name);
+        }
         // A plugin's environment is made inside the call, by Lua that
         // runs under the call's own clock, so a failure to make it is the
         // load's error.
@@ -577,6 +581,7 @@ impl ScriptEngine {
         let mut actions = self.release(&owned);
         if let Owner::Plugin(name) = owner {
             self.envs.set(name, None);
+            self.forget_color_notes(name);
             actions.push(Action::DropPlugin(name.clone()));
         }
         ScriptOutcome {
@@ -1051,9 +1056,18 @@ impl ScriptEngine {
         let mut actions = self.release(&ids);
         if let Owner::Plugin(name) = owner {
             self.envs.set(name, None);
+            self.forget_color_notes(name);
             actions.push(Action::DropPlugin(name.clone()));
         }
         actions
+    }
+
+    /// Forget the colors the panes of the plugin `name` said they could
+    /// not read.
+    fn forget_color_notes(&self, name: &str) {
+        if let Ok(mut s) = self.state.cell.lock() {
+            s.color_notes.retain(|(plugin, _), _| plugin != name);
+        }
     }
 
     /// Let go of the functions `ids` names, and of the Lua triggers, GMCP

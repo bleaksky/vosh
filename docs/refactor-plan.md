@@ -2781,6 +2781,21 @@ The Pattern row in Settings says which variables the main pattern uses, and that
 
 Where it departs, for you to check. A Replace template still reads only captures, as the approval named patterns and sends. Lua triggers made with `mud.trigger` match their pattern as written, since their function can read any variable. The CMUD import still reports an `@name` in a pattern as one Vosh cannot read, though `$name` now does that job. A test holds that no pattern or send a preset ships names a variable, so every preset matches and sends what it did.
 
+#### December 19. F1, a player report on plugins and trigger lines
+
+A player of the Anatomies plugin sent three things. You approved the fixes for all three that day.
+
+- A line Vosh prints about itself, such as `[trigger tells is off]`, a `[lua]` error or a `[walk]` line, no longer has an empty row above it. Each started with a line end, which ends a row a prompt left open. A trigger runs after its game line ended, so that line end left an empty row. The output now writes one only where a row is open, with `Output::said`, and each renderer decides for the first thing in an output.
+- `Show trigger and group switches you didn't type`, under Input then Sent commands, off at first. While it is off, `#trigger <name> on|off` and `#group <name> on|off` from a trigger, a timer or Lua say nothing, and an error still shows. A line you type always says what it did, and so does an alias you type, since Vosh reads the `#` commands of an alias as those you type after a `;`. A plugin runs no `#trigger`. A fired command, a Settings timer, the tick command or a switch that turns back, now runs as `LineFrom::Timer`, with your rights.
+- `Show the commands triggers and Lua send`, beside the row for macros, off at first. It echoes what a trigger sends and what `mud.send` sends, a plugin button among them, as a typed command echoes.
+
+The third thing, a hex color of five digits that crashed Vosh, did not crash in a test, with or without the `#`, through the Lua engine and through a whole session against the fake game. The color stopped the load at the plugin's first `pane:set`, so its triggers and its button pane never came, and on a first load both panes stayed empty, which reads as a crash. Every hex reader in Rust checks the length before it reads. You chose to make it forgiving.
+
+- A pane color Vosh cannot read, on a gauge, a row or a button, now draws in its usual color, and the set goes on. A red `[lua]` line names the part, the value and the line of your Lua, such as `Anatomies/main.lua:305: The track of the gauge in pane block 1 is "#102A1", which is no color, so it draws in its usual color.` A pane says each part and value once, however many blocks or sets give it, until the plugin loads again or turns off.
+- Six hex digits read as a color without the `#`, such as `301016`. Three do not, since a short word like `bad` spells hex.
+
+T2 and F1 went into main together on December 19, on your word, before your check. F1 keeps T2's `LineFrom::Trigger` for the `#` commands of a trigger, so a switch a trigger sends is quiet as a timer's is, and its echo shows the send with its variables filled in.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

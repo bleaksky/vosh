@@ -2,7 +2,7 @@
 //! callback registry, and a snapshot of session variables so synchronous
 //! getters from inside Lua do not need to lock the Profile.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use mlua::RegistryKey;
@@ -62,6 +62,11 @@ pub(crate) struct StateInner {
     /// The click ids of the buttons each pane shows now, by plugin and
     /// pane id. A click on any other id runs nothing.
     pub(crate) pane_buttons: HashMap<(String, String), Vec<i64>>,
+    /// The colors each pane said it could not read, by plugin and pane
+    /// id, each as the part and the value, so a pane that draws again
+    /// says each one once. A plugin that
+    /// loads again or turns off starts over.
+    pub(crate) color_notes: HashMap<(String, String), HashSet<String>>,
     /// When the last clicks ran, the newest last, for the cap on clicks
     /// in a second.
     pub(crate) clicks: std::collections::VecDeque<std::time::Instant>,

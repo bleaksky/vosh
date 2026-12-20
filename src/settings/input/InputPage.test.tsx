@@ -71,6 +71,9 @@ describe('InputPage', () => {
       'Dim sent commands',
       'Use the same mark in the command line',
       'Show the commands your macros send',
+      'Show the commands triggers and Lua send',
+      // The page writes the apostrophe as an entity.
+      'Show trigger and group switches you didn&#x27;t type',
     ]);
     const line = between(html, 'data-st-anchor="command-line"', 'data-st-anchor="writing"');
     expect(labels(line)).toEqual([
