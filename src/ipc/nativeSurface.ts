@@ -174,6 +174,14 @@ export function nativeSurfaceScroll(
   return invoke('native_surface_scroll', { kind, session });
 }
 
+/** The grid size the surface last sent, as `[cols, rows]`, or null
+ *  before its first frame and off the native renderer. A frame sends
+ *  the size only when it changes, so a terminal view that mounts later
+ *  asks here once it listens. */
+export function nativeSurfaceGridSize(): Promise<[number, number] | null> {
+  return invoke<[number, number] | null>('native_surface_grid_size');
+}
+
 /** The grid's size changed, as `[cols, rows]`. */
 export function onNativeGridSize(cb: (size: [number, number]) => void): Promise<UnlistenFn> {
   return listen<[number, number]>(NATIVE_GRID_SIZE, (event) => cb(event.payload));

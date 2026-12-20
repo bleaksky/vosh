@@ -57,6 +57,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         native_surface::native_surface_find_clear,
         native_surface::native_surface_pointer,
         native_surface::native_surface_ready,
+        native_surface::native_surface_grid_size,
         native_surface::native_surface_wheel,
         native_surface::native_surface_set_cell_metrics,
         native_surface::native_surface_set_bright_bold,

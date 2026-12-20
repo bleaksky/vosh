@@ -6,7 +6,7 @@ import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { SearchAddon, type ISearchResultChangeEvent } from '@xterm/addon-search';
 
 import '@xterm/xterm/css/xterm.css';
-import { onNativeGridSize } from '../ipc/nativeSurface';
+import { nativeSurfaceGridSize, onNativeGridSize } from '../ipc/nativeSurface';
 import { setWindowSize } from '../ipc/session';
 import { othersOnProfile } from '../stores/session/sessionsStore';
 import { loadScrollback, onOutput, terminalLocalWrite, type SessionOutput } from '../ipc/terminal';
@@ -421,18 +421,32 @@ export function Terminal({
     // reveals identical content. Live pane only. A size equal to xterm's
     // still goes to the writer, since a size that waits there would land
     // over it. xterm does nothing for a size it already has.
+    //
+    // A frame sends the size only when it changes, so a view that mounts
+    // after that frame, as on a page reload, heard nothing and kept
+    // xterm's 80 columns. The pinned band then fit your prompt to 80
+    // columns, and a %{right} part sat right after the ellipsis
+    // (2026-12-20). Once it listens, the view asks for the size the
+    // surface last sent.
     let unsubGridSize: (() => void) | undefined;
     if (!quietRef.current && nativeSurfaceEnabled()) {
-      void onNativeGridSize(([cols, rows]) => {
-        if (cols > 0 && rows > 0) writer.resize(cols, rows);
+      const takeGridSize = ([cols, rows]: [number, number]) => {
+        if (gone || cols <= 0 || rows <= 0) return;
+        writer.resize(cols, rows);
         // A frame tells the session whose grid shows its size. The other
         // sessions on its profile share the pane, so they hear it here.
-        if (cols > 0 && rows > 0 && shownRef.current) {
+        if (shownRef.current) {
           const size = gameSizes.next(cols, rows, lentRef.current);
           if (size) tellSize(size, othersOnProfile(session));
         }
-      }).then((un) => {
+      };
+      void onNativeGridSize(takeGridSize).then((un) => {
         unsubGridSize = un;
+        nativeSurfaceGridSize()
+          .then((size) => {
+            if (size) takeGridSize(size);
+          })
+          .catch(() => {});
       });
     }
     // Replay persisted scrollback before any live output lands so the

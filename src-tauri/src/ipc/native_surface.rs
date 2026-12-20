@@ -77,6 +77,23 @@ pub(crate) fn native_surface_ready() -> bool {
     }
 }
 
+/// Native renderer (macOS): the grid size the surface last sent on
+/// `vosh://native-grid-size`, as `[cols, rows]`. A frame sends the size
+/// only when it changes, so a terminal view that mounts later, as after a
+/// page reload, asks here once it listens. None before the first frame
+/// and on other platforms.
+#[tauri::command]
+pub(crate) fn native_surface_grid_size() -> Option<(u16, u16)> {
+    #[cfg(native_surface)]
+    {
+        crate::native::surface::grid_size()
+    }
+    #[cfg(not(native_surface))]
+    {
+        None
+    }
+}
+
 /// Native renderer, underlay mode (macOS): a wheel delta forwarded
 /// from the page. Positive reveals older lines. With `smooth` the history
 /// slides by the pixel, and without it, as when your system asks for less
