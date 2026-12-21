@@ -45,6 +45,13 @@
   --panel: color-mix(in srgb, var(--glass-panel) calc(var(--glass-panel-a) * 100%), transparent);
 }
 
+/* The sidebar paints the left column's ground under the session list
+   and its panes, so the list lays none of its own over it. Two grounds
+   would keep twice the share, and the list's would cover the shade. */
+:root:is([data-glass], [data-shade]) .shell-sidebar > .shell-sessions {
+  background-color: transparent;
+}
+
 /* The title band's ground over the terminal column. The panel and the
    sessions paint their own under the rest of the band. A grid item of
    its own, before every other, so it lies under them all. */
@@ -137,7 +144,7 @@
 }
 
 :root[data-shade-covers='window'] .shell-slot-panel,
-:root[data-shade-covers='window'] .shell-sessions,
+:root[data-shade-covers='window'] .shell-sidebar,
 :root[data-shade-covers='window'][data-glass] .shell::before,
 :root[data-shade-covers='window']:not([data-underlay]) .shell::before,
 :root[data-shade]:not([data-underlay])
