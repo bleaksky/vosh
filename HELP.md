@@ -429,7 +429,7 @@ The writing card of Vosh helps you write the description that others see when th
 - To make the box taller or wider, drag the grip in its bottom right corner. It works as in any text area. The box never gets narrower than 75 columns. Text past column 75 still shows at any width. Double click the grip, and the box goes back to 80 columns and grows with your text.
 - The pin beside `Close` moves the card into a Writing pane in the panel, so you can see the whole terminal. Click the pin again to float the card over the terminal. Vosh remembers where you put the card, the size of the box, and whether you pinned it.
 
-Vosh never writes, rewrites, or suggests a word. The red underlines come from the spell check of your system. `Check spelling` in the `⋯` menu of the card turns them off.
+Vosh never writes, rewrites, or suggests a word. On a Mac, the Writing Tools of macOS are off in all Vosh windows. The red underlines come from the spell check of your system. `Check spelling` in the `⋯` menu of the card turns them off.
 
 Your drafts are in writing.toml in your data folder, one for each character on each world. They save as you type. You can close the card at any time, and your draft waits for you. With no connection the card still opens, and `Send to game` waits for a session that plays the character.
 

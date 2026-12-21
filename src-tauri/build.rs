@@ -9,13 +9,17 @@ fn main() {
         // The guard that keeps an exception AppKit throws while it handles
         // an event from aborting Vosh (src/app/appkit_guard.rs). It is
         // Objective-C, because only @try can stop the exception before it
-        // reaches a Rust frame.
+        // reaches a Rust frame. With it, the switch that turns Writing
+        // Tools off in every web view (src/app/writing_tools.rs).
         println!("cargo:rerun-if-changed=src/app/appkit_guard.m");
+        println!("cargo:rerun-if-changed=src/app/writing_tools.m");
         cc::Build::new()
             .file("src/app/appkit_guard.m")
+            .file("src/app/writing_tools.m")
             .flag("-fobjc-exceptions")
             .compile("vosh_appkit_guard");
         println!("cargo:rustc-link-lib=framework=AppKit");
+        println!("cargo:rustc-link-lib=framework=WebKit");
     }
     // Tauri puts its Windows manifest, which asks for Common Controls 6,
     // only into the app binary. The unit test binary links the mock

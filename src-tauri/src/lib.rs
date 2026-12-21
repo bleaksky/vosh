@@ -43,6 +43,10 @@ pub fn run() {
     // it handles an event never aborts Vosh (app/appkit_guard.rs).
     #[cfg(target_os = "macos")]
     app::appkit_guard::install();
+    // Before Tauri creates a window, so no web view offers Writing Tools
+    // (app/writing_tools.rs).
+    #[cfg(target_os = "macos")]
+    app::writing_tools::turn_off();
 
     let state: SharedState = Arc::new(AppState::default());
 

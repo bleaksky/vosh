@@ -12,3 +12,5 @@ pub(crate) mod screen_reader;
 pub(crate) mod state;
 pub(crate) mod system_fonts;
 pub(crate) mod windows;
+#[cfg(target_os = "macos")]
+pub(crate) mod writing_tools;
