@@ -2851,7 +2851,7 @@ You asked on December 21 for two looks for Phosphor and any theme, your desktop 
 - On your check the shade showed its steps and where it ended. The fade now eases in and out, and on a Mac the shader adds a grain of half a step so the 8 bit target shows no bands. The CSS stops follow the same eased fade.
 - Tests cover the keys and their ranges in the profile and the config, the IPC list, the shares, the column, the ground and shade quads, the premultiplied clear, a GPU frame with glass and a shade, and the blur radius.
 
-Windows and Linux were not run. The build waits for your check in the dev window.
+You checked it in the dev window on December 21. The blur, the slider, the eased shade with its grain, and the shade over the whole left column came from that check. A last fix moved the shade from the session list to the sidebar that holds it and its panes, and the list lays no ground of its own while glass or a shade is on. On your word that day, GS1 went into main. Windows and Linux were not run, and no release carries it yet.
 
 ## Part 5. Decisions for you
 
