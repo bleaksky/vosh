@@ -2881,6 +2881,8 @@ LK2, the link through Cloudflare.
 
 Help tells how to turn it on, what you see when Vosh comes back, and that the game gets no window size on this link.
 
+You checked LK2 in the dev window through Cloudflare on December 21 after the fix for the empty row, and on your word that day it went into main. The change to the proxy that passes the GA on waits for you. Windows and Linux were not run.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
