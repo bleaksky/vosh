@@ -1462,6 +1462,20 @@ Phosphor shows all text in one color on a dark background, as an old screen does
 
 Each profile keeps its own glow color, Keep red and yellow, text glow, and scan lines. The glow and the scan lines of the status line and of each pane are off at first. Each layout keeps the glow and the scan lines of its panes.
 
+#### Show your desktop through the window
+
+Your desktop can show through the main window, and a shade can make the ground under the text darker. These work with every theme.
+
+- Open Settings, choose Theme, and go to Glass and shade.
+- Set `Shows through` to `Whole window`, `Terminal only`, or `Panels only`. `Nothing` keeps the window solid.
+- Move `Opacity` to set how much of its color each part keeps. At 100% the window is solid. The bands in the terminal, the command line and your prompt keep a little more than the ground under them.
+- Set `Blur` to `Soft` or `Strong` to make your desktop soft behind the window, so the text is easier to read. `None` shows your desktop sharp.
+- Set `Shade` to `Dark on the left`, `Dark on the right`, or `Dark at the edges`. The ground gets darker there, and the text keeps its brightness.
+- Move `Strength` to set how dark the shade gets.
+- Set `Covers` to `Terminal` or `Whole window`.
+
+On Windows the blur is the same for `Soft` and `Strong`. On Linux your desktop decides if the window shows through and if it blurs. Each profile keeps its own glass and shade. Both are off at first.
+
 ### 6.2 Create a custom theme
 
 <!-- id: make-it-yours.build-your-own-theme -->
