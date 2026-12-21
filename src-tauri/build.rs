@@ -6,6 +6,16 @@ fn main() {
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if target_os == "macos" {
         println!("cargo::rustc-cfg=native_surface");
+        // The guard that keeps an exception AppKit throws while it handles
+        // an event from aborting Vosh (src/app/appkit_guard.rs). It is
+        // Objective-C, because only @try can stop the exception before it
+        // reaches a Rust frame.
+        println!("cargo:rerun-if-changed=src/app/appkit_guard.m");
+        cc::Build::new()
+            .file("src/app/appkit_guard.m")
+            .flag("-fobjc-exceptions")
+            .compile("vosh_appkit_guard");
+        println!("cargo:rustc-link-lib=framework=AppKit");
     }
     // Tauri puts its Windows manifest, which asks for Common Controls 6,
     // only into the app binary. The unit test binary links the mock
