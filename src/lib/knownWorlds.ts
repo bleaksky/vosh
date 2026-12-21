@@ -34,6 +34,14 @@ export function knownWorld(host: string): KnownWorld | undefined {
   return KNOWN_WORLDS.find((w) => clean === w.domain || clean.endsWith(`.${w.domain}`));
 }
 
+/** True when `host` and `port` play The Forsaken Lands on its own port,
+ *  the game its proxy on Cloudflare reaches. Mirrors proxy_reaches in
+ *  src-tauri/src/profile/worlds.rs. */
+export function proxyReaches(host: string, port: number): boolean {
+  const world = knownWorld(host);
+  return world?.domain === 'theforsakenlands.com' && port === world.port;
+}
+
 /** The display name for a host, like `The Forsaken Lands` for
  *  `play.theforsakenlands.com`. Unknown hosts show as typed. */
 export function worldName(host: string): string {
