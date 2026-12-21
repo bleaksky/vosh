@@ -2868,6 +2868,8 @@ LK1, `Core.Ping`.
 
 Help says how Vosh finds a dead link and that the answers give the round trip.
 
+You checked LK1 in the dev window against the game on December 21, after its reboot that day brought the answer to `Core.Ping`, and found a dead link closed and the reconnect start. On your word that day, LK1 went into main, and LK2 started on feat/ws-proxy.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
