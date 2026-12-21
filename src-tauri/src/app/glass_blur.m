@@ -114,8 +114,14 @@ void vosh_glass_blur(void *ns_window, double radius) {
         blur_view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         blur_view.blendingMode = NSVisualEffectBlendingModeBehindWindow;
         blur_view.state = NSVisualEffectStateActive;
-        if (@available(macOS 10.14, *)) {
+        // Not @available, which calls a helper of the compiler that Rust
+        // does not link, so a release build for an older macOS fails.
+        NSOperatingSystemVersion mojave = {10, 14, 0};
+        if ([[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:mojave]) {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunguarded-availability-new"
             blur_view.material = NSVisualEffectMaterialUnderWindowBackground;
+#pragma clang diagnostic pop
         }
         blur_view.wantsLayer = YES;
         // Below every other view of the window, the Metal terminal too.
