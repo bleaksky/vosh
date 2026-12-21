@@ -952,10 +952,18 @@ fn unread_partial(
     }
 }
 
+/// Game text arrived, before its lines run. A row a GA or EOR left open
+/// ends with the line end the text starts with, or the text starts a row
+/// of its own (see `Stage::row_for`).
+pub(super) fn text_step(c: &mut Connection, batch: &mut ReadBatch, bytes: &[u8]) {
+    c.prompt.stage.row_for(&mut batch.out, bytes);
+}
+
 /// A GA or EOR arrived. The partial it ends is your prompt when the
 /// capture reads it, alone or after held lines, and otherwise goes
-/// through [`unread_partial`]. Held lines it does not finish run the Line
-/// pass first. The candidates ring records one entry either way.
+/// through [`unread_partial`]. Either way the cursor waits after it until
+/// [`text_step`]. Held lines it does not finish run the Line pass first.
+/// The candidates ring records one entry either way.
 pub(super) fn marker_step(
     p: &mut Profile,
     c: &mut Connection,
@@ -1014,6 +1022,7 @@ fn marker_steps(
                 log_session_id,
             ));
             c.prompt.record(None, now_ms());
+            c.prompt.stage.owe_row(true);
         }
         Offer::Held | Offer::Line => {
             // The lines it released took the region the partial was
@@ -1029,6 +1038,7 @@ fn marker_steps(
             steps.push(unread_partial(p, c, batch, &partial, &plain));
             c.prompt.record(Some((&partial.bytes, &plain)), now_ms());
             c.prompt.vars.prompt_ended();
+            c.prompt.stage.owe_row(false);
         }
     }
     end_pulse(c, batch);

@@ -1798,7 +1798,7 @@ async fn a_switch_waits_for_the_relaunch_after_the_wizard() {
         .unwrap_err();
     assert_eq!(
         crate::profile::switch::auto_switch_failed_line(&err),
-        "\r\n\x1b[33mQuit Vosh and open it again to finish the move to loadouts, then \
+        "\x1b[33mQuit Vosh and open it again to finish the move to loadouts, then \
          switch profiles.\x1b[0m\r\n"
     );
     assert_eq!(

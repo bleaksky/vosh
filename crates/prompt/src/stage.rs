@@ -194,6 +194,10 @@ pub struct Stage {
     /// The rows a later read can color again, while they are the last
     /// thing written (see [`Stage::recolorable_line`]).
     recolor: Option<Recolor>,
+    /// A GA or EOR left the cursor after your prompt or a partial in the
+    /// text, so the game's next text ends that row (see
+    /// [`Stage::row_for`]).
+    owed_row: bool,
 }
 
 impl Stage {
@@ -346,6 +350,43 @@ impl Stage {
     /// The last recognized prompt, as sent.
     pub fn last_raw(&self) -> Option<&Block> {
         self.last_raw.as_ref()
+    }
+
+    /// A GA or EOR ended your prompt, when `prompt` says so, or another
+    /// partial, and the cursor waits after it in the text. A pinned
+    /// prompt left no row in the text, so it leaves nothing to end.
+    pub fn owe_row(&mut self, prompt: bool) {
+        self.owed_row = !prompt || self.shown_as != PromptShow::Pinned;
+    }
+
+    /// The game's next text after a GA or EOR left a row open. A line end
+    /// at its start ends that row, as it does when no GA comes, so no
+    /// empty row shows under your prompt. Text that would land on the row
+    /// starts a row of its own: each renderer writes a line end first
+    /// unless its cursor already starts a row, as it does after your
+    /// echo. Text of escape sequences alone, or one that ends on a
+    /// carriage return, leaves it to the text after it.
+    pub fn row_for(&mut self, out: &mut Output, text: &[u8]) {
+        if !self.owed_row {
+            return;
+        }
+        match output::leads_with_line_end(text) {
+            None => {}
+            Some(true) => self.owed_row = false,
+            Some(false) => {
+                self.owed_row = false;
+                self.sync(out);
+                out.start_row();
+                out.closed = true;
+            }
+        }
+    }
+
+    /// A GA or EOR left a row the game's next text ends. Test only. The
+    /// app's tests reach it through the `testkit` feature.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn owes_row(&self) -> bool {
+        self.owed_row
     }
 
     /// Close the open row, as a send, a local write, a window size change

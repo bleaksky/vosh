@@ -32,7 +32,7 @@ use super::round_trip::ends_on_prompt;
 use super::socket::Stream;
 use super::steps::{
     clock_after, hold_step, let_go_held, line_step, marker_step, partial_step, reader_wait_step,
-    LineStep,
+    text_step, LineStep,
 };
 use super::walk::{self, WalkOut};
 use super::writer::game_text::GameLine;
@@ -140,6 +140,10 @@ async fn handle_event<R: tauri::Runtime>(
             // ends the partial the read found, which can be a prompt the
             // answer to the step runs on from, so the walker reads what
             // follows it.
+            // A GA or EOR left the cursor after a prompt. The line end
+            // this text starts with ends that row, and text with none
+            // starts a row of its own.
+            text_step(&mut conn.session.connection.lock(), batch, &bytes);
             let mut partial = conn
                 .accumulator
                 .partial()

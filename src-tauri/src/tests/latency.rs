@@ -160,6 +160,7 @@ impl Harness {
             None,
             None,
             Some(true),
+            None,
         )
         .await
         .expect("the echo");
@@ -399,9 +400,10 @@ async fn the_log_keeps_every_row_in_stream_order() {
     assert_eq!(rows, want);
 }
 
-/// Your typed echo lands on the native grid on the row after the prompt
-/// the GA ended, and the game's reply after it, whichever frame draws
-/// them. The echo reaches the grid only where the surface draws it.
+/// Your typed echo lands on the native grid after the prompt the GA
+/// ended, on its row as it does with no GA, and the game's reply after
+/// it, whichever frame draws them. The echo reaches the grid only where
+/// the surface draws it.
 #[cfg(native_surface)]
 #[allow(clippy::await_holding_lock)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -426,17 +428,8 @@ async fn your_echo_sits_between_the_prompt_and_the_reply_on_screen() {
     let rows = crate::native::grid::shared_screen_rows_for_test();
     let echo = rows
         .iter()
-        .position(|r| r == "look")
-        .unwrap_or_else(|| panic!("no echo: {rows:#?}"));
-    assert_eq!(
-        rows[..echo]
-            .iter()
-            .rev()
-            .find(|r| !r.is_empty())
-            .map(String::as_str),
-        Some("[329h 9999m 9999v]"),
-        "the echo does not follow the prompt: {rows:#?}"
-    );
+        .position(|r| r == "[329h 9999m 9999v] look")
+        .unwrap_or_else(|| panic!("no echo after the prompt: {rows:#?}"));
     let reply = rows
         .iter()
         .position(|r| r == "Market Street")
@@ -787,6 +780,7 @@ async fn scrollback_keeps_your_commands_where_they_showed() {
         Some(took),
         None,
         Some(true),
+        None,
     )
     .await
     .expect("the echo");
@@ -805,6 +799,7 @@ async fn scrollback_keeps_your_commands_where_they_showed() {
         Some(0),
         None,
         Some(true),
+        None,
     )
     .await
     .expect("the echo");

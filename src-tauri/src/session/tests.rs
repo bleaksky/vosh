@@ -249,6 +249,7 @@ impl Session {
         for event in self.parser.feed(data) {
             match event {
                 TelnetEvent::Data(bytes) => {
+                    text_step(&mut self.c, &mut batch, &bytes);
                     for line in self.acc.feed(&bytes) {
                         let plain = vosh_protocol::ansi::plain_text(&line.bytes);
                         for step in line_step(
@@ -395,6 +396,7 @@ impl Wire {
     fn read_with(&mut self, data: &[u8], ga: bool, other: bool) -> ReadBatch {
         let mut batch = ReadBatch::new(other);
         let now = tokio::time::Instant::now();
+        text_step(&mut self.c, &mut batch, data);
         for line in self.acc.feed(data) {
             let plain = vosh_protocol::ansi::plain_text(&line.bytes);
             let _ = line_step(&mut self.p, &mut self.c, &mut batch, line, plain, now, None);
@@ -429,6 +431,7 @@ impl Wire {
     fn read_holding(&mut self, data: &[u8]) -> ReadBatch {
         let mut batch = ReadBatch::new(false);
         let now = tokio::time::Instant::now();
+        text_step(&mut self.c, &mut batch, data);
         for line in self.acc.feed(data) {
             let plain = vosh_protocol::ansi::plain_text(&line.bytes);
             let _ = line_step(&mut self.p, &mut self.c, &mut batch, line, plain, now, None);
@@ -488,6 +491,7 @@ impl Wire {
         for event in self.parser.feed(data) {
             match event {
                 TelnetEvent::Data(bytes) => {
+                    text_step(&mut self.c, &mut batch, &bytes);
                     for line in self.acc.feed(&bytes) {
                         let plain = vosh_protocol::ansi::plain_text(&line.bytes);
                         let _ =
@@ -537,6 +541,7 @@ impl Wire {
         for event in events {
             match event {
                 Ev::Data(data) => {
+                    text_step(&mut self.c, &mut batch, data);
                     for line in self.acc.feed(data) {
                         let plain = vosh_protocol::ansi::plain_text(&line.bytes);
                         let _ =

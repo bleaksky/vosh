@@ -156,8 +156,9 @@ export async function terminalLocalWrite(
   after: number | null,
   session?: number,
   keep = false,
+  fresh = false,
 ): Promise<void> {
-  await invoke('terminal_local_write', { text, after, session, keep });
+  await invoke('terminal_local_write', { text, after, session, keep, fresh });
 }
 
 /** You started or stopped selecting text or reading back in the xterm

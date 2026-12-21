@@ -404,14 +404,19 @@ fn a_ga_in_the_next_read_draws_over_the_painted_prompt() {
 }
 
 #[test]
-fn a_ga_on_a_partial_nothing_reads_ends_its_row() {
+fn a_ga_on_a_partial_nothing_reads_leaves_the_cursor_after_it() {
     let mut wire = Wire::new(Live::default());
     let out = wire.read_ga(b"<100hp> ");
-    assert_eq!(out.bytes, b"<100hp> \r\n");
+    assert_eq!(out.bytes, b"<100hp> ");
+    assert!(wire.c.prompt.stage.owes_row());
+    // The next text starts with no line end, so it starts a row of its
+    // own.
     let first = wire.read(b"<90hp> ");
+    assert!(first.fresh);
     assert_eq!(first.bytes, with(&[&wire.mark(1), b"<90hp> "]));
     let second = wire.read_ga(b"");
-    assert_eq!(second.bytes, b"\r\n");
+    let leftover = &second.bytes;
+    assert!(leftover.is_empty(), "{leftover:?}");
     assert_eq!(second.replace, None);
 }
 
@@ -430,7 +435,7 @@ fn a_ga_on_a_partial_that_grew_after_its_paint_writes_the_whole_of_it() {
         second.replace,
         Some(vosh_prompt::stage::Replace {
             gen: wire.gen0 + 1,
-            bytes: b"<100hp 50m 30mv> \r\n".to_vec(),
+            bytes: b"<100hp 50m 30mv> ".to_vec(),
             fresh: true,
             above: None,
             tail: Vec::new(),
@@ -451,7 +456,6 @@ fn a_game_prompt_nothing_reads_shows_whole_wherever_the_reads_split() {
         [
             "Huh?",
             "<1020hp 800m 930mv>",
-            "",
             "You are hungry.",
             "<1020hp 800m 930mv>"
         ]
@@ -516,11 +520,14 @@ fn a_prompt_that_settles_draws_the_same_wherever_the_reads_split() {
 #[test]
 fn a_prompt_that_waits_for_its_line_end_draws_the_same_wherever_the_reads_split() {
     // The migrated capture on a prompt ending in %c, which the game
-    // follows with a space and a GA.
+    // follows with a space and a GA. The GA leaves no empty row, so it
+    // shows as the same text with no GA does.
     let text = "You are hungry.\n\r[1020/1020hp 800/800mn 930/930mv]\n\r *\n\rA rat arrives.\n\r[1000/1020hp 800/800mn 930/930mv]\n\r *";
+    let want = ["You are hungry.", "<1020>", "A rat arrives.", "<1000>"];
+    assert_eq!(same_at_every_split(&|| capture_profile(HP), text), want);
     assert_eq!(
-        same_at_every_split(&|| capture_profile(HP), text),
-        ["You are hungry.", "<1020>", "", "A rat arrives.", "<1000>"]
+        same_at_every_split(&|| capture_profile(HP), &text.replace('*', "")),
+        want
     );
 }
 
@@ -1248,13 +1255,10 @@ fn a_tank_block_draws_the_same_wherever_the_reads_split() {
     let screen = same_at_every_split(&|| codes_profile(CODES, HP), &text);
     assert_eq!(
         screen,
-        ["You flee.", TANK_LINE, "<159>", "", "The guard arrives."]
+        ["You flee.", TANK_LINE, "<159>", "The guard arrives."]
     );
     let screen = same_at_every_split(&|| codes_profile(CODES, "%tank <%hp>"), &text);
-    assert_eq!(
-        screen,
-        ["You flee.", "Tester <159>", "", "The guard arrives."]
-    );
+    assert_eq!(screen, ["You flee.", "Tester <159>", "The guard arrives."]);
 }
 
 #[test]

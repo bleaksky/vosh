@@ -29,7 +29,9 @@ export interface FindOptions {
 }
 
 export interface TerminalHandle {
-  write: (data: Uint8Array | string) => void;
+  /** Write text the page draws itself. `fresh` text, such as a notice,
+   *  starts a row of its own. */
+  write: (data: Uint8Array | string, fresh?: boolean) => void;
   /** The newest output of the prompt stage this terminal took, 0 before
    *  the first. Text written after it follows it, which the session reads
    *  to tell which prompt the text closes. */

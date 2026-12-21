@@ -398,6 +398,25 @@ describe('RegionWriter lines Vosh prints about itself', () => {
     await parsed(writer);
     expect(screen(term)).toEqual(['<1020hp 800m> kick goblin']);
   });
+
+  it('starts a notice the page writes on a row of its own, with no blank row', async () => {
+    const { term, writer } = setup();
+    writer.output({ text: 'Goodbye.\r\n' });
+    writer.local('\x1b[31m[Connection lost]\x1b[0m\r\n', true);
+    writer.output({ text: '<1020hp 800m> ' });
+    writer.local('\x1b[33mVosh switched to the Healer profile.\x1b[0m\r\n', true);
+    writer.output({ text: 'room', hold: '\r\n' });
+    writer.local('\x1b[38;5;244m[scrollback restored]\x1b[0m\r\n', true);
+    await parsed(writer);
+    expect(screen(term)).toEqual([
+      'Goodbye.',
+      '[Connection lost]',
+      '<1020hp 800m> ',
+      'Vosh switched to the Healer profile.',
+      'room',
+      '[scrollback restored]',
+    ]);
+  });
 });
 
 describe('RegionWriter held line ends', () => {

@@ -169,6 +169,16 @@ pub(crate) fn emit_output<R: tauri::Runtime>(
     emit_counted(app, session, &out, true, false, true);
 }
 
+/// Print `lines`, each with its line end, on a row of their own in the
+/// terminal of `session`, as [`Output::said`] writes them: a row a game
+/// prompt left open ends first, and a row that already starts gets no
+/// empty one above them.
+pub(crate) fn emit_said<R: tauri::Runtime>(app: &AppHandle<R>, session: &Session, lines: &[u8]) {
+    let mut out = Output::new(false);
+    out.said(lines);
+    emit_counted(app, session, &out, true, false, true);
+}
+
 /// Print lines Vosh says about itself, such as a slash command's reply,
 /// a `[walk]` line or a `[lua]` error, one to a row, in the terminal of
 /// `session`. They start a row of their own: a game prompt that landed

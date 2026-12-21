@@ -282,6 +282,13 @@ impl TermGrid {
         }
     }
 
+    /// [`TermGrid::local_write_as`] for text that lands at the cursor. Test
+    /// only.
+    #[cfg(test)]
+    pub(crate) fn local_write(&mut self, bytes: &[u8]) {
+        self.local_write_as(bytes, false);
+    }
+
     /// Write text the webview wrote itself, such as your typed echo. It
     /// lands after the open region, so it closes it, and a preview the
     /// region shows goes back to the live render first. Held line ends go
@@ -294,7 +301,11 @@ impl TermGrid {
     /// does. The grid knows it shows pinned by the line ends it holds
     /// back or the row the pinned prompt left open, which only a pinned
     /// prompt brings.
-    pub(crate) fn local_write(&mut self, bytes: &[u8]) {
+    ///
+    /// When `fresh` says so the text starts a row of its own, as a notice
+    /// the page prints does: a line end goes first when, the held line
+    /// ends written, the cursor sits past the start of a row.
+    pub(crate) fn local_write_as(&mut self, bytes: &[u8], fresh: bool) {
         if bytes.is_empty() {
             return;
         }
@@ -304,6 +315,13 @@ impl TermGrid {
         self.restore_first();
         self.write_hold();
         self.region = None;
+        let led;
+        let bytes = if fresh && !self.at_row_start() {
+            led = [b"\r\n", bytes].concat();
+            &led[..]
+        } else {
+            bytes
+        };
         let bytes = if self.pin_row {
             let (rest, closed) = close_pin_row(bytes);
             self.pin_row = !closed;

@@ -23,6 +23,10 @@ use crate::sessions::SessionId;
 /// the text after it sent later output, since your echo and your line
 /// reach it by two calls, and that output stays open.
 ///
+/// `fresh` says the text starts a row of its own, as a notice the page
+/// prints does, so a row a prompt left open ends first and a row that
+/// already starts gets no empty one above it.
+///
 /// `keep` says the text is the echo of a command you sent, which
 /// scrollback keeps where it showed, after the output `after` names. So
 /// the history the split loads and the scrollback the next launch
@@ -35,18 +39,23 @@ pub(crate) async fn terminal_local_write(
     after: Option<u64>,
     session: Option<SessionId>,
     keep: Option<bool>,
+    fresh: Option<bool>,
 ) -> Result<(), String> {
     let session = state.session(session)?;
     #[cfg(native_surface)]
     let taken = {
-        let taken = crate::native::grid::feed_local(session.id, text.as_bytes());
+        let taken =
+            crate::native::grid::feed_local_as(session.id, text.as_bytes(), fresh == Some(true));
         crate::native::surface::request_redraw();
         taken
     };
     // With no grid, text whose renderer named nothing lands after
-    // everything.
+    // everything, and xterm starts `fresh` text on a row of its own.
     #[cfg(not(native_surface))]
-    let taken = u64::MAX;
+    let taken = {
+        let _ = fresh;
+        u64::MAX
+    };
     let after = after.unwrap_or(taken);
     if keep == Some(true) && crate::input::history::keeps_echo(&session, text.as_bytes()).await {
         // A terminal that took no output since it mounted showed all the

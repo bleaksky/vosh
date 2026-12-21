@@ -23,13 +23,14 @@ pub enum End {
 }
 
 impl End {
-    /// What ends the line when it shows as sent. A GA ends the row, as it
-    /// always did, unless the prompt settles and so keeps the cursor after
-    /// it.
+    /// What ends the line when it shows as sent. A GA or EOR writes
+    /// nothing and keeps the cursor after the line, as a prompt that
+    /// settles does, so the line end the game sends next ends its row and
+    /// no empty row shows under it (see [`super::Stage::row_for`]).
     pub(super) fn terminator(self) -> &'static [u8] {
         match self {
-            End::Line | End::Marker | End::SettledLine => b"\r\n",
-            End::Settled => b"",
+            End::Line | End::SettledLine => b"\r\n",
+            End::Marker | End::Settled => b"",
         }
     }
 }

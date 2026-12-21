@@ -710,6 +710,33 @@ fn a_lift_tags_its_cells_and_leaves_your_echo_plain() {
     assert!(grid[Line(3)][Column(9)].hyperlink().is_none());
 }
 
+// A notice the page writes, such as a dropped link, starts a row of its
+// own: after a prompt a line end comes first, and where a row already
+// starts, or held line ends end it, none does.
+#[test]
+fn a_notice_the_page_writes_starts_a_row_of_its_own() {
+    let mut g = TermGrid::new(40, 10);
+    g.session_output(&text(b"Goodbye.\r\n"));
+    g.local_write_as(b"[Connection lost]\r\n", true);
+    g.session_output(&text(b"<1020hp 800m> "));
+    g.local_write_as(b"[scrollback restored]\r\n", true);
+    let mut held = text(b"room");
+    held.hold = b"\r\n".to_vec();
+    g.session_output(&held);
+    g.local_write_as(b"[not connected]\r\n", true);
+    assert_eq!(
+        screen(&g),
+        [
+            "Goodbye.",
+            "[Connection lost]",
+            "<1020hp 800m>",
+            "[scrollback restored]",
+            "room",
+            "[not connected]",
+        ]
+    );
+}
+
 #[test]
 fn a_lift_row_says_when_your_echo_shows_after_it() {
     let mut g = TermGrid::new(40, 10);
