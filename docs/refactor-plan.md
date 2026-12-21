@@ -2853,6 +2853,21 @@ You asked on December 21 for two looks for Phosphor and any theme, your desktop 
 
 You checked it in the dev window on December 21. The blur, the slider, the eased shade with its grain, and the shade over the whole left column came from that check. A last fix moved the shade from the session list to the sidebar that holds it and its panes, and the list lays no ground of its own while glass or a shade is on. On your word that day, GS1 went into main. After that you found the map pane kept a solid box over the panel, since its canvas filled itself with the theme's panel color. While glass or a shade is on, the map now leaves its ground clear, and that fix went into main on your word that day. Windows and Linux were not run, and no release carries it yet.
 
+#### December 21. LK1 and LK2, a dead link found in 20 seconds and a link through Cloudflare
+
+The game's owner sent a brief on December 21. The game now answers GMCP `Core.Ping`, live after its next reboot, and a WebSocket proxy on Cloudflare holds your character for 5 minutes after your link drops and replays what you missed. You approved both parts that day, LK1 first, with four answers. The Cloudflare path turns the proxy's frames into the telnet bytes Vosh already reads. Its switch shows only for a profile that connects to theforsakenlands.com. The answers to the pings feed the round trip the status line and `#lag` show. LK2 waits for your check of LK1.
+
+LK1, `Core.Ping`.
+
+- Once the game turns GMCP on, the session loop sends `Core.Ping` every 10 seconds, with the usual round trip in whole milliseconds as its body once there is one. The game answers each with `Core.Ping` and no body. `src-tauri/src/session/ping.rs` holds the pings of a connection, and its answer goes no further than the pinger, so Lua and the panes never see it. An answer to a ping a script sent, with none of Vosh's waiting, goes on as any packet does.
+- An answer goes to the newest ping that waits, and the older ones count as lost. The game answers at once and in order, and its hot reboot can swallow a ping while it keeps your link. Matched to the oldest, one lost ping would add 10 seconds to every reading after it.
+- Once the game answered a ping on the connection, a ping that waits 20 seconds with not a byte from the game since it left closes the link. The loop breaks with `no answer from the game for 20 seconds`, which the page prints in red brackets as it prints any drop, and the reconnect series runs as after any drop while you play, at 3, 6, 12, 24, 48, 60, 60 and 60 seconds. You log in yourself, since Vosh stores no password. A game that never answers keeps its link, since an older build stays quiet.
+- A ping is no line of yours, so it starts no wait of the round trip and counts in no summary.
+- The round trip the loop reads every two seconds starts from the latest answer in place of the kernel's smoothed round trip, so it measures the game and not only its machine. The longer waits for a line of yours still win over it. Where the system gives no round trip, the answers give one.
+- Tests cover the pinger's clock and the two ways to match answers in `ping.rs`, and three run against the fake game with fast pings: a game that answered and went quiet loses its link and the redial asks for its first wait of 3 seconds, a game that never answers keeps its link through eight pings, and the round trip reads an answer the game took 300 ms to send. `SharedState::ping_timing` lets a test set the times.
+
+Help says how Vosh finds a dead link and that the answers give the round trip.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
