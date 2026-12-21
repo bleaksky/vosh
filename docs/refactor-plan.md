@@ -2837,7 +2837,7 @@ Vosh 0.99.7 quit on December 21 while you edited your prompt. The crash report s
 - Two tests check that the guard wraps both methods and that an exception thrown inside the guarded call stops there.
 - Writing Tools is off in every Vosh window. In the dev window with the guard, you found the button in the wrong place. The prompt editor types into a hidden field one pixel wide in its corner, so the button sat there, and in the command line macOS misplaced it. You chose to turn it off. `src-tauri/src/app/writing_tools.m` sets `writingToolsBehavior` to none on the configuration in `-[WKWebView initWithFrame:configuration:]`, which wry calls for each window, since WebKit reads the switch only as it creates the view. Spell check stays on. Two tests check the wrap and the value it sets. Help says so beside the spell check of the writing card.
 
-You sent the crash report on December 21, and the fix was built that day on fix/appkit-guard. It waits for your check.
+You sent the crash report on December 21, and the fix was built that day on fix/appkit-guard. On your word that day, it went into main before a release, which waits until you ask for one.
 
 ## Part 5. Decisions for you
 
