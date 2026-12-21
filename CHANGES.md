@@ -2,6 +2,21 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.8, December 21, 2026
+
+Your desktop can show through the window, a shade can darken its edges, and Vosh finds a dead connection and can connect through Cloudflare.
+
+### New
+
+- `Glass and shade` under Theme lets your desktop show through the whole window, the terminal or the panels. `Opacity` sets how much shows, and `Blur` makes your desktop soft behind the text. `Shade` darkens the left, the right or the edges of the terminal or the whole window, and `Strength` sets how dark. These work with every theme.
+- Vosh sends the game a small message every 10 seconds. When the game stops answering for 20 seconds, Vosh shows `[no answer from the game for 20 seconds]` and connects again, so a connection that died quietly no longer leaves you waiting. The round trip in the status line and `#lag` now comes from these answers.
+- `Connect through Cloudflare` under General, then Connection, connects you to The Forsaken Lands through a Cloudflare site near you. When your connection drops, the game keeps your character for 5 minutes, and Vosh connects again and shows the text you missed.
+
+### Fixed
+
+- On a Mac, Vosh no longer quits when macOS hits an error while it handles a click or a key. Writing Tools is off in every Vosh window, so its button no longer shows in the wrong place.
+- A connection with `Use TLS` on no longer stops Vosh before its first check for updates.
+
 ## 0.99.7, December 20, 2026
 
 New looks for your vitals and panes, a Phosphor theme, your prompt as text you can edit, variables in triggers, and Settings in smaller pages.
