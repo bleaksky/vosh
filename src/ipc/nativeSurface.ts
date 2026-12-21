@@ -112,6 +112,11 @@ export function nativeSurfaceSetPromptReach(px: number): Promise<void> {
   return invoke('native_surface_set_prompt_reach', { px });
 }
 
+/** How strong the glow around glyphs draws, 0 for none. */
+export function nativeSurfaceSetTextGlow(strength: number): Promise<void> {
+  return invoke('native_surface_set_text_glow', { strength });
+}
+
 /** Whether bright ANSI colors draw in the bold weight. */
 export function nativeSurfaceSetBrightBold(on: boolean): Promise<void> {
   return invoke('native_surface_set_bright_bold', { on });
@@ -167,6 +172,14 @@ export function nativeSurfaceScroll(
   session?: number,
 ): Promise<void> {
   return invoke('native_surface_scroll', { kind, session });
+}
+
+/** The grid size the surface last sent, as `[cols, rows]`, or null
+ *  before its first frame and off the native renderer. A frame sends
+ *  the size only when it changes, so a terminal view that mounts later
+ *  asks here once it listens. */
+export function nativeSurfaceGridSize(): Promise<[number, number] | null> {
+  return invoke<[number, number] | null>('native_surface_grid_size');
 }
 
 /** The grid's size changed, as `[cols, rows]`. */

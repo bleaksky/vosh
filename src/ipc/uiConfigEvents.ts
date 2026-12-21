@@ -25,6 +25,7 @@ import {
   SPELLCHECK_PROMPT_CHANGED,
   SPLIT_DIVIDER_CHANGED,
   STATS_STYLE_CHANGED,
+  GROUP_STYLE_CHANGED,
   STATUS_STYLE_CHANGED,
   TERMINAL_LINE_HEIGHT_CHANGED,
   THEME_TERMINAL_COLORS_CHANGED,
@@ -40,6 +41,7 @@ import {
   normalizeStatusStyle,
   normalizePanelSide,
   normalizeStatsStyle,
+  normalizeGroupStyle,
   normalizeTerminalLineHeight,
   normalizeTickCount,
   type ChipStyle,
@@ -47,6 +49,7 @@ import {
   type StatusStyle,
   type PanelSide,
   type StatsStyle,
+  type GroupStyle,
   type TerminalLineHeight,
   type TickCount,
 } from './uiConfig';
@@ -119,6 +122,16 @@ export async function subscribeStatsStyleChanged(
 ): Promise<UnlistenFn> {
   return listen<unknown>(STATS_STYLE_CHANGED, (event) => {
     cb(normalizeStatsStyle(event.payload));
+  });
+}
+
+/** Hear a new Group pane style picked in its menu or saved from
+ *  Settings, or the one a profile switch brings. */
+export async function subscribeGroupStyleChanged(
+  cb: (value: GroupStyle) => void,
+): Promise<UnlistenFn> {
+  return listen<unknown>(GROUP_STYLE_CHANGED, (event) => {
+    cb(normalizeGroupStyle(event.payload));
   });
 }
 

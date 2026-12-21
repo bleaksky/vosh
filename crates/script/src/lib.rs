@@ -41,7 +41,7 @@ use mlua::{Function, Lua, Table, Value};
 use regex::Regex;
 use thiserror::Error;
 
-pub use actions::{Action, GaugeText, PaneBlock, PaneButton, Place};
+pub use actions::{Action, GaugeMarks, GaugeText, PaneBlock, PaneButton, Place};
 use budget::{Budget, Event};
 pub use color::PaneColor;
 use env::Envs;

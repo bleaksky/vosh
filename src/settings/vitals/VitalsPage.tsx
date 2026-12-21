@@ -9,13 +9,13 @@ import { useSettingsAutoSave } from '../useSettingsAutoSave';
 // the tab does not say Vitals twice. The vitals pane menu's Customize
 // vitals… lands here.
 
-export function VitalsPage({ config, setConfig, onError }: SettingsPageProps) {
+export function VitalsPage({ target, config, setConfig, onError }: SettingsPageProps) {
   const { update } = useSettingsAutoSave(setConfig, onError);
   if (!config) return null;
   return (
     <>
       <VitalsSection config={config} update={update} />
-      <CustomizeVitalsSection config={config} update={update} />
+      <CustomizeVitalsSection config={config} update={update} landsOn={target.anchor} />
     </>
   );
 }

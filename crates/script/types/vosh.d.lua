@@ -238,10 +238,27 @@ function Pane:meta(text) end
 ---@field [1] string The label.
 ---@field [2] number The value.
 ---@field [3] number The max.
----@field style? "line"|"bar" A thin meter, or a bar the row fills.
+---@field style? "line"|"bar"|"ticks"|"dashes" A thin meter, a bar the row fills, thin ticks, or short dashes.
 ---@field color? vosh.Color The full part of the meter.
 ---@field track? vosh.Color The empty part of the meter.
 ---@field text? "percent"|"value"|"none"|string What the gauge writes.
+
+---@class vosh.ChartBlock
+---@field chart vosh.Chart
+
+---@class vosh.Chart
+---@field [1] string The label.
+---@field [2] number[] The values, oldest first. Vosh keeps the newest 240.
+---@field [3] number The max, above 0.
+---@field color? vosh.Color The line and the dots under it.
+
+---@class vosh.DigitsBlock
+---@field digits vosh.Digits
+
+---@class vosh.Digits
+---@field [1] string The label.
+---@field [2] integer A whole number from -999 to 9999, drawn in large pixels.
+---@field color? vosh.Color
 
 ---@class vosh.LineBlock
 ---@field line string Terminal text. `{red}` and `{reset}` color it.
@@ -258,7 +275,7 @@ function Pane:meta(text) end
 ---@class vosh.RuleBlock
 ---@field rule true A thin line across the pane.
 
----@alias vosh.Block vosh.RowBlock|vosh.GaugeBlock|vosh.LineBlock|vosh.ButtonsBlock|vosh.RuleBlock
+---@alias vosh.Block vosh.RowBlock|vosh.GaugeBlock|vosh.ChartBlock|vosh.DigitsBlock|vosh.LineBlock|vosh.ButtonsBlock|vosh.RuleBlock
 
 ------------------------------------------------------------------------
 -- json and regex

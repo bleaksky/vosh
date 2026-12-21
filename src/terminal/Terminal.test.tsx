@@ -465,7 +465,7 @@ describe('a theme change on a pane xterm draws', () => {
   });
 });
 
-describe('Scrollback size', () => {
+describe('Lines in the scrollback', () => {
   it('reaches the xterm it has without building another', async () => {
     const { Terminal } = await import('./Terminal');
     bus.written.clear();

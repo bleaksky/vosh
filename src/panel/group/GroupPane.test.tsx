@@ -16,10 +16,10 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 const LEAF: PaneLeaf = { id: 'group-1', pane: 'group', weight: 1, props: {} };
 
-function draw(group: GroupInfo): string {
+function draw(group: GroupInfo, style: 'meters' | 'tails' = 'meters'): string {
   return renderToStaticMarkup(
     <PaneLeafContext.Provider value={LEAF}>
-      <GroupPaneView group={group} />
+      <GroupPaneView group={group} style={style} />
     </PaneLeafContext.Provider>,
   );
 }
@@ -57,5 +57,33 @@ describe('GroupPaneView', () => {
 
   it('draws the roster again on the next Group.Info without the flag', () => {
     expect(draw(packet('group-info.gmcp'))).not.toContain('The game hides your group');
+  });
+});
+
+describe('Dotted tails', () => {
+  it('gives each member a line each for health, mana and moves', () => {
+    const html = draw(packet('group-info.gmcp'), 'tails');
+    expect(html).toContain('<ul class="pane-rows pane-tails">');
+    expect(html.match(/class="pane-tails-member"/g)).toHaveLength(2);
+    expect(html.match(/class="pane-tails-line/g)).toHaveLength(6);
+    expect(html).toContain('<span class="pane-tails-about">50 Dkn</span>');
+    expect(html).toContain('<span class="pane-tails-solid" style="width:55%"></span>');
+    expect(html).toContain('<span class="pane-tails-pct">93%</span>');
+  });
+
+  it('turns a line warn in the middle third and danger in the bottom third', () => {
+    const group: GroupInfo = {
+      leader: 'Maren',
+      members: [{ name: 'Maren', hp_pct: 31, mana_pct: 55, move_pct: 90 }],
+    };
+    const html = draw(group, 'tails');
+    expect(html).toContain('pane-tails-line is-danger');
+    expect(html).toContain('pane-tails-line is-warn');
+    expect(html).toContain('<span class="pane-member-lead">lead</span>');
+  });
+
+  it('draws no line for a value the game does not send', () => {
+    const html = draw({ leader: 'Orla', members: [{ name: 'Orla', hp_pct: 80 }] }, 'tails');
+    expect(html.match(/class="pane-tails-line/g)).toHaveLength(1);
   });
 });

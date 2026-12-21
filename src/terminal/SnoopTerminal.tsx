@@ -20,6 +20,7 @@ import { searchDecorations, type FindOptions } from './terminalHandle';
 import { remeasureWhenLoaded } from './terminalFont';
 import { xtermThemeFor } from './terminalTheme';
 import { WordWrapper } from './wordWrap';
+import { plainMarks } from './plainMarks';
 
 // One snooped player's screen, a small xterm for each tab of
 // the snoop split. It draws in your terminal's face, size and line
@@ -209,7 +210,7 @@ export function SnoopTerminal({
       if (!host.contains(document.activeElement)) return;
       if (event.altKey || !(event.metaKey || event.ctrlKey)) return;
       if (event.key.toLowerCase() !== 'c') return;
-      const selection = term.getSelection();
+      const selection = plainMarks(term.getSelection());
       if (!selection) return;
       void navigator.clipboard.writeText(selection).catch(() => {});
       event.preventDefault();
@@ -228,7 +229,7 @@ export function SnoopTerminal({
       findPrevious: (query, options) => search.findPrevious(query, searchOptions(options)),
       clearSearch: () => search.clearDecorations(),
       focus: () => term.focus(),
-      selection: () => term.getSelection(),
+      selection: () => plainMarks(term.getSelection()),
     });
 
     return () => {

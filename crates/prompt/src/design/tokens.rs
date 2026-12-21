@@ -7,6 +7,8 @@ use std::fmt;
 pub(crate) const BAR_DEFAULT_WIDTH: u8 = 10;
 /// The widest bar a template can ask for.
 pub(crate) const BAR_MAX_WIDTH: u8 = 80;
+/// The cells a spark takes with no width, about a minute.
+pub(crate) const SPARK_DEFAULT_WIDTH: u8 = 14;
 
 /// A field the template reads, with its parameter for the fields that take
 /// one (`aff:sanctuary`, `member_hp:quenby`, `queue:bugs`,
@@ -209,17 +211,23 @@ pub enum BarStyle {
     /// The percent before a thin line and the value after it, as the
     /// first status bar drew a vital.
     Classic,
+    /// Two thin ticks to a cell, as the Ticks vitals draw.
+    Ticks,
+    /// One short dash to a cell with a gap, as the Dashes vitals draw.
+    Dashes,
 }
 
 impl BarStyle {
     /// The glyph pairs a bar takes as its third word, `bar:12:shade`.
-    pub(crate) const GLYPHS: [BarStyle; 6] = [
+    pub(crate) const GLYPHS: [BarStyle; 8] = [
         BarStyle::Smooth,
         BarStyle::Shade,
         BarStyle::Medium,
         BarStyle::Braille,
         BarStyle::BrailleThin,
         BarStyle::Line,
+        BarStyle::Ticks,
+        BarStyle::Dashes,
     ];
 
     /// The word a template writes the style with.
@@ -234,6 +242,8 @@ impl BarStyle {
             BarStyle::Line => "line",
             BarStyle::Inset => "inset",
             BarStyle::Classic => "classic",
+            BarStyle::Ticks => "ticks",
+            BarStyle::Dashes => "dashes",
         }
     }
 
@@ -253,7 +263,7 @@ impl BarStyle {
             BarStyle::Braille => ("⣿", "⣀"),
             BarStyle::BrailleThin => ("⠿", "⠤"),
             BarStyle::Line | BarStyle::Classic => ("━", "─"),
-            BarStyle::Smooth | BarStyle::Inset => return None,
+            BarStyle::Smooth | BarStyle::Inset | BarStyle::Ticks | BarStyle::Dashes => return None,
         })
     }
 }
@@ -278,6 +288,11 @@ pub enum Format {
         color: BarColor,
         style: BarStyle,
     },
+    /// The recent past of a vital in `width` cells, one cell for each 4
+    /// seconds, from ▁ to █.
+    Spark(u8),
+    /// A moon as the icon of its phase.
+    Glyph,
     /// Exactly as the game prints it, colors included.
     Game,
     /// An enum as a word, the hour as `2 pm`.
@@ -796,6 +811,16 @@ fn parse_format(segs: &[&str]) -> Option<Format> {
         "off" => no_args(Format::Off),
         "zero" => no_args(Format::Zero),
         "plusminus" => no_args(Format::PlusMinus),
+        "glyph" => no_args(Format::Glyph),
+        "spark" => match args.as_slice() {
+            [] => Some(Format::Spark(SPARK_DEFAULT_WIDTH)),
+            [n] => n
+                .parse::<usize>()
+                .ok()
+                .filter(|w| *w > 0)
+                .map(|w| Format::Spark(w.min(usize::from(BAR_MAX_WIDTH)) as u8)),
+            _ => None,
+        },
         "trunc" => match args.as_slice() {
             [n] => n.parse::<usize>().ok().map(Format::Trunc),
             _ => None,

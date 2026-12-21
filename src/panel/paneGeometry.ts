@@ -114,6 +114,7 @@ export function paneMinH(pane: PaneKind, size: number = PANE_TEXT_PX): number {
   const text = paneText(size);
   if (pane === 'affects') return text.header + 6 * text.affectsRow;
   if (pane === 'stats') return text.header + 6 * text.row;
+  if (pane === 'history') return text.header + 4 * text.row;
   if (pane === 'group' || pane === 'imm' || pane === 'lua') return text.header + 3 * text.row;
   // The writing card draws at your terminal size, not the panel's.
   if (pane === 'writing') return PANE_MIN_H.writing;

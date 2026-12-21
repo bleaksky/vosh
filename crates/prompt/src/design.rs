@@ -55,7 +55,7 @@ pub use tokens::{BarStyle, Code, ColorSpec, FieldRef, Format, Scale, TokenKind, 
 pub(crate) use look::{bg, code, color, fg, restore, transition, underline_color, Item, Look, Own};
 pub(crate) use pieces::Piece;
 pub(crate) use tokens::{brace_char, parse_field, BarColor, Layer, Style, ValueRef};
-pub(crate) use tokens::{BAR_DEFAULT_WIDTH, BAR_MAX_WIDTH};
+pub(crate) use tokens::{BAR_DEFAULT_WIDTH, BAR_MAX_WIDTH, SPARK_DEFAULT_WIDTH};
 pub(crate) use write::{runs_on, write_token, write_tokens};
 
 #[cfg(test)]

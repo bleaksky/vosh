@@ -36,6 +36,7 @@ import { HelpArticle } from './HelpArticle';
 import { HelpOutline } from './HelpOutline';
 import { WindowControls } from '../ui/WindowControls';
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, IconButton } from '../ui';
+import { startPhosphorLookStore } from '../stores/config/phosphorLookStore';
 
 // The Help window, its own window like Settings and in the same frame:
 // a 280 px sidebar with search and the nine sections, and a content
@@ -109,6 +110,8 @@ function markColors(themeId: string): { fill: string; current: string } | null {
 
 export function HelpWindow() {
   const mac = isMacPlatform();
+  // Phosphor draws in the glow you pick in Settings as you pick it.
+  useEffect(() => startPhosphorLookStore(), []);
   const [landing] = useState(() => takePendingTarget());
   const [topicId, setTopicId] = useState<string>(
     () =>

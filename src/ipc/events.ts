@@ -67,6 +67,7 @@ export const TICK_COUNT_CHANGED = 'vosh://tick-count-changed';
 export const STATUS_STYLE_CHANGED = 'vosh://status-style-changed';
 export const PANEL_SIDE_CHANGED = 'vosh://panel-side-changed';
 export const STATS_STYLE_CHANGED = 'vosh://stats-style-changed';
+export const GROUP_STYLE_CHANGED = 'vosh://group-style-changed';
 export const GAME_TIME_CHANGED = 'vosh://game-time-changed';
 export const CHIP_STYLE_CHANGED = 'vosh://chip-style-changed';
 export const AFFECTS_DISPLAY_CHANGED = 'vosh://affects-display-changed';
@@ -136,6 +137,9 @@ export const WRITING_OFFER_CHANGED = 'vosh://writing-offer-changed';
 export const WRITING_ASK_POST_CHANGED = 'vosh://writing-ask-post-changed';
 export const INPUT_CURSOR_STYLE_CHANGED = 'vosh://input-cursor-style-changed';
 export const VITALS_OPTIONS_CHANGED = 'vosh://vitals-options-changed';
+/** Carries the Phosphor glow color, the text glow and scan lines, saved
+ *  from Settings, to every window. */
+export const PHOSPHOR_LOOK_CHANGED = 'vosh://phosphor-look-changed';
 /** Carries your vitals text and the earlier ones, saved from Settings
  *  or the vitals text card, to every window. */
 export const VITALS_TEXT_CHANGED = 'vosh://vitals-text-changed';

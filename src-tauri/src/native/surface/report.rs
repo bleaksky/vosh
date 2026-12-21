@@ -90,6 +90,19 @@ pub(super) fn report_sizes(cols: usize, rows: usize, game_rows: usize) {
     tell_session(&session, &REPORTED.game_size);
 }
 
+/// The grid size the frames last reported to the page, as `(cols, rows)`,
+/// or None before the first frame. A frame reports a size only when it
+/// changes, so a terminal view that mounts after that report asks here.
+pub(super) fn reported_grid_size() -> Option<(u16, u16)> {
+    unpack(REPORTED.grid_size.load(Ordering::Acquire))
+}
+
+/// The size `changed` packed into `packed`, or None while it holds none.
+fn unpack(packed: u32) -> Option<(u16, u16)> {
+    let (cols, rows) = ((packed >> 16) as u16, packed as u16);
+    (cols > 0 && rows > 0).then_some((cols, rows))
+}
+
 /// Forget the size the frames last told the game, as a selection brings
 /// another session's grid to the front. The frame before told the session
 /// that showed then, and a frame tells the game only a size that changed,
@@ -188,6 +201,17 @@ mod tests {
         assert_ne!(scroll_report_key(5, 100), scroll_report_key(6, 100));
         assert_ne!(scroll_report_key(5, 100), scroll_report_key(5, 101));
         assert_eq!(scroll_report_key(5, 100), (5 << 32) + 100);
+    }
+
+    #[test]
+    fn a_view_that_mounts_late_reads_back_the_size_last_sent() {
+        let grid = AtomicU32::new(0);
+        assert_eq!(unpack(grid.load(Ordering::Acquire)), None);
+        assert!(changed(&grid, 173, 41));
+        // The next frame at that size sends nothing, so a terminal view
+        // that mounts now reads the size back instead.
+        assert!(!changed(&grid, 173, 41));
+        assert_eq!(unpack(grid.load(Ordering::Acquire)), Some((173, 41)));
     }
 
     #[test]

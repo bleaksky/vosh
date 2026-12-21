@@ -201,6 +201,21 @@ describe('applyThemePrefs', () => {
     expect(listeners).toHaveLength(0);
   });
 
+  it('takes the glow and Keep red and yellow of Phosphor from a config as a window opens', async () => {
+    const theme = await import('./theme');
+    const phosphor = await import('./phosphor');
+    theme.applyThemePrefs({
+      ...prefs({ theme: 'phosphor' }),
+      phosphor_glow: '#ffb000',
+      phosphor_red_yellow: false,
+    });
+    expect(phosphor.phosphorGlow()).toBe('#ffb000');
+    expect(phosphor.phosphorPaletteNow().red).not.toBe('#ff5f56');
+    phosphor.setPhosphorGlow(phosphor.DEFAULT_PHOSPHOR_GLOW);
+    phosphor.setPhosphorRedYellow(true);
+    expect(phosphor.phosphorPaletteNow().red).toBe('#ff5f56');
+  });
+
   it('shows the successor of a retired id and keeps the saved id', async () => {
     const theme = await import('./theme');
     expect(theme.applyThemePrefs(prefs({ theme: 'vellum' }))).toBe('vellum');

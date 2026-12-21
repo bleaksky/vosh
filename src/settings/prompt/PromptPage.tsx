@@ -1,4 +1,4 @@
-import { renderFontStack } from '../../lib/fontLoader';
+import { renderFontStack, withMarks } from '../../lib/fontLoader';
 import { resolveThemeTerminalColors } from '../../theme/themes';
 import { PromptSection } from '../input/InputPrompt';
 import type { SettingsPageProps } from '../pageTypes';
@@ -8,7 +8,7 @@ import { PromptBandRow } from './PromptBandRow';
 // Prompt: the Prompt section, moved whole from Input with its anchors
 // so old links still land. Your game's prompt,
 // Draw your own prompt, Where your prompt shows and the preview, saved
-// for the profile Settings shows. Band background follows Where your
+// for the profile Settings shows. Background of the band follows Where your
 // prompt shows and saves with the UI config.
 
 export function PromptPage({ config, setConfig, onError }: SettingsPageProps) {
@@ -16,7 +16,7 @@ export function PromptPage({ config, setConfig, onError }: SettingsPageProps) {
   if (!config) return null;
   return (
     <PromptSection
-      fontFamily={renderFontStack(config.font_family)}
+      fontFamily={withMarks(renderFontStack(config.font_family))}
       themeTerminalColors={resolveThemeTerminalColors(config.theme_terminal_colors)}
       brightBold={config.bright_bold}
       onError={onError}

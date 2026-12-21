@@ -38,6 +38,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 vi.mock('../lib/fontLoader', () => ({
   loadFontStack: () => undefined,
   renderFontStack: (family: string) => family,
+  withMarks: (family: string) => family,
 }));
 vi.mock('../lib/reveal', () => ({ showAfterThemePaint: (show: () => void) => show() }));
 vi.mock('../theme/baseAnsi', async (actual) => ({

@@ -74,7 +74,7 @@ describe('a line submitted from the command row', () => {
   });
 });
 
-describe('Keep last command', () => {
+describe('Keep your last command', () => {
   it('never leaves a line from the masked field selected in the input', () => {
     expect(keepsLastCommand(true, SECRET, true)).toBe(false);
   });

@@ -240,6 +240,17 @@ pub enum GaugeText {
     Own(String),
 }
 
+/// The marks a gauge draws in place of its meter, from its `style`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GaugeMarks {
+    /// Thin ticks, two pixels apart, the tallest at the value, as the
+    /// Ticks vitals draw.
+    Ticks,
+    /// Eighteen short dashes, the last one filled in part, as the
+    /// Dashes vitals draw.
+    Dashes,
+}
+
 /// One block of a pane a plugin draws, which the page shows as text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PaneBlock {
@@ -263,6 +274,24 @@ pub enum PaneBlock {
         /// Drawn as a bar the width of the row, with the label and the
         /// text inside it, in place of the thin meter.
         bar: bool,
+        /// Ticks or dashes in place of the thin meter, None for the meter.
+        marks: Option<GaugeMarks>,
+    },
+    /// A chart of `values`, oldest first, each a share of `max`, as a
+    /// line over a dithered area. `color` paints both, the pane's own
+    /// when None.
+    Chart {
+        label: String,
+        values: Vec<f64>,
+        max: f64,
+        color: Option<PaneColor>,
+    },
+    /// A whole number of up to four characters, minus sign included,
+    /// drawn in large pixels under its label.
+    Digits {
+        label: String,
+        value: i64,
+        color: Option<PaneColor>,
     },
     /// A line in the terminal font, with Vosh color codes.
     Line(String),
@@ -284,7 +313,8 @@ impl PaneBlock {
                         _ => 0,
                     }
             }
-            PaneBlock::Line(label) => label.len(),
+            PaneBlock::Chart { label, values, .. } => label.len() + 8 * values.len(),
+            PaneBlock::Digits { label, .. } | PaneBlock::Line(label) => label.len(),
             PaneBlock::Buttons(buttons) => buttons.iter().map(|b| b.label.len()).sum(),
             PaneBlock::Rule => 0,
         }

@@ -8,7 +8,7 @@ import type {
   VitalsList as VitalsListType,
 } from './VitalsCustomize';
 
-// Edit the vitals under Settings, Layout. The section draws from the
+// What shows and Color under Settings, Vitals. The section draws from the
 // config it is handed. The list mounts for real into the stand in for
 // the DOM in src/test/fakeDom.ts, so its grips take the keys a test
 // presses.
@@ -120,38 +120,44 @@ const resting = (html: string) => /<button[^>]*disabled=""[^>]*>Reset to default
 describe('CustomizeVitalsSection', () => {
   it('draws the list, then your opponent, Values, Meter, the warning and Show each hit, as board 3 At rest', () => {
     const html = draw();
-    expect(html).toContain('>Edit the vitals</h2>');
+    expect(html).toContain('>What shows</h2>');
+    expect(html).toContain('>Color</h2>');
     expect(html).toContain('Vitals and their order');
-    expect(html).toContain('Drag a vital to move it. Turn one off to drop it from the panel.');
+    expect(html).toContain('Drag a vital to move it. Turn one off to remove it from the panel.');
     expect(vitals(html)).toEqual(['Health on', 'Mana on', 'Moves on']);
     expect(html).toContain('aria-label="Move Health"');
     expect(html).toContain('aria-label="Show Moves"');
     expect(labels(html)).toEqual([
       'Vitals and their order',
-      'Theme colors only',
       'Your opponent',
+      'Show your opponent as',
       'Values',
       'Meter',
+      'Theme colors only',
+      'Color by how full',
       'Warn before you run low',
       'Show each hit',
-      'Color by how full',
-      'Glyphs',
     ]);
     expect(html).toContain(
-      'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.',
+      'Each vital changes from green to yellow, orange, red and dark red as it goes down, in place of its color.',
     );
-    expect(html).toContain('Blocks draws its bars with these. Pick Blocks to use them.');
+    // The characters of Blocks show only while Blocks is your style.
+    expect(html).not.toContain('Characters for Blocks');
     expect(html).toContain(
-      'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.',
+      'Your vitals use only Default and the 16 colors of your theme, so they change with the theme.',
     );
     expect(html).toContain(
-      'A hit leaves the part it took pale for a moment, then it drains away. Works in every style with a fill.',
+      'A hit shows the part it took as pale for a short time, then that part goes away. This works in each style with a fill.',
     );
-    expect(html).toContain('In a fight, its name and its health in warn, in every style.');
+    expect(html).toContain(
+      'In a fight, its name and its health in the warn color, in every style.',
+    );
     expect(html).toContain('aria-label="Show your opponent"');
     expect(segments(html)).toEqual([
       'On top pressed',
       'At the bottom',
+      'Row pressed',
+      'Fight chart',
       'Current and max pressed',
       'Current',
       'Percent',
@@ -159,16 +165,16 @@ describe('CustomizeVitalsSection', () => {
       'Bar',
       'None',
     ]);
-    expect(html).toContain('Bar is easier to read in a fight. None keeps only the numbers.');
+    expect(html).toContain('Bar is easier to read in a fight. None shows only the numbers.');
   });
 
   it('turns Glyphs on for Blocks and quiets Color by how full on Compact', () => {
     const blocks = draw({ vitals_style: 'blocks' });
-    expect(blocks).toContain('The characters Blocks draws each bar with.');
+    expect(blocks).toContain('Blocks uses these characters for its bars.');
     expect(blocks).toContain('Braille  ⣿⣿⣿⣀⣀');
     const compact = draw({ vitals_place: 'status', status_style: 'compact' });
     expect(compact).toContain(
-      'Compact keeps quiet labels, so this waits for the panel or another status bar style.',
+      'Compact keeps quiet labels, so this waits for the panel or a different status line style.',
     );
     const classic = draw({ vitals_place: 'status', status_style: 'classic' });
     expect(classic).not.toContain('Compact keeps quiet labels');
@@ -210,7 +216,7 @@ describe('CustomizeVitalsSection', () => {
     expect(vitals(html)).toEqual(['Health on', 'Mana on color', 'Moves on']);
     expect(html).not.toContain('Hex color for');
     expect(html).toContain(
-      'Your vitals keep to your theme. The colors of your own come back when you turn this off.',
+      'Your vitals use only the colors of your theme. Your own colors come back when you turn this off.',
     );
   });
 
@@ -225,16 +231,16 @@ describe('CustomizeVitalsSection', () => {
 
   it('quiets Meter for the styles that draw their own mark', () => {
     const gauges = draw({ vitals_style: 'gauges' });
-    expect(gauges).toContain('Gauges draw their own pill, so they take no meter.');
-    expect(segments(gauges).slice(5)).toEqual([
+    expect(gauges).toContain('Gauges show their own pill, so they have no meter.');
+    expect(segments(gauges).slice(7)).toEqual([
       'Line pressed disabled',
       'Bar disabled',
       'None disabled',
     ]);
     expect(draw({ vitals_style: 'pips' })).toContain(
-      'Pips draw their own discs, so they take no meter.',
+      'Pips show their own discs, so they have no meter.',
     );
-    expect(segments(draw({ vitals_style: 'ledger' })).slice(5)).toEqual([
+    expect(segments(draw({ vitals_style: 'ledger' })).slice(7)).toEqual([
       'Line pressed',
       'Bar',
       'None',
@@ -243,18 +249,18 @@ describe('CustomizeVitalsSection', () => {
 
   it('quiets Show each hit for Traces, whose line already draws each hit', () => {
     const traces = draw({ vitals_style: 'traces' });
-    expect(traces).toContain('Traces already draw each hit in their line.');
-    expect(traces).toContain('Traces draw their own line, so they take no meter.');
+    expect(traces).toContain('Traces already show each hit in their line.');
+    expect(traces).toContain('Traces show their own line, so they have no meter.');
     expect(draw()).not.toContain('Traces already draw');
   });
 
   it('quiets the swatches and Meter under Status line, as board 4 draws it', () => {
     const html = draw({ vitals_place: 'status', vitals_colors: { mana: 12 } });
     expect(html).toContain(
-      'Drag a vital to move it. Turn one off to drop it from the status line. The status line keeps its quiet labels, so your colors wait for the panel.',
+      'Drag a vital to move it. Turn one off to remove it from the status line. The status line keeps its quiet labels, so your colors wait for the panel.',
     );
     expect(vitals(html)).toEqual(['Health on quiet', 'Mana on color quiet', 'Moves on quiet']);
-    expect(html).toContain('The status line draws no meter.');
+    expect(html).toContain('The status line shows no meter.');
     expect(html).toContain('show hits, so this waits for the panel.');
     expect(segments(html).slice(5)).toEqual([
       'Line pressed disabled',

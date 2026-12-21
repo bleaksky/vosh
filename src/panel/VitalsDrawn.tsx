@@ -101,12 +101,15 @@ export function Columns({
   rows,
   inks,
   cell,
+  after = null,
 }: {
   rows: readonly ShownVital[];
   inks: VitalInks;
   cell: (row: ShownVital) => ReactNode;
+  /** A column after your vitals, such as your opponent's in Slats. */
+  after?: ReactNode;
 }) {
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && after === null) return null;
   return (
     <div className="vitals-cols">
       {rows.map((row) => (
@@ -114,6 +117,7 @@ export function Columns({
           {cell(row)}
         </div>
       ))}
+      {after}
     </div>
   );
 }

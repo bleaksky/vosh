@@ -443,11 +443,11 @@ describe('colorVisionNote', () => {
   // line never says nothing changes.
   it('says the game text keeps your base palette while the theme colors are off', () => {
     expect(colorVisionNote('deuteranopia', false)).toBe(
-      "Game text keeps your base palette while the theme's colors are off for MUD text. In the window success turns blue and danger leans toward orange.",
+      'Game text keeps its 16 basic colors while theme colors for game text are off. In the window success turns blue and danger leans toward orange.',
     );
     expect(colorVisionNote('protanopia', false)).toBe(colorVisionNote('deuteranopia', false));
     expect(colorVisionNote('tritanopia', false)).toBe(
-      "Game text keeps your base palette while the theme's colors are off for MUD text. The window keeps danger, warn, and success where you tell them apart, and makes them lighter or darker where they sit near. An accent Vosh picks moves clear of them.",
+      'Game text keeps its 16 basic colors while theme colors for game text are off. The window keeps danger, warn, and success where you tell them apart, and makes them lighter or darker where they sit near. An accent Vosh picks moves clear of them.',
     );
     for (const vision of COLOR_VISIONS) {
       expect(colorVisionNote(vision, false)).not.toContain('nothing changes');

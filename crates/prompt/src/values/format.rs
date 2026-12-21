@@ -43,6 +43,12 @@ pub(crate) const MOON_WORDS: [&str; 8] = [
     "waning crescent",
 ];
 
+/// The phase as an icon of the Vosh font, for the `glyph` format: the
+/// weather moons with the whole disc drawn, from new to waning crescent.
+pub(crate) const MOON_GLYPHS: [&str; 8] = [
+    "\u{e3e3}", "\u{e3ca}", "\u{e3ce}", "\u{e3d1}", "\u{e3d5}", "\u{e3d8}", "\u{e3dc}", "\u{e3df}",
+];
+
 /// A value a field holds.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -540,6 +546,18 @@ impl Value {
                 Value::Hour(h) => Some(hour_ampm(*h)),
                 _ => None,
             },
+            Format::Glyph => match self {
+                Value::Moon { phase, active, .. } => Some(if *active {
+                    MOON_GLYPHS
+                        .get(usize::from(*phase))
+                        .copied()
+                        .unwrap_or_default()
+                        .to_string()
+                } else {
+                    String::new()
+                }),
+                _ => None,
+            },
             Format::Name => match self {
                 Value::Moon { name, active, .. } => Some(if *active {
                     name.clone().unwrap_or_default()
@@ -596,7 +614,8 @@ impl Value {
                 Value::Change(_) => Some(self.value_text(label)),
                 _ => None,
             },
-            Format::Bar { .. } => None,
+            // A bar and a spark draw in the renderer, which holds the past.
+            Format::Bar { .. } | Format::Spark(_) => None,
         }
     }
 

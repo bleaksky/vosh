@@ -231,20 +231,24 @@
     "damroll": 27,
     "armor": {
       "slash": {
-        "ac": -310,
-        "pct": 71
+        "ac": -865,
+        "hit": -460,
+        "soak": 41
       },
       "pierce": {
-        "ac": -295,
-        "pct": 72
+        "ac": -820,
+        "hit": -450,
+        "soak": 39
       },
       "blunt": {
-        "ac": -280,
-        "pct": 74
+        "ac": -905,
+        "hit": -480,
+        "soak": 42
       },
       "magic": {
-        "ac": -150,
-        "pct": 94
+        "ac": -410,
+        "hit": -310,
+        "soak": 25
       }
     },
     "saves": {

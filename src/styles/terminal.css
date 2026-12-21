@@ -362,3 +362,95 @@ html[data-underlay] .terminal-pane-live .terminal-sizer {
 .line-mark-tip span {
   color: var(--secondary);
 }
+
+/* ── Text glow and scan lines ─────────────────────────────────────────
+   From Settings, Theme. The root carries data-text-glow (soft or strong)
+   and data-scan-lines, set by theme/useTextGlow. The native renderer on a
+   Mac draws its own glow, and xterm takes the glow filter. */
+.glow-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-text-glow='soft'] .terminal-area .xterm-screen {
+  filter: url(#vosh-glow-soft);
+}
+
+:root[data-text-glow='strong'] .terminal-area .xterm-screen {
+  filter: url(#vosh-glow-strong);
+}
+
+/* The status line glows while its switch is on, and a pane while Glow
+   is on in its menu, each at the Text glow strength or soft while Text
+   glow is off. */
+:root[data-text-glow='soft'] .prompt-dock,
+:root[data-status-glow] .shell-statusline,
+.pane.is-glow {
+  text-shadow: 0 0 3px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+:root[data-text-glow='strong'] .prompt-dock,
+:root[data-text-glow='strong'][data-status-glow] .shell-statusline,
+:root[data-text-glow='strong'] .pane.is-glow {
+  text-shadow:
+    0 0 2px color-mix(in srgb, currentColor 70%, transparent),
+    0 0 7px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* Each letter of the pinned prompt carries its own color, so its glow
+   is set on the letter, and each lit tick glows in its own color. */
+:root[data-text-glow='soft'] .prompt-band-glyph {
+  text-shadow: 0 0 3px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+:root[data-text-glow='strong'] .prompt-band-glyph {
+  text-shadow:
+    0 0 2px color-mix(in srgb, currentColor 70%, transparent),
+    0 0 7px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+:root[data-text-glow='soft'] .prompt-band-tick.is-lit {
+  box-shadow: 0 0 3px currentColor;
+}
+
+:root[data-text-glow='strong'] .prompt-band-tick.is-lit {
+  box-shadow:
+    0 0 2px currentColor,
+    0 0 6px currentColor;
+}
+
+:root[data-text-glow] .prompt-band-tick.is-now {
+  box-shadow:
+    0 0 8px currentColor,
+    0 0 3px currentColor;
+}
+
+/* Thin dark lines across the terminal, over the text and under the
+   find toolbar and the tips in the pane. The status line takes them
+   while its switch is on, and a pane while Scan lines is on in its
+   menu. */
+:root[data-status-scan-lines] .shell-statusline {
+  position: relative;
+}
+
+:root[data-scan-lines] .terminal-area::after,
+:root[data-scan-lines] .prompt-band::after,
+:root[data-status-scan-lines] .shell-statusline::after,
+.pane.is-scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgb(0 0 0 / 0.22) 2px,
+    rgb(0 0 0 / 0.22) 3px
+  );
+}

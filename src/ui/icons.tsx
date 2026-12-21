@@ -88,6 +88,34 @@ export function KeyboardIcon(props: IconProps) {
   );
 }
 
+/** Text in Settings: a capital T. */
+export function TextIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M3.5 4h9M8 4v8.5M6.25 12.5h3.5" />
+    </Glyph>
+  );
+}
+
+/** Panes in Settings: a window with a pane split off at the right. */
+export function PanesIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+      <path d="M9.5 2.5v11M9.5 8h4" />
+    </Glyph>
+  );
+}
+
+/** Sent commands in Settings: an arrow that goes out to a line. */
+export function SentIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M2.5 8h8.5M8 4.5L11.5 8 8 11.5M13.5 4v8" />
+    </Glyph>
+  );
+}
+
 export function BoltIcon(props: IconProps) {
   return (
     <Glyph {...props}>

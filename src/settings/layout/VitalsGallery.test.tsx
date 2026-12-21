@@ -6,7 +6,7 @@ import { nextVitals, type Vitals } from '../../stores/gmcp/vitalsStore';
 import type { BandEnv } from '../../terminal/bandCells';
 import { VitalsTiles } from './VitalsGallery';
 import { arrowPick, galleryCaption, galleryVitals, SAMPLE_VITALS, tileFit } from './vitalsStyles';
-import { vitalsStylePick } from '../../panel/vitalsView';
+import { VITALS_STYLE_FAMILIES, vitalsStylePick } from '../../panel/vitalsView';
 
 // The Style gallery under Settings, Layout, Vitals. The tiles draw from
 // plain values here.
@@ -68,6 +68,12 @@ const radios = (html: string) =>
     return `${value}${attrs.includes('checked=""') ? ' checked' : ''}`;
   });
 
+/** Each Kind segment as `label pressed`, in order. */
+const segmentsOf = (html: string) =>
+  [...html.matchAll(/<button type="button" class="st-seg-item"([^>]*)>([^<]*)<\/button>/g)].map(
+    ([, attrs, label]) => `${label}${attrs.includes('aria-pressed="true"') ? ' pressed' : ''}`,
+  );
+
 /** Each tile's name and its mark, in order. */
 const names = (html: string) =>
   [...html.matchAll(/<span class="st-vitals-name">(.*?)<\/span><\/label>/g)].map((m) =>
@@ -75,13 +81,19 @@ const names = (html: string) =>
   );
 
 describe('the Style gallery', () => {
-  it('draws a tile for each style in the board order, named under each', () => {
+  it('shows the tiles of one kind, the kind of the style you play, named under each', () => {
     const html = draw();
-    expect(radios(html).map((r) => r.split(' ')[0])).toEqual([...VITALS_STYLES]);
-    expect(names(html)).toEqual([
-      'Rows',
-      'One line',
-      'Ledger',
+    expect(radios(html).map((r) => r.split(' ')[0])).toEqual(['rows', 'line', 'ledger']);
+    expect(names(html)).toEqual(['Rows', 'One line', 'Ledger']);
+    expect(segmentsOf(html)).toEqual(['Rows pressed', 'Bars', 'Instruments', 'Text']);
+    expect(html).toContain('data-st-anchor="style"');
+    expect(html).toContain('<legend class="visually-hidden">Style</legend>');
+  });
+
+  it('together, the kinds hold every style in the board order', () => {
+    const shown = VITALS_STYLE_FAMILIES.flat();
+    expect(shown).toEqual([...VITALS_STYLES]);
+    expect(names(draw({ vitals_style: 'gauges' }))).toEqual([
       'Classic',
       'Inset',
       'Gauges',
@@ -90,24 +102,23 @@ describe('the Style gallery', () => {
       'Ladders',
       'Blocks',
       'Traces',
+      'Ticks',
+      'Dashes',
+    ]);
+    expect(names(draw({ vitals_style: 'orbs' }))).toEqual([
       'Dials',
       'Rings',
       'Vials',
       'Orbs',
       'Candles',
-      'Text',
+      'Slats',
     ]);
-    expect(html).toContain('data-st-anchor="style"');
-    expect(html).toContain('<legend class="visually-hidden">Style</legend>');
   });
 
   it('checks the style you play, your density until you pick one', () => {
     expect(radios(draw())).toContain('rows checked');
     expect(radios(draw({ vitals_density: 'line' }))).toContain('line checked');
     expect(radios(draw({ vitals_density: 'line', vitals_style: 'gauges' }))).toEqual([
-      'rows',
-      'line',
-      'ledger',
       'classic',
       'inset',
       'gauges checked',
@@ -116,38 +127,18 @@ describe('the Style gallery', () => {
       'ladders',
       'blocks',
       'traces',
-      'dials',
-      'rings',
-      'vials',
-      'orbs',
-      'candles',
-      'text',
+      'ticks',
+      'dashes',
     ]);
   });
 
   it('marks the style your 0.7 vitals grew into, and none when they give no clue', () => {
     const html = draw({ vitals_style: 'text', vitals_legacy_style: 'text' });
-    expect(names(html)).toEqual([
-      'Rows',
-      'One line',
-      'Ledger',
-      'Classic',
-      'Inset',
-      'Gauges',
-      'Pips',
-      'Bands',
-      'Ladders',
-      'Blocks',
-      'Traces',
-      'Dials',
-      'Rings',
-      'Vials',
-      'Orbs',
-      'Candles',
-      'Text Yours in 0.7',
-    ]);
+    expect(names(html)).toEqual(['Text Yours in 0.7']);
     expect(radios(html)).toContain('text checked');
-    expect(names(draw({ vitals_legacy_style: 'pips' }))[6]).toBe('Pips Yours in 0.7');
+    expect(names(draw({ vitals_style: 'pips', vitals_legacy_style: 'pips' }))[3]).toBe(
+      'Pips Yours in 0.7',
+    );
     expect(draw()).not.toContain('Yours in 0.7');
   });
 
@@ -184,6 +175,17 @@ describe('a pick', () => {
       expect(vitalsStylePick(style)).toEqual({ vitals_style: style });
     }
   });
+
+  it('sets the status line to match while your vitals sit there, in the styles it draws', () => {
+    for (const style of ['classic', 'inset', 'ticks', 'dashes'] as const) {
+      expect(vitalsStylePick(style, 'status')).toEqual({
+        vitals_style: style,
+        status_style: style,
+      });
+      expect(vitalsStylePick(style, 'panel')).toEqual({ vitals_style: style });
+    }
+    expect(vitalsStylePick('ladders', 'status')).toEqual({ vitals_style: 'ladders' });
+  });
 });
 
 describe('the arrow keys', () => {
@@ -201,6 +203,10 @@ describe('the arrow keys', () => {
 
   it('leave every other key alone', () => {
     expect(arrowPick('Tab', 'rows')).toBeNull();
+    // Among the tiles of one kind, the arrows go around that kind.
+    const bars = VITALS_STYLE_FAMILIES[1];
+    expect(arrowPick('ArrowRight', 'dashes', bars)).toBe('classic');
+    expect(arrowPick('ArrowLeft', 'classic', bars)).toBe('dashes');
     expect(arrowPick('Enter', 'rows')).toBeNull();
   });
 });

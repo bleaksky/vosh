@@ -45,7 +45,7 @@ describe('GameTimeField', () => {
     const html = draw(config());
     expect(labels(html)).toEqual(['Game time']);
     expect(segments(html)).toEqual(['24 hour', '12 hour']);
-    expect(html).toContain('How the game time shows in the status line, like 18:00 or 6:00 PM.');
+    expect(html).toContain('How the game time shows in the status line, as 18:00 or 6:00 PM.');
     expect(html).toContain('data-st-anchor="game-time"');
   });
 

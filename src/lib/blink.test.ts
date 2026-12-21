@@ -62,7 +62,7 @@ describe('the flips a drawer waits for', () => {
   });
 });
 
-describe('Blinking text', () => {
+describe('Text that blinks', () => {
   it('is on by default and starts off while your system reduces motion', () => {
     expect(resolveBlinkText(null, false)).toBe(true);
     expect(resolveBlinkText(null, true)).toBe(false);

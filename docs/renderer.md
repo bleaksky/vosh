@@ -125,7 +125,8 @@ those commands do nothing, so the page calls them on every platform.
   `native_surface_select_all`.
 - Find. `native_surface_find` and `native_surface_find_clear`.
 - Start up. `native_surface_ready` says whether the surface installed and
-  its GPU came up.
+  its GPU came up. `native_surface_grid_size` gives the grid size the
+  surface last sent, for a terminal view that mounts after that frame.
 - `terminal_local_write` writes text the page makes itself, such as your
   echo, to the grid. The page writes the same text to xterm.
 

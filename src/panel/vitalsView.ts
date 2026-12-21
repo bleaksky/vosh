@@ -151,11 +151,14 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
   ladders: 'Ladders',
   blocks: 'Blocks',
   traces: 'Traces',
+  ticks: 'Ticks',
+  dashes: 'Dashes',
   dials: 'Dials',
   rings: 'Rings',
   vials: 'Vials',
   orbs: 'Orbs',
   candles: 'Candles',
+  slats: 'Slats',
   text: 'Text',
 };
 
@@ -164,8 +167,8 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
  *  Together they are VITALS_STYLES in order. */
 export const VITALS_STYLE_FAMILIES: readonly (readonly VitalsStyle[])[] = [
   ['rows', 'line', 'ledger'],
-  ['classic', 'inset', 'gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces'],
-  ['dials', 'rings', 'vials', 'orbs', 'candles'],
+  ['classic', 'inset', 'gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces', 'ticks', 'dashes'],
+  ['dials', 'rings', 'vials', 'orbs', 'candles', 'slats'],
   ['text'],
 ];
 
@@ -180,8 +183,8 @@ export const VITALS_VALUES_LABELS: Readonly<Record<VitalsValues, string>> = {
 /** What a pick of `style` saves. Rows and One line live in
  *  vitals_density, so an older build still reads them, and clear any
  *  style you picked before. While your vitals sit in the status line,
- *  Classic and Inset, which the status line draws too, set its style
- *  as well, so the pick shows where your vitals are. */
+ *  Classic, Inset, Ticks and Dashes, which the status line draws too,
+ *  set its style as well, so the pick shows where your vitals are. */
 export function vitalsStylePick(style: VitalsStyle, place: VitalsPlace = 'panel'): UiFields {
   const fields: UiFields =
     style === 'rows' || style === 'line'
@@ -190,11 +193,15 @@ export function vitalsStylePick(style: VitalsStyle, place: VitalsPlace = 'panel'
   return { ...fields, ...statusFollows(style, place) };
 }
 
+/** The vitals styles the status line draws too. */
+const STATUS_TOO = ['classic', 'inset', 'ticks', 'dashes'] as const;
+
 /** The status line style a vitals pick or a move to the status line
- *  brings: Classic or Inset while your vitals sit there, else none. */
+ *  brings: Classic, Inset, Ticks or Dashes while your vitals sit
+ *  there, else none. */
 export function statusFollows(style: VitalsStyle, place: VitalsPlace): UiFields {
-  return place === 'status' && (style === 'classic' || style === 'inset')
-    ? { status_style: style }
+  return place === 'status' && (STATUS_TOO as readonly string[]).includes(style)
+    ? { status_style: style as (typeof STATUS_TOO)[number] }
     : {};
 }
 

@@ -21,7 +21,7 @@ function draw(group: Parameters<typeof Sidebar>[0]['group']): string {
 function rows(html: string) {
   return [
     ...html.matchAll(
-      /<a href="#(\w+)" class="st-nav-item"( data-cluster="")?( aria-current="page")?><svg[^>]*>(.*?)<\/svg><span class="st-nav-label">([^<]*)<\/span><\/a>/g,
+      /<a href="#([\w-]+)" class="st-nav-item"( data-cluster="")?( aria-current="page")?><svg[^>]*>(.*?)<\/svg><span class="st-nav-label">([^<]*)<\/span><\/a>/g,
     ),
   ].map(([, id, cluster, current, icon, label]) => ({
     id,
@@ -33,25 +33,28 @@ function rows(html: string) {
 }
 
 describe('the Settings sidebar', () => {
-  it('draws the eleven groups in four clusters, with no headings', () => {
+  it('draws the fourteen groups in four clusters, with no headings', () => {
     const drawn = rows(draw('general'));
     expect(drawn.map((r) => r.label)).toEqual([
       'General',
-      'Appearance',
+      'Theme',
+      'Text',
       'Accessibility',
       'Layout',
+      'Panes',
       'Vitals',
       'Prompt',
-      'Input',
+      'Command line',
+      'Sent commands',
       'Automation',
       'Scripts',
       'Logs',
       'Characters',
     ]);
-    // A gap starts Layout, Automation and Logs.
+    // A gap starts Layout, Command line and Logs.
     expect(drawn.filter((r) => r.cluster).map((r) => r.label)).toEqual([
       'Layout',
-      'Automation',
+      'Command line',
       'Logs',
     ]);
   });

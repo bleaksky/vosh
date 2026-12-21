@@ -45,7 +45,10 @@ mod split_drag;
 use device::GpuState;
 use pointer::{hover_url, load_f32, set_divider_frac, split_ratio, store_f32, CELLS};
 pub(crate) use report::report_scroll;
-use report::{forget_game_size, grid_and_game_rows, report_scroll_if_changed, report_sizes};
+use report::{
+    forget_game_size, grid_and_game_rows, report_scroll_if_changed, report_sizes,
+    reported_grid_size,
+};
 
 // The installed surface: the platform's window/view handles plus the GPU
 // state. Platform handles are raw pointers, but every access is funnelled
@@ -217,6 +220,12 @@ fn redraw_now() {
 /// install falls back to xterm instead of a see-through hole.
 pub(crate) fn is_ready() -> bool {
     surface_slot().lock().is_ok_and(|s| s.is_some())
+}
+
+/// The grid size the page last heard, for a terminal view that mounts
+/// after the frame that reported it.
+pub(crate) fn grid_size() -> Option<(u16, u16)> {
+    reported_grid_size()
 }
 
 /// Install the native surface under the main window's webview, and keep

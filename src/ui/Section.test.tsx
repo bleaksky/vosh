@@ -62,6 +62,7 @@ describe('the Settings sections that link to help', () => {
       'make-it-yours.switch-themes',
       'play.scroll-back',
       'shape.group-affects',
+      'shape.group-affects',
       'shape.prompt-show',
       'shape.stats',
       'tick.tick-timer',

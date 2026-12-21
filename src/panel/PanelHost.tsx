@@ -25,6 +25,7 @@ import { panelVitals } from './vitalsView';
 import { AffectsPane } from './affects/AffectsPane';
 import { ChatPane } from './chat/ChatPane';
 import { GroupPane } from './group/GroupPane';
+import { HistoryPane } from './history/HistoryPane';
 import { StatsPane } from './stats/StatsPane';
 import { ImmPane } from './imm/ImmPane';
 import { LuaPane } from './lua/LuaPane';
@@ -95,6 +96,7 @@ const PANES: Record<PaneType, () => React.ReactNode> = {
   affects: () => <AffectsPane />,
   group: () => <GroupPane />,
   stats: () => <StatsPane />,
+  history: () => <HistoryPane />,
   chat: () => <ChatPane />,
   imm: () => <ImmPane />,
   writing: () => <WritingPane />,
@@ -228,7 +230,7 @@ function PaneArea({
       {leaves.map(({ leaf, rect }) => (
         <section
           key={leafKey(leaf)}
-          className={`pane pane-${leaf.pane}${view ? ' is-arranging' : ''}${leaf.folded ? ' is-folded' : ''}`}
+          className={`pane pane-${leaf.pane}${view ? ' is-arranging' : ''}${leaf.folded ? ' is-folded' : ''}${leaf.props.glow === 'on' ? ' is-glow' : ''}${leaf.props.scan === 'on' ? ' is-scan' : ''}`}
           data-leaf={leaf.id}
           aria-label={sectionLabel(leaf)}
           style={{
@@ -260,7 +262,8 @@ function PaneArea({
       )}
       {!view && which === 'panel' && root && root.children.length === 0 && (
         <p className="pane-empty panel-empty">
-          Arrange panes to show the map, your affects, your group, your stats, or chat.
+          Arrange panes to show the map, your affects, your group, your stats, your health history,
+          or chat.
         </p>
       )}
       {!view && which === 'sidebar' && hint && root && root.children.length === 0 && (

@@ -84,10 +84,11 @@ const styleRows = (options: VitalsOptions, done = () => {}) =>
   );
 
 describe('vitals menu', () => {
-  it('offers Style, Values and Edit the vitals', () => {
+  it('offers Style, Values, Opponent and Edit the vitals', () => {
     expect(labels(menuRows(DEFAULT_VITALS_OPTIONS))).toEqual([
       'Style',
       'Values',
+      'Opponent',
       'Edit the vitals…',
     ]);
   });
@@ -101,7 +102,13 @@ describe('vitals menu', () => {
 
   it('adds Edit your text under Text, and Values goes quiet', () => {
     const rows = menuRows({ ...DEFAULT_VITALS_OPTIONS, style: 'text' });
-    expect(labels(rows)).toEqual(['Style', 'Values (off)', 'Edit your text…', 'Edit the vitals…']);
+    expect(labels(rows)).toEqual([
+      'Style',
+      'Values (off)',
+      'Opponent (off)',
+      'Edit your text…',
+      'Edit the vitals…',
+    ]);
     rows.find((row) => row.children === 'Edit your text…')?.onSelect?.();
     // It opens the card for your text over the terminal, not Settings.
     expect(emit).toHaveBeenCalledWith('vosh://prompt-card-open', { view: null, vitals: true });
@@ -114,8 +121,19 @@ describe('vitals menu', () => {
     );
     expect(families).toEqual([
       ['Rows', 'One line', 'Ledger'],
-      ['Classic', 'Inset', 'Gauges', 'Pips', 'Bands', 'Ladders', 'Blocks', 'Traces'],
-      ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles'],
+      [
+        'Classic',
+        'Inset',
+        'Gauges',
+        'Pips',
+        'Bands',
+        'Ladders',
+        'Blocks',
+        'Traces',
+        'Ticks',
+        'Dashes',
+      ],
+      ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles', 'Slats'],
       ['Text'],
     ]);
     expect(
@@ -144,11 +162,14 @@ describe('vitals menu', () => {
       'Ladders',
       'Blocks',
       'Traces',
+      'Ticks',
+      'Dashes',
       'Dials',
       'Rings',
       'Vials',
       'Orbs',
       'Candles',
+      'Slats',
       'Text',
     ]);
     expect(rows.filter((row) => isValidElement(row.trailing)).map((row) => row.children)).toEqual([

@@ -27,7 +27,7 @@ const BURSTS = SCREEN_READER_BURSTS.map((n) => ({ value: String(n), label: `${n}
 
 /** What Blinking text does, under its row. */
 const BLINK_TEXT_DESCRIPTION =
-  'Text your MUD or prompt sets to blink flashes. It starts off if your system reduces motion.';
+  'Text that the game or your prompt sets to blink flashes. This is off at first if your system reduces motion.';
 
 export function AccessibilityPage({ config, setConfig, onError }: SettingsPageProps) {
   const { update } = useSettingsAutoSave(setConfig, onError);
@@ -43,7 +43,7 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
         <Row
           anchor="read-game-lines"
           label="Read new game lines"
-          description="VoiceOver reads each line the game sends, after your gags and routes."
+          description="VoiceOver reads each line that the game sends, after your gags and routes."
         >
           <Toggle
             checked={config.screen_reader}
@@ -53,7 +53,7 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
         <Row
           anchor="read-in-background"
           label="Read in the background"
-          description="Keep reading while you are in another app."
+          description="VoiceOver continues to read when you use a different app."
         >
           <Toggle
             checked={config.screen_reader_background}
@@ -65,7 +65,8 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
           label="Read your prompt"
           description={
             <>
-              Your prompt comes every pulse. Off reads it only when you press{' '}
+              Your prompt comes at each pulse. When this is off, VoiceOver reads it only when you
+              press{' '}
               <span className="keys st-keys-inline">
                 {shortcutKeys(APP_SHORTCUTS['read-prompt']).map((key) => (
                   <Keycap key={key}>{key}</Keycap>
@@ -81,8 +82,8 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
         </Row>
         <Row
           anchor="long-bursts"
-          label="Long bursts"
-          description="When more lines than this land at once, VoiceOver reads how many came and the last one."
+          label="Many lines at one time"
+          description="If more lines than this come at one time, VoiceOver reads how many came and the last line."
         >
           <Select
             value={String(config.screen_reader_burst)}
@@ -99,8 +100,8 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
           label="Color vision"
           description={
             <>
-              Vosh swaps the colors your eyes confuse for colors they tell apart, the way color
-              blind modes in games do.
+              Vosh changes the colors that your eyes confuse into colors that they can tell apart,
+              as color blind modes in games do.
               {visionNote !== '' && (
                 <>
                   <br />
@@ -118,8 +119,8 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
         </Row>
         <Row
           anchor="fit-game-colors"
-          label="Fit game colors"
-          description="While you play, Vosh lifts the game colors that fade on the theme, and Settings keeps the theme as published."
+          label="Make faint game colors clear"
+          description="When you play, Vosh changes the game colors that are faint on the theme. Settings shows the theme without changes."
         >
           <Toggle
             checked={config.fit_game_colors}
@@ -128,8 +129,8 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
         </Row>
         <Row
           anchor="readable-highlights"
-          label="Keep highlight colors readable"
-          description="Vosh darkens or lightens a color your triggers set when the theme would make it faint."
+          label="Make highlight colors easy to read"
+          description="Vosh makes a trigger color darker or lighter if the theme makes it faint."
         >
           <Toggle
             checked={config.readable_highlights}
@@ -138,7 +139,7 @@ export function AccessibilityPage({ config, setConfig, onError }: SettingsPagePr
         </Row>
       </Section>
       <Section id="motion" title="Motion">
-        <Row anchor="blink-text" label="Blinking text" description={BLINK_TEXT_DESCRIPTION}>
+        <Row anchor="blink-text" label="Text that blinks" description={BLINK_TEXT_DESCRIPTION}>
           <Toggle
             checked={resolveBlinkText(config.blink_text, reduceMotion)}
             onChange={(on) => update({ blink_text: on }, { now: true })}

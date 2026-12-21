@@ -359,6 +359,62 @@
   background: var(--danger);
 }
 
+/* Dashes and Dotted tails, two more meters under the countdown. Dashes
+   gives each tick the affect had a dash, 2 px apart, and lights the ones
+   left. Dotted tails draws the line for what is left and dots for what
+   is gone. Both take the row's yellow and red. */
+.pane-countdown-meter.is-dashes,
+.pane-countdown-meter.is-tails {
+  display: flex;
+  background: none;
+  border-radius: 0;
+  --countdown-ink: var(--tertiary);
+}
+
+.pane-countdown-meter.is-dashes {
+  gap: 2px;
+}
+
+.pane-countdown-cell.is-warn .pane-countdown-meter {
+  --countdown-ink: var(--warn);
+}
+
+.pane-countdown-cell.is-danger .pane-countdown-meter {
+  --countdown-ink: var(--danger);
+}
+
+.pane-countdown-dash {
+  flex: 1 1 0;
+  min-width: 1px;
+  max-width: 14px;
+  height: var(--mud-countdown-meter);
+  border-radius: 1px;
+  background: var(--divider);
+}
+
+.pane-countdown-dash.is-lit {
+  background: var(--countdown-ink);
+}
+
+.pane-countdown-meter.is-tails .pane-countdown-fill {
+  flex: none;
+  background: var(--countdown-ink);
+}
+
+.pane-countdown-dots {
+  flex: 1 1 auto;
+  margin-left: 3px;
+  height: var(--mud-countdown-meter);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--countdown-ink) 45%, transparent) 0.9px,
+    transparent 1.2px
+  );
+  background-size: 4px 2px;
+  background-position: left center;
+  background-repeat: repeat-x;
+}
+
 /* The count of what waits on the next page, in the last cell of a page
    where the names start. */
 .pane-countdown-more-cell {

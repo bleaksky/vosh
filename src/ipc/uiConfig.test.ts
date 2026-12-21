@@ -9,6 +9,7 @@ import {
   getUiConfig,
   normalizeChipStyle,
   normalizeGameTime,
+  normalizeStatsStyle,
   normalizeSnoopShare,
   normalizeTerminalLineHeight,
   normalizeTickCount,
@@ -326,7 +327,7 @@ describe('terminal line heights', () => {
   });
 });
 
-describe('Fit game colors', () => {
+describe('Make faint game colors clear', () => {
   it('reads on for a config saved before it existed, and keeps it off once off', () => {
     expect(normalizeUiConfig(raw()).fit_game_colors).toBe(true);
     expect(normalizeUiConfig(raw({ fit_game_colors: false })).fit_game_colors).toBe(false);
@@ -386,7 +387,7 @@ describe('Color vision', () => {
   });
 });
 
-describe('Keep highlight colors readable', () => {
+describe('Make highlight colors easy to read', () => {
   it('reads on for a config saved before it existed, and keeps it off once off', () => {
     expect(normalizeUiConfig(raw()).readable_highlights).toBe(true);
     expect(normalizeUiConfig(raw({ readable_highlights: false })).readable_highlights).toBe(false);
@@ -419,7 +420,7 @@ describe('Keep highlight colors readable', () => {
   });
 });
 
-describe('Collapse repeated lines', () => {
+describe('Show repeated lines once', () => {
   it('reads off for a config saved before it existed, and keeps it on once on', () => {
     expect(normalizeUiConfig(raw()).collapse_repeats).toBe(false);
     expect(normalizeUiConfig(raw({ collapse_repeats: true })).collapse_repeats).toBe(true);
@@ -537,6 +538,7 @@ describe('chip style', () => {
   it('reads unknown stored styles as the value alone', () => {
     expect(normalizeChipStyle('caption_value')).toBe('caption_value');
     expect(normalizeChipStyle('icon_value')).toBe('icon_value');
+    expect(normalizeChipStyle('pixel_value')).toBe('pixel_value');
     expect(normalizeChipStyle('value_only')).toBe('value_only');
     expect(normalizeChipStyle('emoji')).toBe('value_only');
     expect(normalizeChipStyle(undefined)).toBe('value_only');
@@ -705,5 +707,15 @@ describe('your own mark', () => {
       ['\x07', ''],
     ];
     for (const [typed, kept] of cases) expect(coerceEchoMarkText(typed), typed).toBe(kept);
+  });
+});
+
+describe('the Stats pane style', () => {
+  it('opens a style from before December 20 as the nearest of the three', () => {
+    expect(normalizeStatsStyle('ledger')).toBe('tiles');
+    expect(normalizeStatsStyle('sheet')).toBe('rows');
+    expect(normalizeStatsStyle('bars')).toBe('rows');
+    expect(normalizeStatsStyle('readout')).toBe('readout');
+    expect(normalizeStatsStyle(undefined)).toBe('rows');
   });
 });

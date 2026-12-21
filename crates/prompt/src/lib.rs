@@ -48,6 +48,7 @@ pub mod config;
 pub mod design;
 pub mod engine;
 pub mod legacy;
+pub mod marks;
 pub mod render;
 pub mod stage;
 #[cfg(feature = "testkit")]

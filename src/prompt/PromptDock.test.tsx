@@ -231,6 +231,29 @@ describe('the pinned band', () => {
     );
   });
 
+  it('draws each tick of a ticks bar as its own element, as the panel does', () => {
+    const cell = (left: number, right: number) =>
+      String.fromCodePoint(0x100000 + left * 15 + right);
+    // Two lit cells in green, the last with the tallest tick and an unlit
+    // one beside it, then an unlit cell in the dim color.
+    const html = draw(`H \x1b[32m${cell(2, 4)}${cell(14, 0)}\x1b[90m${cell(5, 0)}\x1b[39m`);
+    const ticks = [...html.matchAll(/<i class="prompt-band-tick([^"]*)" style="([^"]*)"/g)];
+    expect(ticks).toHaveLength(6);
+    expect(glyphs(html)).toBe('H');
+    const [first, second, , unlit, quarter] = ticks;
+    // Lit ticks brighten toward the value, and the tallest glows.
+    expect(first[2]).toContain('opacity:0.65');
+    expect(second[2]).toContain('opacity:1');
+    expect(ticks[2][1]).toContain('is-now');
+    expect(px(ticks[2][2], 'height')).toBeGreaterThan(px(first[2], 'height'));
+    // Unlit ticks draw at a fifth of the bar's green, the dim cell too,
+    // and a quarter tick stands taller than a short one.
+    expect(unlit[2]).toContain('opacity:0.2');
+    expect(quarter[2]).toContain('opacity:0.2');
+    expect(quarter[2]).toContain(`color:${NORD.palette[2]}`);
+    expect(px(quarter[2], 'height')).toBeGreaterThan(px(unlit[2], 'height'));
+  });
+
   it('puts every character on its own cell, so fallback glyphs never drift', () => {
     const html = draw('\x1b[33m█████\x1b[90m░░░░░\x1b[39m 54%');
     const lefts = [...html.matchAll(/class="prompt-band-glyph" style="[^"]*left:([\d.]+)px/g)].map(

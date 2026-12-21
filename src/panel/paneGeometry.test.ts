@@ -71,6 +71,7 @@ describe('PANE_MIN_H', () => {
       affects: 160,
       group: 94,
       stats: 160,
+      history: 116,
       chat: 120,
       imm: 94,
       writing: 240,

@@ -7,6 +7,7 @@ import { normalizePanelFont } from '../panel/panelFont';
 import { normalizePanelSize } from '../panel/panelSize';
 import { SCALABLE, type FontSizing } from '../lib/textSize';
 import { toColorVision, type ColorVision } from '../theme/gameFit';
+import { normalizePhosphorGlow } from '../theme/phosphor';
 import {
   DEFAULT_LIGHT_THEME_ID,
   DEFAULT_THEME_ID,
@@ -32,6 +33,7 @@ import {
   normalizeVitalsMeter,
   normalizeVitalsOff,
   normalizeVitalsOpponent,
+  normalizeVitalsFight,
   normalizeVitalsOrder,
   normalizeVitalsPlace,
   normalizeVitalsStyle,
@@ -46,6 +48,7 @@ import {
   type VitalsHex,
   type VitalsDensity,
   type VitalsMeter,
+  type VitalsFight,
   type VitalsOpponent,
   type VitalsPlace,
   type VitalsStyle,
@@ -324,6 +327,8 @@ export interface UiConfig {
   vitals_off: VitalOff[];
   /** Where your opponent's row sits, one of VITALS_OPPONENT_PLACES. */
   vitals_opponent: VitalsOpponent;
+  /** How your opponent shows in a fight, one of VITALS_FIGHTS. */
+  vitals_fight: VitalsFight;
   /** Each vital's ANSI slot. A vital left out takes Default. */
   vitals_colors: VitalsColors;
   /** Each vital's exact color, `#rrggbb`, which wins its slot. */
@@ -359,6 +364,21 @@ export interface UiConfig {
   panel_side: PanelSide;
   /** How the Stats pane draws, one of STATS_STYLES. */
   stats_style: StatsStyle;
+  /** How the Group pane draws, one of GROUP_STYLES. */
+  group_style: GroupStyle;
+  /** The color the Phosphor theme draws in, `#rrggbb`. */
+  phosphor_glow: string;
+  /** The glow around text, one of TEXT_GLOWS. */
+  text_glow: TextGlow;
+  /** Thin dark lines across the terminal. */
+  scan_lines: boolean;
+  /** The glow on the status line. */
+  status_glow: boolean;
+  /** Scan lines across the status line. */
+  status_scan_lines: boolean;
+  /** Phosphor keeps red and yellow as their own colors. Off draws every
+   *  color in the glow color. */
+  phosphor_red_yellow: boolean;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
   tick_count: TickCount;
   /** The clock the status line reads the game time on, one of
@@ -409,12 +429,17 @@ export interface UiConfig {
   writing_card_pinned: boolean;
 }
 
-export type ChipStyle = 'value_only' | 'caption_value' | 'icon_value';
+/** How the Compact status line labels the tick, the time and the moons.
+ *  `pixel_value` draws the tick in large pixels and the rest as
+ *  `value_only` does. */
+export type ChipStyle = 'value_only' | 'caption_value' | 'icon_value' | 'pixel_value';
 
 /** Read a stored or broadcast chip style. Anything unknown is the
  *  value alone, the default. */
 export function normalizeChipStyle(raw: unknown): ChipStyle {
-  return raw === 'caption_value' || raw === 'icon_value' ? raw : 'value_only';
+  return raw === 'caption_value' || raw === 'icon_value' || raw === 'pixel_value'
+    ? raw
+    : 'value_only';
 }
 
 /** The ways the status bar draws. `compact`, the default, is the
@@ -423,8 +448,9 @@ export function normalizeChipStyle(raw: unknown): ChipStyle {
  *  with a zone for each vital and the tick. `strip` adds gauges on a
  *  raised ground, and `dashboard` puts a caption over each value on a
  *  taller bar. `classic` draws each vital's label and percent before its
- *  bar with the numbers under it, as the first status bar did, and
- *  `inset` writes the numbers inside each bar. */
+ *  bar with the numbers under it, as the first status bar did, `inset`
+ *  writes the numbers inside each bar, and `ticks` and `dashes` draw
+ *  each vital as the panel's Ticks and Dashes do. */
 export const STATUS_STYLES = [
   'compact',
   'meters',
@@ -432,6 +458,8 @@ export const STATUS_STYLES = [
   'dashboard',
   'classic',
   'inset',
+  'ticks',
+  'dashes',
 ] as const;
 export type StatusStyle = (typeof STATUS_STYLES)[number];
 
@@ -460,17 +488,42 @@ export function normalizePanelSide(raw: unknown): PanelSide {
   return raw === 'left' ? 'left' : 'right';
 }
 
-/** The ways the Stats pane draws. `sheet`, the default, lays the
- *  numbers out in two columns as `score` does, `rows` gives each one a
- *  row with a small meter, and `ledger` draws big figures with a line
- *  under each stat. */
-export const STATS_STYLES = ['sheet', 'rows', 'ledger'] as const;
+/** How the Stats pane draws. `rows` (the default) gives each number a
+ *  row with a bar split into what you trained, what spells and gear
+ *  raise or lower, and the points past the max. `readout` draws a
+ *  terminal readout, each point of a stat a segment. `tiles` puts each
+ *  number in a tile with a large figure. */
+export const STATS_STYLES = ['rows', 'readout', 'tiles'] as const;
 export type StatsStyle = (typeof STATS_STYLES)[number];
 
-/** Read a stored or broadcast Stats pane style. Anything unknown is the
- *  score sheet, the default. */
+/** Read a stored or broadcast Stats pane style. Ledger, a style before
+ *  December 20, reads as Tiles, and anything else unknown as Rows, the
+ *  default, as the profile file reads them. */
 export function normalizeStatsStyle(raw: unknown): StatsStyle {
-  return STATS_STYLES.find((style) => style === raw) ?? 'sheet';
+  if (raw === 'ledger') return 'tiles';
+  return STATS_STYLES.find((style) => style === raw) ?? 'rows';
+}
+
+/** The ways the Group pane draws. `meters`, the default, gives each
+ *  member a short health meter and the percent, and `tails` gives
+ *  health, mana and moves each a thin line for what is left and a
+ *  dotted tail for what is gone. */
+export const GROUP_STYLES = ['meters', 'tails'] as const;
+export type GroupStyle = (typeof GROUP_STYLES)[number];
+
+/** Read a stored or broadcast Group pane style. Anything unknown is the
+ *  meters, the default. */
+export function normalizeGroupStyle(raw: unknown): GroupStyle {
+  return GROUP_STYLES.find((style) => style === raw) ?? 'meters';
+}
+
+/** How strong the glow around text draws. `off` is the default. */
+export const TEXT_GLOWS = ['off', 'soft', 'strong'] as const;
+export type TextGlow = (typeof TEXT_GLOWS)[number];
+
+/** Read a stored or broadcast text glow. Anything unknown is off. */
+export function normalizeTextGlow(raw: unknown): TextGlow {
+  return TEXT_GLOWS.find((glow) => glow === raw) ?? 'off';
 }
 
 /** The ways the status line tick counts. `up`, the default, shows the
@@ -590,6 +643,7 @@ export interface RawUiConfig {
   vitals_order?: unknown;
   vitals_off?: unknown;
   vitals_opponent?: string;
+  vitals_fight?: string;
   vitals_colors?: unknown;
   vitals_hex?: unknown;
   vitals_theme_only?: boolean;
@@ -604,6 +658,13 @@ export interface RawUiConfig {
   status_style?: string;
   panel_side?: string;
   stats_style?: string;
+  group_style?: string;
+  phosphor_glow?: string;
+  text_glow?: string;
+  scan_lines?: boolean;
+  status_glow?: boolean;
+  status_scan_lines?: boolean;
+  phosphor_red_yellow?: boolean;
   tick_count?: string;
   game_time?: string;
   affects_style?: string;
@@ -770,6 +831,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_order: normalizeVitalsOrder(cfg.vitals_order),
     vitals_off: normalizeVitalsOff(cfg.vitals_off),
     vitals_opponent: normalizeVitalsOpponent(cfg.vitals_opponent),
+    vitals_fight: normalizeVitalsFight(cfg.vitals_fight),
     vitals_colors: normalizeVitalsColors(cfg.vitals_colors),
     vitals_hex: normalizeVitalsHex(cfg.vitals_hex),
     vitals_theme_only: cfg.vitals_theme_only === true,
@@ -787,6 +849,13 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     status_style: normalizeStatusStyle(cfg.status_style),
     panel_side: normalizePanelSide(cfg.panel_side),
     stats_style: normalizeStatsStyle(cfg.stats_style),
+    group_style: normalizeGroupStyle(cfg.group_style),
+    phosphor_glow: normalizePhosphorGlow(cfg.phosphor_glow),
+    text_glow: normalizeTextGlow(cfg.text_glow),
+    scan_lines: cfg.scan_lines === true,
+    status_glow: cfg.status_glow === true,
+    status_scan_lines: cfg.status_scan_lines === true,
+    phosphor_red_yellow: cfg.phosphor_red_yellow !== false,
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),
     affects_style: normalizeAffectsStyle(cfg.affects_style),

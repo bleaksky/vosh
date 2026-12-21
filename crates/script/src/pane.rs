@@ -4,7 +4,7 @@
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 
-use crate::actions::{Action, GaugeText, PaneBlock, PaneButton};
+use crate::actions::{Action, GaugeMarks, GaugeText, PaneBlock, PaneButton};
 use crate::api::{alloc_callback_id, hold};
 use crate::api::{capped, with_state};
 use crate::color::{pane_color, PaneColor, FORMS};
@@ -156,8 +156,12 @@ fn blocks(
     Ok(blocks)
 }
 
-/// Block `n` of a list, which holds one of `row`, `gauge`, `line`,
-/// `buttons` or `rule`. `held` gains the function of each button.
+/// The most values a chart draws. A longer list keeps its newest.
+pub(crate) const CHART_VALUES: usize = 240;
+
+/// Block `n` of a list, which holds one of `row`, `gauge`, `chart`,
+/// `digits`, `line`, `buttons` or `rule`. `held` gains the function of
+/// each button.
 fn block(
     lua: &Lua,
     plugin: &str,
@@ -166,7 +170,9 @@ fn block(
     held: &mut Vec<i64>,
     notes: &mut Vec<(String, String)>,
 ) -> LuaResult<PaneBlock> {
-    let shape = || format!("Pane block {n} needs one of row, gauge, line, buttons, or rule.");
+    let shape = || {
+        format!("Pane block {n} needs one of row, gauge, chart, digits, line, buttons, or rule.")
+    };
     let Value::Table(block) = value else {
         return fail(shape());
     };
@@ -194,6 +200,7 @@ fn block(
                     "The gauge in pane block {n} needs a number for its value and its max."
                 ));
             };
+            let style = gauge_style(lua, n, &gauge)?;
             Ok(PaneBlock::Gauge {
                 label,
                 value,
@@ -201,7 +208,54 @@ fn block(
                 color: color_of(n, "color", "gauge", &gauge, notes)?,
                 track: color_of(n, "track", "gauge", &gauge, notes)?,
                 text: gauge_text(lua, &gauge)?,
-                bar: gauge_bar(lua, n, &gauge)?,
+                bar: style == GaugeStyle::Bar,
+                marks: match style {
+                    GaugeStyle::Ticks => Some(GaugeMarks::Ticks),
+                    GaugeStyle::Dashes => Some(GaugeMarks::Dashes),
+                    _ => None,
+                },
+            })
+        }
+        ("chart", Value::Table(chart)) => {
+            let label = label(lua, n, "chart", &chart)?;
+            let needs = || {
+                format!("The chart in pane block {n} needs a list of numbers and a max above 0.")
+            };
+            let (Value::Table(list), Some(max)) =
+                (chart.raw_get::<Value>(2)?, number(&chart.raw_get(3)?))
+            else {
+                return fail(needs());
+            };
+            if max <= 0.0 {
+                return fail(needs());
+            }
+            let len = list.raw_len();
+            let from = len.saturating_sub(CHART_VALUES) + 1;
+            let values = (from..=len)
+                .map(|at| {
+                    number(&list.raw_get(at)?).ok_or_else(|| mlua::Error::RuntimeError(needs()))
+                })
+                .collect::<LuaResult<Vec<f64>>>()?;
+            Ok(PaneBlock::Chart {
+                label,
+                values,
+                max,
+                color: color_of(n, "color", "chart", &chart, notes)?,
+            })
+        }
+        ("digits", Value::Table(digits)) => {
+            let label = label(lua, n, "digits", &digits)?;
+            let value = number(&digits.raw_get(2)?)
+                .filter(|v| v.fract() == 0.0 && (-999.0..=9999.0).contains(v));
+            let Some(value) = value else {
+                return fail(format!(
+                    "The digits in pane block {n} need a whole number from -999 to 9999."
+                ));
+            };
+            Ok(PaneBlock::Digits {
+                label,
+                value: value as i64,
+                color: color_of(n, "color", "digits", &digits, notes)?,
             })
         }
         ("line", line) => match text_of(lua, &line)? {
@@ -321,14 +375,25 @@ fn button(
     })
 }
 
-/// Whether a gauge draws as a bar, from its `style`: `bar`, or `line`
-/// or nothing named for the thin meter.
-fn gauge_bar(lua: &Lua, n: usize, gauge: &Table) -> LuaResult<bool> {
+/// How a gauge draws, from its `style`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GaugeStyle {
+    Line,
+    Bar,
+    Ticks,
+    Dashes,
+}
+
+/// How a gauge draws, from its `style`: `bar`, `ticks`, `dashes`, or
+/// `line` or nothing named for the thin meter.
+fn gauge_style(lua: &Lua, n: usize, gauge: &Table) -> LuaResult<GaugeStyle> {
     match text_of(lua, &gauge.raw_get("style")?)?.as_deref() {
-        None | Some("line") => Ok(false),
-        Some("bar") => Ok(true),
+        None | Some("line") => Ok(GaugeStyle::Line),
+        Some("bar") => Ok(GaugeStyle::Bar),
+        Some("ticks") => Ok(GaugeStyle::Ticks),
+        Some("dashes") => Ok(GaugeStyle::Dashes),
         Some(_) => fail(format!(
-            "The style of the gauge in pane block {n} needs line or bar."
+            "The style of the gauge in pane block {n} needs line, bar, ticks or dashes."
         )),
     }
 }
@@ -475,6 +540,7 @@ mod tests {
                             track: None,
                             text: GaugeText::Percent,
                             bar: false,
+                            marks: None,
                         },
                         PaneBlock::Line("{red}It is pitch black ...{reset}".into()),
                         PaneBlock::Rule,
@@ -540,15 +606,15 @@ mod tests {
         for (blocks, line) in [
             (
                 "{ { cell = 'x' } }",
-                "Pane block 1 needs one of row, gauge, line, buttons, or rule.",
+                "Pane block 1 needs one of row, gauge, chart, digits, line, buttons, or rule.",
             ),
             (
                 "{ { row = { 'Sky', 'rainy' }, line = 'x' } }",
-                "Pane block 1 needs one of row, gauge, line, buttons, or rule.",
+                "Pane block 1 needs one of row, gauge, chart, digits, line, buttons, or rule.",
             ),
             (
                 "{ { rule = true }, 'Sky' }",
-                "Pane block 2 needs one of row, gauge, line, buttons, or rule.",
+                "Pane block 2 needs one of row, gauge, chart, digits, line, buttons, or rule.",
             ),
             (
                 "{ { gauge = { 'Health', 1020 } } }",
@@ -673,6 +739,81 @@ mod tests {
         assert_eq!(stopped.stopped, [weather()]);
         drops_after_release(&stopped);
     }
+    #[test]
+    fn a_gauge_draws_ticks_or_dashes_in_place_of_its_meter() {
+        let marks: Vec<Option<GaugeMarks>> = gauges(
+            "{ { gauge = { 'Hp', 3, 4, style = 'ticks' } }, \
+               { gauge = { 'Mp', 3, 4, style = 'dashes' } }, \
+               { gauge = { 'Mv', 3, 4 } } }",
+        )
+        .into_iter()
+        .map(|block| match block {
+            PaneBlock::Gauge { marks, bar, .. } => {
+                assert!(!bar);
+                marks
+            }
+            other => panic!("{other:?}"),
+        })
+        .collect();
+        assert_eq!(
+            marks,
+            [Some(GaugeMarks::Ticks), Some(GaugeMarks::Dashes), None]
+        );
+    }
+
+    #[test]
+    fn a_chart_keeps_its_newest_values_and_digits_take_four_characters() {
+        assert_eq!(
+            gauges(
+                "{ { chart = { 'Health', { 90, 80, 85 }, 100, color = 'red' } }, \
+                      { digits = { 'Tick', 42 } } }"
+            ),
+            [
+                PaneBlock::Chart {
+                    label: "Health".into(),
+                    values: vec![90.0, 80.0, 85.0],
+                    max: 100.0,
+                    color: Some(PaneColor::Index(1)),
+                },
+                PaneBlock::Digits {
+                    label: "Tick".into(),
+                    value: 42,
+                    color: None,
+                },
+            ]
+        );
+        let long = gauges(
+            "{ { chart = { 'Long', (function() local t = {} for i = 1, 300 do t[i] = i end \
+               return t end)(), 300 } } }",
+        );
+        let PaneBlock::Chart { values, .. } = &long[0] else {
+            panic!("{long:?}")
+        };
+        assert_eq!(values.len(), CHART_VALUES);
+        assert_eq!(values[0], 61.0);
+        for (code, want) in [
+            (
+                "{ { chart = { 'Bad', { 1, 'x' }, 10 } } }",
+                "The chart in pane block 1 needs a list of numbers and a max above 0.",
+            ),
+            (
+                "{ { chart = { 'Bad', { 1 }, 0 } } }",
+                "The chart in pane block 1 needs a list of numbers and a max above 0.",
+            ),
+            (
+                "{ { digits = { 'Big', 12345 } } }",
+                "The digits in pane block 1 need a whole number from -999 to 9999.",
+            ),
+            (
+                "{ { digits = { 'Part', 1.5 } } }",
+                "The digits in pane block 1 need a whole number from -999 to 9999.",
+            ),
+        ] {
+            let lines = error_lines(&set(code));
+            assert!(lines.iter().any(|l| l.contains(want)), "{code}: {lines:?}");
+        }
+    }
+
     /// The gauges `code` sets on a pane, as the blocks Vosh queues.
     fn gauges(code: &str) -> Vec<PaneBlock> {
         let mut e = ScriptEngine::new().unwrap();
@@ -701,6 +842,7 @@ mod tests {
             track,
             text,
             bar: false,
+            marks: None,
         };
         assert_eq!(
             gauges(
@@ -765,6 +907,7 @@ mod tests {
                     track: None,
                     text: GaugeText::Percent,
                     bar: false,
+                    marks: None,
                 }],
                 "{code}"
             );
@@ -835,6 +978,7 @@ mod tests {
                 track: Some(PaneColor::Rgb(0x30, 0x18, 0x0d)),
                 text: GaugeText::Percent,
                 bar: false,
+                marks: None,
             }]
         );
     }
@@ -1032,6 +1176,7 @@ mod tests {
                     track: None,
                     text: GaugeText::Value,
                     bar: true,
+                    marks: None,
                 },
                 PaneBlock::Gauge {
                     label: "Elf".into(),
@@ -1041,6 +1186,7 @@ mod tests {
                     track: None,
                     text: GaugeText::Percent,
                     bar: false,
+                    marks: None,
                 },
             ]
         );
@@ -1050,7 +1196,7 @@ mod tests {
             "mud.pane('weather', 'Weather'):set({ { gauge = { 'Beast', 46, 110, style = 'pill' } } })",
         );
         let lines = error_lines(&out);
-        let want = "The style of the gauge in pane block 1 needs line or bar.";
+        let want = "The style of the gauge in pane block 1 needs line, bar, ticks or dashes.";
         assert!(lines.iter().any(|l| l.contains(want)), "{lines:?}");
     }
 }

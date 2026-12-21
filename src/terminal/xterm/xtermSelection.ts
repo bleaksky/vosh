@@ -1,5 +1,6 @@
 import type { IDisposable, Terminal } from '@xterm/xterm';
 import { noteReader } from '../readerBusy';
+import { plainMarks } from '../plainMarks';
 
 /** What the selection watch leaves for the pane to undo as it goes. */
 export interface SelectionWatch {
@@ -87,7 +88,7 @@ export function watchSelection(
     // use; the older Ctrl+Shift+C variant still works.
     const primary = event.ctrlKey || event.metaKey;
     if (!primary || event.altKey) return;
-    const selection = term.getSelection();
+    const selection = plainMarks(term.getSelection());
     if (!selection) return;
     const active = document.activeElement as HTMLInputElement | HTMLTextAreaElement | null;
     const activeHasSelection =

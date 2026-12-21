@@ -2,7 +2,7 @@ import type { UiConfig } from '../../ipc/uiConfig';
 import type { Vital, VitalsStyle } from '../../ipc/uiConfigVitals';
 import { DEFAULT_VITALS_CUSTOM, VITALS, VITALS_STYLES } from '../../ipc/uiConfigVitals';
 import { startVitalsText, type VitalsSnapshot } from '../../ipc/vitals';
-import { VITAL_LABELS } from '../../panel/vitalsView';
+import { VITALS_STYLE_FAMILIES, VITAL_LABELS } from '../../panel/vitalsView';
 import {
   nextVitals,
   parseHistory,
@@ -55,13 +55,30 @@ const STEPS: Readonly<Record<string, 1 | -1>> = {
   ArrowUp: -1,
 };
 
-/** The style an arrow `key` moves the pick to from `style`, around the
- *  ends as in any radio group, or null for any other key. */
-export function arrowPick(key: string, style: VitalsStyle): VitalsStyle | null {
+/** The style an arrow `key` moves the pick to from `style` among the
+ *  styles `within`, the tiles on show, around the ends as in any radio
+ *  group, or null for any other key. */
+export function arrowPick(
+  key: string,
+  style: VitalsStyle,
+  within: readonly VitalsStyle[] = VITALS_STYLES,
+): VitalsStyle | null {
   const step = STEPS[key];
   if (step === undefined) return null;
-  const n = VITALS_STYLES.length;
-  return VITALS_STYLES[(VITALS_STYLES.indexOf(style) + step + n) % n];
+  const n = within.length;
+  const at = within.indexOf(style);
+  return within[((at === -1 ? 0 : at + step) + n) % n];
+}
+
+/** The names of the kinds of style the gallery shows one at a time, in
+ *  the order of VITALS_STYLE_FAMILIES. */
+export const VITALS_KIND_LABELS = ['Rows', 'Bars', 'Instruments', 'Text'] as const;
+
+/** The kind of style, as an index into VITALS_STYLE_FAMILIES, that
+ *  holds `style`. */
+export function kindOf(style: VitalsStyle): number {
+  const at = VITALS_STYLE_FAMILIES.findIndex((family) => family.includes(style));
+  return at === -1 ? 0 : at;
 }
 
 /** What each style does, the caption's first sentence. */
@@ -83,12 +100,18 @@ const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
   blocks:
     'Blocks. Each vital is a bar of block characters in your game font, the way a terminal tool draws one.',
   traces: 'Traces. Each vital shows its last minute as a line, filled to where it stands now.',
+  ticks:
+    'Ticks. Thin ticks fill to your value and get brighter toward it. A taller tick marks each quarter, and the tick at your value glows.',
+  dashes:
+    'Dashes. Short segments fill like a meter. The last one fills part of the way and glows, so the bar moves with each point.',
   dials: 'Dials. Each vital fills an open dial with its figure in the middle.',
   rings: 'Rings. Your vitals fill rings nested in one glyph, with the figures beside it.',
   vials:
     "Vials. Each vital fills a small vial beside its figure, the way a flask shows what's left.",
   orbs: 'Orbs. Each vital fills a round orb from the bottom up, the way old action games show health.',
   candles: 'Candles. Each vital burns down like a candle, and the flame dims when you run low.',
+  slats:
+    'Slats. Each vital stands as a column of thin slats. A cap stays at your highest value of the last two seconds, then sinks, so after a hit the gap shows what you lost.',
   text: 'Text. You write your vitals with the codes your prompt uses, in a card like the Edit the prompt card.',
 };
 
@@ -126,6 +149,7 @@ export function customDiffers(config: Pick<UiConfig, CustomFields>): boolean {
     Object.keys(config.vitals_hex).length > 0 ||
     config.vitals_theme_only !== d.vitals_theme_only ||
     config.vitals_opponent !== d.vitals_opponent ||
+    config.vitals_fight !== d.vitals_fight ||
     config.vitals_values !== d.vitals_values ||
     config.vitals_meter !== d.vitals_meter ||
     config.vitals_warn_thirds !== d.vitals_warn_thirds ||

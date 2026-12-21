@@ -20,6 +20,10 @@ import { Button } from '../../ui/Button';
 import { chatInks, type ChatGround, type ChatInk } from '../chat/chatColors';
 import { closeHere, updateLeafProps, usePaneLeaf } from '../paneActions';
 import { PaneHeader, PaneMeta } from '../PaneHeader';
+import { areaMask } from '../dither';
+import { chartPaths } from './chartPaths';
+import { DashBar, TickBar } from '../VitalsTicks';
+import { PixelDigits } from '../../ui/PixelDigits';
 
 // A pane a plugin draws with mud.pane,
 // from the session in front. Its header names it by the title the plugin
@@ -28,8 +32,10 @@ import { PaneHeader, PaneMeta } from '../PaneHeader';
 // A line takes Vosh color codes like {red}, as Replace with does, drawn
 // in the game face with each color lifted to 3:1 on the panel as chat
 // does. A row may sit on a color, and a gauge may draw as a bar the
-// width of the row with its label and words inside. A rule is a
-// hairline. Buttons sit in one row that wraps, and a
+// width of the row with its label and words inside, or as the ticks or
+// dashes of the vitals. A chart draws a list as a line over a dithered
+// area, as Traces does, and digits draw a number in large pixels. A
+// rule is a hairline. Buttons sit in one row that wraps, and a
 // click runs the plugin's function for that button, which sends what it
 // likes and draws the pane again. Every word is a text node, so a plugin
 // cannot put markup on the page.
@@ -210,6 +216,22 @@ function Block({
           </li>
         );
       }
+      if (block.marks) {
+        const Marks = block.marks === 'ticks' ? TickBar : DashBar;
+        return (
+          <li className="pane-row">
+            <span className="pane-row-name">{block.label}</span>
+            <span
+              className="pane-lua-marks"
+              style={fill ? ({ '--marks-ink': fill } as CSSProperties) : undefined}
+              aria-hidden="true"
+            >
+              <Marks pct={pct} hit={undefined} />
+            </span>
+            <span className="pane-member-pct">{gaugeWords(block)}</span>
+          </li>
+        );
+      }
       return (
         <li className={wordsCh === null ? 'pane-row' : 'pane-row pane-lua-gauge-free'}>
           <span className="pane-row-name">{block.label}</span>
@@ -229,6 +251,37 @@ function Block({
               </span>
             )
           )}
+        </li>
+      );
+    }
+    case 'chart': {
+      const ink = block.color === undefined ? undefined : paintOf(block.color, palette);
+      const { line, area } = chartPaths(block.values, block.max);
+      return (
+        <li
+          className="pane-lua-chart"
+          style={ink ? ({ '--chart-ink': ink } as CSSProperties) : undefined}
+        >
+          <span className="pane-row-name">{block.label}</span>
+          <span className="pane-lua-chart-plot" aria-hidden="true">
+            {area && <span className="vitals-trace-dither" style={areaMask(area, 100, 40)} />}
+            <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+              {line && (
+                <path className="pane-lua-chart-line" d={line} vectorEffect="non-scaling-stroke" />
+              )}
+            </svg>
+          </span>
+        </li>
+      );
+    }
+    case 'digits': {
+      const ink = block.color === undefined ? undefined : paintOf(block.color, palette);
+      return (
+        <li className="pane-lua-digits">
+          <span className="pane-row-name">{block.label}</span>
+          <span style={ink ? ({ '--pixel-ink': ink } as CSSProperties) : undefined}>
+            <PixelDigits text={String(block.value)} />
+          </span>
         </li>
       );
     }
@@ -315,7 +368,8 @@ const GAUGE_WORDS_MAX = 14;
 function gaugeWordsCh(blocks: readonly LuaBlock[]): number | null {
   // A bar holds its words itself, so only the thin gauges share a column.
   const gauges = blocks.filter(
-    (b): b is Extract<LuaBlock, { kind: 'gauge' }> => b.kind === 'gauge' && !b.bar,
+    (b): b is Extract<LuaBlock, { kind: 'gauge' }> =>
+      b.kind === 'gauge' && !b.bar && b.marks === undefined,
   );
   if (gauges.every((b) => (b.show ?? 'percent') === 'percent')) return null;
   const longest = Math.max(0, ...gauges.map((b) => [...gaugeWords(b)].length));

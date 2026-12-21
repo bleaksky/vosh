@@ -22,6 +22,9 @@ use crate::values::gmcp::{
 pub enum Kind {
     /// A number with a max, such as health.
     Gauge,
+    /// A number that counts down to 0 against a total, such as the
+    /// experience to your next level, so a bar drains as it nears 0.
+    Remaining,
     /// A whole number.
     Num,
     /// A percent, 0 to 100.
@@ -64,6 +67,8 @@ pub enum FormatId {
     Pct,
     PctGame,
     Bar,
+    Spark,
+    Glyph,
     Game,
     Word,
     Ampm,
@@ -96,11 +101,21 @@ impl Kind {
                 F::Pct,
                 F::PctGame,
                 F::Bar,
+                F::Spark,
                 F::Grouped,
                 F::Short,
                 F::Thousands,
             ],
             Kind::Num => &[F::Value, F::Grouped, F::Short, F::Thousands],
+            Kind::Remaining => &[
+                F::Value,
+                F::Grouped,
+                F::Short,
+                F::Thousands,
+                F::Max,
+                F::Pct,
+                F::Bar,
+            ],
             Kind::Pct => &[F::Value, F::Pct, F::Bar],
             Kind::TankPct => &[F::Value, F::Pct, F::Bar, F::Game],
             Kind::Text | Kind::Raw => &[F::Value, F::Trunc],
@@ -108,7 +123,7 @@ impl Kind {
             Kind::Count => &[F::Count, F::Names],
             Kind::Position => &[F::Value, F::Word, F::Game],
             Kind::Lang | Kind::Exits | Kind::Level | Kind::Slot => &[F::Value, F::Game],
-            Kind::Moon => &[F::Value, F::Game, F::Word, F::Name],
+            Kind::Moon => &[F::Value, F::Game, F::Word, F::Name, F::Glyph],
             Kind::Hour => &[F::Value, F::Word, F::Ampm],
             Kind::Temp => &[F::Value, F::Unit],
             Kind::Seconds => &[F::Value, F::Unit, F::Since, F::Bar],
@@ -604,12 +619,12 @@ pub static CATALOG: &[Entry] = &[
     Entry {
         name: "tnl",
         label: "To next level",
-        kind: Kind::Num,
+        kind: Kind::Remaining,
         group: Group::Worth,
-        // Char.Worth tnl
+        // Char.Worth tnl tnl_total
         package: Some(CHAR_WORTH),
         codes: &["%X"],
-        sample: "1250",
+        sample: "4928/19710",
         search: &["tnl", "xp", "experience"],
         ..BASE
     },

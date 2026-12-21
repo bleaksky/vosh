@@ -204,8 +204,10 @@ fn char_stats_carries_the_score_sheet() {
     assert_eq!(stats["str"], json!({"cur":22,"perm":20,"max":23,"over":1}));
     assert_eq!(stats["luck"], json!({"bar":4,"of":6}));
     assert_eq!(stats["hitroll_pct"], 90);
-    assert_eq!(stats["ac"]["blunt"], -280);
-    assert_eq!(stats["ac_pct"]["magic"], 94);
+    assert_eq!(stats["ac"]["blunt"], -905);
+    assert_eq!(stats["ac_pct"]["magic"], 75);
+    assert_eq!(stats["ac_hit"]["slash"], -460);
+    assert_eq!(stats["ac_soak"]["slash"], 41);
     assert_eq!(stats["saves"]["breath"], 2);
 }
 

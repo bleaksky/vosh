@@ -2,31 +2,31 @@ import type { UiConfig } from '../../ipc/uiConfig';
 import type { UpdateConfig } from '../useSettingsAutoSave';
 import { Row, Segmented, type SegmentedOption } from '../../ui';
 
-// In a fight and Attack lines, the two rows under Collapse repeated
-// lines on Appearance, Terminal text. In a fight says whether the lines
-// that arrive while the game names your opponent collapse, and starts on
-// Collapse. Attack lines says whether each hit and miss does, and starts
-// on Show every line, so a count never hides how many hits landed. The
-// session shows every attack line while In a fight shows every line, so
-// Attack lines waits then and says why. Both rows show while Collapse
-// repeated lines is on, and a link to either shows them while it is off,
-// waiting, so search lands on them.
+// In a fight and Attack lines, the two rows under Show repeated lines
+// once on Text, Terminal text. In a fight says whether the lines that
+// come while the game names your opponent show once, and starts on Show
+// once. Attack lines says whether each hit and miss does, and starts on
+// Show each line, so a count never hides how many hits landed. The
+// session shows each attack line while In a fight shows each line, so
+// Attack lines waits then and says why. Both rows show while Show
+// repeated lines once is on, and a link to either shows them while it
+// is off, waiting, so search lands on them.
 
 type CollapseChoice = 'collapse' | 'every';
 
 const CHOICES: readonly SegmentedOption<CollapseChoice>[] = [
-  { value: 'collapse', label: 'Collapse' },
-  { value: 'every', label: 'Show every line' },
+  { value: 'collapse', label: 'Show once' },
+  { value: 'every', label: 'Show each line' },
 ];
 
 const WAITING = CHOICES.map((choice) => ({ ...choice, disabled: true }));
 
-/** What a row says while Collapse repeated lines is off. */
-const OFF = 'Turn on Collapse repeated lines to choose.';
+/** What a row says while Show repeated lines once is off. */
+const OFF = 'Turn on Show repeated lines once to choose.';
 
-const FIGHTS = 'Every line that arrives while you are fighting.';
-const ATTACKS = 'Each hit and miss the game shows you, in a fight or not.';
-const ATTACKS_WAIT = 'Attack lines show every line while In a fight does.';
+const FIGHTS = 'Each line that comes while you fight.';
+const ATTACKS = 'Each hit and miss that the game shows you, in a fight or not.';
+const ATTACKS_WAIT = 'Attack lines show each line while In a fight does.';
 
 const choiceOf = (on: boolean): CollapseChoice => (on ? 'collapse' : 'every');
 

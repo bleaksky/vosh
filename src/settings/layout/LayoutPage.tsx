@@ -5,7 +5,6 @@ import { PANEL_WIDTH_MAX, panelWidthFloor } from '../../panel/paneLayout';
 import { statusFollows } from '../../panel/vitalsView';
 import { ariaKeyshortcuts, isMacPlatform, shortcutKeys, shortcutLabel } from '../../lib/shortcuts';
 import { profileDisplayName } from '../../lib/characterProfiles';
-import { possessive } from '../../lib/text';
 import {
   AFFECTS_HOURS_MAX,
   AFFECTS_MARKERS,
@@ -35,6 +34,7 @@ import { TickCountRow } from './TickCountRow';
 import { StatusStyleRow } from './StatusStyleRow';
 import { STATUS_STYLE_OPTIONS } from './statusStyleLabels';
 import { PanelSideRow } from './PanelSideRow';
+import { GroupStyleRow } from './GroupStyleRow';
 import { StatsStyleRow } from './StatsStyleRow';
 import { TickTimeStyleRow } from './TickTimeStyleRow';
 import { VitalsGallery } from './VitalsGallery';
@@ -58,10 +58,10 @@ import {
 // profile's pane layout through the panel layout store, so the main
 // window follows at once. What each character keeps, its panes and
 // tracked affects, stays in Characters, which the last Panel row opens.
-// Affects, Split terminal, and Status line save with the rest of the
-// config. Each profile keeps its own, but they say how a pane draws, not
-// what a character tracks, so they sit here beside the Tick counts rows
-// that work the same way. Vitals has a tab of its own, which draws
+// Status line and Split terminal save with the rest of the config. The
+// Panes page (PanesPage below) holds how the Affects and Stats panes
+// show. Each profile keeps its own, but they say how a pane shows, not
+// what a character tracks. Vitals has a page of its own, which draws
 // VitalsSection and Edit the vitals.
 
 // The keycaps read the shortcut table the menu bar and the palette
@@ -89,14 +89,14 @@ export function LayoutPage({ config, setConfig, onError, navigate }: SettingsPag
   const mac = isMacPlatform();
   const profile = useActiveProfile();
   const layout = usePanelLayout();
-  const owner = profile === null ? null : possessive(profileDisplayName(profile));
+  const name = profile === null ? null : profileDisplayName(profile);
   // The narrowest panel the main window draws here. On Windows and
   // Linux the title band's window controls need it wider.
   const panelFloor = panelWidthFloor(mac);
 
   return (
     <>
-      <Section id="panel" title={owner === null ? 'Panel' : `${owner} panel`}>
+      <Section id="panel" title={name === null ? 'Panel' : `Panel for ${name}`}>
         <Row
           label="Show the panel"
           description="When you hide it, your vitals move to the status line."
@@ -116,7 +116,11 @@ export function LayoutPage({ config, setConfig, onError, navigate }: SettingsPag
             />
           </span>
         </Row>
-        <Row label="Width" description="You can also drag the panel's edge." anchor="panel-width">
+        <Row
+          label="Width"
+          description="You can also drag the edge of the panel."
+          anchor="panel-width"
+        >
           <NumberField
             value={Math.max(panelFloor, panelWidthOf(layout))}
             disabled={layout === null}
@@ -130,11 +134,11 @@ export function LayoutPage({ config, setConfig, onError, navigate }: SettingsPag
         </Row>
         <PanelSideRow config={config} setConfig={setConfig} onError={onError} />
         <LinkRow
-          label="Panes and tracked affects"
+          label="Panes and the affects you track"
           description={
-            owner === null
+            name === null
               ? 'Vosh saves these for each character. Open Characters to change them.'
-              : `Vosh saves these for each character. Open Characters to change ${owner}.`
+              : `Vosh saves these for each character. Open Characters to change them for ${name}.`
           }
           anchor="panes"
           onClick={() =>
@@ -147,11 +151,7 @@ export function LayoutPage({ config, setConfig, onError, navigate }: SettingsPag
         />
       </Section>
 
-      {config && <AffectsSection config={config} update={update} />}
-
-      <Section id="stats" title="Stats" help={{ topic: 'shape.stats', subject: 'the stats pane' }}>
-        <StatsStyleRow config={config} setConfig={setConfig} onError={onError} />
-      </Section>
+      <StatusLineSection config={config} setConfig={setConfig} onError={onError} />
 
       {config && (
         <Section id="split" title="Split terminal">
@@ -177,8 +177,28 @@ export function LayoutPage({ config, setConfig, onError, navigate }: SettingsPag
           </Row>
         </Section>
       )}
+    </>
+  );
+}
 
-      <StatusLineSection config={config} setConfig={setConfig} onError={onError} />
+/** Settings, Panes: how the Affects pane and the Stats pane show. */
+export function PanesPage({ config, setConfig, onError }: SettingsPageProps) {
+  const { update } = useSettingsAutoSave(setConfig, onError);
+  return (
+    <>
+      {config && <AffectsSection config={config} update={update} />}
+
+      <Section
+        id="group"
+        title="Group"
+        help={{ topic: 'shape.group-affects', subject: 'the group pane' }}
+      >
+        <GroupStyleRow config={config} setConfig={setConfig} onError={onError} />
+      </Section>
+
+      <Section id="stats" title="Stats" help={{ topic: 'shape.stats', subject: 'the stats pane' }}>
+        <StatsStyleRow config={config} setConfig={setConfig} onError={onError} />
+      </Section>
     </>
   );
 }
@@ -259,7 +279,7 @@ export function AffectsSection({
     >
       <Row
         label="Style"
-        description="Timers first keeps your slots, Countdown sorts by hours left, Grouped chips puts what to recast first, and Draining chips colors only the hours a chip has left."
+        description="Timers first keeps your slots. Countdown sorts by the hours left. Grouped chips puts what to cast again first. Draining chips colors only the hours that are left. Dashes and Dotted tails sort as Countdown does and show the time that is left as dashes or a dotted tail."
         anchor="affects-style"
       >
         <Select
@@ -272,8 +292,8 @@ export function AffectsSection({
         label="Marker"
         description={
           chips
-            ? `${chipsName} show the state on each chip, so they draw no marker.`
-            : 'It sits beside each affect you track, and its color shows whether the affect is up, running out, or missing.'
+            ? `${chipsName} show the state on each chip, so they show no marker.`
+            : 'It is next to each affect you track. Its color shows if the affect is up, low or missing.'
         }
         anchor="affects-marker"
       >
@@ -284,11 +304,11 @@ export function AffectsSection({
         />
       </Row>
       <Row
-        label="Tint what to recast"
+        label="Color the affects to cast again"
         description={
           chips
-            ? `${chipsName} always mark what to recast.`
-            : 'A missing affect sits on a red wash, and one about to drop sits on yellow or red.'
+            ? `${chipsName} always mark what to cast again.`
+            : 'A missing affect has a red background. An affect that is almost gone has a yellow or red background.'
         }
         anchor="affects-tint"
       >
@@ -299,8 +319,8 @@ export function AffectsSection({
         />
       </Row>
       <Row
-        label="Running out at"
-        description="With this many hours or fewer an affect's hours turn yellow, and one you track counts as running out."
+        label="Low at"
+        description="At this many hours or fewer, the hours of an affect turn yellow. An affect you track then counts as low."
         anchor="affects-running-out"
       >
         <NumberField
@@ -320,8 +340,8 @@ export function AffectsSection({
         />
       </Row>
       <Row
-        label="Almost gone at"
-        description="With this many hours or fewer the hours turn bold red. The game's own affects bar turns red at 1."
+        label="Very low at"
+        description="At this many hours or fewer, the hours turn bold red. The affects bar of the game turns red at 1."
         anchor="affects-almost-gone"
       >
         <NumberField
@@ -343,12 +363,12 @@ const PLACES: readonly SegmentedOption<VitalsPlace>[] = [
 ];
 
 /** Your vitals. The Style gallery draws each style with your numbers
- *  and picks one, and Show your vitals in moves them to the status line.
+ *  and picks one, and Where moves them to the status line.
  *  Each default is the panel you had before these rows, so nothing
  *  changes until you pick something, except the pinned switch. It starts
  *  on and drops the vitals while your prompt is pinned above the command
  *  line, which usually shows them, and you can turn it off. What every
- *  style shares sits under Edit the vitals below it. The Vitals tab
+ *  style shares sits under What shows and Color below it. The Vitals tab
  *  draws it (VitalsPage.tsx), and it stays here beside its test. */
 export function VitalsSection({
   config,
@@ -360,46 +380,50 @@ export function VitalsSection({
   const style = shownStyle(config);
   const text = style === 'text';
   return (
-    <Section id="vitals" title="Style">
-      <VitalsGallery config={config} onPick={update} />
-      <Row
-        label="Show your vitals in"
-        description="Status line moves them under the terminal, where the status line's own style draws them, and the panes take the footer's room."
-        anchor="place"
-      >
-        <Segmented
-          options={PLACES}
-          value={config.vitals_place}
-          onChange={(place) => update({ vitals_place: place, ...statusFollows(style, place) })}
-        />
-      </Row>
-      {config.vitals_place === 'status' && (
+    <>
+      <Section id="vitals" title="Style">
+        <VitalsGallery config={config} onPick={update} />
+      </Section>
+      <Section id="where" title="Where">
         <Row
-          label="Status line style"
-          description="How the status line draws your vitals. Picking Classic or Inset in the gallery sets it too."
-          anchor="status-style"
+          label="Show your vitals in"
+          description="Status line moves them under the terminal, in the style of the status line. The panes then use the room of the footer."
+          anchor="place"
         >
-          <Select
-            options={STATUS_STYLE_OPTIONS}
-            value={config.status_style}
-            onChange={(value) => update({ status_style: normalizeStatusStyle(value) })}
+          <Segmented
+            options={PLACES}
+            value={config.vitals_place}
+            onChange={(place) => update({ vitals_place: place, ...statusFollows(style, place) })}
           />
         </Row>
-      )}
-      <Row
-        label="Hide vitals while your prompt is pinned"
-        description={
-          text
-            ? 'While your prompt is pinned, only the rows of your text that read your fight stay, and the panes take the rest. Turn it off if your prompt leaves your vitals out.'
-            : 'While your prompt is pinned, the panes take their room, and your opponent keeps its row in a fight. Turn it off if your prompt leaves your vitals out.'
-        }
-        anchor="hide-pinned"
-      >
-        <Toggle
-          checked={config.vitals_hide_when_pinned}
-          onChange={(on) => update({ vitals_hide_when_pinned: on })}
-        />
-      </Row>
-    </Section>
+        {config.vitals_place === 'status' && (
+          <Row
+            label="Status line style"
+            description="How the status line shows your vitals. When you pick Classic or Inset in the gallery, this changes too."
+            anchor="status-style"
+          >
+            <Select
+              options={STATUS_STYLE_OPTIONS}
+              value={config.status_style}
+              onChange={(value) => update({ status_style: normalizeStatusStyle(value) })}
+            />
+          </Row>
+        )}
+        <Row
+          label="Hide vitals while your prompt is pinned"
+          description={
+            text
+              ? 'While your prompt is pinned, only the rows of your text that show your fight stay, and the panes use the rest. Turn this off if your prompt does not show your vitals.'
+              : 'The panes use their room, and your opponent keeps its row in a fight. Turn this off if your prompt does not show your vitals.'
+          }
+          anchor="hide-pinned"
+        >
+          <Toggle
+            checked={config.vitals_hide_when_pinned}
+            onChange={(on) => update({ vitals_hide_when_pinned: on })}
+          />
+        </Row>
+      </Section>
+    </>
   );
 }

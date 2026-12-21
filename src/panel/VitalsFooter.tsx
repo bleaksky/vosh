@@ -10,6 +10,8 @@ import {
 import { readPanelFace, readPanelGameFace, textWidth, usePanelFaceVersion } from './panelFace';
 import type { Vital, VitalsOptions } from '../ipc/uiConfigVitals';
 import { useCombat, useFight, type CombatOpponent, type Fight } from '../stores/gmcp/combatStore';
+import { useFightRounds } from '../stores/gmcp/roundsStore';
+import { VitalsFightChart } from './VitalsFightChart';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
 import {
   useVitals,
@@ -114,6 +116,7 @@ export function VitalsFooter({
   const vitals = useVitals();
   const combat = useCombat();
   const fight = useFight();
+  const rounds = useFightRounds();
   const history = useVitalsHistory();
   const options = useVitalsOptions();
   const theme = useActiveTheme();
@@ -142,6 +145,8 @@ export function VitalsFooter({
       : shownRows(vitals, vitalsOn(options.order, options.off), options);
   // Gauges and Pips measure your opponent's health with your values.
   const foe = combat && !options.off.includes('opponent') ? combat : null;
+  // The fight chart takes your opponent out of the style's own rows.
+  const chart = options.fight === 'chart' && foe !== null && style !== 'text' ? foe : null;
   const inks = inksByFill(picked, rows, options.by_fill, palette, themeTokens(theme));
   const fillOf = (vital: Vital) => rows.find((row) => row.key === vital)?.pct ?? null;
   const hits = useVitalsHits(
@@ -167,13 +172,22 @@ export function VitalsFooter({
     textWidth(text, `${weight} ${px}px ${face}`, faceVersion);
   const measureGame: MeasureText = (text, px, weight) =>
     textWidth(text, `${weight} ${px}px ${gameFace}`, faceVersion);
-  const fit = vitalsFitOf(style, width, size, rows, foe, options.values, measure, measureGame);
+  const fit = vitalsFitOf(
+    style,
+    width,
+    size,
+    rows,
+    chart ? null : foe,
+    options.values,
+    measure,
+    measureGame,
+  );
 
-  return (
+  const block = (
     <VitalsBlock
       sectionRef={sectionRef}
       vitals={vitals}
-      combat={combat}
+      combat={chart ? null : combat}
       fight={fight}
       history={history}
       fit={fit}
@@ -183,6 +197,19 @@ export function VitalsFooter({
       flame={flame}
       opponentOnly={opponentOnly}
     />
+  );
+  if (chart === null) return block;
+  const drawn = <VitalsFightChart combat={chart} rounds={rounds?.rounds ?? []} />;
+  return options.opponent === 'bottom' ? (
+    <>
+      {block}
+      {drawn}
+    </>
+  ) : (
+    <>
+      {drawn}
+      {block}
+    </>
   );
 }
 

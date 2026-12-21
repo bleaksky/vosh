@@ -17,6 +17,10 @@ import {
 } from './vitalsDrawnFit';
 import type { DrawnFit } from './vitalsFit';
 import { VitalsLadders } from './VitalsLadders';
+import { VitalsSlats } from './VitalsSlats';
+import { slatsHeight } from './vitalsSlatsFit';
+import { VitalsTicks } from './VitalsTicks';
+import { DASHES_MARK, ticksHeight, TICKS_MARK } from './vitalsTicksFit';
 import { marksHeight } from './vitalsMarksFit';
 import { VitalsOrbs } from './VitalsOrbs';
 import { VitalsRings } from './VitalsRings';
@@ -71,6 +75,12 @@ export function DrawnSection({
       height = marksHeight(size, mine);
       under = fit.fit === 'under';
       break;
+    case 'ticks':
+    case 'dashes':
+      body = <VitalsTicks {...props} kind={fit.style} />;
+      height = ticksHeight(size, mine, fit.style === 'ticks' ? TICKS_MARK : DASHES_MARK);
+      under = true;
+      break;
     case 'traces':
       body = <VitalsTraces {...props} history={history} fight={fight} fit={fit.fit} />;
       height = tracesHeight(size, mine);
@@ -85,6 +95,11 @@ export function DrawnSection({
       body = <VitalsBlocks {...props} fit={fit.fit} glyphs={glyphs} />;
       height = marksHeight(size, mine);
       under = fit.fit === 'under';
+      break;
+    case 'slats':
+      body = <VitalsSlats {...props} values={values} />;
+      height = slatsHeight(size);
+      cols = true;
       break;
     case 'dials':
       body = <VitalsDials {...props} values={values} fit={fit.fit} />;

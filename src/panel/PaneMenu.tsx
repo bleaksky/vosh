@@ -16,11 +16,12 @@ import {
   type ChatColors,
 } from './chat/chatColors';
 import { setAffectsDisplay } from '../ipc/affects';
-import { setStatsStyle } from '../ipc/stats';
+import { setGroupStyle, setStatsStyle } from '../ipc/stats';
 import { profilesList } from '../ipc/profiles';
 import { resetChatColors, setChatColor } from '../ipc/uiConfig';
 import { useAffectsDisplay } from '../stores/config/affectsDisplayStore';
 import { useChatColors } from '../stores/config/chatColorsStore';
+import { useGroupStyle } from '../stores/config/groupStyleStore';
 import { useStatsStyle } from '../stores/config/statsStyleStore';
 import { usePlayPalette } from '../theme/fitGameColors';
 import type { XtermPalette } from '../theme/themes';
@@ -28,16 +29,18 @@ import { LUA_PANE, type PaneLeaf } from './paneLayout';
 import { openSettingsTab } from '../lib/settingsLink';
 import { formatSettingsTarget } from '../lib/settingsNav';
 import { MenuItem, MenuSeparator, MenuSurface, type MenuCloseReason } from '../ui/MenuSurface';
-import { closeWithUndo, returnToCommandLine, toggleFold } from './paneActions';
+import { closeWithUndo, returnToCommandLine, toggleFold, updateLeafProps } from './paneActions';
 import { submenuAt } from '../ui/menuPlacement';
 import { CheckIcon, ChevronRightIcon } from '../ui/icons';
+import { groupStyleChoices } from './group/groupView';
 import { statsStyleChoices } from './stats/statsView';
 import { paneLabel } from './paneTypes';
 import { enterArrangeMode } from './arrange/arrangeActions';
 
 // The more menu on every pane header: Fold the pane or Unfold the pane, then
 // Arrange panes, which turns on arrange mode to move, add and put away
-// panes, then what the pane itself offers, and Close the pane, which a
+// panes, then Glow and Scan lines, each a check the pane keeps in its
+// props, then what the pane itself offers, and Close the pane, which a
 // toast can undo.
 // The Affects pane adds Style and Marker, each a submenu with a check
 // on the current pick, Change when affects warn, which opens Settings
@@ -73,6 +76,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
   const chanRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
   const display = useAffectsDisplay();
   const statsStyle = useStatsStyle();
+  const groupStyle = useGroupStyle();
   const chatColors = useChatColors();
   const palette = usePlayPalette();
   const menuId = `pane-menu-${leaf.id}`;
@@ -138,7 +142,11 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
           ? choices(statsStyleChoices(statsStyle), (style) => {
               void setStatsStyle(style).catch(() => undefined);
             })
-          : choices(affectsStyleChoices(display), (style) => pickDisplay({ style })),
+          : leaf.pane === 'group'
+            ? choices(groupStyleChoices(groupStyle), (style) => {
+                void setGroupStyle(style).catch(() => undefined);
+              })
+            : choices(affectsStyleChoices(display), (style) => pickDisplay({ style })),
     },
     marker: {
       label: 'Marker',
@@ -281,7 +289,28 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
         >
           Arrange panes
         </MenuItem>
-        {leaf.pane === 'stats' && (
+        <MenuSeparator />
+        {(
+          [
+            ['glow', 'Glow'],
+            ['scan', 'Scan lines'],
+          ] as const
+        ).map(([prop, label]) => {
+          const on = leaf.props[prop] === 'on';
+          return (
+            <MenuItem
+              key={prop}
+              checked={on}
+              trailing={on ? <CheckIcon className="menu-check" /> : null}
+              onHover={closeSub}
+              onFocus={closeSub}
+              onSelect={run(() => updateLeafProps(leaf.id, { [prop]: on ? '' : 'on' }))}
+            >
+              {label}
+            </MenuItem>
+          );
+        })}
+        {(leaf.pane === 'stats' || leaf.pane === 'group') && (
           <>
             <MenuSeparator />
             {submenuRow('style', false)}
@@ -298,7 +327,7 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
               onSelect={run(() =>
                 openSettingsTab(
                   formatSettingsTarget({
-                    group: 'layout',
+                    group: 'panes',
                     section: 'affects',
                     anchor: 'affects-running-out',
                   }),

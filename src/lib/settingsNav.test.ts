@@ -11,8 +11,8 @@ import {
 } from './settingsNav';
 
 describe('resolveSettingsTarget', () => {
-  it('reads a bare group in every one of the eleven', () => {
-    expect(SETTINGS_GROUPS).toHaveLength(11);
+  it('reads a bare group in every one of the fourteen', () => {
+    expect(SETTINGS_GROUPS).toHaveLength(14);
     for (const { id } of SETTINGS_GROUPS) expect(resolveSettingsTarget(id)).toEqual({ group: id });
   });
 
@@ -21,8 +21,8 @@ describe('resolveSettingsTarget', () => {
       group: 'automation',
       section: 'macros',
     });
-    expect(resolveSettingsTarget('appearance:text#line-height')).toEqual({
-      group: 'appearance',
+    expect(resolveSettingsTarget('text:text#line-height')).toEqual({
+      group: 'text',
       section: 'text',
       anchor: 'line-height',
     });
@@ -47,22 +47,70 @@ describe('resolveSettingsTarget', () => {
       section: 'timers',
       anchor: 'tick',
     });
-    expect(resolveSettingsTarget('  Appearance:THEME ')).toEqual({
-      group: 'appearance',
-      section: 'theme',
+    expect(resolveSettingsTarget('  Theme:COLORS ')).toEqual({
+      group: 'theme',
+      section: 'colors',
     });
   });
 
   it('keeps a section and an anchor as written', () => {
+    expect(resolveSettingsTarget('sent:speed#paste-delay')).toEqual({
+      group: 'sent',
+      section: 'speed',
+      anchor: 'paste-delay',
+    });
+    expect(resolveSettingsTarget('command-line:cursor#caret')).toEqual({
+      group: 'command-line',
+      section: 'cursor',
+      anchor: 'caret',
+    });
+  });
+
+  it('opens the new place of a row that moved in 0.99.6', () => {
     expect(resolveSettingsTarget('input:advanced#paste-delay')).toEqual({
-      group: 'input',
-      section: 'advanced',
+      group: 'sent',
+      section: 'speed',
       anchor: 'paste-delay',
     });
     expect(resolveSettingsTarget('input:command-line#caret')).toEqual({
-      group: 'input',
-      section: 'command-line',
+      group: 'command-line',
       anchor: 'caret',
+    });
+    expect(resolveSettingsTarget('input:sent#mark-color')).toEqual({
+      group: 'sent',
+      anchor: 'mark-color',
+    });
+    expect(resolveSettingsTarget('input:writing')).toEqual({
+      group: 'command-line',
+      section: 'writing',
+    });
+    expect(resolveSettingsTarget('appearance:text#line-height')).toEqual({
+      group: 'text',
+      section: 'text',
+      anchor: 'line-height',
+    });
+    expect(resolveSettingsTarget('appearance:text#theme-colors')).toEqual({
+      group: 'theme',
+      section: 'colors',
+      anchor: 'theme-colors',
+    });
+    expect(resolveSettingsTarget('appearance:advanced#font-stack')).toEqual({
+      group: 'text',
+      section: 'text',
+      anchor: 'font-stack',
+    });
+    expect(resolveSettingsTarget('appearance')).toEqual({ group: 'theme' });
+    expect(resolveSettingsTarget('input')).toEqual({ group: 'command-line' });
+    expect(resolveSettingsTarget('layout:affects#affects-running-out')).toEqual({
+      group: 'panes',
+      section: 'affects',
+      anchor: 'affects-running-out',
+    });
+    // A row that stayed on Layout stays.
+    expect(resolveSettingsTarget('layout:split#divider-color')).toEqual({
+      group: 'layout',
+      section: 'split',
+      anchor: 'divider-color',
     });
   });
 
@@ -71,7 +119,7 @@ describe('resolveSettingsTarget', () => {
       group: 'characters',
       anchor: 'tracked',
     });
-    expect(resolveSettingsTarget('input:#')).toEqual({ group: 'input' });
+    expect(resolveSettingsTarget('sent:#')).toEqual({ group: 'sent' });
   });
 
   it('opens General on anything it cannot read', () => {
@@ -161,7 +209,7 @@ describe('formatSettingsTarget', () => {
 
 describe('settingsScrollIds', () => {
   it('scrolls to the anchor first, then a section that names a place', () => {
-    expect(settingsScrollIds({ group: 'appearance', section: 'text', anchor: 'size' })).toEqual([
+    expect(settingsScrollIds({ group: 'text', section: 'text', anchor: 'size' })).toEqual([
       'size',
       'text',
     ]);

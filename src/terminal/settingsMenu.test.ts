@@ -29,17 +29,20 @@ const PINNED = new Set<string>([
 ]);
 
 describe('the Settings list in the terminal menu', () => {
-  it('lists the four Automation lists, the eleven pages, then Help', () => {
+  it('lists the four Automation lists, the fourteen pages, then Help', () => {
     expect(SETTINGS_MENU.map((group) => group.map((row) => row.label))).toEqual([
       ['Triggers', 'Aliases', 'Macros', 'Timers'],
       [
         'General',
-        'Appearance',
+        'Theme',
+        'Text',
         'Accessibility',
         'Layout',
+        'Panes',
         'Vitals',
         'Prompt',
-        'Input',
+        'Command line',
+        'Sent commands',
         'Automation',
         'Scripts',
         'Logs',

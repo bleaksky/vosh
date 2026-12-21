@@ -67,6 +67,7 @@ command native_surface_set_echo_band(color?)
 command native_surface_set_font(family, size)
 command native_surface_set_prompt_bands(on, session?)
 command native_surface_set_prompt_reach(px)
+command native_surface_set_text_glow(strength)
 command native_surface_set_theme(background, foreground, selection, ansi)
 command native_surface_set_tokens(divider?, selection?, selectionText?, findMatch?, currentMatch?, link?, scrollbar?, selrow?, appearance?)
 command native_surface_wheel(deltaY, smooth?)
@@ -187,6 +188,7 @@ command ui_reset_chat_colors(profile?)
 command ui_set_affects_display(style?, marker?, tint?, runningOut?, almostGone?, profile?)
 command ui_set_chat_color(channel, color?, profile?)
 command ui_set_fields(fields, profile?)
+command ui_set_group_style(style, profile?)
 command ui_set_stats_style(style, profile?)
 command ui_set_theme(theme, lightTheme?, darkTheme?, dayTheme?, nightTheme?, profile?)
 command updater_check()
@@ -248,6 +250,7 @@ event vosh://flush-pending-writes app heard
 event vosh://font-changed page heard
 event vosh://game-time-changed app page heard
 event vosh://get-started-open app heard
+event vosh://group-style-changed app page heard
 event vosh://groups-changed app heard
 event vosh://help-find app heard
 event vosh://help-goto page heard
@@ -270,6 +273,7 @@ event vosh://native-scroll app heard
 event vosh://pane-layout-changed app heard
 event vosh://panel-side-changed app page heard
 event vosh://paste-line-delay-changed page heard
+event vosh://phosphor-look-changed page heard
 event vosh://plugins-changed app heard
 event vosh://preset-edits-changed app heard
 event vosh://presets-changed app heard

@@ -10,6 +10,8 @@ import type { PaneLeaf } from '../paneLayout';
 import { FakeDocument, FakeElement } from '../../test/fakeDom';
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { LuaButtons, LuaPane as LuaPaneLeaf, LuaPaneView } from './LuaPane';
+import { chartPaths } from './chartPaths';
+import { pixelGlyphs } from '../../ui/pixelGlyphs';
 
 // The stores behind the header and its menu reach the Tauri bridge when
 // they start. The view draws from plain values and never calls it.
@@ -446,5 +448,43 @@ describe('LuaPane', () => {
     session.rows = [plugin({ on: false })];
     await mount(leaf);
     expect(updateLeafProps).not.toHaveBeenCalled();
+  });
+});
+
+describe('marks, charts and digits in a Lua pane', () => {
+  it('draws a gauge with ticks or dashes in the meter place, with its percent', () => {
+    const html = body(
+      draw(
+        weather([
+          { kind: 'gauge', label: 'Hp', value: 3, max: 4, marks: 'ticks' },
+          { kind: 'gauge', label: 'Mp', value: 1, max: 4, marks: 'dashes', color: '#3b6fd4' },
+        ]),
+      ),
+    );
+    expect(html).toContain('<span class="vitals-ticks">');
+    expect(html).toContain('class="pane-lua-marks" style="--marks-ink:#3b6fd4"');
+    expect(html.match(/class="vitals-dash[ "]/g)?.length).toBeGreaterThan(0);
+    expect(html).toContain('<span class="pane-member-pct">75%</span>');
+    expect(html).toContain('<span class="pane-member-pct">25%</span>');
+    expect(html).not.toContain('pane-member-meter');
+  });
+
+  it('draws a chart as a line over a dithered area', () => {
+    const html = body(
+      draw(weather([{ kind: 'chart', label: 'Health', values: [100, 50, 75], max: 100 }])),
+    );
+    expect(html).toContain('<span class="pane-row-name">Health</span>');
+    expect(html).toContain('class="vitals-trace-dither"');
+    expect(html).toContain('class="pane-lua-chart-line" d="M0 1 L50 20.5 L100 10.75"');
+    expect(chartPaths([], 100)).toEqual({ line: '', area: '' });
+    expect(chartPaths([20], 40).line).toBe('M0 20.5 L100 20.5');
+  });
+
+  it('draws digits in large pixels that read as the number', () => {
+    const html = body(draw(weather([{ kind: 'digits', label: 'Tick', value: 42, color: 2 }])));
+    expect(html).toContain('role="img" aria-label="42"');
+    expect(html.match(/class="pixel-glyph"/g)).toHaveLength(2);
+    expect(pixelGlyphs('1')[0].filter(Boolean)).toHaveLength(8);
+    expect(pixelGlyphs('8s')).toHaveLength(1);
   });
 });

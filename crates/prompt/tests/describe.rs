@@ -103,7 +103,14 @@ fn the_hp_value_reads_as_health_with_its_own_codes_and_inherited_italic() {
     assert!(hp.by_value && hp.shows);
     assert_eq!(
         segments(hp),
-        ["1020", "1020/1020", "100%", "Game percent, no sign", "Bar"]
+        [
+            "1020",
+            "1020/1020",
+            "100%",
+            "Game percent, no sign",
+            "Bar",
+            "Recent past"
+        ]
     );
     // The percent after it is By value, and Show as adds the percent with
     // no sign it shows now.
@@ -125,6 +132,7 @@ fn the_hp_value_reads_as_health_with_its_own_codes_and_inherited_italic() {
             "100%",
             "Game percent, no sign",
             "Bar",
+            "Recent past",
             "100"
         ]
     );
@@ -300,7 +308,8 @@ fn a_max_alone_shows_as_its_gauge_in_the_form_max() {
             "1020",
             "100%",
             "Game percent, no sign",
-            "Bar"
+            "Bar",
+            "Recent past"
         ],
         "Show as keeps the form it shows now"
     );
@@ -326,6 +335,7 @@ fn the_picker_offers_every_form_with_a_live_sample() {
             // each side, and Classic keeps four cells for its percent.
             ("Inset", " 1020/1020 ".to_string()),
             ("Classic", "100% ━━━━━━━━━━ 1020/1020".to_string()),
+            ("Recent past", "▁▁▁▁▁▁▁▁▁▁▁▁▁█".to_string()),
         ]
     );
     // Gold, a number, groups its thousands, shortens, and reads in
@@ -464,7 +474,14 @@ fn show_as_marks_current_and_max_and_percent_once_you_choose_them() {
     assert_eq!(mana.format, Some(FormatName::CurMax));
     assert_eq!(
         segments(&mana),
-        ["800", "800/800", "100%", "Game percent, no sign", "Bar"]
+        [
+            "800",
+            "800/800",
+            "100%",
+            "Game percent, no sign",
+            "Bar",
+            "Recent past"
+        ]
     );
 
     // Then as Percent, with no fifth segment for a percent with no sign.
@@ -473,7 +490,14 @@ fn show_as_marks_current_and_max_and_percent_once_you_choose_them() {
     assert_eq!(mana.format, Some(FormatName::Percent));
     assert_eq!(
         segments(&mana),
-        ["800", "800/800", "100%", "Game percent, no sign", "Bar"]
+        [
+            "800",
+            "800/800",
+            "100%",
+            "Game percent, no sign",
+            "Bar",
+            "Recent past"
+        ]
     );
 
     // Health as Percent, with the label text hp right after its sign.
@@ -482,7 +506,14 @@ fn show_as_marks_current_and_max_and_percent_once_you_choose_them() {
     assert_eq!(health.format, Some(FormatName::Percent));
     assert_eq!(
         segments(&health),
-        ["1020", "1020/1020", "100%", "Game percent, no sign", "Bar"]
+        [
+            "1020",
+            "1020/1020",
+            "100%",
+            "Game percent, no sign",
+            "Bar",
+            "Recent past"
+        ]
     );
 }
 
@@ -535,7 +566,14 @@ fn the_game_percent_reads_as_its_own_form_with_the_cut_percent() {
     assert_eq!(hp.format, Some(FormatName::PctGame));
     assert_eq!(
         segments(hp),
-        ["1020", "1020/1020", "100%", "Game percent, no sign", "Bar"]
+        [
+            "1020",
+            "1020/1020",
+            "100%",
+            "Game percent, no sign",
+            "Bar",
+            "Recent past"
+        ]
     );
     // Its sign stays text of its own, so it keeps its own color.
     let sign = piece(&described.pieces, "%{c:hp:steps}%%");

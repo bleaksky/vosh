@@ -20,3 +20,16 @@
   font-display: block;
   src: url('/fonts/JetBrainsMonoNerdFont-Bold.ttf') format('truetype');
 }
+
+/* The ticks and dashes of a prompt bar, cells of the second private use
+   plane that no other font holds (crates/prompt/src/marks.rs). The face
+   comes last in every terminal font list, so it draws only those cells,
+   the same shapes the Mac renderer draws. scripts/marks-font.py builds it. */
+@font-face {
+  font-family: 'VoshMarks Bundled';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('/fonts/VoshMarks.ttf') format('truetype');
+  unicode-range: U+100000-1000E5;
+}

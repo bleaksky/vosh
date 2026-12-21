@@ -138,7 +138,7 @@ function ConnectionSection({ onError }: { onError: (message: string | null) => v
     <Section id="connection" title="Connection">
       <Row
         label="World"
-        description={`Where Connect and ${shortcutLabel(APP_SHORTCUTS.connect)} take ${sessions > 1 ? 'this session' : 'you'}.`}
+        description={`Connect and ${shortcutLabel(APP_SHORTCUTS.connect)} take ${sessions > 1 ? 'this session' : 'you'} to this world.`}
         anchor="world"
       >
         <Select value={value} onChange={pickWorld} options={choice.options} width={296} />
@@ -289,12 +289,12 @@ function UpdatesSection({
   );
 }
 
-// ── Keep the same for every character ──────────────────────────────
+// ── Use the same settings for all characters ───────────────────────
 
 const SCOPE_ROWS: { key: keyof ScopeConfig; label: string }[] = [
   { key: 'theme', label: 'Theme' },
   { key: 'font', label: 'Font and size' },
-  { key: 'keep_last_command', label: 'Keep last command' },
+  { key: 'keep_last_command', label: 'Keep your last command' },
   { key: 'auto_update', label: 'Check for updates' },
 ];
 
@@ -330,8 +330,8 @@ function ScopeSection({ onError }: { onError: (message: string | null) => void }
   return (
     <Section
       id="scope"
-      title="Keep the same for every character"
-      actions={<span className="st-meta">Turn one off and each character keeps its own.</span>}
+      title="Use the same settings for all characters"
+      actions={<span className="st-meta">Turn one off, and each character keeps its own.</span>}
       card={false}
     >
       <Card columns>
@@ -392,7 +392,7 @@ function AdvancedSection({ target, navSeq }: Pick<SettingsPageProps, 'target' | 
       <Card>
         <Disclosure
           label="Advanced"
-          description="Choose how Vosh draws the terminal on this computer."
+          description="Choose how Vosh shows the terminal on this computer."
           expanded={open}
           aria-controls={rowsId}
           onClick={() => setOpen((v) => !v)}
@@ -401,7 +401,7 @@ function AdvancedSection({ target, navSeq }: Pick<SettingsPageProps, 'target' | 
           <DisclosurePanel id={rowsId}>
             <Row
               label="GPU rendering"
-              description="Vosh draws the terminal with your graphics card. Restart Vosh after you change this."
+              description="Vosh uses your graphics card to show the terminal. Start Vosh again after you change this."
               anchor="gpu"
             >
               <Toggle

@@ -220,10 +220,7 @@ fn slash_prompt_default(profile: &mut Profile, c: &mut Connection, args: &str) -
         echo.push(PROMPT_NONE.to_string());
     }
     if !config.draw {
-        echo.push(
-            "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
-                .to_string(),
-        );
+        echo.push("Turn on Draw your own prompt in Settings under Prompt to see it.".to_string());
     }
     if changed {
         take_config(profile, c, config);

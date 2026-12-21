@@ -393,6 +393,13 @@ describe('the rows of a part', () => {
         style: false,
       });
     }
+    // A spark takes a Width and colors itself, so it has no Look, Color or Style.
+    expect(rowsOf({ ...value, format: 'spark' })).toMatchObject({
+      width: true,
+      look: false,
+      color: false,
+      style: false,
+    });
     expect(rowsOf(piece(0, 'text', '['))).toMatchObject({ text: true, showAs: false });
     for (const kind of ['nl', 'right'] as const) {
       expect(rowsOf(piece(4, kind))).toEqual({

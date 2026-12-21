@@ -586,7 +586,7 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
         ran.result.echo,
         [
             crate::input::said("Your design is now Vosh's default. Vosh keeps the one you had as an earlier design."),
-            crate::input::said("Turn on Draw your own prompt in Settings under Input, then Prompt, to see it.")
+            crate::input::said("Turn on Draw your own prompt in Settings under Prompt to see it.")
         ]
     );
     assert!(!c.prompt.config().draw);
@@ -600,7 +600,7 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
         [
             crate::input::said("Your design is now Vosh's default."),
             crate::input::said("Vosh does not read your prompt in this profile. Type #prompt game and your prompt setting in braces to start."),
-            crate::input::said("Turn on Draw your own prompt in Settings under Input, then Prompt, to see it.")
+            crate::input::said("Turn on Draw your own prompt in Settings under Prompt to see it.")
         ]
     );
     assert_eq!(c.prompt.config().template, vosh_prompt::DEFAULT_DESIGN);
@@ -624,9 +624,7 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
         ran.result.echo,
         [
             crate::input::said("Your design is now Vosh's default."),
-            crate::input::said(
-                "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
-            )
+            crate::input::said("Turn on Draw your own prompt in Settings under Prompt to see it.")
         ]
     );
     assert!(!c.prompt.config().mirror);
@@ -643,9 +641,7 @@ fn prompt_default_says_what_else_it_takes_to_see_the_design() {
         ran.result.echo,
         [
             crate::input::said("Your design is already Vosh's default."),
-            crate::input::said(
-                "Turn on Draw your own prompt in Settings under Input, then Prompt, to see it."
-            )
+            crate::input::said("Turn on Draw your own prompt in Settings under Prompt to see it.")
         ]
     );
     assert_eq!(c.prompt.config().template, vosh_prompt::DEFAULT_DESIGN);

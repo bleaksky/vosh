@@ -38,7 +38,7 @@ import {
 import { followReplacedUiConfig } from '../ipc/uiConfigBroadcast';
 import { useTauriEvent } from '../ipc/useTauriEvent';
 import { resolveBlinkText, useReduceMotion } from '../lib/blink';
-import { loadFontStack, renderFontStack } from '../lib/fontLoader';
+import { loadFontStack, renderFontStack, withMarks } from '../lib/fontLoader';
 import { showAfterThemePaint } from '../lib/reveal';
 import { normalizePanelFont, panelFontFamily, panelFontList } from '../panel/panelFont';
 import { DEFAULT_PANEL_SIZE, normalizePanelSize, resolvePanelSize } from '../panel/panelSize';
@@ -121,7 +121,7 @@ export function useUiConfigFollow({
     }
   });
   // The list the terminal draws with, the one the native atlas walks.
-  const renderFamily = useMemo(() => renderFontStack(fontFamily), [fontFamily]);
+  const renderFamily = useMemo(() => withMarks(renderFontStack(fontFamily)), [fontFamily]);
   // The Panel font, cached like the terminal font so the panes and the
   // status line paint in it from the first frame.
   const [panelFont, setPanelFont] = useState(() => {

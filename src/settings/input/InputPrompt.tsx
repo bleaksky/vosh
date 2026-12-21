@@ -193,7 +193,7 @@ interface PromptSectionProps {
   themeTerminalColors: boolean;
   brightBold: boolean;
   onError: (message: string | null) => void;
-  /** The Band background row under Where your prompt shows, told why
+  /** The Background of the band row under Where your prompt shows, told why
    *  your prompt has no band, or null while it is lifted or pinned. */
   bandRow?: (noBand: NoBand) => ReactNode;
 }

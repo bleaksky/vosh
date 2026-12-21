@@ -16,6 +16,7 @@ import {
 import type { Vital } from '../ipc/uiConfigVitals';
 import { VisuallyHidden } from '../ui';
 import { SunPathIcon } from './icons';
+import { DashBar, TickBar } from '../panel/VitalsTicks';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
 import type { ClockMoons, ClockTick, ClockTime } from './StatusClock';
 import { roundTripText, roundTripTone, type RoundTripTone } from './roundTrip';
@@ -137,6 +138,8 @@ const STYLES: Record<BarStyle, (props: StyleProps) => ReactNode> = {
   strip: (p) => <Line {...p} vital={StripVital} />,
   classic: (p) => <Line {...p} vital={ClassicVital} />,
   inset: (p) => <Line {...p} vital={InsetVital} />,
+  ticks: (p) => <Line {...p} vital={TicksVital} />,
+  dashes: (p) => <Line {...p} vital={DashesVital} />,
   dashboard: Dashboard,
   meters: Meters,
 };
@@ -377,7 +380,42 @@ function InsetVital({ row, ink, gone, change }: VitalProps) {
   );
 }
 
-/** Strip, Classic and Inset: your name or the room, your vitals drawn
+/** A Ticks vital: its label, a row of the panel's ticks in its color
+ *  and its value. */
+function TicksVital({ row, ink, gone }: VitalProps) {
+  return (
+    <MarkVital row={row} ink={ink} gone={gone} mark={<TickBar pct={row.pct} hit={undefined} />} />
+  );
+}
+
+/** A Dashes vital: its label, a row of the panel's dashes in its color
+ *  and its value. */
+function DashesVital({ row, ink, gone }: VitalProps) {
+  return (
+    <MarkVital row={row} ink={ink} gone={gone} mark={<DashBar pct={row.pct} hit={undefined} />} />
+  );
+}
+
+function MarkVital({ row, ink, gone, mark }: Omit<VitalProps, 'change'> & { mark: ReactNode }) {
+  return (
+    <span
+      className={`shell-bar-item shell-bar-vital shell-bar-marked${toneClass(row.tone)}`}
+      style={inkStyle(ink)}
+      title={vitalTitle(row)}
+    >
+      <Shown shown={!gone.has('labels')}>{VITAL_LABELS[row.key]}</Shown>
+      <span
+        className={`shell-bar-mark${gone.has('narrow') ? ' is-narrow' : ''}`}
+        aria-hidden="true"
+      >
+        {mark}
+      </span>
+      <span className={`shell-bar-value${toneClass(row.tone)}`}>{vitalValue(row, gone)}</span>
+    </span>
+  );
+}
+
+/** Strip, Classic, Inset, Ticks and Dashes: your name or the room, your vitals drawn
  *  by `vital`, your opponent and your target, then the tick, the time,
  *  the moons and the round trip. */
 function Line(p: StyleProps & { vital: (props: VitalProps) => ReactNode }) {
@@ -431,13 +469,15 @@ function Line(p: StyleProps & { vital: (props: VitalProps) => ReactNode }) {
       {p.tick && tick && (
         <span className={`shell-bar-item shell-bar-tick${tickClass(p.tick)}`} title={tick.label}>
           <Shown shown={!gone.has('labels')}>{tick.label}</Shown>
-          {!gone.has('gauges') && (
-            <span className="shell-bar-gauge is-tick" aria-hidden="true">
-              <span style={{ width: `${tick.share * 100}%` }} />
+          <span className={`shell-bar-tick-run${gone.has('gauges') ? '' : ' has-gauge'}`}>
+            {!gone.has('gauges') && (
+              <span className="shell-bar-gauge is-tick" aria-hidden="true">
+                <span style={{ width: `${tick.share * 100}%` }} />
+              </span>
+            )}
+            <span className="shell-bar-value shell-bar-secs">
+              <TickValue text={tick.text} spoken={tick.spoken} />
             </span>
-          )}
-          <span className="shell-bar-value shell-bar-secs">
-            <TickValue text={tick.text} spoken={tick.spoken} />
           </span>
         </span>
       )}

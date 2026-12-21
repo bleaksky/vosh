@@ -10,8 +10,13 @@
 //! full screen. The selection lives in grid lines, so the copied text is
 //! one run of lines with nothing doubled and nothing skipped.
 //!
-//! A drag that begins in the live half or with no split open maps the
-//! pointer the way it always has.
+//! A drag taken above the top edge scrolls the other way, into older
+//! history, faster the further above the pointer goes, and reaches the
+//! start of the top line the surface shows, wherever the drag began. It
+//! stops at the oldest line.
+//!
+//! Inside the surface, a drag that begins in the live half or with no
+//! split open maps the pointer the way it always has.
 
 use std::time::Duration;
 
@@ -67,14 +72,19 @@ pub(crate) struct View {
 }
 
 /// Where a drag reaches in the grid: a cell's left edge, or through the
-/// end of a line, and the lines each autoscroll tick moves toward the
-/// tail from there.
+/// end of a line, and the lines each autoscroll tick moves from there,
+/// toward the tail when above 0 and into older history when below it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Reach {
     pub line: i32,
     pub col: usize,
     pub through_end: bool,
-    pub scroll: u32,
+    pub scroll: i32,
+}
+
+/// [`autoscroll_lines`] as a count of lines to scroll.
+fn rate(past_px: f64, dpr: f64) -> i32 {
+    i32::try_from(autoscroll_lines(past_px, dpr)).unwrap_or(i32::MAX)
 }
 
 impl Frame {
@@ -158,18 +168,29 @@ impl View {
     }
 
     /// Where a drag that began in the history half reaches with the
-    /// pointer at `(x, y)`. Above the divider it is the cell under the
-    /// pointer. At or past it, the end of the last history line, and the
-    /// history scrolls toward the tail. With the split closed it is the
-    /// cell under the pointer in the full view.
+    /// pointer at `(x, y)`. Above the surface it is the start of the top
+    /// line shown, and the history scrolls into older lines. Above the
+    /// divider it is the cell under the pointer. At or past it, the end of
+    /// the last history line, and the history scrolls toward the tail.
+    /// With the split closed it is the cell under the pointer in the full
+    /// view.
     pub(crate) fn history_reach(&self, x: f64, y: f64) -> Reach {
+        if y < 0.0 {
+            let (line, _) = self.cell_at(x, 0.0);
+            return Reach {
+                line,
+                col: 0,
+                through_end: false,
+                scroll: -rate(-y, self.frame.dpr),
+            };
+        }
         if let (Some(divider), Some(last)) = (self.divider_px, self.history_last_line()) {
             if y >= divider {
                 return Reach {
                     line: last,
                     col: 0,
                     through_end: true,
-                    scroll: autoscroll_lines(y - divider, self.frame.dpr),
+                    scroll: rate(y - divider, self.frame.dpr),
                 };
             }
         }
@@ -187,10 +208,11 @@ impl View {
     }
 }
 
-/// Extend a drag that began in the history half to where the pointer at
-/// `(x, y)` reaches, and return the lines each autoscroll tick should
-/// move, 0 when none should run.
-pub(crate) fn drag(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> u32 {
+/// Extend a drag that began in the history half, or any drag above the
+/// surface, to where the pointer at `(x, y)` reaches, and return the
+/// lines each autoscroll tick should move, toward the tail above 0 and
+/// into older history below it, 0 when none should run.
+pub(crate) fn drag(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> i32 {
     let Some(view) = frame.view(grid.display_offset()) else {
         return 0;
     };
@@ -200,11 +222,12 @@ pub(crate) fn drag(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> u32 {
     reach.scroll
 }
 
-/// One autoscroll tick of a drag from the history half: scroll toward the
-/// tail by the pointer's rate, never past it, then extend the selection
-/// to where the pointer now reaches. Reaching the tail closes the split,
-/// and the selection carries on to the pointer's cell in the full view.
-/// True when another tick should follow.
+/// One autoscroll tick of a drag: scroll by the pointer's rate, toward
+/// the tail and never past it, or into older history and never past the
+/// oldest line, then extend the selection to where the pointer now
+/// reaches. Reaching the tail closes the split, and the selection carries
+/// on to the pointer's cell in the full view. True when another tick
+/// should follow.
 pub(crate) fn tick(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> bool {
     let Some(view) = frame.view(grid.display_offset()) else {
         return false;
@@ -213,8 +236,11 @@ pub(crate) fn tick(grid: &mut TermGrid, frame: &Frame, x: f64, y: f64) -> bool {
     if lines == 0 {
         return false;
     }
-    grid.scroll(-i32::try_from(lines).unwrap_or(i32::MAX));
-    drag(grid, frame, x, y) > 0
+    let before = grid.display_offset();
+    grid.scroll(-lines);
+    let moved = grid.display_offset() != before;
+    let next = drag(grid, frame, x, y);
+    moved && next != 0
 }
 
 #[cfg(test)]
@@ -448,6 +474,38 @@ mod tests {
             }
             assert_eq!(g.display_offset(), 0, "y {y} offset {offset}");
         }
+    }
+
+    #[test]
+    fn a_drag_above_the_top_scrolls_into_older_lines_to_the_oldest() {
+        // Offset 8 shows L40 to L47 above the divider. A press on L44 and
+        // a drag 21 px above the surface scroll 7 lines a tick into older
+        // history, each copy running from the top line shown to L44.
+        let mut g = grid(60, 12, 8);
+        let view = frame().view(8).expect("a view");
+        let (line, col) = view.cell_at(16.0, 45.0);
+        assert_eq!((line, col), (-4, 2));
+        g.start_selection(line, col);
+        let (x, y) = (40.0, -21.0);
+        assert_eq!(drag(&mut g, &frame(), x, y), -7);
+        assert_eq!(
+            g.selection_text().as_deref(),
+            Some("L40\nL41\nL42\nL43\nL4")
+        );
+        let mut ticks = 0;
+        while tick(&mut g, &frame(), x, y) {
+            ticks += 1;
+            assert!(ticks < 100, "the autoscroll never ended");
+        }
+        // 48 lines of history: offsets 15, 22, 29, 36, 43 and 48, then a
+        // tick that finds nothing older stops.
+        assert_eq!(g.display_offset(), 48);
+        assert_eq!(ticks, 6);
+        let text = g.selection_text().expect("a selection");
+        assert_eq!(text, format!("{}\nL4", run(0, 43)));
+        // A pointer back inside the surface stops the scroll.
+        assert!(!tick(&mut g, &frame(), 16.0, 5.0));
+        assert_eq!(g.display_offset(), 48);
     }
 
     #[test]

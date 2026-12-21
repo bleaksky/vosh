@@ -1314,6 +1314,25 @@ fn a_bar_draws_in_each_glyph_pair_its_lit_cells_by_how_full() {
 }
 
 #[test]
+fn ticks_and_dashes_draw_mark_cells_full_in_the_fill_and_empty_dim() {
+    use vosh_prompt::marks::{dash_char, mark_of, plain_marks, Mark};
+    let at = |template: &str| draw(template, &vitals(510, 800, 930));
+    // Half full: two of four cells take the fill, the rest dim.
+    let ticks = at("%{hp:bar:4:ticks}");
+    assert_eq!(plain_marks(&ticks.plain), "││╷╷");
+    assert!(ticks.ansi.starts_with("\x1b[38;5;173m"), "{:?}", ticks.ansi);
+    assert!(ticks.ansi.contains("\x1b[90m"), "{:?}", ticks.ansi);
+    assert!(ticks
+        .plain
+        .chars()
+        .all(|c| matches!(mark_of(c), Some(Mark::Ticks { .. }))));
+    let dashes = at("%{mana:bar:4:dashes:blue}");
+    assert_eq!(plain_marks(&dashes.plain).chars().count(), 4);
+    assert!(dashes.plain.starts_with(dash_char(4)), "{:?}", dashes.plain);
+    assert!(dashes.ansi.starts_with("\x1b[34m"), "{:?}", dashes.ansi);
+}
+
+#[test]
 fn a_smooth_bar_ends_in_an_eighth_over_a_dim_underline() {
     // 510 of 1020 is two cells of four. 600 is 2.35 cells, so two whole
     // blocks and two eighths of the third.

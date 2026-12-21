@@ -61,15 +61,16 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   {
     label: 'Text encoding',
     description:
-      "Most worlds use UTF-8, and Vosh still shows an older world's accented letters. Pick Latin 1 when the game garbles the accented letters you send.",
+      'Most worlds use UTF-8, and Vosh also shows the accented letters of older worlds. Pick Latin 1 if the game shows your accented letters incorrectly.',
     keywords: 'charset encoding utf8 latin1 iso 8859 windows 1252 accents accented letters garbled',
     target: at('general', 'connection', 'charset'),
   },
   {
-    label: 'Reconnect when the link drops',
+    label: 'Connect again if the connection stops',
     description:
-      'Vosh dials up to 8 times over about 5 minutes, and you log in yourself. The game closes its login prompt after about 2 minutes.',
-    keywords: 'reconnect redial auto automatic drop dropped link dead disconnect retry',
+      'Vosh tries up to 8 times in about 5 minutes. You log in yourself. The game closes its login prompt after about 2 minutes.',
+    keywords:
+      'reconnect redial auto automatic drop dropped link dead disconnect retry reconnect when the link drops',
     target: at('general', 'connection', 'reconnect'),
   },
   {
@@ -83,9 +84,10 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('general', 'updates', 'auto-update'),
   },
   {
-    label: 'Keep the same for every character',
-    description: 'Turn one off and each character keeps its own.',
-    keywords: 'scope global profile share theme font size keep last command updates',
+    label: 'Use the same settings for all characters',
+    description: 'Turn one off, and each character keeps its own.',
+    keywords:
+      'scope global profile share theme font size keep last command updates keep the same for every character',
     target: at('general', 'scope'),
   },
   {
@@ -94,8 +96,8 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('logs', 'session-logs'),
   },
   {
-    label: 'Log sessions',
-    keywords: 'log logging record save sessions localhost',
+    label: 'Keep a log of each session',
+    keywords: 'log logging record save sessions localhost log sessions',
     target: at('logs', 'session-logs', 'log-sessions'),
   },
   {
@@ -104,8 +106,8 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('logs', 'session-logs', 'keep-logs'),
   },
   {
-    label: 'Scrollback size',
-    keywords: 'scrollback history lines terminal buffer memory',
+    label: 'Lines in the scrollback',
+    keywords: 'scrollback history lines terminal buffer memory scrollback size',
     target: at('logs', 'scrollback', 'scrollback-size'),
   },
   {
@@ -131,136 +133,177 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     only: 'not-macos',
   },
 
-  // Appearance.
+  // Theme and Text.
   {
     label: 'Theme',
     keywords: 'colors palette gallery dark light nord ember rubric vellum one everforest',
-    target: at('appearance', 'theme'),
+    target: at('theme', 'theme'),
   },
   {
     label: 'Import a theme',
-    description: 'Vosh reads Ghostty, iTerm2, Kitty, and Alacritty themes.',
+    description: 'Vosh can read themes from Ghostty, iTerm2, Kitty and Alacritty.',
     keywords: 'file',
-    target: at('appearance', 'theme', 'import-theme'),
+    target: at('theme', 'theme', 'import-theme'),
   },
   {
-    label: 'Switch themes',
-    description: "Turns at the game's dawn and dusk, about every 6 minutes.",
+    label: 'Change the theme automatically',
+    description:
+      'Change to a light or dark theme when your system does, or at day and night in the game.',
     keywords:
-      'follow system appearance dark mode light mode automatic with the system with the game day night',
-    target: at('appearance', 'theme', 'switch-themes'),
+      'follow system appearance dark mode light mode automatic with the system with the game day night switch themes',
+    target: at('theme', 'theme', 'switch-themes'),
   },
-  { label: 'Light theme', target: at('appearance', 'theme', 'light-theme') },
-  { label: 'Dark theme', target: at('appearance', 'theme', 'dark-theme') },
-  { label: 'Day theme', target: at('appearance', 'theme', 'day-theme') },
-  { label: 'Night theme', target: at('appearance', 'theme', 'night-theme') },
+  { label: 'Light theme', target: at('theme', 'theme', 'light-theme') },
+  { label: 'Dark theme', target: at('theme', 'theme', 'dark-theme') },
+  { label: 'Day theme', target: at('theme', 'theme', 'day-theme') },
+  { label: 'Night theme', target: at('theme', 'theme', 'night-theme') },
   {
     label: 'Font',
     keywords: 'typeface family terminal text monospace',
-    target: at('appearance', 'text', 'font'),
+    target: at('text', 'text', 'font'),
   },
   {
     label: 'Size',
     keywords: 'font size points terminal text bigger smaller',
-    target: at('appearance', 'text', 'size'),
+    target: at('text', 'text', 'size'),
   },
   {
     label: 'Line height',
     keywords: 'spacing compact loose terminal text',
-    target: at('appearance', 'text', 'line-height'),
+    target: at('text', 'text', 'line-height'),
   },
   {
-    label: "Use the theme's colors for MUD text",
-    description: 'Turn this off to keep the exact colors your MUD sends.',
-    keywords: 'ansi tint',
-    target: at('appearance', 'text', 'theme-colors'),
+    label: 'Use theme colors for game text',
+    description: 'Turn this off to show the exact colors that the game sends.',
+    keywords: 'ansi tint use the themes colors for mud text',
+    target: at('theme', 'colors', 'theme-colors'),
   },
   {
-    label: 'Fit game colors',
+    label: 'Make faint game colors clear',
     description:
-      'While you play, Vosh lifts the game colors that fade on the theme, and Settings keeps the theme as published.',
-    keywords: 'contrast faint legible readable ansi room names published play',
+      'When you play, Vosh changes the game colors that are faint on the theme. Settings shows the theme without changes.',
+    keywords: 'contrast faint legible readable ansi room names published play fit game colors',
     target: at('accessibility', 'color', 'fit-game-colors'),
   },
   {
     label: 'Color vision',
     description:
-      'Vosh swaps the colors your eyes confuse for colors they tell apart, the way color blind modes in games do.',
+      'Vosh changes the colors that your eyes confuse into colors that they can tell apart, as color blind modes in games do.',
     keywords:
       'color blind colorblind deuteranopia protanopia tritanopia red green blue yellow orange violet purple pink swap mode cvd accessibility danger warn success status window hue',
     target: at('accessibility', 'color', 'color-vision'),
   },
   {
-    label: 'Keep highlight colors readable',
-    description:
-      'Vosh darkens or lightens a color your triggers set when the theme would make it faint.',
-    keywords: 'contrast trigger highlight faint legible true color hex',
+    label: 'Make highlight colors easy to read',
+    description: 'Vosh makes a trigger color darker or lighter if the theme makes it faint.',
+    keywords:
+      'contrast trigger highlight faint legible true color hex keep highlight colors readable',
     target: at('accessibility', 'color', 'readable-highlights'),
   },
   {
-    label: 'Collapse repeated lines',
-    description: 'A line the same as the line before it shows once, with a count in front.',
-    keywords: 'spam duplicate repeat repeated same lines count squash fold compress',
-    target: at('appearance', 'text', 'collapse-repeats'),
+    label: 'Show repeated lines once',
+    description: 'A line that is the same as the line before it shows one time, with a count.',
+    keywords:
+      'spam duplicate repeat repeated same lines count squash fold compress collapse repeated lines',
+    target: at('text', 'text', 'collapse-repeats'),
   },
   {
     label: 'In a fight',
-    description: 'Every line that arrives while you are fighting.',
+    description: 'Each line that comes while you fight.',
     keywords: 'collapse repeated combat battle round target count',
-    target: at('appearance', 'text', 'collapse-fights'),
+    target: at('text', 'text', 'collapse-fights'),
   },
   {
     label: 'Attack lines',
-    description: 'Each hit and miss the game shows you, in a fight or not.',
+    description: 'Each hit and miss that the game shows you, in a fight or not.',
     keywords: 'collapse repeated damage hits misses verbs dismembers combat count',
-    target: at('appearance', 'text', 'collapse-attacks'),
+    target: at('text', 'text', 'collapse-attacks'),
   },
   // Panel text shows Font and Size, named here for the panel so search
   // tells them from the terminal's.
   {
     label: 'Panel font',
-    description: 'Every pane and the status line under the terminal draw in it.',
+    description: 'All panes and the status line use this font.',
     keywords:
       'typeface family panel text panes status line map affects group chat vitals designed terminal system',
-    target: at('appearance', 'panel-text', 'panel-font'),
+    target: at('text', 'panel-text', 'panel-font'),
   },
   {
     label: 'Panel size',
-    description: 'The headers, the rows, and the status line grow with it.',
+    description: 'The headers, the rows and the status line change size with it.',
     keywords:
       'font size points panel text panes status line map affects group chat vitals bigger smaller',
-    target: at('appearance', 'panel-text', 'panel-size'),
+    target: at('text', 'panel-text', 'panel-size'),
   },
   {
     label: 'Custom themes',
-    description: 'Start from the theme you see now, then change any color.',
+    description: 'Start from the theme you see now, then change a color.',
     keywords: 'advanced new edit delete rename theme editor',
-    target: at('appearance', 'advanced', 'custom-theme'),
+    target: at('theme', 'custom', 'custom-theme'),
   },
   {
-    label: 'Base palette',
-    description: "MUD text uses these 16 colors when you turn off the theme's colors.",
-    keywords: 'advanced terminal ansi',
-    target: at('appearance', 'advanced', 'base-palette'),
+    label: 'Glow color',
+    description: 'The Phosphor theme shows all text in this color.',
+    keywords: 'phosphor glow hue arctic green amber violet crt monochrome one color',
+    target: at('theme', 'glow', 'glow-color'),
+  },
+  {
+    label: 'Keep red and yellow',
+    description:
+      'Red and yellow keep their own colors, so low health and warnings stand out. Turn this off to show them in the glow color too.',
+    keywords: 'phosphor monochrome mono one color all colors danger warning red yellow',
+    target: at('theme', 'glow', 'red-yellow'),
+  },
+  {
+    label: 'Text glow',
+    description: 'Puts a soft light around the text in the terminal and your prompt.',
+    keywords: 'glow bloom halo phosphor crt soft strong',
+    target: at('theme', 'glow', 'text-glow'),
+  },
+  {
+    label: 'Glow on the status line',
+    description:
+      'Puts a soft light around the text in the status line. To put it on a pane, choose Glow in the menu of the pane.',
+    keywords: 'glow bloom halo phosphor crt status bar panes panel',
+    target: at('theme', 'glow', 'status-glow'),
+  },
+  {
+    label: 'Scan lines',
+    description: 'Shows thin dark lines across the terminal, as an old screen does.',
+    keywords: 'scanlines crt old screen stripes phosphor',
+    target: at('theme', 'glow', 'scan-lines'),
+  },
+  {
+    label: 'Scan lines on the status line',
+    description:
+      'Shows thin dark lines across the status line. To put them on a pane, choose Scan lines in the menu of the pane.',
+    keywords: 'scanlines crt old screen stripes phosphor status bar panes panel',
+    target: at('theme', 'glow', 'status-scan-lines'),
+  },
+  {
+    label: 'The 16 basic colors',
+    description: 'Game text uses these colors when you turn off theme colors.',
+    keywords: 'advanced terminal ansi base palette',
+    target: at('theme', 'colors', 'base-palette'),
   },
   {
     label: 'Bright text in bold',
-    description: 'On macOS, bright colors draw in the bold weight of your font.',
+    description: 'On macOS, bright colors show in the bold weight of your font.',
     keywords: 'advanced ansi',
-    target: at('appearance', 'advanced', 'bright-bold'),
+    target: at('theme', 'colors', 'bright-bold'),
   },
   {
-    label: 'Blinking text',
+    label: 'Text that blinks',
     description:
-      'Text your MUD or prompt sets to blink flashes. It starts off if your system reduces motion.',
-    keywords: 'advanced blink flash sgr reduce motion animation',
+      'Text that the game or your prompt sets to blink flashes. This is off at first if your system reduces motion.',
+    keywords: 'advanced blink flash sgr reduce motion animation blinking text',
     target: at('accessibility', 'motion', 'blink-text'),
   },
   {
-    label: 'Font stack',
+    label: 'Font list',
     description: 'Vosh uses the first font in this list that you have.',
-    keywords: 'advanced family fallback css typeface',
-    target: at('appearance', 'advanced', 'font-stack'),
+    keywords: 'advanced family fallback css typeface font stack',
+    target: at('text', 'text', 'font-stack'),
   },
 
   // Layout.
@@ -272,7 +315,7 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   },
   {
     label: 'Width',
-    description: "You can also drag the panel's edge.",
+    description: 'You can also drag the edge of the panel.',
     keywords: 'panel width size wide narrow points',
     target: at('layout', 'panel', 'panel-width'),
   },
@@ -283,30 +326,31 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('layout', 'panel', 'panel-side'),
   },
   {
-    label: 'Panes and tracked affects',
+    label: 'Panes and the affects you track',
     description: 'Vosh saves these for each character.',
-    keywords: 'panel panes layout map affects characters',
+    keywords: 'panel panes layout map affects characters panes and tracked affects',
     target: at('layout', 'panel', 'panes'),
   },
   {
     label: 'Style',
-    description: 'Each tile draws your vitals in one style. Pick the one your panel shows.',
+    description: 'Each tile shows your vitals in one style. Pick the style for your panel.',
     keywords:
       'vitals style gallery rows one line ledger gauges pips bands ladders blocks traces dials rings vials orbs candles text look density compact health mana moves',
     target: at('vitals', undefined, 'style'),
   },
   {
     label: 'Show your vitals in',
-    description: 'Status line moves them under the terminal, and the panes take the room.',
+    description:
+      'Status line moves them under the terminal, in the style of the status line. The panes then use the room of the footer.',
     keywords: 'vitals place panel status line footer where health mana moves',
-    target: at('vitals', undefined, 'place'),
+    target: at('vitals', 'where', 'place'),
   },
   {
     label: 'Hide vitals while your prompt is pinned',
     description:
-      'While your prompt is pinned, the panes take their room. Turn it off if your prompt leaves your vitals out.',
+      'The panes use their room, and your opponent keeps its row in a fight. Turn this off if your prompt does not show your vitals.',
     keywords: 'vitals hide pinned prompt band panel footer health mana moves',
-    target: at('vitals', undefined, 'hide-pinned'),
+    target: at('vitals', 'where', 'hide-pinned'),
   },
   {
     label: 'Vitals and their order',
@@ -317,19 +361,26 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   },
   {
     label: 'Your opponent',
-    description: 'In a fight, its name and its health in warn, in every style.',
+    description: 'In a fight, its name and its health in the warn color, in every style.',
     keywords: 'customize vitals opponent enemy mob fight top bottom health',
     target: at('vitals', 'customize-vitals', 'opponent'),
   },
   {
+    label: 'Show your opponent as',
+    description:
+      'A row in the style of your vitals, or a fight chart with a column for each round.',
+    keywords: 'opponent fight chart rounds columns enemy mob combat row',
+    target: at('vitals', 'customize-vitals', 'opponent-fight'),
+  },
+  {
     label: 'Values',
-    description: 'Current drops the maximum. Percent matches the Group pane.',
+    description: 'Current does not show the maximum. Percent is the same as the Group pane.',
     keywords: 'vitals numbers current max maximum percent percentage health mana moves',
     target: at('vitals', 'customize-vitals', 'values'),
   },
   {
     label: 'Meter',
-    description: 'Bar is easier to read in a fight. None keeps only the numbers.',
+    description: 'Bar is easier to read in a fight. None shows only the numbers.',
     // Not `line`, which would pull Meter into a search for One line
     // through the `one` in None.
     keywords: 'vitals bar gauge thick thin health mana moves',
@@ -338,35 +389,35 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   {
     label: 'Theme colors only',
     description:
-      'Keep your vitals to Default and the sixteen colors of your theme, so they change with it.',
+      'Your vitals use only Default and the 16 colors of your theme, so they change with the theme.',
     keywords: 'vitals color custom hex rgb own swatch theme health mana moves',
-    target: at('vitals', 'customize-vitals', 'vitals-theme-only'),
+    target: at('vitals', 'vitals-color', 'vitals-theme-only'),
   },
   {
     label: 'Warn before you run low',
     description:
-      "Vitals turn yellow under two thirds and red under one third, like your group's health.",
+      'Vitals turn yellow below two thirds and red below one third, as the health of your group does.',
     keywords: 'vitals low warning danger thirds yellow red color health mana moves',
-    target: at('vitals', 'customize-vitals', 'warn-low'),
+    target: at('vitals', 'vitals-color', 'warn-low'),
   },
   {
     label: 'Show each hit',
     description:
-      'A hit leaves the part it took pale for a moment, then it drains away. Works in every style with a fill.',
+      'A hit shows the part it took as pale for a short time, then that part goes away. This works in each style with a fill.',
     keywords: 'vitals hit trail pale drain heal peak health mana moves',
-    target: at('vitals', 'customize-vitals', 'show-each-hit'),
+    target: at('vitals', 'vitals-color', 'show-each-hit'),
   },
   {
     label: 'Color by how full',
     description:
-      'Each vital turns green, yellow, orange, red, then dark red as it runs down, in place of its color.',
+      'Each vital changes from green to yellow, orange, red and dark red as it goes down, in place of its color.',
     keywords: 'vitals color fill percent green yellow orange red ramp classic health mana moves',
-    target: at('vitals', 'customize-vitals', 'color-by-fill'),
+    target: at('vitals', 'vitals-color', 'color-by-fill'),
   },
   {
-    label: 'Glyphs',
-    description: 'The characters Blocks draws each bar with.',
-    keywords: 'vitals blocks glyphs characters shade braille line bar',
+    label: 'Characters for Blocks',
+    description: 'Blocks uses these characters for its bars.',
+    keywords: 'vitals blocks glyphs characters shade braille line bar glyphs',
     target: at('vitals', 'customize-vitals', 'vitals-glyphs'),
   },
   {
@@ -376,21 +427,22 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   },
   {
     label: 'Tick and time',
-    description: 'How the tick, the game time, and the moons show when the status line is Compact.',
+    description: 'How the tick, the game time and the moons show when the status line is Compact.',
     keywords: 'chip style caption icon value clock sun moon moons phase',
     target: at('layout', 'status', 'tick-time'),
   },
   {
     label: 'Game time',
-    description: 'How the game time shows in the status line, like 18:00 or 6:00 PM.',
+    description: 'How the game time shows in the status line, as 18:00 or 6:00 PM.',
     keywords: 'clock 12 24 hour hours am pm time of day military',
     target: at('layout', 'status', 'game-time'),
   },
   {
-    label: 'Tick counts',
+    label: 'Tick count',
     description:
-      'Up shows the seconds since the last tick and Down the seconds left until the next. Down waits at 0 when the game is late, and Down past 0 keeps counting below zero until the tick lands.',
-    keywords: 'tick count countdown count down up direction reverse late negative minus below zero',
+      'Up shows the seconds since the last tick. Down shows the seconds until the next tick and stops at 0 if the game is late. Down past 0 counts below zero until the tick comes.',
+    keywords:
+      'tick count countdown count down up direction reverse late negative minus below zero tick counts',
     target: at('layout', 'status', 'tick-counts'),
   },
   {
@@ -406,176 +458,190 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   {
     label: 'Style',
     description:
-      'Timers first keeps your slots, Countdown sorts by hours left, Grouped chips puts what to recast first, and Draining chips colors only the hours a chip has left.',
+      'Timers first keeps your slots. Countdown sorts by the hours left. Grouped chips puts what to cast again first. Draining chips colors only the hours that are left.',
     keywords: 'affects pane layout timers first countdown grouped draining chips drain list order',
-    target: at('layout', 'affects', 'affects-style'),
+    target: at('panes', 'affects', 'affects-style'),
   },
   {
     label: 'Marker',
     description:
-      'It sits beside each affect you track, and its color shows whether the affect is up, running out, or missing.',
+      'It is next to each affect you track. Its color shows if the affect is up, low or missing.',
     keywords: 'affects dot circle square plus minus none mark indicator',
-    target: at('layout', 'affects', 'affects-marker'),
+    target: at('panes', 'affects', 'affects-marker'),
   },
   {
-    label: 'Tint what to recast',
+    label: 'Color the affects to cast again',
     description:
-      'A missing affect sits on a red wash, and one about to drop sits on yellow or red.',
-    keywords: 'affects tint wash background recast missing expiring drop color',
-    target: at('layout', 'affects', 'affects-tint'),
+      'A missing affect has a red background. An affect that is almost gone has a yellow or red background.',
+    keywords: 'affects tint wash background recast missing expiring drop color tint what to recast',
+    target: at('panes', 'affects', 'affects-tint'),
   },
   {
-    label: 'Running out at',
+    label: 'Low at',
     description:
-      "With this many hours or fewer an affect's hours turn yellow, and one you track counts as running out.",
-    keywords: 'affects warn warning threshold hours running out yellow expiring soon',
-    target: at('layout', 'affects', 'affects-running-out'),
+      'At this many hours or fewer, the hours of an affect turn yellow. An affect you track then counts as low.',
+    keywords:
+      'affects warn warning threshold hours running out yellow expiring soon running out at',
+    target: at('panes', 'affects', 'affects-running-out'),
   },
   {
-    label: 'Almost gone at',
+    label: 'Very low at',
     description:
-      "With this many hours or fewer the hours turn bold red. The game's own affects bar turns red at 1.",
-    keywords: 'affects almost gone red threshold hours danger critical last',
-    target: at('layout', 'affects', 'affects-almost-gone'),
+      'At this many hours or fewer, the hours turn bold red. The affects bar of the game turns red at 1.',
+    keywords: 'affects almost gone red threshold hours danger critical last almost gone at',
+    target: at('panes', 'affects', 'affects-almost-gone'),
+  },
+  {
+    label: 'Group style',
+    description: 'Meters or Dotted tails, the way the Group pane shows each member.',
+    keywords: 'group pane members health mana moves meter dotted tails party',
+    target: at('panes', 'group', 'group-style'),
   },
   {
     label: 'Stats style',
-    description: 'Score sheet, Rows or Ledger, the way the Stats pane lays out your score sheet.',
-    keywords: 'stats pane score sheet rows ledger strength luck hitroll damroll armor saves',
-    target: at('layout', 'stats', 'stats-style'),
+    description: 'Rows, Readout or Tiles, the way the Stats pane lays out your score sheet.',
+    keywords:
+      'stats pane score sheet rows readout tiles ledger split bars strength luck hitroll damroll armor saves',
+    target: at('panes', 'stats', 'stats-style'),
   },
 
   // Input.
   {
     label: 'Mark before your commands',
-    description: 'Vosh leaves it out after a prompt that already ends in >.',
+    description: 'Vosh does not add it after a prompt that ends in >.',
     keywords: 'echo caret arrow prefix mark symbol sent input',
-    target: at('input', 'sent', 'mark-commands'),
+    target: at('sent', 'sent-look', 'mark-commands'),
   },
   {
     label: 'Mark color',
     keywords: 'echo mark caret color grey',
-    target: at('input', 'sent', 'mark-color'),
+    target: at('sent', 'sent-look', 'mark-color'),
   },
   {
     label: 'Command color',
     keywords: 'echo local command typed sent color',
-    target: at('input', 'sent', 'sent-color'),
+    target: at('sent', 'sent-look', 'sent-color'),
   },
   {
     label: 'Background',
-    description: 'A band runs behind each command you send, from your mark to the edge.',
+    description: 'A band shows behind each command that you send, from your mark to the edge.',
     keywords: 'echo band background fill highlight sent command',
-    target: at('input', 'sent', 'sent-band'),
+    target: at('sent', 'sent-look', 'sent-band'),
   },
   {
-    label: 'Dim sent commands',
-    description: 'Your commands draw faint, so the game’s lines stand out.',
-    keywords: 'echo faint dim grey sent',
-    target: at('input', 'sent', 'sent-dim'),
+    label: 'Show your commands dim',
+    description: 'Your commands are faint, so the lines of the game are easy to see.',
+    keywords: 'echo faint dim grey sent dim sent commands',
+    target: at('sent', 'sent-look', 'sent-dim'),
   },
   {
     label: 'Use the same mark in the command line',
-    description: 'The line you type in starts with your mark.',
+    description: 'The line where you type starts with your mark.',
     keywords: 'prompt glyph mark command line',
-    target: at('input', 'sent', 'mark-line'),
+    target: at('sent', 'sent-look', 'mark-line'),
   },
   {
     label: 'Show the commands your macros send',
     keywords: 'macro echo keys',
-    target: at('input', 'sent', 'echo-macros'),
+    target: at('sent', 'sent-shows', 'echo-macros'),
   },
   {
     label: 'Show the commands triggers and Lua send',
-    description: 'What a plugin button sends shows too.',
+    description: 'This includes what a plugin button sends.',
     keywords: 'echo trigger send plugin button',
-    target: at('input', 'sent', 'echo-automation'),
+    target: at('sent', 'sent-shows', 'echo-automation'),
   },
   {
-    label: "Show trigger and group switches you didn't type",
-    keywords: 'trigger group switch on off quiet timer',
-    target: at('input', 'sent', 'echo-switches'),
+    label: 'Show when automation turns a trigger or group on or off',
+    description:
+      'Lines such as [trigger tells is off] from your triggers, timers and Lua. A command that you type always shows its line.',
+    keywords:
+      'trigger group switch on off quiet timer show trigger and group switches you didnt type',
+    target: at('sent', 'sent-shows', 'echo-switches'),
   },
   {
     label: 'Caret shape',
     keywords: 'cursor block outline underline pipe command line',
-    target: at('input', 'command-line', 'caret'),
+    target: at('command-line', 'cursor', 'caret'),
   },
   {
     label: 'Caret blinks',
     keywords: 'cursor blink flash steady',
-    target: at('input', 'command-line', 'caret-blink'),
+    target: at('command-line', 'cursor', 'caret-blink'),
   },
   {
     label: 'Caret color',
     keywords: 'cursor color accent',
-    target: at('input', 'command-line', 'caret-color'),
+    target: at('command-line', 'cursor', 'caret-color'),
   },
   {
     label: 'Text color',
     keywords: 'command line input typed color foreground',
-    target: at('input', 'command-line', 'line-color'),
+    target: at('command-line', 'style', 'line-color'),
   },
   {
-    label: 'Look',
+    label: 'Style',
     description: 'Fills the width of the terminal.',
-    keywords: 'command line input look style box outline lines rule border edge band',
-    target: at('input', 'command-line', 'line-look'),
+    keywords: 'command line input look style box outline lines rule border edge band look',
+    target: at('command-line', 'style', 'line-look'),
   },
   {
     label: 'Background',
     keywords: 'command line input band tint background',
-    target: at('input', 'command-line', 'line-bg'),
+    target: at('command-line', 'style', 'line-bg'),
   },
   {
     label: 'Size',
     keywords: 'command line input font size bigger smaller',
-    target: at('input', 'command-line', 'line-size'),
+    target: at('command-line', 'style', 'line-size'),
   },
   // The four colors show only while the switch is on, so search names
   // the switch.
   {
     label: 'Color commands as you type',
     description:
-      'Aliases, Vosh commands, and chat each take a color, and a # command Vosh doesn’t know turns red.',
+      'Aliases, Vosh commands and chat each get a color. A # command that Vosh does not know turns red.',
     keywords: 'syntax highlight fish color alias hash chat unknown',
-    target: at('input', 'command-line', 'type-colors'),
+    target: at('command-line', 'typing', 'type-colors'),
   },
   {
-    label: 'Keep last command',
-    description: 'Your last command stays in the line, selected, so Enter sends it again.',
-    keywords: 'history resend repeat',
-    target: at('input', 'command-line', 'keep-last'),
+    label: 'Keep your last command',
+    description: 'Your last command stays in the line and is selected, so Enter sends it again.',
+    keywords: 'history resend repeat keep last command',
+    target: at('command-line', 'typing', 'keep-last'),
   },
   {
     label: 'Check spelling when you chat',
-    description: 'Vosh checks only lines that start with say, tell, reply, or a channel name.',
+    description: 'Vosh checks only lines that start with say, tell, reply or a channel name.',
     keywords: 'spell check spelling',
-    target: at('input', 'command-line', 'spellcheck'),
+    target: at('command-line', 'typing', 'spellcheck'),
   },
   {
     label: 'Offer the card when the game’s editor opens',
     description:
-      'Type note edit or description edit and Vosh offers to open it in its writing card.',
+      'Type note edit or description edit, and Vosh offers to open it in the writing card.',
     keywords: 'writing card editor note description history notice offer',
-    target: at('input', 'writing', 'writing-offer'),
+    target: at('command-line', 'writing', 'writing-offer'),
   },
   {
     label: 'Ask before you post',
     description:
-      'Turn this off and Post posts your note at once, unless a report would record a room other than the one you began it in.',
+      'When this is off, Post sends your note immediately. Vosh still asks if a report would record a different room from the room where you started.',
     keywords: 'writing card note post confirm ask sure',
-    target: at('input', 'writing', 'writing-ask-post'),
+    target: at('command-line', 'writing', 'writing-ask-post'),
   },
   {
     label: 'Wait between pasted lines',
     keywords: 'advanced paste pacing delay flood milliseconds',
-    target: at('input', 'advanced', 'paste-delay'),
+    target: at('sent', 'speed', 'paste-delay'),
   },
   {
-    label: 'Pace sends from triggers and timers',
-    keywords: 'advanced pace throttle flood rate burst lines second',
-    target: at('input', 'advanced', 'send-pace'),
+    label: 'Slow down what triggers and timers send',
+    description:
+      'When triggers, timers or scripts send many lines, the first 10 go immediately and the rest go at the speed below. What you type never waits.',
+    keywords:
+      'advanced pace throttle flood rate burst lines second pace sends from triggers and timers',
+    target: at('sent', 'speed', 'send-pace'),
   },
 
   // Prompt, the section that left Input.
@@ -598,8 +664,8 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('prompt', undefined, 'prompt-show'),
   },
   {
-    label: 'Band background',
-    keywords: 'prompt band background fill color none tint pinned lifted',
+    label: 'Background of the band',
+    keywords: 'prompt band background fill color none tint pinned lifted band background',
     target: at('prompt', undefined, 'prompt-band'),
   },
 
@@ -739,27 +805,28 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   // older row won.
   {
     label: 'Read new game lines',
-    description: 'VoiceOver reads each line the game sends, after your gags and routes.',
+    description: 'VoiceOver reads each line that the game sends, after your gags and routes.',
     keywords: 'screen reader voiceover narrator speech speak announce blind accessibility aria',
     target: at('accessibility', 'screen-reader', 'read-game-lines'),
   },
   {
     label: 'Read in the background',
-    description: 'Keep reading while you are in another app.',
+    description: 'VoiceOver continues to read when you use a different app.',
     keywords: 'screen reader voiceover speech unfocused other app window behind',
     target: at('accessibility', 'screen-reader', 'read-in-background'),
   },
   {
     label: 'Read your prompt',
-    description: 'Your prompt comes every pulse. Off reads it only when you press its key.',
+    description:
+      'Your prompt comes at each pulse. When this is off, VoiceOver reads it only when you press its key.',
     keywords: 'screen reader voiceover speech prompt pulse shortcut key',
     target: at('accessibility', 'screen-reader', 'read-your-prompt'),
   },
   {
-    label: 'Long bursts',
+    label: 'Many lines at one time',
     description:
-      'When more lines than this land at once, VoiceOver reads how many came and the last one.',
-    keywords: 'screen reader voiceover speech flood many lines count',
+      'If more lines than this come at one time, VoiceOver reads how many came and the last line.',
+    keywords: 'screen reader voiceover speech flood many lines count long bursts',
     target: at('accessibility', 'screen-reader', 'long-bursts'),
   },
 ];

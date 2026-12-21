@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  armorHalfShare,
   armorTitle,
-  armorTone,
+  onBar,
   saveTitle,
   saveTone,
   signed,
   statFill,
   statTitle,
   statTone,
+  splitParts,
   statsStyleChoices,
   trainedAt,
 } from './statsView';
@@ -19,13 +21,18 @@ describe('the Stats pane tones', () => {
     expect(statTone({ cur: 18, perm: 18, max: 20, over: 0 })).toBe('');
   });
 
-  it('warns on armor that counts under 80% and under 50%, the sheet limits', () => {
-    expect(armorTone(94)).toBe('');
-    expect(armorTone(80)).toBe('');
-    expect(armorTone(79)).toBe('warn');
-    expect(armorTone(50)).toBe('warn');
-    expect(armorTone(49)).toBe('danger');
-    expect(armorTone(null)).toBe('');
+  it('puts the armor notch where armor_soak halves each point', () => {
+    // Past 450 from level 16, out of 1600, and past 150 below it.
+    expect(armorHalfShare(50)).toBe(28);
+    expect(armorHalfShare(16)).toBe(28);
+    expect(armorHalfShare(null)).toBe(28);
+    expect(armorHalfShare(15)).toBe(9);
+  });
+
+  it('keeps a share on its bar', () => {
+    expect(onBar(41)).toBe(41);
+    expect(onBar(-5)).toBe(0);
+    expect(onBar(130)).toBe(100);
   });
 
   it('reads a save above zero as against you and zero as quiet', () => {
@@ -51,20 +58,56 @@ describe('the Stats pane numbers', () => {
 
   it('says every number on the pointer', () => {
     expect(statTitle('str', { cur: 22, perm: 20, max: 23, over: 1 })).toBe(
-      'Strength 22 of 23, trained to 20, 1 past the max, which counts for nothing',
+      'Strength 22 of 23, trained to 20, and 1 more from gear or spells is wasted',
     );
     expect(statTitle('int', { cur: 18, perm: 18, max: 20, over: 0 })).toBe(
       'Intelligence 18 of 20, trained to 18',
     );
-    expect(armorTitle('slash', -310, 71)).toBe('Slash armor −310, 71% of it counts');
+    expect(armorTitle('slash', { ac: -865, hit: -460, soak: 41 })).toBe(
+      'Slash −865. It takes off 41% of each hit, and −460 of it counts against being hit.',
+    );
+    expect(armorTitle('magic', { ac: 40, hit: 40, soak: -2 })).toBe(
+      'Magic +40. It adds 2% to each hit, and +40 of it counts against being hit.',
+    );
+    expect(armorTitle('blunt', { ac: -905, hit: null, soak: null })).toBe('Blunt −905');
     expect(saveTitle('breath', 2)).toBe('Breath save +2, against you');
   });
 
   it('checks the style you picked in the pane menu', () => {
-    expect(statsStyleChoices('rows')).toEqual([
-      { value: 'sheet', label: 'Score sheet', checked: false },
-      { value: 'rows', label: 'Rows', checked: true },
-      { value: 'ledger', label: 'Ledger', checked: false },
+    expect(statsStyleChoices('readout')).toEqual([
+      { value: 'rows', label: 'Rows', checked: false },
+      { value: 'readout', label: 'Readout', checked: true },
+      { value: 'tiles', label: 'Tiles', checked: false },
     ]);
+  });
+
+  it('splits a bar into trained, raised or lowered, and past the max', () => {
+    const near = (p: ReturnType<typeof splitParts>) =>
+      Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+    // Trained to 20 of 25, spells raise it to 23.
+    expect(near(splitParts({ cur: 23, perm: 20, max: 25, over: 0 }))).toEqual({
+      trained: 77.3,
+      raised: 13.6,
+      lowered: 0,
+      maxAt: 100,
+      over: 0,
+    });
+    // Trained to 22, a curse lowers it to 18.
+    expect(near(splitParts({ cur: 18, perm: 22, max: 25, over: 0 }))).toEqual({
+      trained: 68.2,
+      raised: 0,
+      lowered: 18.2,
+      maxAt: 100,
+      over: 0,
+    });
+    // At the max with 3 points past it.
+    expect(near(splitParts({ cur: 25, perm: 24, max: 25, over: 3 }))).toEqual({
+      trained: 84,
+      raised: 4,
+      lowered: 0,
+      maxAt: 88,
+      over: 12,
+    });
+    expect(splitParts({ cur: 3, perm: 3, max: 3, over: 0 }).trained).toBe(100);
   });
 });

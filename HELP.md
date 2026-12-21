@@ -47,7 +47,7 @@ Through every try, the status dot keeps its error ring.
 
 When the connection drops and Vosh won't dial again, a notice reads `Vosh will not reconnect`. It tells you why, such as `you quit`, `the game banned this account`, or `another session took Orla`.
 
-To stop the automatic reconnect for a profile, turn off `Reconnect when the link drops` in Settings under General, then Connection. A drop then shows only `Connection lost`. You can also turn on the `Connection` alert preset, in Get alerts at 3.9. Vosh then gets your attention when the connection drops, when a reconnect gets to the login, and when Vosh stops trying.
+To stop the automatic reconnect for a profile, turn off `Connect again if the connection stops` in Settings under General, then Connection. A drop then shows only `Connection lost`. You can also turn on the `Connection` alert preset, in Get alerts at 3.9. Vosh then gets your attention when the connection drops, when a reconnect gets to the login, and when Vosh stops trying.
 
 Two things reset between connections. The chat pane empties when you choose `Disconnect` or connect to another world. A drop keeps it, so your tells are still there when Vosh reconnects. Session variables set with `#var` clear when the next connection opens, so they never last longer than a connection. Aliases, triggers, macros, and profile variables stay loaded, because they are part of your profile and not of the connection.
 
@@ -184,7 +184,7 @@ Settings edits the profile of the session in front. With two or more sessions op
 
 Sometimes a list under Automation has unsaved changes when you bring a session on another profile to the front. Settings then stays on the profile you were editing. Its header keeps the name of that session and profile and reads `Save or discard to follow Orla`. Click `Save` or `Discard`, and Settings moves to the profile that Orla plays. Each change you make in Settings saves to the profile where you made it. It doesn't matter which session is in front when the change saves.
 
-In Settings under General, then Connection, you edit where the session in front connects. Use its `World`, `Host and port`, and `Use TLS` rows. Each session keeps its own values. The `Reconnect when the link drops` row belongs to the profile, so it reaches every session on the profile. A session on a port that isn't the main port of the world shows in `World` as its row reads, such as `The Forsaken Lands 1825`. When you choose `The Forsaken Lands`, the port changes to `1848`.
+In Settings under General, then Connection, you edit where the session in front connects. Use its `World`, `Host and port`, and `Use TLS` rows. Each session keeps its own values. The `Connect again if the connection stops` row belongs to the profile, so it reaches every session on the profile. A session on a port that isn't the main port of the world shows in `World` as its row reads, such as `The Forsaken Lands 1825`. When you choose `The Forsaken Lands`, the port changes to `1848`.
 
 To close a session, point at its row and click the cross that shows in place of the count. You can also press `Cmd+W`. Or choose `Close the session` from the right click menu of the row, the Session menu on macOS, or the command palette (`Cmd+K`).
 
@@ -232,29 +232,29 @@ The command line sends lines to the game. It sends single commands, chained comm
 
 When `Enter` does something else, the command line shows a small icon where your mark sits, and the empty line names what happens. The icon, the edge of the line, and what you type take one color. At a password prompt the icon is a lock and the line reads `Password`. At the pager of the game the line reads `More`, and `Enter` shows the next page. During a walk the line reads `Walking` with the steps left, and `Esc` stops the walk. The number of steps stays beside the icon. In the editor of the game the icon is a pencil and the line names your text, as Write your description shows.
 
-When `Keep last command` is on in Settings under Input, then Command line, a command you send stays in the command line, fully selected. Press `Enter` again to send it again. Or start to type to replace it.
+When `Keep your last command` is on in Settings under Command line, then When you type, a command you send stays in the command line, fully selected. Press `Enter` again to send it again. Or start to type to replace it.
 
-Each command you send echoes in the text after a grey `›`. So your commands are easy to tell apart from the lines the game sends. To choose another mark, use `Mark before your commands` in Settings under Input, then Sent commands. Choose `❯`, `>`, your own text of up to four characters such as `you:`, or Off to echo your commands with no mark.
+Each command you send echoes in the text after a grey `›`. So your commands are easy to tell apart from the lines the game sends. To choose another mark, use `Mark before your commands` in Settings under Sent commands, then How they look. Choose `❯`, `>`, your own text of up to four characters such as `you:`, or Off to echo your commands with no mark.
 
 When `Use the same mark in the command line` is on, the line you type in starts with the same mark, in your `Mark color`. It is on at first. When the mark is Off, the line starts with your text.
 
-Turn on `Dim sent commands` to draw your commands faint, so the lines of the game are easier to see. The mark keeps its color. A quick key and a macro echo in the same way. Right after a prompt that ends in `>`, such as `Account name>` at login, a command echoes without its mark. This is true for every mark, because the prompt already marks the command.
+Turn on `Show your commands dim` to draw your commands faint, so the lines of the game are easier to see. The mark keeps its color. A quick key and a macro echo in the same way. Right after a prompt that ends in `>`, such as `Account name>` at login, a command echoes without its mark. This is true for every mark, because the prompt already marks the command.
 
 To put a band behind each command you send, use `Background` in Sent commands. Theme uses the selected row color of your theme. Slight tint adds a small quantity of the accent color of your theme to the terminal background. Your own uses the color that you choose. The band starts at the mark and continues to the right edge of the text. When your command echoes on the same line as your prompt, the band starts at the mark, and the prompt stays on the terminal background. At first, Background is None. When you change it to None, the commands on the screen lose their band.
 
 The commands that your triggers and your Lua send do not echo at first. To see them, turn on `Show the commands triggers and Lua send` in Sent commands. Then the commands that a plugin button sends also echo, with the same mark and color as the commands you type.
 
-To change the line you type in, go to Settings under Input, then Command line. `Caret blinks` is on at first. When Reduce motion is on in your system settings, the caret doesn't blink in any case. `Caret color` changes the color of the caret. Until you choose a color, the caret has the accent color of your theme. `Text color` changes the color of what you type.
+To change the line you type in, go to Settings under Command line. `Caret blinks` is on at first. When Reduce motion is on in your system settings, the caret doesn't blink in any case. `Caret color` changes the color of the caret. Until you choose a color, the caret has the accent color of your theme. `Text color` changes the color of what you type.
 
-`Look` sets the shape of the line. `Band` fills the width of the terminal, as it did before. `Box` gives the line rounded corners and a thin edge, and sets it in to line up with your prompt. `Outline` is a box with no fill. `Lines above and below` draws a thin line above and below the line, and `One line above` draws one thin line between the game and the line. The edge of a box or an outline takes the accent color while you type. With `Outline`, a pinned prompt takes an outline too.
+`Style` sets the shape of the line. `Band` fills the width of the terminal, as it did before. `Box` gives the line rounded corners and a thin edge, and sets it in to line up with your prompt. `Outline` is a box with no fill. `Lines above and below` draws a thin line above and below the line, and `One line above` draws one thin line between the game and the line. The edge of a box or an outline takes the accent color while you type. With `Outline`, a pinned prompt takes an outline too.
 
-`Background` shows for `Band` and `Box`, the two looks with a fill, and has three choices. It can keep the band of the theme. It can give the band a `Slight tint` of the accent color of your theme, so the line is easy to tell apart from the game. Or it can take `Your own` color. `Size` starts at `Same as terminal`. A size you choose changes only the command line. Half sizes such as 13.5 work, unless your terminal font is a bitmap font with fixed sizes.
+`Background` shows for `Band` and `Box`, the two styles with a fill, and has three choices. It can keep the band of the theme. It can give the band a `Slight tint` of the accent color of your theme, so the line is easy to tell apart from the game. Or it can take `Your own` color. `Size` starts at `Same as terminal`. A size you choose changes only the command line. Half sizes such as 13.5 work, unless your terminal font is a bitmap font with fixed sizes.
 
 Turn on `Color commands as you type` to color each line by its first word. An alias and a Vosh `#` command color that word. A chat line gets one color for all of it. Vosh knows the chat commands from the same list that spell check uses. A `#` command that Vosh doesn't know turns red. Vosh colors only what it knows for sure, so game commands stay plain. The selection, spell check, and the caret work as before.
 
-To set the delay, use `Wait between pasted lines` in Settings under Input, then Advanced. It goes from 0 to 10000 ms.
+To set the delay, use `Wait between pasted lines` in Settings under Sent commands, then Speed. It goes from 0 to 10000 ms.
 
-Vosh also paces what your triggers, timers, the tick, Lua, and plugins send. When they send a burst, the first 10 lines go at once. The rest go at 4 lines each second, the speed at which Aabahran reads commands. What you type, your aliases, and your macros never wait. While lines wait, the right end of the command line shows how many, such as `6 lines wait`. Click it to drop them. When more than 200 lines wait, your automation sends faster than any game reads, so Vosh drops them all and tells you. To change the speed, or to turn the pace off, use `Pace sends from triggers and timers` and `Lines each second` in Settings under Input, then Advanced.
+Vosh also paces what your triggers, timers, the tick, Lua, and plugins send. When they send a burst, the first 10 lines go at once. The rest go at 4 lines each second, the speed at which Aabahran reads commands. What you type, your aliases, and your macros never wait. While lines wait, the right end of the command line shows how many, such as `6 lines wait`. Click it to drop them. When more than 200 lines wait, your automation sends faster than any game reads, so Vosh drops them all and tells you. To change the speed, or to turn the pace off, use `Slow down what triggers and timers send` and `Lines each second` in Settings under Sent commands, then Speed.
 
 Aabahran counts how many times in a row you send the same command. After 25 it warns you and lags you, after 50 it warns you again, and after 75 it leaves your character mortally wounded. So when your triggers, timers, or scripts send the same line 40 times in a row, Vosh drops it and tells you which line it is. It drops each one after it too, until another command goes to the game. Vosh counts as the game does. A command that you type counts, but Vosh never holds it back. A line of one letter, such as a walk step, doesn't count, and `!` counts as the line before it. This check stays on when you turn the pace off. Walk steps never wait for the pace.
 
@@ -271,7 +271,7 @@ Command history records every line you send in a session. You can get the lines 
 
 History skips a line that is the same as the line before it. It never records what you type in password mode, or a command that gives the game a password, such as `password <old> <new>`. This is also true when the command is after a `;` or comes from an alias. Lines you write in the game's editor stay out too. On Aabahran, and on other games that tell Vosh when you play, nothing you type while you log in goes into history.
 
-When `Keep last command` is on, the line you just sent stays in the command line, fully selected. `Enter` sends it again, and when you type, your text replaces it.
+When `Keep your last command` is on, the line you just sent stays in the command line, fully selected. `Enter` sends it again, and when you type, your text replaces it.
 
 When you write more than one line, the arrows do their usual job first. `ArrowUp` moves the caret up a line, unless you are on the first line. `ArrowDown` moves it down a line, unless you are on the last line. So history recall starts only from the first or last line of the block.
 
@@ -316,21 +316,21 @@ Scrollback opens in a split above the live terminal. You can read old output whi
 
 While the split is open, the live tail never scrolls away. New output continues to come in there. The history also shows the commands that you send, in the place where they showed in the terminal. When you open Vosh again, the scrollback that it restores shows them too. Scrollback leaves out the same commands as command history, such as a command that gives the game a password.
 
-The terminal keeps 10,000 lines of scrollback. To keep more or fewer, open Settings and choose Logs. Then choose a size from 1,000 to 100,000 lines in `Scrollback size`.
+The terminal keeps 10,000 lines of scrollback. To keep more or fewer, open Settings and choose Logs. Then choose a size from 1,000 to 100,000 lines in `Lines in the scrollback`.
 
 Both renderers follow this size. The scrollback that Vosh restores at your next launch also follows it. A smaller size drops the oldest lines. Each character keeps its own size.
 
 The session log keeps each line with the time that it came, and it keeps the lines that the scrollback drops. To read them, open Settings, choose Logs, then `Search logs…`.
 
-Turn on `Collapse repeated lines` in Settings under Appearance, then Terminal text. A line that the game sends again and again then takes one row. A line that is exactly the same as the line above it, colors included, joins it. The row shows a gray count in front, such as `(3) You are hungry.` The count goes up in place as more lines come in.
+Turn on `Show repeated lines once` in Settings under Text, then Terminal text. A line that the game sends again and again then takes one row. A line that is exactly the same as the line above it, colors included, joins it. The row shows a gray count in front, such as `(3) You are hungry.` The count goes up in place as more lines come in.
 
 Any other line ends the run, and so does a blank line. The lines you type end it too, and so do a reply from Vosh and a prompt that stays in the text. A pinned prompt leaves the text, so a run continues past it.
 
 In Aabahran, type `compact` to drop the blank line before each prompt. A run then continues from one round to the next. Your session log keeps every line, and your triggers fire on each line. This setting is off until you turn it on.
 
-Two rows under it set what collapses during a fight. `In a fight` covers every line that comes in while you fight. It starts on `Collapse`. Choose `Show every line` to give each line of a fight its own row.
+Two rows under it set what collapses during a fight. `In a fight` covers every line that comes in while you fight. It starts on `Show once`. Choose `Show each line` to give each line of a fight its own row.
 
-`Attack lines` covers each hit and miss that the game shows you, in a fight or not. That is your hits and misses, the ones on you, and the ones you watch. It starts on `Show every line`. So two blows show as two lines, and never as `(2) Your slash DISMEMBERS a Blackwatch guard!`, where the count is easy to miss. While `In a fight` shows every line, attack lines also show every line, and the row tells you so.
+`Attack lines` covers each hit and miss that the game shows you, in a fight or not. That is your hits and misses, the ones on you, and the ones you watch. It starts on `Show each line`. So two blows show as two lines, and never as `(2) Your slash DISMEMBERS a Blackwatch guard!`, where the count is easy to miss. While `In a fight` shows each line, attack lines also show each line, and the row tells you so.
 
 With the xterm renderer, the divider snaps to whole terminal rows. You can also move it with the keyboard. The arrow keys move it 16px, and `Shift` with an arrow moves it 64px. The native renderer splits its own grid. A middle click at the live tail opens the split a page up.
 
@@ -357,9 +357,8 @@ You can also open the find bar from `Find in the scrollback…` in the right cli
 
 To copy terminal text to the system clipboard, select it with a drag.
 
-- Drag across the output you want. While text is selected, a click doesn't put the focus back in the command line, so the selection stays.
-- Press `Cmd+C` on macOS or `Ctrl+C` on Windows and Linux.
-- Or right click the terminal and choose `Copy`. The menu shows its shortcut beside it.
+- On macOS, drag across the output you want. When you release the mouse button, Vosh copies the text and removes the highlight.
+- On Windows and Linux, drag across the output you want. The text stays selected, and a click doesn't put the focus back in the command line while text is selected. Press `Ctrl+C`, or right click the terminal and choose `Copy`. The menu shows its shortcut beside it.
 - To copy everything, press `Cmd+A` on macOS or `Ctrl+A` on Windows and Linux while the command line is empty. Or choose `Select all` in the right click menu. This selects the whole terminal, scrollback included. Then `Cmd+C` copies it.
 
 One rule decides what copies. When the command line itself holds a selection, `Cmd+C` copies that selection and not the terminal. When you want the terminal text, clear that selection first, or choose `Copy` in the right click menu.
@@ -400,8 +399,8 @@ The right click menu of the terminal holds the everyday actions of the terminal 
 - `Copy` copies the current selection. `Paste` puts the clipboard in the command line. Nothing goes out until you press `Enter` yourself.
 - `Select all` selects the whole terminal, scrollback included.
 - `Find in the scrollback…` opens the find bar.
-- `Save a scene…` opens Save a scene in Settings on the newest log of the session in front, with its last 15 minutes. It does nothing while `Log sessions` is off for the profile, because that profile saves nothing to share.
-- `Settings` opens a list beside the menu. `Triggers`, `Aliases`, `Macros`, and `Timers` open Settings under Automation on that list. `General`, `Appearance`, `Accessibility`, `Layout`, `Vitals`, `Prompt`, `Input`, `Automation`, `Scripts`, `Logs`, and `Characters` open that page of Settings. `Help` opens the Help window.
+- `Save a scene…` opens Save a scene in Settings on the newest log of the session in front, with its last 15 minutes. It does nothing while `Keep a log of each session` is off for the profile, because that profile saves nothing to share.
+- `Settings` opens a list beside the menu. `Triggers`, `Aliases`, `Macros`, and `Timers` open Settings under Automation on that list. `General`, `Theme`, `Text`, `Accessibility`, `Layout`, `Panes`, `Vitals`, `Prompt`, `Command line`, `Sent commands`, `Automation`, `Scripts`, `Logs`, and `Characters` open that page of Settings. `Help` opens the Help window.
 - `Clear the scrollback` empties what you can scroll back through. Vosh restores none of it at your next launch. Your session log keeps every line.
 
 Items with a shortcut show it on the right, and `Settings` shows an arrow. The arrow keys move through the menu, and `Enter` chooses an item. `ArrowRight` or `Enter` on `Settings` opens its list on the first row. `ArrowLeft` goes back out. When you point at `Settings`, the list also opens. `Esc` closes the list first, then the menu.
@@ -438,7 +437,7 @@ When you type `description edit` yourself, the game opens its own editor as usua
 
 The command line then names your text and the line you're on, such as `Description · 4 of 30`. Past thirty, it shows in amber. The tick still marks column 75, and text past it gets a wash. Click the name to choose `Open in the writing card` or `Finish`. `Open in the writing card` opens the card on your text. `Finish` sends `@` and closes the editor of the game.
 
-You can also type `@` on a blank line to finish. To turn the notice off, use `Offer the card when the game's editor opens` in Settings under Input.
+You can also type `@` on a blank line to finish. To turn the notice off, use `Offer the card when the game's editor opens` in Settings under Command line, then Writing card.
 
 ### 2.10 Write in the game
 
@@ -452,7 +451,7 @@ The writing card also writes on the boards of the game. Notes, journal entries, 
 - `Write in a language` in the `⋯` menu adds a `Language` row to a note. The game decides whether you know the language well enough.
 - The game never rewraps a note, so readers see your lines as you break them. The card keeps them to 75 columns. For a custom race application it keeps them to 70, as help qrace asks.
 - The guide of an application reads your subject as the game does. It shows the help for that subject, such as help psi requirements. For a custom race, choose `Custom race application` in the `⋯` menu.
-- `Post…` asks first, because you can't change a note after you post it. To skip the question, turn on `Don't ask again` there, or turn off `Ask before you post` in Settings under Input. The button then reads `Post` and posts at once. A bug or typo report that you started in another room still asks, because the game records the room you stand in now.
+- `Post…` asks first, because you can't change a note after you post it. To skip the question, turn on `Don't ask again` there, or turn off `Ask before you post` in Settings under Command line, then Writing card. The button then reads `Post` and posts at once. A bug or typo report that you started in another room still asks, because the game records the room you stand in now.
 - When you post, Vosh sets `To` and `Subject` and sends your text through the editor of the game. Then it reads the text back. It posts only when the game holds the text as you wrote it. When the game says no, its reason prints under the card and your draft stays.
 - The game holds one note at a time. When you started a note in the game yourself, Vosh keeps it in your drafts. It asks before it clears it.
 - If you're disconnected during a send, the card shows how far it got when you're back. `Post again` starts again from the beginning. When the drop came during the post, Vosh checks the list of the board first. It never posts again on its own.
@@ -631,7 +630,7 @@ The `Room, time, and weather colors` preset colors a room look, the clock, and t
 
 That red is the `room.target` trigger, and the red on the name in other lines is the `target.name` trigger. To keep your target yellow, turn off `Enabled` for each of them in Triggers. Or choose another color for `Your target` on the card of the preset. Each of these colors is a terminal color from your theme, so the colors change when you change the theme.
 
-A change in the weather turns pale blue, such as `It starts to rain.` or `A thick fog forms.` When the game tells you what a blizzard, sandstorm, ice, mud, or fog does to you, that line also turns pale blue. That blue is `#8fa7d9`. It is a color of its own, separate from the blue and cyan of your theme. It is readable on every built in dark theme. On a light theme, `Keep highlight colors readable` under Accessibility makes it darker until it is readable.
+A change in the weather turns pale blue, such as `It starts to rain.` or `A thick fog forms.` When the game tells you what a blizzard, sandstorm, ice, mud, or fog does to you, that line also turns pale blue. That blue is `#8fa7d9`. It is a color of its own, separate from the blue and cyan of your theme. It is readable on every built in dark theme. On a light theme, `Make highlight colors easy to read` under Accessibility makes it darker until it is readable.
 
 The exits, room, and target colors fill only the text that the game left with no color. So an aura, a red `[AFK]`, and the red `+` of a trap you see keep their own colors. The magenta covers only the WiZNET tag, so the message after it also keeps its colors. A say or a tell that quotes the same words stays as it was.
 
@@ -706,7 +705,7 @@ A macro binds a key to a command. It fires while the command line has the focus.
 
 A macro fires only while the command line has the focus. On macOS the `Cmd` shortcuts belong to Vosh, and `Ctrl` belongs to your macros.
 
-To show what each press sent, turn on `Show the commands your macros send` in Settings under Input, then Sent commands. `#group <name> on|off` turns a whole group of macros on and off from the command line. It also turns the alias, trigger, and timer groups with the same name on and off.
+To show what each press sent, turn on `Show the commands your macros send` in Settings under Sent commands, then What shows. `#group <name> on|off` turns a whole group of macros on and off from the command line. It also turns the alias, trigger, and timer groups with the same name on and off.
 
 To walk with the numpad, turn on `Numpad movement` in Settings under Automation, then Presets. It adds six macros under `From presets` in Macros. There you can change only their group. `Numpad8` sends `n`, `Numpad6` sends `e`, `Numpad2` sends `s`, `Numpad4` sends `w`, `Numpad9` sends `u`, and `Numpad3` sends `d`. The game has six directions, so `Numpad7`, `Numpad1`, and `Numpad5` stay free. Vosh reads the key itself, so NumLock has no effect and the digit row still types.
 
@@ -919,6 +918,8 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `pane:set(blocks)`                  | Replaces what the pane shows.                                                                                        |
 | `{ row = { label, value } }`        | A row with a label and a value.                                                                                      |
 | `{ gauge = { label, value, max } }` | A row with a meter, like the Group pane.                                                                             |
+| `{ chart = { label, list, max } }`  | A chart of a list of numbers, oldest first, as a line over dots, like the `Traces` vitals.                           |
+| `{ digits = { label, number } }`    | A whole number from -999 to 9999 in large pixels.                                                                    |
 | `{ line = text }`                   | Terminal font text. `{red}` and `{reset}` color it.                                                                  |
 | `{ buttons = { button, ... } }`     | A row of buttons. In a narrow pane the row continues on the next line.                                               |
 | `{ rule = true }`                   | A thin line across the pane that sets the blocks apart.                                                              |
@@ -939,6 +940,22 @@ pane:set({
 ```
 
 A bar takes the same `color`, `track`, and `text` as the thin gauge. Without `style`, or with `style = "line"`, a gauge shows the thin meter.
+
+#### Draw ticks, dashes, a chart and large digits
+
+A gauge with `style = "ticks"` shows thin ticks in place of the meter, like the `Ticks` vitals. A gauge with `style = "dashes"` shows short dashes, like the `Dashes` vitals. Both take a `color`.
+
+A chart shows a list of numbers, oldest first, as a line with dots under it. Vosh keeps the newest 240 numbers. The max must be more than 0. Digits show a whole number in large pixels under the label. Both take a `color`.
+
+```lua
+local hits = { 40, 85, 0, 120, 60 }
+pane:set({
+  { gauge = { "Mana", 820, 1100, style = "ticks", color = "#6aa8ff" } },
+  { gauge = { "Moves", 140, 300, style = "dashes" } },
+  { chart = { "Damage", hits, 200, color = "red" } },
+  { digits = { "Kills", 12 } },
+})
+```
 
 #### Add buttons
 
@@ -1176,34 +1193,37 @@ Every chat pane reads the same buffer. The pane stays at its newest line. To rea
 The vitals are at the bottom of the panel, under the panes. Health, Mana, and Moves each show the value with a thin meter under it. The meters stay quiet until a vital gets low. Under 20%, its value and meter turn red. They stay red until the vital goes back up to 25%. In a fight, your opponent gets a row on top with its health.
 
 - Open Settings and choose Vitals.
-- Under Style, choose a style from the gallery. Each tile draws your own vitals in its style, so you see the look before you choose it. Use the arrow keys to move through the styles.
-- `Rows` gives each vital a row. `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns. `Classic` writes `HP 50%` before a bar, with the numbers under the bar, as the first versions of Vosh did. `Inset` writes the numbers inside the bar, with the change since the last update after it, a green ▲ for a gain and a red ▼ for a loss. `Gauges` fills a pill for each vital. `Pips` lights ten discs. `Bands` puts a bar over quiet bands that mark low and worn.
-- `Ladders` lights a row of segments. `Blocks` draws a bar of block characters in your game font. To draw its bars with other characters, such as shade, braille, or a line, choose them in `Glyphs`. `Traces` draws each vital over its last minute. `Dials` fills an open dial. `Rings` puts a ring for each vital inside one glyph.
-- `Vials` fills a small vial. `Orbs` fills a round orb from the bottom up. `Candles` burns down like a candle, and the flame gets dim when you get low. `Text` writes the vitals with the codes of your prompt.
-- To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel. The status line draws your vitals in its own style. To change that style, use `Status line style`, which shows below `Show your vitals in`. When you pick `Classic` or `Inset` in the gallery, the status line uses that style too.
+- Under Style, use `Kind` above the gallery to show one kind of style at a time. Choose `Rows`, `Bars`, `Instruments`, or `Text`. The gallery opens on the kind of the style you use now.
+- Choose a style from the gallery. Each tile draws your own vitals in its style, so you see the look before you choose it. Use the arrow keys to move through the styles of that kind.
+- Under `Rows`, `Rows` gives each vital a row. `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns.
+- Under `Bars`, `Classic` writes `HP 50%` before a bar, with the numbers under the bar, as the first versions of Vosh did. `Inset` writes the numbers inside the bar, with the change since the last update after it, a green ▲ for a gain and a red ▼ for a loss. `Gauges` fills a pill for each vital. `Pips` lights ten discs. `Bands` puts a bar over quiet bands that mark low and worn. `Ladders` lights a row of segments. `Blocks` draws a bar of block characters in your game font. To draw its bars with other characters, such as shade, braille, or a line, choose them in `Characters for Blocks`. `Traces` draws each vital over its last minute. `Ticks` draws a row of thin ticks under each label and value. The ticks get brighter toward your value, a taller tick marks each quarter, and the tick at your value glows. `Dashes` draws 18 short segments, and the last one fills part of the way and glows.
+- Under `Instruments`, `Dials` fills an open dial. `Rings` puts a ring for each vital inside one glyph. `Vials` fills a small vial. `Orbs` fills a round orb from the bottom up. `Candles` burns down like a candle, and the flame gets dim when you get low. `Slats` stands each vital as a column of thin slats. A bright cap stays at your highest value of the last two seconds and then goes down to your value. So after a hit, the gap under the cap shows what you lost. In a fight, your opponent gets a column at the end.
+- Under `Text`, `Text` writes the vitals with the codes of your prompt.
+- To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel. The status line draws your vitals in its own style. To change that style, use `Status line style`, which shows below `Show your vitals in`. When you pick `Classic`, `Inset`, `Ticks`, or `Dashes` in the gallery, the status line uses that style too.
 - Leave `Hide vitals while your prompt is pinned` on, and the panel removes its vitals while `Where your prompt shows` is `Pinned`. The panes then take their space. In a fight, your opponent keeps its row at the foot of the panel.
 - To keep the vitals, turn it off, or choose another place for your prompt. They then come back at once. They also come back while prompts are off in the game, because the band then has no prompt to show.
-- To change the order in which every style draws your vitals, drag a vital by its grip under `Edit the vitals`. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
+- To change the order in which every style draws your vitals, drag a vital by its grip in `Vitals and their order` under What shows. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
 - To give a vital one of the sixteen colors of your theme, or `Default`, click its swatch. The color tints the label of the vital and its mark, never its number.
 - To give a vital a color of your own, click its swatch and choose `Custom…`. A field shows beside the swatch. Type a hex color such as `#d63b8f` in the field, or click the small swatch in the field to choose a color. This color stays the same in all themes, and Vosh shows it as you set it.
 - To keep your vitals to the colors of your theme, turn on `Theme colors only`. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
 - A color that looks like the color of a low vital says `Like low`. While `Warn before you run low` is on, a color that looks like its warning says `Like warn`. Vosh checks both as your `Color vision` under Accessibility sees them. You can still choose either one, because the number still changes color.
 - To set where the row of your opponent shows in a fight, choose `On top` or `At the bottom` beside `Your opponent`. This works in every style. To leave the row out, turn off its switch.
+- To see the fight round by round, set `Show your opponent as` to `Fight chart`, or choose it under `Opponent` in the menu of the vitals. Each round is a column. Your health stands above the line, and the health of your opponent hangs below it. The newest round is at the right and glows. Your column turns yellow under two thirds and red under one third. The chart takes the place of the row, on top or at the bottom. `Text` keeps its own line.
 - Set `Values` to `Current and max` to read `186 / 1020`. Set it to `Current` to read `186`, or to `Percent` to read `18%`.
 - Set `Meter` to `Line` for the thin meter. Set it to `Bar` for a thicker meter that is easy to read in a fight. Set it to `None` to keep only the numbers, on smaller rows. Every style from `Gauges` to `Candles` draws its own mark, so it takes no meter.
 - Turn on `Warn before you run low` to make a vital yellow under two thirds and red under one third. The Group pane shows the health of your group in the same way.
 - Turn on `Color by how full` to color each vital by how much of it is left, in place of its color. A vital is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. The colors come from your theme. The first versions of Vosh colored their bars this way. In `Compact` on the status line, the labels stay quiet, so this has no effect there.
-- `Glyphs` sets the characters that `Blocks` draws each bar with. `Blocks` is the default. `Shade`, `Medium shade`, `Braille`, `Thin braille`, and `Line` each draw a full character for each lit cell and an empty one for the rest. The row is dim until you choose `Blocks` as your style.
+- `Characters for Blocks` sets the characters that `Blocks` draws each bar with. `Blocks` is the default. `Shade`, `Medium shade`, `Braille`, `Thin braille`, and `Line` each draw a full character for each lit cell and an empty one for the rest. The row shows only while `Blocks` is your style.
 - Turn on `Show each hit` to keep the part that a hit takes pale for a moment before it drains away. A heal first shows the part it gains as pale, and then the fill follows. `Ladders` also keeps the segment you were at before the hit lit for a moment.
 - `Show each hit` works in every style with a fill, and for your opponent too. `Traces` already draws each hit in its line. The status line and `Text` don't show it. When Reduce motion is on in your system settings, the pale part goes away after it holds.
-- `Reset to default` puts every vital back on in the usual order, with your opponent on top. It sets `Current and max`, `Line`, and full blocks, and turns the warning, `Show each hit`, and `Color by how full` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
-- With `Text`, your text decides all of this. So the `Edit the vitals` section holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
+- `Reset to default` puts every vital back on in the usual order, with your opponent as a row on top. It sets `Current and max`, `Line`, and full blocks, and turns the warning, `Show each hit`, and `Color by how full` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
+- With `Text`, your text decides all of this. So the What shows section holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
 - `Edit…` beside your text opens `Your vitals text` over the terminal, beside the panel. It works like the `Edit the prompt` card. To change a part of your text, click it in the footer. Or use `Insert value…` and `Edit as text`. Command Z takes a change back. Every change saves when you make it.
 - `Presets` holds the text of Vosh and the text you opened the card with. It also holds the text before that, and your 0.7 text if you had one.
 
-To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Edit the vitals…` opens Settings at `Edit the vitals`.
+To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Edit the vitals…` opens Settings at What shows.
 
-With `Text`, `Edit your text…` opens `Your vitals text` over the terminal. `Values` stays dim, because your text writes its own values. The keyboard can't open this menu. But each choice in it is also in Settings, under Vitals, then Style and `Edit the vitals`.
+With `Text`, `Edit your text…` opens `Your vitals text` over the terminal. `Values` stays dim, because your text writes its own values. The keyboard can't open this menu. But each choice in it is also in Settings, under Vitals, then Style and What shows.
 
 Each default draws the panel you already know, so nothing changes until you choose something. One line drops the Health, Mana, and Moves labels only when they don't fit beside the values. This happens under about 360 pt with health of four digits. It keeps the values and meters. `Current` and `Percent` keep the labels, even on a narrow panel. A panel too narrow for even the values puts them in rows.
 
@@ -1215,10 +1235,11 @@ When you turn off `Show the panel` under Layout, your vitals move to the status 
 - `Dashboard` makes the line taller. It puts a small caption over each value and a thin bar under each vital.
 - `Classic` makes the line taller, as the first status line of Vosh was. Each vital writes its short label and percent in its color before a bar, with its numbers under the bar.
 - `Inset` writes the numbers of each vital inside its bar, with the change since the last update after it.
+- `Ticks` and `Dashes` put the ticks or dashes of the panel between the label and the value of each vital, in its color.
 
-Every style follows `Values` and `Warn before you run low`. Every style but `Compact` draws each vital in the color you pick under `Edit the vitals`, or by how full it is when `Color by how full` is on. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, every style but `Compact` shows the room you are in. All of them but `Meters` also show your character. In `Classic` and `Inset`, your vitals share the space between your character and the tick.
+Every style follows `Values` and `Warn before you run low`. Every style but `Compact` draws each vital in the color you pick under What shows, or by how full it is when `Color by how full` is on. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, every style but `Compact` shows the room you are in. All of them but `Meters` also show your character. In `Classic`, `Inset`, `Ticks`, and `Dashes`, your vitals share the space between your character and the tick.
 
-When the line is too short, things give way. In `Compact`, the name of your opponent goes first, then the labels. Then each value falls back to the current number. Then the moons, a round trip under 300 ms, and the game time go. The other styles remove one thing at a time, and each thing goes fully. First they remove your character, the area, the moons, and your target. Then they remove the labels, a round trip under 300 ms, and the game time. Then each vital shows only its current number, and a slower round trip shows only its colored dot. `Inset` then removes the change after each bar. Put the pointer on the dot to read the time. Only after all of this can a long room name or the name of your opponent end in `…`. If the line is still too short, the name of your opponent goes, and its health stays in yellow. The tick always stays.
+When the line is too short, things give way. In `Compact`, the name of your opponent goes first, then the labels. Then each value falls back to the current number. Then the moons, a round trip under 300 ms, and the game time go. The other styles remove one thing at a time, and each thing goes fully. First they remove your character, the area, the moons, and your target. In `Strip`, `Ticks`, and `Dashes`, the gauges and marks then get narrower. Then they remove the labels, a round trip under 300 ms, and the game time. Then each vital shows only its current number, and a slower round trip shows only its colored dot. `Inset` then removes the change after each bar. Put the pointer on the dot to read the time. Only after all of this can a long room name or the name of your opponent end in `…`. If the line is still too short, the name of your opponent goes, and its health stays in yellow. The tick always stays.
 
 When the game hides your vitals, as it does under lamented tears, every value reads `?` in dim text over an empty meter. This is the same in the panel and on the status line. Nothing turns yellow or red while they are hidden. Your numbers come back with the next update that the game sends. In a fight, the opponent row reads `?` in the same way when the game hides its health or sends none. Its health on the status line does the same.
 
@@ -1229,10 +1250,12 @@ When the game hides your vitals, as it does under lamented tears, every value re
 The Group pane shows the health of each member of your group. The Affects pane shows what affects you and the hours each affect has left. To add either one, use arrange mode.
 
 - Read the Group rows. Each member gets a row with the name, a `lead` tag on the leader, a thin health meter, and the percent. The meter and the percent stay quiet at 67% and up. They turn yellow down to 34%, and red below that. The header counts the members.
+- To show more of each member, choose `Dotted tails` in `Style` in the menu of the Group pane, or in Settings under Panes, then Group. Each member then gets the name, the level and class, and a line each for health, mana, and moves. A thin line shows what is left, and a dotted tail shows what is gone. Each line turns yellow and red in the same way. Each character keeps its own choice.
 - To choose the affects you track, go to Settings under Characters, then Tracked affects. Choose `Add affect…`, and choose one of the affects on you now or type its name. Matching ignores case and extra spaces.
 - Under Advanced, you can give a tracked affect a short label to show in its place, such as `sanc`. You can also set the order of your slots.
-- To choose how the affects pane draws, go to Settings under Layout, then Affects. Or use `Style` and `Marker` in the menu of the pane. Each character keeps its own choice.
+- To choose how the affects pane draws, go to Settings under Panes, then Affects. Or use `Style` and `Marker` in the menu of the pane. Each character keeps its own choice.
 - `Timers first` is the default. `Countdown` lists every affect by the hours it has left. `Grouped chips` puts what to recast first. `Draining chips` does the same and colors only the hours a chip has left.
+- `Dashes` and `Dotted tails` list the affects in the same order as `Countdown`. `Dashes` gives each tick that an affect had one dash, and the dashes go out one at each tick. `Dotted tails` shows a thin line for the time that is left and a dotted tail for the time that is gone. Both turn yellow when the affect runs out and red when it is almost gone.
 - In `Timers first`, the affects pane has two columns. Each entry shows the hours left, then the name exactly as the game sends it. `+` means permanent, and `-` means you don't have it. The game uses the same marks in its own affects bar. A pane narrower than about 360 pt shows one column.
 - Your tracked affects fill the top rows in your order. They keep their places as the hours change. The dot beside each one agrees with its hours. Green is up, yellow is running out, and red is almost gone.
 - Unless you change them, yellow is two hours or fewer, and red is one hour or none. A hollow red ring and a red name mean the affect is missing.
@@ -1243,9 +1266,9 @@ The Group pane shows the health of each member of your group. The Affects pane s
 - `Draining chips` groups and orders the chips in the same way. A chip that is running out has no tint of its own. A thin outline shows its full width. Yellow or red fills only the part that matches the hours it has left, and the whole chip when it is full.
 - The meters and the fills measure each affect against the most hours Vosh saw for it since you last cast it. Vosh remembers this for each character between logins. An affect that Vosh first sees part of the way through starts full. A permanent affect stays full.
 - `Marker` sets the mark beside each affect you track in `Timers first` and `Countdown`. Choose a dot, a square, plus and minus, or none. Plus and minus shows a plus while you have the affect and a minus while it is missing. In every shape, the color shows the state. With none, the hours and the red names still show it.
-- Turn on `Tint what to recast` to tint the affects to recast. A missing affect gets a red wash. An affect that is about to drop gets a yellow or red wash. This works in `Timers first` and `Countdown`. Both chip styles always mark what to recast.
-- The hours follow the game unless you change them. One hour or none shows in bold red, and two hours shows in yellow. To change this, set `Running out at` and `Almost gone at` in Settings under Layout, then Affects. Or choose `Change when affects warn…` in the menu of the pane.
-- Each setting takes whole hours. Almost gone is never more than running out. So the same number for both skips the yellow. Each character keeps its own settings. The header counts the tracked affects that are missing and the ones running out.
+- Turn on `Color the affects to cast again` to tint the affects to recast. A missing affect gets a red wash. An affect that is about to drop gets a yellow or red wash. This works in `Timers first` and `Countdown`. Both chip styles always mark what to recast.
+- The hours follow the game unless you change them. One hour or none shows in bold red, and two hours shows in yellow. To change this, set `Low at` and `Very low at` in Settings under Panes, then Affects. Or choose `Change when affects warn…` in the menu of the pane.
+- Each setting takes whole hours. `Very low at` is never more than `Low at`. So the same number for both skips the yellow. Each character keeps its own settings. The header counts the tracked affects that are missing and the ones running out.
 - The pane shows only whole rows. When some rows don't fit, the last entry tells how many more there are, such as `5 more`. Click it to scroll to them. Point away to scroll back.
 
 Group data comes from `Group.Info`. Affects come from `Char.Affects`. The game sends it when you log in, when an affect changes, and every tick. With no group, the pane says that your group shows when you join one.
@@ -1275,9 +1298,9 @@ When Vosh reads your prompt, you choose where it shows. Open Settings, choose Pr
 - `In the text` shows each prompt where the game sends it. The terminal reads as it always did.
 - `Lifted` keeps every prompt in the text, on a raised band in the selected row color of your theme. This includes the scrollback. A prompt that ends on a character gets one space after its band, so your echo never touches it.
 - `Pinned` takes your prompts out of the text. It shows your newest prompt on a band above the command line. The band is only as tall as your prompt.
-- `Band background` sets the fill of the band of a lifted or a pinned prompt. `Theme` keeps the selected row color, `Slight tint` adds a touch of the accent color, and `Your own` takes a color you choose. `None` takes the band away, so your prompt sits on the terminal.
+- `Background of the band` sets the fill of the band of a lifted or a pinned prompt. `Theme` keeps the selected row color, `Slight tint` adds a touch of the accent color, and `Your own` takes a color you choose. `None` takes the band away, so your prompt sits on the terminal.
 - When a fight adds a row to a pinned prompt, the text above gives up its top line to make room. It gets the line back when the fight ends. So one blank line always stays between your newest line and the band, as the game leaves one before each prompt.
-- Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` under Vitals, then Style.
+- Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` under Vitals, then Where.
 
 At the foot of the `Edit the prompt` card, the button beside `Draw your prompt` names where your prompt shows now. Click it and choose another place. The card moves with your prompt.
 
@@ -1317,18 +1340,34 @@ While a snoop is open, type `snoop` in the command palette. You then get `Go to 
 
 The Stats pane shows the numbers on your score sheet. These are your five stats, your luck, your hitroll and damroll, your armor class, and your saves. To add the pane, use arrange mode.
 
-- To choose how the pane draws, go to Settings under Layout, then Stats. Or use `Style` in the menu of the pane. Each character keeps its own choice.
-- `Score sheet` is the default. It puts the numbers in two columns, as `score` does. Each stat shows the value that you trained, and then the value now in brackets.
-- `Rows` gives each number its own row. A small meter beside each stat fills from 3 to the highest value that your race and class can have. A short line across the meter shows the value that you trained.
-- `Ledger` shows large numbers under small captions, like the `Ledger` vitals. The line under each stat works like the meter in `Rows`.
-- A stat above the value that you trained is green. A stat below it is yellow. The score sheet uses the same colors.
-- `^1` after a stat means that your gear or your spells put 1 point past the highest value. That point does nothing.
-- Each armor class shows the percent of it that counts. The percent is yellow below 80%, and red below 50%, as on the score sheet. A lower armor class is better.
+- To choose how the pane draws, go to Settings under Panes, then Stats. Or use `Style` in the menu of the pane. Each character keeps its own choice.
+- `Rows` is the default. It gives each number its own row. The bar beside each stat starts at 3 and stops at the highest value that your race and class can have. The first part of the bar is the value that you trained. A bright part after it shows the points that your gear and spells add. Yellow stripes show the points that they take away. A short line across the bar shows the value that you trained. After the value, `+2` shows the points that your gear and spells add, and `−2` shows the points that they take away. If they do not change the stat, you see the highest value.
+- `Readout` shows the numbers like a terminal, in the game font. Each point of a stat is a small segment, so a longer bar means that the stat can go higher. Bright segments show the points that your gear and spells add. Segments with a yellow edge show the points that they take away. The taller segment shows the value that you trained. At the right, `▲2` or `▼2` shows how much your gear and spells change the stat.
+- `Tiles` puts each number in its own box with a large figure, and `▲2` or `▼2` beside the highest value. A ring around each armor percent shows how much of each hit that armor class takes off.
+- A stat above the value that you trained is bright. A stat below it is yellow.
+- A yellow part at the end of a bar in `Rows` shows the points that your gear or your spells put past the highest value. `Readout` shows them as yellow segments after the bar. The points that gear and spells add include these points, so a stat at its highest value with 1 point past it shows `+1` in `Rows` and `▲1` in `Readout` and `Tiles`. When `Rows` has no room for its bars, `^1` after a stat shows 1 point past the highest value. These points do nothing.
+- In `Rows`, a save goes left from the center line when it helps you, and right in red when it works against you.
+- Each armor class shows the percent of each hit that it takes off. More armor takes off more. A lower armor class is better.
+- Each armor class also shows the part of it that counts against a hit, for example `−460 vs hit`. `Readout` and `Tiles` show this part. In `Rows`, put the pointer on the armor class to see it. In `Rows`, a notch on the bar shows where each point of armor starts to take off half as much.
+- If the game does not send these two values, the pane shows only your armor class.
 - A lower save is better. A save above zero is red, because it works against you. A save of 0 is dim.
 - Luck shows as six steps, like the bar on the score sheet. The game does not send the number.
-- When the pane is narrow, each style moves its numbers closer together. `Rows` removes the meters, and then the highest values and the percents. `Ledger` puts the stats in fewer columns. `Score sheet` puts its columns one under the other, and then shows only the value now. Put the pointer on a row to read all of its numbers.
+- When the pane is narrow, each style moves its numbers closer together. `Rows` removes the bars, and then the text after the values. `Readout` removes the highest values, and then the segments. `Tiles` puts its boxes in more rows. Put the pointer on a row to read all of its numbers.
 
 The numbers come from `Char.Stats`. The game sends it when you log in. Each time the game shows you a prompt, it also sends the numbers again if one of them changed. So the pane is never older than your last prompt. Before the first numbers come, the pane says that your stats show when you log in. When you disconnect, the pane empties again.
+
+### 4.10 Look back at your health
+
+<!-- id: shape.history -->
+
+The History pane shows your health over the last half hour. To add the pane, use arrange mode.
+
+- The left edge is half an hour ago, and the right edge is now. A dot marks your health now.
+- A red area behind the line shows each fight. A fight starts when you have an opponent, and it stops when you have none. Put the pointer on a red area to see the name of the opponent.
+- Two dashed lines show two thirds and one third of your health, where the vitals turn yellow and red.
+- Each point is the lowest health in five seconds. So a hit shows even when you heal right after it.
+- Vosh records your health from the time it starts, also while the pane is closed. After a disconnect, the line has a gap.
+- The `Traces` vitals fill the area under each line in the same way.
 
 ## Tick and target
 
@@ -1351,9 +1390,9 @@ When the tick comes, the count starts again, the sound plays, and your `Send eac
 - To also print a warning line in the terminal, turn on `Warn before it fires`. Set `Warn at` to the number of seconds of warning you want. The status line then uses the same number. The terminal prints the warning one time for each tick.
 - To change the style of the warning line, fill in `Warning text` and `Warning color`. The color takes an ANSI name, `#rrggbb` hex, or a 256 palette index. Blank keeps the defaults.
 - While the game is late, the tick pulses gently in the warn color until the tick comes. When Reduce motion is on in your system settings, it stays still in the warn color.
-- To choose which way the tick counts, use the Tick counts row in Settings under Layout, then Status line. `Up` shows the seconds since the last tick. It keeps counting past `Every` while the game is late, such as `31s`.
+- To choose which way the tick counts, use the `Tick count` row in Settings under Layout, then Status line. `Up` shows the seconds since the last tick. It keeps counting past `Every` while the game is late, such as `31s`.
 - `Down` shows the seconds left until the tick. It goes from `Every` right after a tick down to `1s` in its last second. It waits at `0s` when the game is late. `Down past 0` counts down in the same way, but continues below zero until the tick comes. An early tick starts either count again at once.
-- The Tick and time row sets how the `Compact` style shows the tick, the time, and the moons. `Value` shows each value alone, such as `14s` and `8:42`. `Caption` puts Tick, Time, and Moons before them. `Icon` puts a ring before the tick. The other styles label these on their own, so the row is off while one of them is on.
+- The Tick and time row sets how the `Compact` style shows the tick, the time, and the moons. `Value` shows each value alone, such as `14s` and `8:42`. `Caption` puts Tick, Time, and Moons before them. `Icon` puts a ring before the tick. `Pixels` shows the tick in large pixels. The other styles label these on their own, so the row is off while one of them is on.
 - Meters and Strip show the tick as a bar that fills as the seconds go by. Dashboard shows a ring. With `Down`, the label reads `Next tick`.
 - When the ring counts up, it fills clockwise as the seconds go by. It closes when the tick is due, and stays closed while the game is late. When it counts down, it shows the time left and empties clockwise toward the top. While the game is late, only the faint ring shows.
 - With `Icon`, a sun on its path over the horizon shows before the time. The sun rises on the left, is highest at midday, and sets on the right. After dark, it goes under the horizon as an open dot.
@@ -1386,15 +1425,15 @@ When you set a target with `tar`, Vosh also fills `$target`. So `cast dispel $ta
 
 <!-- id: make-it-yours.switch-themes -->
 
-A theme sets the colors of the whole window, the terminal included. Themes are in Settings under Appearance, in the Theme section.
+A theme sets the colors of the whole window, the terminal included. Themes are in Settings under Theme, in the Theme section.
 
-- Open Settings and choose Appearance.
+- Open Settings and choose Theme.
 - Click a theme in the gallery. Each theme draws in its own colors, with its name under it. Your own themes come after the built in themes. The theme applies at once and saves. You can also choose a theme with the arrow keys.
 - Read the line under the gallery. It describes the theme on screen. For a built in theme, it also names the source of its colors, who made them, and their license.
 - The `Vision` switch above the gallery shows every theme as a player with deuteranopia, protanopia, or tritanopia sees it. It starts on your `Color vision` from Accessibility. It is only a preview, so it changes no theme.
-- To choose how the window changes theme, use `Switch themes`. `Off` keeps the theme you click. `With the system` changes between the `Light theme` and the `Dark theme` you choose under it, when your system changes.
+- To choose how the window changes theme, use `Change the theme automatically`. `Off` keeps the theme you click. `With the system` changes between the `Light theme` and the `Dark theme` you choose under it, when your system changes.
 - `With the game` shows your `Day theme` from dawn in the game and your `Night theme` from dusk. So the window changes about every 6 minutes.
-- High Contrast and High Contrast Light keep every text color at 7:1 or better. When `Switch themes` is on `With the system`, Increase contrast in macOS settings shows them. The light one shows while your system is light, and the dark one while it is dark.
+- High Contrast and High Contrast Light keep every text color at 7:1 or better. When `Change the theme automatically` is on `With the system`, Increase contrast in macOS settings shows them. The light one shows while your system is light, and the dark one while it is dark.
 - While Increase contrast is on, a theme you click waits in its slot. It shows after you turn Increase contrast off.
 - Choose the `Day theme` and the `Night theme` from any theme, light or dark. Both start on the theme that shows, so nothing changes until you choose. A click in the gallery fills the one that shows now.
 - Choose a pair with a similar tone, such as Obsidian Ember by night and Gruvbox by day. Two dark themes feel like evening coming on. A dark theme and a light theme flash at every change.
@@ -1402,20 +1441,35 @@ A theme sets the colors of the whole window, the terminal included. Themes are i
 - To read a Ghostty, iTerm2, Kitty, or Alacritty theme file, click `Import…`. Vosh adds it to your own themes and changes to it.
 - Or choose `Choose a theme` in the View menu or the command palette. It lists every theme.
 
-A theme sets both layers of the window. The window layer covers the backgrounds, the text, the separators, and the accent. It also covers the warn, danger, and success colors. The terminal layer covers the background, the text, the cursor, the selection, and all sixteen ANSI colors. MUD text takes the sixteen colors of the theme while `Use the theme's colors for MUD text` is on under Terminal text. It is on for every theme until you turn it off.
+A theme sets both layers of the window. The window layer covers the backgrounds, the text, the separators, and the accent. It also covers the warn, danger, and success colors. The terminal layer covers the background, the text, the cursor, the selection, and all sixteen ANSI colors. Game text takes the sixteen colors of the theme while `Use theme colors for game text` is on under Colors. It is on for every theme until you turn it off.
 
 A new install starts on Triad, with Rubric as its light theme. The built in themes don't change. So to change one, start a custom theme from it. If the theme you use is ever gone, Vosh uses Obsidian Ember.
 
 One Dark, Vellum, and Everforest Light are no longer in Vosh. If you chose one of them, Vosh shows the theme that replaced it until you choose another. One Half Dark replaces One Dark, Rubric replaces Vellum, and Melange Light replaces Everforest Light.
 
+#### Use the Phosphor theme and the glow
+
+Phosphor shows all text in one color on a dark background, as an old screen does. You choose the color. Red and yellow stay as they are, so danger and warnings stand out, until you turn off `Keep red and yellow`.
+
+- Open Settings, choose Theme, and click Phosphor in the gallery.
+- Under Glow, set the `Glow color`. Click Arctic, Green, Amber, or Violet, or move the dial to the color you want. You can also type a hex color in the field.
+- Turn off `Keep red and yellow` to show red and yellow in the glow color too. Yellow shows brightest, and red shows a little less bright.
+- Set `Text glow` to `Soft` or `Strong` to put a soft light around the text. It applies to the terminal and your pinned prompt. It works with every theme, but it shows best on a dark theme.
+- Turn on `Glow on the status line` to put a soft light around the text in the status line.
+- Turn on `Scan lines` to show thin dark lines across the terminal.
+- Turn on `Scan lines on the status line` to show the lines across the status line.
+- Each pane has its own glow and scan lines. Open the menu of the pane and choose `Glow` or `Scan lines`. A check shows each one that is on. The glow of a pane and of the status line uses the `Text glow` strength, and it is soft while `Text glow` is `Off`.
+
+Each profile keeps its own glow color, Keep red and yellow, text glow, and scan lines. The glow and the scan lines of the status line and of each pane are off at first. Each layout keeps the glow and the scan lines of its panes.
+
 ### 6.2 Create a custom theme
 
 <!-- id: make-it-yours.build-your-own-theme -->
 
-A custom theme starts as a copy of the theme you see. You can change any of its colors. The editor is in Settings under Appearance, then Advanced.
+A custom theme starts as a copy of the theme you see. You can change any of its colors. The editor is in Settings under Theme, then Custom themes.
 
-- Open Settings, choose Appearance, and change to the theme you want to start from.
-- Open `Advanced` at the bottom of the page and click `New custom theme`. Vosh copies the theme you see. It names the copy after that theme, with `copy` at the end, and changes to it.
+- Open Settings, choose Theme, and change to the theme you want to start from.
+- Under Custom themes, click `New custom theme`. Vosh copies the theme you see. It names the copy after that theme, with `copy` at the end, and changes to it.
 - Choose the theme you are changing in `Theme to edit`. Set its `Name` and `Description`.
 - Change its colors in four groups. Accent and status holds Accent, Danger, Warning, and Success. Terminal holds the background, the text, the cursor, the text under the cursor, the selection, and the selected text. Normal colors and Bright colors hold the sixteen ANSI colors.
 - To choose a color, click a swatch, or type a color in the field beside it.
@@ -1426,22 +1480,22 @@ Every change applies at once and saves. Your custom themes come after the built 
 
 <!-- id: make-it-yours.control-terminal-colors -->
 
-The colors of MUD text are in Settings under Appearance. The rows that help you see them are under Accessibility.
+The colors of game text are in Settings under Theme. The rows that help you see them are under Accessibility.
 
-- Open Settings and choose Appearance.
-- Under Terminal text, turn on `Use the theme's colors for MUD text` to draw what the game sends in the sixteen colors of the theme. Turn it off to keep the exact colors that your MUD sends. It is on for every theme until you turn it off.
-- Open `Advanced` and change `Base palette`. These are the sixteen colors that MUD text uses while the colors of the theme are off. To change a color, use its swatch or type a hex color. The first change keeps all sixteen as your own list.
-- To go back to the stock chart, click `Reset` beside Base palette. It stays off until you change a color.
+- Open Settings and choose Theme.
+- Under Colors, turn on `Use theme colors for game text` to draw what the game sends in the sixteen colors of the theme. Turn it off to keep the exact colors that your MUD sends. It is on for every theme until you turn it off.
+- Open `The 16 basic colors` and change them. These are the sixteen colors that game text uses while the colors of the theme are off. To change a color, use its swatch or type a hex color. The first change keeps all sixteen as your own list.
+- To go back to the stock chart, click `Reset` in `Reset to the usual colors`. It stays off until you change a color.
 - If you confuse red and green, or blue and green, choose Accessibility. Then choose your `Color vision` under Color and contrast. Vosh changes those colors to colors you can tell apart, in the game text and the status colors of the window. If not, keep `Typical`.
-- Leave `Keep highlight colors readable` on under Color and contrast. Vosh then makes a color that your triggers set darker or lighter when the theme would make it faint. It is on until you turn it off.
+- Leave `Make highlight colors easy to read` on under Color and contrast. Vosh then makes a color that your triggers set darker or lighter when the theme would make it faint. It is on until you turn it off.
 
-`Fit game colors` is under Accessibility, then Color and contrast. It is on until you turn it off. While you play, it makes the game colors that fade on the theme easier to see. Examples are a faint room name, or a bold white that is the same as the text around it. Vosh moves each color lighter or darker with the same hue, so the red of the theme stays red.
+`Make faint game colors clear` is under Accessibility, then Color and contrast. It is on until you turn it off. While you play, it makes the game colors that fade on the theme easier to see. Examples are a faint room name, or a bold white that is the same as the text around it. Vosh moves each color lighter or darker with the same hue, so the red of the theme stays red.
 
 These all draw the fitted colors. They are the terminal, your pinned prompt, the chat pane and its channel colors, and the room name under the map. They are also the game time and the moons in the status line. On a light theme, the terminal also makes some colors darker so that you can see them. These are the fixed colors that the game sends outside the sixteen colors of the theme, such as the yellow desert and the white snow of the minimap of the game.
 
 The window, Settings, and log exports keep the theme as it was published. So it still matches the same theme in your other terminals. Only a Color vision other than Typical changes the window. It changes the status colors and, where necessary, the accent. Solarized Dark also stays as it was published during play, because its soft text is part of the scheme. This is true until you choose a Color vision other than Typical.
 
-The base palette under Advanced stays as you set it.
+The 16 basic colors under Theme, then Colors, stay as you set them.
 
 `Color vision` changes the colors that your eyes confuse to colors that they can tell apart. Color blind modes in games do the same. Typical keeps every theme as it ships. Deuteranopia and Protanopia change tells in green to blue. So tells are easy to tell apart from hits on you in red and from says in bold yellow. Reds move toward orange and blues toward violet, where the theme allows it.
 
@@ -1449,21 +1503,21 @@ Tritanopia changes blues to purple and magentas to pink. So blue is easy to tell
 
 Two channels that you could tell apart never become the same for your vision, newbie chat and immortal talk included. No color goes below the contrast that the theme keeps, or becomes too near to body text and white. Hits on you stay as far from HP at 40 percent as they were. When a color has no room left to change, it keeps its own hue.
 
-On a theme where its own text, yells, and cabal already use all the blues, such as Tokyo Night, tells stay green. Newbie chat in bold green changes to blue only where the blues leave room. The game text follows Color vision whenever the colors of the theme draw it. This is true with Fit game colors on or off, Solarized Dark included. Every window also follows it, Settings included.
+On a theme where its own text, yells, and cabal already use all the blues, such as Tokyo Night, tells stay green. Newbie chat in bold green changes to blue only where the blues leave room. The game text follows Color vision whenever the colors of the theme draw it. This is true with Make faint game colors clear on or off, Solarized Dark included. Every window also follows it, Settings included.
 
 Under Deuteranopia and Protanopia, the success color of the window changes to blue and danger moves toward orange. This shows in health bars, the affect chips, group health, and alert marks. Under Tritanopia, the window keeps its status colors where you can tell them apart. It makes them lighter or darker where danger is near warn or success, such as on Harbor Dark.
 
 An accent that the theme sets stays as the theme drew it. An accent that Vosh chooses is as far from all three status colors as the hues of the theme allow. The theme editor still shows the published colors of each theme. The line under the Color vision row tells what your vision changes. A built in theme changes at once. A theme of your own plays its usual colors for a few seconds while Vosh calculates the change.
 
-Your color vision follows your theme. So it stays the same on every character while `Theme` is on under General, in Keep the same for every character.
+Your color vision follows your theme. So it stays the same on every character while `Theme` is on under General, in Use the same settings for all characters.
 
-Keep highlight colors readable covers the exact colors that a trigger or a preset uses for text, such as `{#8fa7d9}` or `{fg:244}` in `Replace with`. Vosh measures each one against the terminal background. When one is too faint, Vosh keeps its hue. It makes the color darker on a light theme or lighter on a dark theme until it is readable. A color that is already readable stays as you chose it. Your trigger keeps the color you saved.
+Make highlight colors easy to read covers the exact colors that a trigger or a preset uses for text, such as `{#8fa7d9}` or `{fg:244}` in `Replace with`. Vosh measures each one against the terminal background. When one is too faint, Vosh keeps its hue. It makes the color darker on a light theme or lighter on a dark theme until it is readable. A color that is already readable stays as you chose it. Your trigger keeps the color you saved.
 
-This switch never changes the colors of the game or the sixteen colors of the theme. Fit game colors covers those. A change of theme reaches the lines that come in after it. Earlier lines keep the color they were drawn in.
+This switch never changes the colors of the game or the sixteen colors of the theme. Make faint game colors clear covers those. A change of theme reaches the lines that come in after it. Earlier lines keep the color they were drawn in.
 
-Other colors are with the rows they belong to. `Command color` under Input, then Sent commands, changes the color of the local echo of every command you send. `Mark color` above it changes the color of the mark before each command, and of the mark at the start of the command line. The mark stays the grey of the bright black of your theme until you choose a color.
+Other colors are with the rows they belong to. `Command color` under Sent commands, then How they look, changes the color of the local echo of every command you send. `Mark color` above it changes the color of the mark before each command, and of the mark at the start of the command line. The mark stays the grey of the bright black of your theme until you choose a color.
 
-`Text color` and `Caret color` under Input, then Command line, change the color of what you type and of the caret. They keep the text and accent colors of your theme until you choose a color. While `Color commands as you type` is on, four more rows are under it. `Aliases` start in the cyan of your theme, `Vosh commands` in its magenta, `Chat` in its yellow, and `A # command Vosh doesn't know` in its danger color.
+`Text color` and `Caret color` under Command line change the color of what you type and of the caret. They keep the text and accent colors of your theme until you choose a color. While `Color commands as you type` is on, four more rows are under it. `Aliases` start in the cyan of your theme, `Vosh commands` in its magenta, `Chat` in its yellow, and `A # command that Vosh does not know` in its danger color.
 
 `Divider color` under Layout, then Split terminal, changes the color of the line between the history and the live tail. To choose a color, click the swatch or type a hex color such as `#fffc41`. Each one applies live. When you empty the field, it goes back to the theme default.
 
@@ -1471,9 +1525,9 @@ Other colors are with the rows they belong to. `Command color` under Input, then
 
 <!-- id: make-it-yours.pick-your-fonts -->
 
-The terminal font is in Settings under Appearance, then Terminal text. The panel font and its size are right after it, under Panel text.
+The terminal font is in Settings under Text, then Terminal text. The panel font and its size are right after it, under Panel text.
 
-- Open Settings and choose Appearance.
+- Open Settings and choose Text.
 - Under Terminal text, choose a font in `Font`. JetBrains Mono ships inside Vosh, so it works on every computer. The rest of the list holds the monospace fonts installed on your computer.
 - Choose a size in `Size`, from 11 to 18 pt. The default is 14. Half sizes such as 13.5 work too, and the arrow keys move a half step at a time.
 - Some fonts are bitmap fonts. They have only some fixed sizes. For such a font, `Size` offers only those sizes, and a line under `Size` says so. When you choose a bitmap font, a half size moves to the nearest size the font has.
@@ -1483,11 +1537,11 @@ The terminal font is in Settings under Appearance, then Terminal text. The panel
 - `Same as terminal` draws all of it in your terminal font. `System font` draws all of it in the font of the menus and Settings. The rest of the list holds the fonts that the terminal `Font` offers.
 - Choose a size in `Size` under Panel text. The headers, the labels, the rows, chat, the map labels, and the status line all get larger or smaller with it. So the panel reads as one size.
 - The size starts at 12 pt, the size the panes were designed at. Half sizes work here too. `Same as terminal` follows your terminal size. The menus, the title band, Settings, and Help keep their sizes.
-- To set a whole list of fonts, open `Advanced` and type it in `Font stack`, such as `"Fira Code", "JetBrainsMono Bundled", monospace`. Vosh uses the first font in the list that you have.
-- To draw bright colors in the bold weight of your font, turn on `Bright text in bold` under Advanced. It works on macOS.
-- To stop text that your MUD or your prompt sets to blink, turn off `Blinking text` under Accessibility, then Motion. It starts off when your system reduces motion.
+- To set a whole list of fonts, type it in `Font list` under Terminal text, such as `"Fira Code", "JetBrainsMono Bundled", monospace`. Vosh uses the first font in the list that you have.
+- To draw bright colors in the bold weight of your font, turn on `Bright text in bold` under Theme, then Colors. It works on macOS.
+- To stop text that your MUD or your prompt sets to blink, turn off `Text that blinks` under Accessibility, then Motion. It starts off when your system reduces motion.
 
-Each change applies at once and saves. Under General, `Font and size` in Keep the same for every character decides one thing. It decides whether every character shares one terminal font and size, and one panel font and size.
+Each change applies at once and saves. Under General, `Font and size` in Use the same settings for all characters decides one thing. It decides whether every character shares one terminal font and size, and one panel font and size.
 
 ### 6.5 Hear the game with a screen reader
 
@@ -1498,7 +1552,7 @@ Vosh can give the game to your screen reader, such as VoiceOver on macOS or NVDA
 - Open Settings and choose Accessibility.
 - Under Screen reader, turn on `Read new game lines`. Your screen reader then reads each line that the game shows, after your gags and routes. So a line that your gags hide, or that your routes take out of the terminal, stays quiet.
 - The lines that come within one pulse of the game join into one announcement. So a room look reads as one piece.
-- Choose a number in `Long bursts`, 4, 8, 16, or 32. When more lines than that come at once, you hear how many came, and then the last line. An example is `12 lines.` and the line. It starts at 8.
+- Choose a number in `Many lines at one time`, 4, 8, 16, or 32. When more lines than that come at once, you hear how many came, and then the last line. An example is `12 lines.` and the line. It starts at 8.
 - Turn on `Read your prompt` to hear your prompt after the lines of each pulse. Your prompt comes every pulse, so this starts off.
 - With it off, press `Cmd+Shift+P` on macOS or `Ctrl+Shift+P` on Windows and Linux to hear your newest prompt. `Read your prompt` in the command palette does the same.
 - To hear the game while you work in another app, turn on `Read in the background`. With it off, Vosh stays quiet while another app is in front.
@@ -1553,7 +1607,7 @@ Plugins that the file turns on come in off, so you turn each one on under Script
 
 A new profile takes the world that the file names, with a switch for each character that the file names. A character that no other profile has starts on and goes into the new profile. A character that another profile has starts off and stays there. Turn it on to move it. When that leaves the other profile with no character, its login turns off. A new profile with no character starts with its login off.
 
-Some settings can stay the same for every character. Under General, Keep the same for every character holds `Theme`, `Font and size`, `Keep last command`, and `Check for updates`. When a switch is on, every character shares one value. When you turn it off, each character keeps its own value.
+Some settings can stay the same for every character. Under General, Use the same settings for all characters holds `Theme`, `Font and size`, `Keep your last command`, and `Check for updates`. When a switch is on, every character shares one value. When you turn it off, each character keeps its own value.
 
 In the command line, `#profile save` and `#profile load` write and load again the file of the profile your session plays, when you ask.
 
@@ -1657,7 +1711,7 @@ Vosh saves every line that the menu chooses, oldest first, to your Downloads fol
 
 A file you save shows `> (hidden)` for every line that `#logs forget-passwords` would clean. So the file never holds a password, even one that the log still keeps. With one log chosen, the copy button beside the menu copies that whole log to your clipboard as plain text. Those lines are hidden in the same way.
 
-The count on General doesn't include connections to `127.0.0.1` and `localhost`. The store is `logs.sqlite` in the app data folder. It fills on every connection, so logging needs no setup. To leave a character out, turn off `Log sessions` in the Session logs section. Its sessions then save nothing from the next connection on. A connection to `127.0.0.1` or `localhost`, such as a test server you run beside Vosh, saves nothing until you turn `Log sessions` on.
+The count on General doesn't include connections to `127.0.0.1` and `localhost`. The store is `logs.sqlite` in the app data folder. It fills on every connection, so logging needs no setup. To leave a character out, turn off `Keep a log of each session` in the Session logs section. Its sessions then save nothing from the next connection on. A connection to `127.0.0.1` or `localhost`, such as a test server you run beside Vosh, saves nothing until you turn `Keep a log of each session` on.
 
 `Keep logs for` in the same section keeps your logs `Forever` until you choose `1 year`, `90 days`, or `30 days`. Then, once a day, Vosh deletes each whole log that ended longer ago than that. It gives the disk space back a little at a time. A heavy week of play takes about 85 MB.
 
@@ -1677,7 +1731,7 @@ The lines before you play and after you go back to your account menu never go in
 
 The preview shows every line of the range. What stays out is faint, with the reason beside it. Choose `Text`, `ANSI`, or `HTML` and click `Save scene`. Vosh saves the file to your Downloads folder. Its name has the first room in the range and the day, such as `Thickening Woods, October 3.html`. The main window tells you so, with a button that shows the file.
 
-An HTML scene opens in any browser with the colors of the theme you see when you save. It has a heading with the place, your character, and the time. A line at the end tells what was left out. Lines saved before this version of Vosh have no tag. So Vosh finds their prompts and channels by their text, and a note above the preview tells you so. While `Log sessions` is off for the profile, `Save a scene…` does nothing.
+An HTML scene opens in any browser with the colors of the theme you see when you save. It has a heading with the place, your character, and the time. A line at the end tells what was left out. Lines saved before this version of Vosh have no tag. So Vosh finds their prompts and channels by their text, and a note above the preview tells you so. While `Keep a log of each session` is off for the profile, `Save a scene…` does nothing.
 
 Type `#logs forget-passwords` to count the lines that hold a password. Vosh tells you how many it found and in how many logs. It never shows the lines. Type `#logs forget-passwords now` to blank them. Each one then reads `> (hidden)`. Vosh rewrites `logs.sqlite`, so the old text is also gone from the disk.
 
@@ -1696,7 +1750,7 @@ Vosh checks for new builds and installs them in place. The controls are in Setti
 
 Updates download from the GitHub releases of the project. Vosh checks the signature of every build before it installs it.
 
-`Check for updates` is one of the four switches under Keep the same for every character, also in General. It is on by default, so one setting covers every character. Turn it off when you want one character to check at launch and the others to stay quiet.
+`Check for updates` is one of the four switches under Use the same settings for all characters, also in General. It is on by default, so one setting covers every character. Turn it off when you want one character to check at launch and the others to stay quiet.
 
 ## Problems
 
@@ -1715,13 +1769,13 @@ The command runs fully in the frontend. It stores your choice locally under the 
 
 On Windows and Linux, Settings under General, then Advanced, holds `GPU rendering`. It draws the xterm renderer with your graphics card. When the terminal draws incorrectly, turn it off, then restart Vosh.
 
-If the text shows in the wrong typeface, open Settings and choose Appearance, then Terminal text. The default font is JetBrains Mono. It ships inside Vosh and works on every computer.
+If the text shows in the wrong typeface, open Settings and choose Text, then Terminal text. The default font is JetBrains Mono. It ships inside Vosh and works on every computer.
 
 A font list that an older Vosh saved can name a font that Vosh no longer ships. Then the terminal draws in JetBrains Mono. Install the font you want, or choose it in `Font`. The default size is 14.
 
 When the panes or the status line show the wrong typeface or size, check `Font` and `Size` under Panel text, right after Terminal text.
 
-Under General, `Font and size` in Keep the same for every character decides one thing. It decides whether every character shares one terminal font and size, and one panel font and size. Turn it off to let each character keep its own.
+Under General, `Font and size` in Use the same settings for all characters decides one thing. It decides whether every character shares one terminal font and size, and one panel font and size. Turn it off to let each character keep its own.
 
 ### 8.2 Repair a connection
 
@@ -1733,7 +1787,7 @@ The session button in the title band holds the connection controls. Its dot show
 - To check the address of this session, choose `Edit the connection…`. The form holds `Host`, `Port`, and `Use TLS`. The defaults are `play.theforsakenlands.com` on port `1848` with TLS off. Click `Save`.
 - Choose the `Connect to` row, or press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux.
 
-`Use TLS` puts the connection in TLS. Set it to match what the server offers on that port. The default port `1848` needs it off. Settings under General, then Connection, edits the same address for the session in front. It has the `World`, `Host and port`, and `Use TLS` rows. Its `Reconnect when the link drops` row turns the reconnect after a drop on or off for the profile of that session.
+`Use TLS` puts the connection in TLS. Set it to match what the server offers on that port. The default port `1848` needs it off. Settings under General, then Connection, edits the same address for the session in front. It has the `World`, `Host and port`, and `Use TLS` rows. Its `Connect again if the connection stops` row turns the reconnect after a drop on or off for the profile of that session.
 
 A disconnect has other effects. Session variables clear when the next connection opens, so nothing you set with `#var` lasts longer than its connection. Profile variables stay.
 
@@ -1769,7 +1823,7 @@ These are the contents of that folder.
 - `global.toml` holds the UI preferences that all profiles share.
 - `catalog.toml` and `loadouts.toml` show when loadout mode is active.
 - `logs.sqlite` stores the session logs, with the `-wal` and `-shm` files beside it.
-- `scrollback.txt` keeps the newest terminal lines of the first session you opened, across restarts. It keeps as many lines as `Scrollback size` under Logs in Settings says. Each later session keeps its own lines in a file with its number, such as `scrollback-2.txt`.
+- `scrollback.txt` keeps the newest terminal lines of the first session you opened, across restarts. It keeps as many lines as `Lines in the scrollback` under Logs in Settings says. Each later session keeps its own lines in a file with its number, such as `scrollback-2.txt`.
 - Vosh writes each scrollback file when a connection ends, every few minutes while it runs, and when you quit. So a crash loses at most a few minutes of it. When you close a session, Vosh deletes its file.
 - `maps.sqlite`, if you have one, holds rooms that older builds recorded. Vosh no longer reads or writes it.
 - `affect_full.toml` remembers the most hours that Vosh saw for each affect, for each character.
@@ -1805,7 +1859,7 @@ These are all the slash commands that Vosh knows today. Each entry gives the for
 - `#prompt draw on|off` draws your design in place of your prompt in this profile, or shows the prompt of the game.
 - `#prompt show text|lifted|pinned` shows your prompt in this profile in the text, lifted on a band in the text, or pinned above the command line. Example. `#prompt show pinned`
 - `#prompt default` puts the default design of Vosh in place of the design in this profile. It keeps your design as an earlier design.
-- `#group <name> on|off` turns a group of triggers, aliases, macros, and timers on or off for every session on the profile. The group stays that way until you change it. `#group <name> on|off <time>` turns it back after that time, such as `#group Fight on 30`. The time takes the forms that `#delay` takes. `#group <name> on|off session` turns it back when the connection ends. `#group <name>` shows its state. `#groups` lists the groups. Example. `#group Highlights off` When a trigger, a timer, or Lua turns a trigger or a group on or off, Vosh does not show a line about it. To see these lines, turn on `Show trigger and group switches you didn't type` in Settings under Input, then Sent commands. When you type the command, the line always shows.
+- `#group <name> on|off` turns a group of triggers, aliases, macros, and timers on or off for every session on the profile. The group stays that way until you change it. `#group <name> on|off <time>` turns it back after that time, such as `#group Fight on 30`. The time takes the forms that `#delay` takes. `#group <name> on|off session` turns it back when the connection ends. `#group <name>` shows its state. `#groups` lists the groups. Example. `#group Highlights off` When a trigger, a timer, or Lua turns a trigger or a group on or off, Vosh does not show a line about it. To see these lines, turn on `Show when automation turns a trigger or group on or off` in Settings under Sent commands, then What shows. When you type the command, the line always shows.
 - `#tick`, `#tick interval <secs>`, `#tick reset`, `#tick on {pattern}`, `#tick off`, `#tick fire <command>`, `#tick nofire`, `#tick sound on|off`, `#tick disable`, and `#tick enable` control the tick timer. `#tick reset` starts the count of this session again.
 - `#tick warn`, `#tick warn at <secs>`, `#tick warn message <text>`, `#tick warn color <name>`, and `#tick warn off` set the tick warning. Example. `#tick warn at 5`
 - `#delay <time> <command>` runs a command one time, after the time. The time is in seconds, such as `30` or `0.5`, or as `500ms`, `5m` or `2h`. The command runs as a line that you type, so it can be an alias or a slash command. `#delay` lists the commands that wait. `#delay cancel` removes them all. The commands that wait go away when the connection ends. Example. `#delay 30 stand`
@@ -1907,9 +1961,13 @@ A group is a set of parts that show only when a condition is true. The editor sh
 | `%pct_hp`                                      | Health as a percent with no sign. Add %% for the sign.                                                                                                                                                                                                                                                                                      |
 | `%{hp:pct:game}`                               | Health as a percent with no sign, rounded down as the game does, so 37.5 reads 37.                                                                                                                                                                                                                                                          |
 | `%hp_bar:10:auto`                              | A bar ten cells wide, colored by how full it is.                                                                                                                                                                                                                                                                                            |
-| `%{hp:bar:10:shade}`                           | A bar drawn in shade. You can also use `smooth`, `medium`, `braille`, `braille_thin` or `line`.                                                                                                                                                                                                                                             |
+| `%{hp:bar:10:shade}`                           | A bar drawn in shade. You can also use `smooth`, `medium`, `braille`, `braille_thin`, `line`, `ticks` or `dashes`.                                                                                                                                                                                                                          |
 | `%{hp:inset:12}`                               | Health and its max written in a bar twelve cells wide. The bar grows to fit the numbers.                                                                                                                                                                                                                                                    |
 | `%{hp:classic:10}`                             | The percent, a thin bar ten cells wide, then Health and its max, as the first status line of Vosh drew them.                                                                                                                                                                                                                                |
+| `%{hp:bar:24:ticks}`                           | A bar of thin ticks, two in each cell, as the `Ticks` vitals in the panel. The ticks get brighter toward your value, and the tallest tick shows your value. `%{mana:bar:12:dashes}` shows one short dash in each cell, as the `Dashes` vitals. When you copy text, ticks and dashes become plain lines.                                     |
+| `%{hp:spark:14}`                               | The last minute of your health, one cell for each 4 seconds, from ▁ to █. Each cell takes the color for how full it is. You can use `hp`, `mana` and `move`.                                                                                                                                                                                |
+| `%{moon1:glyph}`                               | A moon as the icon of its phase. Nothing shows while the moon is not in the sky.                                                                                                                                                                                                                                                            |
+| `%{tnl:bar:20}`                                | The experience to your next level as a bar. The bar is full when a level starts and empty when you get to the next level. After you lose experience, the bar stays full. At level 50, no bar shows. `%{tnl:pct}` shows the percent that is left, and `%{tnl:max}` shows the experience that the full level takes.                           |
 | `%{gold:grouped}`                              | Any value from the picker, in any of its forms.                                                                                                                                                                                                                                                                                             |
 | `%{gold:thousands}`                            | Gold in thousands with one decimal, as 12.3K.                                                                                                                                                                                                                                                                                               |
 | `%{hour:ampm}`                                 | The game hour as 3PM, with 12AM for midnight and 12PM for noon.                                                                                                                                                                                                                                                                             |

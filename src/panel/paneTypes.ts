@@ -25,6 +25,7 @@ export const PANE_LABELS: Record<PaneType, string> = {
   affects: 'Affects',
   group: 'Group',
   stats: 'Stats',
+  history: 'History',
   chat: 'Chat',
   imm: 'Staff queues',
   writing: 'Writing',

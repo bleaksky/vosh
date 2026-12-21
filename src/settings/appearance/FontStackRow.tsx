@@ -31,7 +31,7 @@ export function FontStackRow({ config, update }: FontStackRowProps) {
   return (
     <Row
       anchor="font-stack"
-      label="Font stack"
+      label="Font list"
       description="Vosh uses the first font in this list that you have."
     >
       <Field

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { ChipStyle, TickCount } from '../ipc/uiConfig';
+import { PixelDigits } from '../ui/PixelDigits';
 import { SunPathIcon, TickRingIcon } from './icons';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
 import { VisuallyHidden } from '../ui';
@@ -89,6 +90,7 @@ export function StatusClock({ style, tick, time, moons = null }: Props) {
           overdue={tick.overdue === true}
           value={shown.text}
           spoken={shown.spoken}
+          pixels={style === 'pixel_value'}
         />
       )}
       {time && (
@@ -140,6 +142,8 @@ interface ReadingProps {
   /** Late, so the warn tone pulses. */
   overdue?: boolean;
   valueStyle?: CSSProperties | undefined;
+  /** Draw the value in large pixels, as the Pixels style draws the tick. */
+  pixels?: boolean;
 }
 
 /** One value with its caption or icon, 6 px before it. A screen reader
@@ -153,6 +157,7 @@ function Reading({
   warn = false,
   overdue = false,
   valueStyle,
+  pixels = false,
 }: ReadingProps) {
   const tone = `${warn ? ' is-warn' : ''}${warn && overdue ? ' is-overdue' : ''}`;
   return (
@@ -160,7 +165,12 @@ function Reading({
       {style === 'icon_value' && icon}
       <span className={style === 'caption_value' ? undefined : 'visually-hidden'}>{caption}</span>
       <span className="shell-status-value" style={valueStyle}>
-        {spoken === undefined ? (
+        {pixels ? (
+          <>
+            <PixelDigits text={value} className="shell-status-pixels" />
+            {spoken !== undefined && <VisuallyHidden>{spoken}</VisuallyHidden>}
+          </>
+        ) : spoken === undefined ? (
           value
         ) : (
           <>

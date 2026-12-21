@@ -28,16 +28,19 @@ import {
   KeyboardIcon,
   LayoutIcon,
   LogsIcon,
+  PanesIcon,
   SearchIcon,
+  SentIcon,
   TerminalIcon,
+  TextIcon,
   UserIcon,
   VisuallyHidden,
   VitalsIcon,
 } from '../ui';
 
 // The Settings sidebar: a 32 px drag strip where macOS puts the traffic
-// lights, the search pill at (12, 44), and the nav of eleven groups at
-// (8, 84), in four clusters set off by 13 px gaps with no headings, so
+// lights, the search pill at (12, 44), and the nav of fourteen groups at
+// (8, 84), 30 px a row, in four clusters set off by 13 px gaps with no headings, so
 // the list stays short enough to scan. Prompt wears the terminal glyph
 // Help draws for Play. While the search holds text its results replace
 // the nav. Each result is a row, not a group. Enter or a click opens it,
@@ -45,12 +48,15 @@ import {
 
 const GROUP_ICONS: Record<SettingsGroup, () => ReactNode> = {
   general: () => <GearIcon />,
-  appearance: () => <AppearanceIcon />,
+  theme: () => <AppearanceIcon />,
+  text: () => <TextIcon />,
   accessibility: () => <AccessibilityIcon />,
   layout: () => <LayoutIcon />,
+  panes: () => <PanesIcon />,
   vitals: () => <VitalsIcon />,
   prompt: () => <TerminalIcon />,
-  input: () => <KeyboardIcon />,
+  'command-line': () => <KeyboardIcon />,
+  sent: () => <SentIcon />,
   automation: () => <BoltIcon />,
   scripts: () => <CodeIcon />,
   logs: () => <LogsIcon />,

@@ -1,10 +1,10 @@
-import { act, createElement, useState } from 'react';
+import { act, createElement, Fragment, useState, type ReactElement } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import tokyoNight from '../../../fixtures/themes/tokyonight_night.conf?raw';
 import type { SystemFontEntry, UiConfig } from '../../ipc/uiConfig';
 import type { XtermPalette } from '../../theme/themes';
 import { FakeDocument, findAll, type FakeElement, type FakeNode } from '../../test/fakeDom';
-import type { AppearancePage as AppearancePageType } from './AppearancePage';
+import type { SettingsPageProps } from '../pageTypes';
 import type { AccessibilityPage as AccessibilityPageType } from '../accessibility/AccessibilityPage';
 
 // The Font select waits on fonts_list, the one slow read on this page.
@@ -79,11 +79,14 @@ vi.mock('@tauri-apps/api/event', () => ({
 // ── The page ─────────────────────────────────────────────────────────
 
 const doc = new FakeDocument();
-let AppearancePage: typeof AppearancePageType;
+// Theme and Text, the two pages that split Appearance, drawn together
+// so each test reads every row they hold.
+let AppearancePage: (props: SettingsPageProps) => ReactElement;
 let AccessibilityPage: typeof AccessibilityPageType;
 let createRoot: typeof import('react-dom/client').createRoot;
 let normalizeUiConfig: typeof import('../../ipc/uiConfig').normalizeUiConfig;
 let BUILTIN_THEMES: typeof import('../../theme/themes').BUILTIN_THEMES;
+let MADE_THEMES: typeof import('../../theme/themes').MADE_THEMES;
 
 // A dark OS, with Increase contrast only where a test turns it on.
 let moreContrast = false;
@@ -110,10 +113,17 @@ beforeAll(async () => {
   vi.stubGlobal('navigator', { userAgent: 'node' });
   // React DOM checks for a DOM once, when it loads, so it loads now.
   ({ createRoot } = await import('react-dom/client'));
-  ({ AppearancePage } = await import('./AppearancePage'));
+  const pages = await import('./AppearancePage');
+  AppearancePage = (props: SettingsPageProps) =>
+    createElement(
+      Fragment,
+      null,
+      createElement(pages.ThemePage, props),
+      createElement(pages.TextPage, props),
+    );
   ({ AccessibilityPage } = await import('../accessibility/AccessibilityPage'));
   ({ normalizeUiConfig } = await import('../../ipc/uiConfig'));
-  ({ BUILTIN_THEMES } = await import('../../theme/themes'));
+  ({ BUILTIN_THEMES, MADE_THEMES } = await import('../../theme/themes'));
 });
 
 afterAll(() => {
@@ -146,7 +156,7 @@ describe('AppearancePage', () => {
     doc.body.appendChild(container);
     const root = createRoot(container as unknown as HTMLElement);
     const props = {
-      target: { group: 'appearance' },
+      target: { group: 'theme' },
       navSeq: 0,
       config: config(),
       setConfig: () => undefined,
@@ -163,7 +173,7 @@ describe('AppearancePage', () => {
     // fonts_list is still out.
     expect(invoke).toHaveBeenCalledWith('fonts_list');
     const radios = findAll(container, (el) => el.getAttribute('type') === 'radio');
-    expect(radios.length).toBe(BUILTIN_THEMES.length);
+    expect(radios.length).toBe(BUILTIN_THEMES.length + MADE_THEMES.length);
     expect(fontOptions(container)).toEqual([
       { label: 'PT Mono', value: CURRENT },
       { label: 'JetBrains Mono', value: '"JetBrainsMono Bundled", Menlo, monospace' },
@@ -188,7 +198,7 @@ describe('AppearancePage', () => {
       { label: 'PT Mono', value: CURRENT },
     ]);
     expect(findAll(container, (el) => el.getAttribute('type') === 'radio').length).toBe(
-      BUILTIN_THEMES.length,
+      BUILTIN_THEMES.length + MADE_THEMES.length,
     );
 
     await act(async () => {
@@ -204,7 +214,7 @@ describe('AppearancePage', () => {
       await act(async () => {
         root.render(
           createElement(AppearancePage, {
-            target: { group: 'appearance' },
+            target: { group: 'theme' },
             navSeq: 0,
             config: ui,
             setConfig: () => undefined,
@@ -262,7 +272,7 @@ describe('AppearancePage', () => {
     await act(async () => {
       root.render(
         createElement(AppearancePage, {
-          target: { group: 'appearance' },
+          target: { group: 'theme' },
           navSeq: 0,
           config: ui,
           setConfig: () => undefined,
@@ -310,7 +320,7 @@ describe('AppearancePage', () => {
       await act(async () => {
         root.render(
           createElement(AppearancePage, {
-            target: { group: 'appearance' },
+            target: { group: 'theme' },
             navSeq: 0,
             config: cfg,
             setConfig: () => undefined,
@@ -337,12 +347,13 @@ describe('AppearancePage', () => {
     };
 
     const off = await collapseSwitch(config());
-    expect(off.label).toContain('Collapse repeated lines');
+    expect(off.label).toContain('Show repeated lines once');
     expect(off.checked).toBe(false);
-    // It follows the theme colors switch, since the rows that make the
-    // game easier to see left for Accessibility.
+    // It follows Line height, since the theme colors switch moved to
+    // Theme and the rows that make the game easier to see left for
+    // Accessibility.
     const at = off.anchors.indexOf('collapse-repeats');
-    expect(off.anchors[at - 1]).toBe('theme-colors');
+    expect(off.anchors[at - 1]).toBe('line-height');
     for (const gone of ['fit-game-colors', 'color-vision', 'readable-highlights', 'blink-text']) {
       expect(off.anchors).not.toContain(gone);
     }
@@ -356,7 +367,7 @@ describe('AppearancePage', () => {
     /** The row waits, in the tertiary tone with its control faded. */
     waiting: boolean;
     pressed: string[];
-    /** Whether each segment, Collapse then Show every line, is off. */
+    /** Whether each segment, Show once then Show each line, is off. */
     off: boolean[];
     segments: FakeElement[];
   }
@@ -387,9 +398,7 @@ describe('AppearancePage', () => {
     await act(async () => {
       root.render(
         createElement(AppearancePage, {
-          target: anchor
-            ? { group: 'appearance', section: 'text', anchor }
-            : { group: 'appearance' },
+          target: anchor ? { group: 'theme', section: 'text', anchor } : { group: 'theme' },
           navSeq: 0,
           config: cfg,
           setConfig: (next) => {
@@ -450,12 +459,14 @@ describe('AppearancePage', () => {
       'collapse-attacks',
     ]);
     expect(on.fights?.text).toContain('In a fight');
-    expect(on.fights?.text).toContain('Every line that arrives while you are fighting.');
-    expect(on.fights?.pressed).toEqual(['Collapse']);
+    expect(on.fights?.text).toContain('Each line that comes while you fight.');
+    expect(on.fights?.pressed).toEqual(['Show once']);
     expect(on.fights?.waiting).toBe(false);
     expect(on.attacks?.text).toContain('Attack lines');
-    expect(on.attacks?.text).toContain('Each hit and miss the game shows you, in a fight or not.');
-    expect(on.attacks?.pressed).toEqual(['Show every line']);
+    expect(on.attacks?.text).toContain(
+      'Each hit and miss that the game shows you, in a fight or not.',
+    );
+    expect(on.attacks?.pressed).toEqual(['Show each line']);
     expect(on.attacks?.waiting).toBe(false);
     expect(on.attacks?.off).toEqual([false, false]);
 
@@ -464,7 +475,7 @@ describe('AppearancePage', () => {
       collapse_repeats: true,
       collapse_attack_lines: true,
     });
-    expect(chosen.attacks?.pressed).toEqual(['Collapse']);
+    expect(chosen.attacks?.pressed).toEqual(['Show once']);
   });
 
   it('turns Attack lines off and says why while a fight shows every line', async () => {
@@ -475,13 +486,13 @@ describe('AppearancePage', () => {
         collapse_fight_lines: false,
         collapse_attack_lines: attacks,
       });
-      expect(drawn.fights?.pressed).toEqual(['Show every line']);
+      expect(drawn.fights?.pressed).toEqual(['Show each line']);
       expect(drawn.fights?.waiting).toBe(false);
       // Attack lines show every line then, whatever their own choice.
-      expect(drawn.attacks?.pressed).toEqual(['Show every line']);
+      expect(drawn.attacks?.pressed).toEqual(['Show each line']);
       expect(drawn.attacks?.waiting).toBe(true);
       expect(drawn.attacks?.off).toEqual([true, true]);
-      expect(drawn.attacks?.text).toContain('Attack lines show every line while In a fight does.');
+      expect(drawn.attacks?.text).toContain('Attack lines show each line while In a fight does.');
     }
   });
 
@@ -492,7 +503,7 @@ describe('AppearancePage', () => {
       for (const row of [drawn.fights, drawn.attacks]) {
         expect(row?.waiting).toBe(true);
         expect(row?.off).toEqual([true, true]);
-        expect(row?.text).toContain('Turn on Collapse repeated lines to choose.');
+        expect(row?.text).toContain('Turn on Show repeated lines once to choose.');
       }
     }
     // Waiting, Attack lines still follows In a fight, which shows every
@@ -501,8 +512,8 @@ describe('AppearancePage', () => {
       { ...config(), collapse_fight_lines: false, collapse_attack_lines: true },
       'collapse-attacks',
     );
-    expect(whole.fights?.pressed).toEqual(['Show every line']);
-    expect(whole.attacks?.pressed).toEqual(['Show every line']);
+    expect(whole.fights?.pressed).toEqual(['Show each line']);
+    expect(whole.attacks?.pressed).toEqual(['Show each line']);
   });
 
   it('gives Panel text a section of its own after Terminal text, with Font and Size', async () => {
@@ -523,7 +534,7 @@ describe('AppearancePage', () => {
       await act(async () => {
         root.render(
           createElement(AppearancePage, {
-            target: { group: 'appearance' },
+            target: { group: 'theme' },
             navSeq: 0,
             config: cfg,
             setConfig: (next) => {
@@ -584,7 +595,6 @@ describe('AppearancePage', () => {
       'panel-text',
       'panel-font',
       'panel-size',
-      'advanced',
     ]);
     expect(same.anchors.indexOf('panel-text')).toBeGreaterThan(
       same.anchors.indexOf('collapse-repeats'),
@@ -592,7 +602,7 @@ describe('AppearancePage', () => {
     expect(same.title).toBe('Panel text');
     expect(same.label).toContain('Font');
     expect(same.label).not.toContain('Panel font');
-    expect(same.label).toContain('Every pane and the status line under the terminal draw in it.');
+    expect(same.label).toContain('All panes and the status line use this font.');
     expect(same.value).toBe('');
     // As designed, the default, the terminal font, the system font, then
     // the list Font offers.
@@ -628,7 +638,7 @@ describe('AppearancePage', () => {
     // terminal Size offers, a half step apart, and saves your pick.
     const size = await panelRow('panel-size', config(), '0');
     expect(size.label).toContain('Size');
-    expect(size.label).toContain('The headers, the rows, and the status line grow with it.');
+    expect(size.label).toContain('The headers, the rows and the status line change size with it.');
     expect(size.value).toBe('12');
     expect(size.options.map((o) => o.label)).toEqual([
       'Same as terminal',
@@ -709,7 +719,7 @@ describe('AppearancePage', () => {
       if (cfg) shown = cfg;
       if (!page) return null;
       return createElement(AppearancePage, {
-        target: { group: 'appearance' },
+        target: { group: 'theme' },
         navSeq: 0,
         config: cfg,
         setConfig: (next) => setCfg((c) => next(c)),
@@ -832,7 +842,7 @@ describe('AppearancePage', () => {
       const [cfg, setCfg] = useState<UiConfig | null>(shown);
       if (cfg) shown = cfg;
       return createElement(AppearancePage, {
-        target: { group: 'appearance' },
+        target: { group: 'theme' },
         navSeq: 0,
         config: cfg,
         setConfig: (next) => setCfg((c) => next(c)),
@@ -883,9 +893,7 @@ describe('AppearancePage', () => {
     await act(async () => {
       root.render(
         createElement(AppearancePage, {
-          target: anchor
-            ? { group: 'appearance', section: 'theme', anchor }
-            : { group: 'appearance' },
+          target: anchor ? { group: 'theme', section: 'theme', anchor } : { group: 'theme' },
           navSeq: 0,
           config: cfg,
           setConfig: (next) => {
@@ -918,7 +926,7 @@ describe('AppearancePage', () => {
       });
     }
     const drawn = {
-      anchors: anchors.slice(anchors.indexOf('switch-themes'), anchors.indexOf('text')),
+      anchors: anchors.slice(anchors.indexOf('switch-themes'), anchors.indexOf('colors')),
       text: row.textContent,
       segments: segments.map((el) => el.textContent),
       pressed,
@@ -966,7 +974,7 @@ describe('AppearancePage', () => {
     expect(system.pressed).toEqual(['With the system']);
     expect(system.anchors).toEqual(['switch-themes', 'light-theme', 'dark-theme']);
     expect(system.text).toContain(
-      'Vosh switches between your light and dark theme when your system does.',
+      'Vosh changes between your light and dark theme when your system does.',
     );
 
     // While Increase contrast shows High Contrast, the line says why a
@@ -975,7 +983,7 @@ describe('AppearancePage', () => {
     try {
       const more = await themeCard({ ...config(), follow_system_appearance: true });
       expect(more.text).toContain(
-        "Your system is set to increase contrast, so High Contrast shows. Your pick shows once that's off.",
+        'Your system is set to increase contrast, so High Contrast shows. Your theme shows when that setting is off.',
       );
       expect(more.text).not.toContain('Vosh switches between');
       const offMore = await themeCard(config());
@@ -987,7 +995,9 @@ describe('AppearancePage', () => {
     const game = await themeCard(gameConfig());
     expect(game.pressed).toEqual(['With the game']);
     expect(game.anchors).toEqual(['switch-themes', 'day-theme', 'night-theme']);
-    expect(game.text).toContain("Turns at the game's dawn and dusk, about every 6 minutes.");
+    expect(game.text).toContain(
+      'The theme changes at dawn and dusk in the game, about every 6 minutes.',
+    );
     expect(game.chosen('day-theme')).toBe('gruvbox');
     expect(game.chosen('night-theme')).toBe('obsidian-ember');
     // A link to a row of a pair shows that pair in any mode, so search
@@ -1009,7 +1019,7 @@ describe('AppearancePage', () => {
       const listed = game.options(anchor);
       expect(listed, anchor).toContain('rubric');
       expect(listed, anchor).toContain('obsidian-ember');
-      expect(listed, anchor).toHaveLength(BUILTIN_THEMES.length);
+      expect(listed, anchor).toHaveLength(BUILTIN_THEMES.length + MADE_THEMES.length);
     }
   });
 
@@ -1156,8 +1166,8 @@ describe('AccessibilityPage', () => {
     };
 
     const on = await fitSwitch(config());
-    expect(on.label).toContain('Fit game colors');
-    expect(on.label).toContain('Settings keeps the theme as published');
+    expect(on.label).toContain('Make faint game colors clear');
+    expect(on.label).toContain('Settings shows the theme without changes');
     expect(on.checked).toBe(true);
     const at = on.anchors.indexOf('fit-game-colors');
     expect(on.anchors.slice(at - 1, at + 2)).toEqual([
@@ -1229,7 +1239,7 @@ describe('AccessibilityPage', () => {
     ]);
     expect(typical.label).toContain('Color vision');
     expect(typical.label).toContain(
-      'Vosh swaps the colors your eyes confuse for colors they tell apart, the way color blind modes in games do.',
+      'Vosh changes the colors that your eyes confuse into colors that they can tell apart, as color blind modes in games do.',
     );
     // Typical changes nothing, so the row says nothing more.
     expect(typical.label).not.toContain('turn');
@@ -1259,7 +1269,7 @@ describe('AccessibilityPage', () => {
     // your base palette.
     const base = await visionRow({ ...kanso, theme_terminal_colors: false });
     expect(base.label).toContain(
-      "Game text keeps your base palette while the theme's colors are off for MUD text. In the window success turns blue and danger leans toward orange.",
+      'Game text keeps its 16 basic colors while theme colors for game text are off. In the window success turns blue and danger leans toward orange.',
     );
   });
 
@@ -1295,7 +1305,7 @@ describe('AccessibilityPage', () => {
     };
 
     const on = await readableSwitch(config());
-    expect(on.label).toContain('Keep highlight colors readable');
+    expect(on.label).toContain('Make highlight colors easy to read');
     expect(on.checked).toBe(true);
     const off = await readableSwitch({ ...config(), readable_highlights: false });
     expect(off.checked).toBe(false);

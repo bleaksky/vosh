@@ -17,14 +17,14 @@ export function ScriptSoundSection({ config, setConfig, onError }: ScriptSoundPr
     <Section id="sound" title="Sound">
       <Row
         label="Play sounds from scripts"
-        description="Lets your plugins and scripts play sound files and music."
+        description="Your plugins and scripts can play sound files and music."
         anchor="script-sound"
       >
         <Toggle checked={config.script_sound} onChange={(on) => update({ script_sound: on })} />
       </Row>
       <Row
         label="Volume"
-        description="How loud script sounds and music play."
+        description="How loud the sounds and music from scripts are."
         anchor="script-volume"
       >
         <NumberField

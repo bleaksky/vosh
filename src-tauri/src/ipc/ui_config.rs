@@ -114,6 +114,8 @@ pub(crate) struct UiConfigPayload {
     pub vitals_off: Vec<String>,
     /// `top` or `bottom`.
     pub vitals_opponent: String,
+    /// `row` or `chart`.
+    pub vitals_fight: String,
     /// Each vital's ANSI slot, 0 to 15. A vital left out takes Default.
     pub vitals_colors: std::collections::BTreeMap<String, u8>,
     /// Each vital's exact color, `#rrggbb`, in place of a slot.
@@ -139,6 +141,13 @@ pub(crate) struct UiConfigPayload {
     pub status_style: String,
     pub panel_side: String,
     pub stats_style: String,
+    pub group_style: String,
+    pub phosphor_glow: String,
+    pub text_glow: String,
+    pub scan_lines: bool,
+    pub status_glow: bool,
+    pub status_scan_lines: bool,
+    pub phosphor_red_yellow: bool,
     pub tick_count: String,
     pub game_time: String,
     pub affects_style: String,
@@ -239,6 +248,7 @@ impl UiConfigPayload {
             vitals_order: ui.vitals_order.clone(),
             vitals_off: ui.vitals_off.clone(),
             vitals_opponent: ui.vitals_opponent.clone(),
+            vitals_fight: ui.vitals_fight.clone(),
             vitals_colors: ui.vitals_colors.clone(),
             vitals_hex: ui.vitals_hex.clone(),
             vitals_theme_only: ui.vitals_theme_only,
@@ -253,6 +263,13 @@ impl UiConfigPayload {
             status_style: ui.status_style.clone(),
             panel_side: ui.panel_side.clone(),
             stats_style: ui.stats_style.clone(),
+            group_style: ui.group_style.clone(),
+            phosphor_glow: ui.phosphor_glow.clone(),
+            text_glow: ui.text_glow.clone(),
+            scan_lines: ui.scan_lines,
+            status_glow: ui.status_glow,
+            status_scan_lines: ui.status_scan_lines,
+            phosphor_red_yellow: ui.phosphor_red_yellow,
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
             affects_style: ui.affects_style.clone(),
@@ -371,6 +388,7 @@ pub(crate) enum UiField {
     VitalsOrder(Vec<String>),
     VitalsOff(Vec<String>),
     VitalsOpponent(String),
+    VitalsFight(String),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_colors")]
     VitalsColors(std::collections::BTreeMap<String, u8>),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_hex")]
@@ -386,6 +404,13 @@ pub(crate) enum UiField {
     StatusStyle(String),
     PanelSide(String),
     StatsStyle(String),
+    GroupStyle(String),
+    PhosphorGlow(String),
+    TextGlow(String),
+    ScanLines(bool),
+    StatusGlow(bool),
+    StatusScanLines(bool),
+    PhosphorRedYellow(bool),
     TickCount(String),
     GameTime(String),
     AffectsStyle(String),
@@ -611,6 +636,7 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::VitalsOrder(v) => ui.vitals_order = cfg::coerce_vitals_order(v),
             UiField::VitalsOff(v) => ui.vitals_off = cfg::coerce_vitals_off(v),
             UiField::VitalsOpponent(v) => ui.vitals_opponent = cfg::coerce_vitals_opponent(v),
+            UiField::VitalsFight(v) => ui.vitals_fight = cfg::coerce_vitals_fight(v),
             UiField::VitalsColors(v) => ui.vitals_colors = v,
             UiField::VitalsHex(v) => ui.vitals_hex = v,
             UiField::VitalsThemeOnly(v) => ui.vitals_theme_only = v,
@@ -625,6 +651,13 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::StatusStyle(v) => ui.status_style = cfg::coerce_status_style(v),
             UiField::PanelSide(v) => ui.panel_side = cfg::coerce_panel_side(v),
             UiField::StatsStyle(v) => ui.stats_style = cfg::coerce_stats_style(v),
+            UiField::GroupStyle(v) => ui.group_style = cfg::coerce_group_style(v),
+            UiField::PhosphorGlow(v) => ui.phosphor_glow = cfg::coerce_phosphor_glow(v),
+            UiField::TextGlow(v) => ui.text_glow = cfg::coerce_text_glow(v),
+            UiField::ScanLines(v) => ui.scan_lines = v,
+            UiField::StatusGlow(v) => ui.status_glow = v,
+            UiField::StatusScanLines(v) => ui.status_scan_lines = v,
+            UiField::PhosphorRedYellow(v) => ui.phosphor_red_yellow = v,
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
@@ -1721,22 +1754,76 @@ mod tests {
     }
 
     #[test]
+    fn vitals_fight_round_trips() {
+        let mut ui = UiConfig::default();
+        for fight in ["row", "chart"] {
+            ui.vitals_fight = fight.into();
+            assert_eq!(through_payload(&ui).vitals_fight, fight);
+        }
+        ui.vitals_fight = "bars".into();
+        assert_eq!(through_payload(&ui).vitals_fight, "row");
+    }
+
+    #[test]
+    fn the_phosphor_look_round_trips() {
+        let mut ui = UiConfig {
+            phosphor_glow: "#c39bff".into(),
+            text_glow: "soft".into(),
+            scan_lines: true,
+            status_glow: true,
+            status_scan_lines: true,
+            phosphor_red_yellow: false,
+            ..UiConfig::default()
+        };
+        let back = through_payload(&ui);
+        assert!(back.status_glow && back.status_scan_lines);
+        assert_eq!(
+            (
+                back.phosphor_glow.as_str(),
+                back.text_glow.as_str(),
+                back.scan_lines
+            ),
+            ("#c39bff", "soft", true)
+        );
+        assert!(!back.phosphor_red_yellow);
+        ui.phosphor_glow = "violet".into();
+        ui.text_glow = "loud".into();
+        let back = through_payload(&ui);
+        assert_eq!(
+            (back.phosphor_glow.as_str(), back.text_glow.as_str()),
+            ("#7fd8ff", "off")
+        );
+    }
+
+    #[test]
+    fn group_style_round_trips() {
+        let mut ui = UiConfig::default();
+        assert_eq!(ui.group_style, "meters");
+        for style in ["meters", "tails"] {
+            ui.group_style = style.into();
+            assert_eq!(through_payload(&ui).group_style, style);
+        }
+        ui.group_style = "tall".into();
+        assert_eq!(through_payload(&ui).group_style, "meters");
+    }
+
+    #[test]
     fn stats_style_round_trips() {
         let mut ui = UiConfig::default();
-        assert_eq!(ui.stats_style, "sheet");
-        for style in ["sheet", "rows", "ledger"] {
+        assert_eq!(ui.stats_style, "rows");
+        for style in ["rows", "readout", "tiles"] {
             ui.stats_style = style.into();
             assert_eq!(through_payload(&ui).stats_style, style);
         }
         ui.stats_style = "tall".into();
-        assert_eq!(through_payload(&ui).stats_style, "sheet");
+        assert_eq!(through_payload(&ui).stats_style, "rows");
     }
 
     #[test]
     fn affects_style_round_trips() {
         let mut ui = UiConfig::default();
         assert_eq!(ui.affects_style, "timers");
-        for id in ["timers", "countdown", "chips", "chips_drain"] {
+        for id in crate::profile::ui::AFFECTS_STYLES {
             ui.affects_style = id.into();
             assert_eq!(through_payload(&ui).affects_style, id);
         }

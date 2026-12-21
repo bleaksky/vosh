@@ -550,8 +550,8 @@ pub(crate) struct UiConfig {
     #[serde(default = "default_true")]
     pub vitals_hide_when_pinned: bool,
     /// The vitals style you picked from the gallery: `ledger`, `gauges`,
-    /// `pips`, `bands`, `ladders`, `blocks`, `traces`, `dials`, `rings`,
-    /// `vials`, `orbs`, `candles` or `text`. None for Rows and One line, which stay in
+    /// `pips`, `bands`, `ladders`, `blocks`, `traces`, `ticks`, `dashes`,
+    /// `dials`, `rings`, `vials`, `orbs`, `candles`, `slats` or `text`. None for Rows and One line, which stay in
     /// `vitals_density`, so a build without styles reads your look. The
     /// keys from here to `vitals_text_previous` are written only once
     /// they differ from the default, so a profile that never picks saves
@@ -584,6 +584,14 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_vitals_opponent"
     )]
     pub vitals_opponent: String,
+    /// How your opponent shows in a fight: `row`, the default, a row in
+    /// the style of your vitals, or `chart`, your health above a line
+    /// and your opponent's below it, one column a round.
+    #[serde(
+        default = "default_vitals_fight",
+        skip_serializing_if = "is_default_vitals_fight"
+    )]
+    pub vitals_fight: String,
     /// The color each vital takes, as one of the theme's 16 ANSI slots,
     /// 0 to 15. A vital left out takes Default. A hand edit that holds
     /// no slot drops that vital and never stops the profile loading.
@@ -645,7 +653,8 @@ pub(crate) struct UiConfig {
     /// Rendering style for tick / mud time chips. Values:
     /// `"value_only"` (just the value, no caption — minimal chrome),
     /// `"caption_value"` (caption + value, e.g. "tick 14s"),
-    /// `"icon_value"` (small unicode icon + value). Default matches
+    /// `"icon_value"` (small unicode icon + value), `"pixel_value"`
+    /// (the tick in large pixels, the rest as value only). Default matches
     /// today's "value only" terseness for the mud time chip; with
     /// the new chip frame the tick chip switches to the same style
     /// so both chips look consistent regardless of host. Unknown
@@ -657,8 +666,9 @@ pub(crate) struct UiConfig {
     /// for each vital and the tick, `strip` adds gauges on a raised
     /// ground, `dashboard` puts a caption over each value on a taller
     /// bar, `classic` draws each vital's label and percent before its bar
-    /// with the numbers under it, as the first status bar did, and
-    /// `inset` writes the numbers inside each bar. A profile that never
+    /// with the numbers under it, as the first status bar did, `inset`
+    /// writes the numbers inside each bar, and `ticks` and `dashes` draw
+    /// each vital as the panel's Ticks and Dashes do. A profile that never
     /// picked one keeps the line it had before the styles came. Written
     /// only once it differs from the default, and unknown values coerce
     /// back to `compact` on save.
@@ -676,16 +686,61 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_panel_side"
     )]
     pub panel_side: String,
-    /// How the Stats pane draws. `sheet` (the default) lays the numbers
-    /// out in two columns as `score` does, `rows` gives each one a row
-    /// with a small meter, and `ledger` draws big figures with a line
-    /// under each stat. Written only once it differs from the default,
-    /// and unknown values coerce back to `sheet` on save.
+    /// How the Stats pane draws. `rows` (the default) gives each number
+    /// a row with a bar, `readout` is a terminal readout of segments, and
+    /// `tiles` puts each number in a tile. Written only once it differs
+    /// from the default. The styles before December 20 read as the
+    /// nearest one, and unknown values as `rows`.
     #[serde(
         default = "default_stats_style",
+        deserialize_with = "deserialize_stats_style",
         skip_serializing_if = "is_default_stats_style"
     )]
     pub stats_style: String,
+    /// How the Group pane draws each member. `meters` (the default) is
+    /// a short health meter and the percent, and `tails` gives health,
+    /// mana and moves each a thin line for what is left and a dotted
+    /// tail for what is gone. Written only once it differs from the
+    /// default, and unknown values coerce back to `meters` on save.
+    #[serde(
+        default = "default_group_style",
+        skip_serializing_if = "is_default_group_style"
+    )]
+    pub group_style: String,
+    /// The color the Phosphor theme draws in, as `#rrggbb`. Arctic,
+    /// `#7fd8ff`, is the default. Written only once it differs, and
+    /// anything that is not a hex color saves as the default.
+    #[serde(
+        default = "default_phosphor_glow",
+        skip_serializing_if = "is_default_phosphor_glow"
+    )]
+    pub phosphor_glow: String,
+    /// A soft glow around the text of the terminal and the panel: `off`
+    /// (the default), `soft` or `strong`. Written only once it differs,
+    /// and unknown values coerce back to `off` on save.
+    #[serde(
+        default = "default_text_glow",
+        skip_serializing_if = "is_default_text_glow"
+    )]
+    pub text_glow: String,
+    /// Thin dark lines across the terminal, as an old screen draws.
+    /// Off by default, and written only while on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub scan_lines: bool,
+    /// The text glow on the status line, at the Text glow strength or
+    /// soft while that is off. Each pane keeps its own in its props.
+    /// Off by default, and written only while on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub status_glow: bool,
+    /// Scan lines across the status line. Each pane keeps its own in its
+    /// props. Off by default, and written only while on.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub status_scan_lines: bool,
+    /// Phosphor keeps red and yellow as their own colors, for danger and
+    /// warnings. Off draws every color in the glow color. On by default,
+    /// and written only while off.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub phosphor_red_yellow: bool,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1135,7 +1190,8 @@ fn default_moons_position() -> String {
 
 /// The ways the status line chips draw. Anything else saves as the
 /// default, the value alone.
-pub(crate) const CHIP_STYLES: [&str; 3] = ["value_only", "caption_value", "icon_value"];
+pub(crate) const CHIP_STYLES: [&str; 4] =
+    ["value_only", "caption_value", "icon_value", "pixel_value"];
 
 fn default_chip_style() -> String {
     "value_only".to_string()
@@ -1170,13 +1226,15 @@ pub(crate) fn coerce_tick_count(value: String) -> String {
 
 /// The ways the status bar draws. Anything else saves as the default,
 /// Compact.
-pub(crate) const STATUS_STYLES: [&str; 6] = [
+pub(crate) const STATUS_STYLES: [&str; 8] = [
     "compact",
     "meters",
     "strip",
     "dashboard",
     "classic",
     "inset",
+    "ticks",
+    "dashes",
 ];
 
 fn default_status_style() -> String {
@@ -1218,23 +1276,98 @@ pub(crate) fn coerce_panel_side(value: String) -> String {
 }
 
 /// The ways the Stats pane draws. Anything else saves as the default,
-/// the score sheet.
-pub(crate) const STATS_STYLES: [&str; 3] = ["sheet", "rows", "ledger"];
+/// Rows.
+pub(crate) const STATS_STYLES: [&str; 3] = ["rows", "readout", "tiles"];
 
 fn default_stats_style() -> String {
-    "sheet".to_string()
+    "rows".to_string()
 }
 
 fn is_default_stats_style(value: &str) -> bool {
-    value == "sheet"
+    value == "rows"
 }
 
-/// Keep a known Stats pane style and turn anything else into `sheet`.
+/// Keep a known Stats pane style. Ledger, which drew big figures, reads
+/// as Tiles. The score sheet and Split bars, and anything else, read as
+/// Rows, which now draws the split bar.
 pub(crate) fn coerce_stats_style(value: String) -> String {
     if STATS_STYLES.contains(&value.as_str()) {
         value
+    } else if value == "ledger" {
+        "tiles".to_string()
     } else {
         default_stats_style()
+    }
+}
+
+/// A saved Stats pane style through [`coerce_stats_style`], so a file
+/// from before the three styles opens in the nearest one.
+fn deserialize_stats_style<'de, D>(deser: D) -> Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Ok(coerce_stats_style(String::deserialize(deser)?))
+}
+
+/// The ways the Group pane draws. Anything else saves as the default,
+/// the meters.
+pub(crate) const GROUP_STYLES: [&str; 2] = ["meters", "tails"];
+
+fn default_group_style() -> String {
+    "meters".to_string()
+}
+
+fn is_default_group_style(value: &str) -> bool {
+    value == "meters"
+}
+
+/// Keep a known Group pane style and turn anything else into `meters`.
+pub(crate) fn coerce_group_style(value: String) -> String {
+    if GROUP_STYLES.contains(&value.as_str()) {
+        value
+    } else {
+        default_group_style()
+    }
+}
+
+fn default_phosphor_glow() -> String {
+    "#7fd8ff".to_string()
+}
+
+fn is_default_phosphor_glow(value: &str) -> bool {
+    value == "#7fd8ff"
+}
+
+/// Keep a `#rrggbb` color, lowercased, and turn anything else into the
+/// default glow.
+pub(crate) fn coerce_phosphor_glow(value: String) -> String {
+    let hex = value.trim().to_ascii_lowercase();
+    let ok =
+        hex.len() == 7 && hex.starts_with('#') && hex[1..].chars().all(|c| c.is_ascii_hexdigit());
+    if ok {
+        hex
+    } else {
+        default_phosphor_glow()
+    }
+}
+
+/// How strong the text glow draws. Anything else saves as `off`.
+pub(crate) const TEXT_GLOWS: [&str; 3] = ["off", "soft", "strong"];
+
+fn default_text_glow() -> String {
+    "off".to_string()
+}
+
+fn is_default_text_glow(value: &str) -> bool {
+    value == "off"
+}
+
+/// Keep a known glow and turn anything else into `off`.
+pub(crate) fn coerce_text_glow(value: String) -> String {
+    if TEXT_GLOWS.contains(&value.as_str()) {
+        value
+    } else {
+        default_text_glow()
     }
 }
 
@@ -1261,7 +1394,14 @@ pub(crate) fn coerce_game_time(value: String) -> String {
 
 /// The layouts the Affects pane draws. Anything else saves as the
 /// default, Timers first.
-pub(crate) const AFFECTS_STYLES: [&str; 4] = ["timers", "countdown", "chips", "chips_drain"];
+pub(crate) const AFFECTS_STYLES: [&str; 6] = [
+    "timers",
+    "countdown",
+    "chips",
+    "chips_drain",
+    "dashes",
+    "tails",
+];
 
 fn default_affects_style() -> String {
     "timers".to_string()
@@ -1808,6 +1948,7 @@ impl Default for UiConfig {
             vitals_order: default_vitals_order(),
             vitals_off: Vec::new(),
             vitals_opponent: default_vitals_opponent(),
+            vitals_fight: default_vitals_fight(),
             vitals_colors: BTreeMap::new(),
             vitals_hex: BTreeMap::new(),
             vitals_theme_only: false,
@@ -1821,6 +1962,13 @@ impl Default for UiConfig {
             status_style: default_status_style(),
             panel_side: default_panel_side(),
             stats_style: default_stats_style(),
+            group_style: default_group_style(),
+            phosphor_glow: default_phosphor_glow(),
+            text_glow: default_text_glow(),
+            scan_lines: false,
+            status_glow: false,
+            status_scan_lines: false,
+            phosphor_red_yellow: true,
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -2102,9 +2250,9 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 15] = [
+pub(crate) const VITALS_STYLES: [&str; 18] = [
     "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
-    "dials", "rings", "vials", "orbs", "candles", "text",
+    "ticks", "dashes", "dials", "rings", "vials", "orbs", "candles", "slats", "text",
 ];
 
 /// The glyphs Blocks can draw with. Anything else saves as `blocks`.
@@ -2214,6 +2362,28 @@ pub(crate) fn coerce_vitals_opponent(value: String) -> String {
         value
     } else {
         default_vitals_opponent()
+    }
+}
+
+/// The ways your opponent shows in a fight. Anything else saves as the
+/// default.
+pub(crate) const VITALS_FIGHTS: [&str; 2] = ["row", "chart"];
+
+fn default_vitals_fight() -> String {
+    "row".to_string()
+}
+
+fn is_default_vitals_fight(value: &str) -> bool {
+    value == "row"
+}
+
+/// Keep a known way to show your opponent and turn anything else into
+/// `row`.
+pub(crate) fn coerce_vitals_fight(value: String) -> String {
+    if VITALS_FIGHTS.contains(&value.as_str()) {
+        value
+    } else {
+        default_vitals_fight()
     }
 }
 
@@ -3945,9 +4115,9 @@ name = "haste"
     }
 
     #[test]
-    fn the_stats_style_round_trips_and_stays_out_of_the_file_at_sheet() {
+    fn the_stats_style_round_trips_and_stays_out_of_the_file_at_rows() {
         let mut ui = UiConfig::default();
-        assert_eq!(ui.stats_style, "sheet");
+        assert_eq!(ui.stats_style, "rows");
         for style in super::STATS_STYLES {
             ui.stats_style = style.into();
             assert_eq!(through_toml(&ui).stats_style, style);
@@ -3963,9 +4133,114 @@ name = "haste"
             .to_toml()
             .unwrap()
         };
-        assert!(file("ledger").contains("stats_style = \"ledger\""));
-        assert_eq!(file("sheet"), ProfileConfig::default().to_toml().unwrap());
-        assert_eq!(super::coerce_stats_style("tall".into()), "sheet");
+        assert!(file("tiles").contains("stats_style = \"tiles\""));
+        assert_eq!(file("rows"), ProfileConfig::default().to_toml().unwrap());
+        assert_eq!(super::coerce_stats_style("tall".into()), "rows");
+        // A file from before the three styles opens in the nearest one.
+        let read = |style: &str| {
+            let toml = format!("stats_style = \"{style}\"");
+            toml::from_str::<UiConfig>(&toml).unwrap().stats_style
+        };
+        assert_eq!(read("ledger"), "tiles");
+        assert_eq!(read("sheet"), "rows");
+        assert_eq!(read("bars"), "rows");
+        assert_eq!(read("readout"), "readout");
+    }
+
+    #[test]
+    fn glow_and_scan_lines_on_the_status_line_stay_off_and_out_of_the_file_until_you_turn_them_on()
+    {
+        let mut ui = UiConfig::default();
+        assert!(!ui.status_glow && !ui.status_scan_lines);
+        let toml = ProfileConfig::default().to_toml().unwrap();
+        assert!(!toml.contains("status_glow") && !toml.contains("status_scan_lines"));
+        ui.status_glow = true;
+        ui.status_scan_lines = true;
+        let back = through_toml(&ui);
+        assert!(back.status_glow && back.status_scan_lines);
+    }
+
+    #[test]
+    fn keep_red_and_yellow_is_on_until_you_turn_it_off() {
+        let mut ui = UiConfig::default();
+        assert!(ui.phosphor_red_yellow);
+        assert!(!ProfileConfig::default()
+            .to_toml()
+            .unwrap()
+            .contains("phosphor_red_yellow"));
+        ui.phosphor_red_yellow = false;
+        assert!(!through_toml(&ui).phosphor_red_yellow);
+    }
+
+    #[test]
+    fn the_phosphor_look_round_trips_and_stays_out_of_the_file_at_its_defaults() {
+        let mut ui = UiConfig::default();
+        assert_eq!(
+            (
+                ui.phosphor_glow.as_str(),
+                ui.text_glow.as_str(),
+                ui.scan_lines
+            ),
+            ("#7fd8ff", "off", false)
+        );
+        ui.phosphor_glow = "#ffb000".into();
+        ui.text_glow = "strong".into();
+        ui.scan_lines = true;
+        let back = through_toml(&ui);
+        assert_eq!(
+            (
+                back.phosphor_glow.as_str(),
+                back.text_glow.as_str(),
+                back.scan_lines
+            ),
+            ("#ffb000", "strong", true)
+        );
+        assert_eq!(super::coerce_phosphor_glow(" #FFB000 ".into()), "#ffb000");
+        assert_eq!(super::coerce_phosphor_glow("#ffb00".into()), "#7fd8ff");
+        assert_eq!(super::coerce_phosphor_glow("amber".into()), "#7fd8ff");
+        assert_eq!(super::coerce_text_glow("bright".into()), "off");
+        for glow in super::TEXT_GLOWS {
+            assert_eq!(super::coerce_text_glow(glow.into()), glow);
+        }
+    }
+
+    #[test]
+    fn the_group_style_round_trips_and_stays_out_of_the_file_at_meters() {
+        let mut ui = UiConfig::default();
+        assert_eq!(ui.group_style, "meters");
+        for style in super::GROUP_STYLES {
+            ui.group_style = style.into();
+            assert_eq!(through_toml(&ui).group_style, style);
+        }
+        let file = |group_style: &str| {
+            ProfileConfig {
+                ui: UiConfig {
+                    group_style: group_style.into(),
+                    ..UiConfig::default()
+                },
+                ..ProfileConfig::default()
+            }
+            .to_toml()
+            .unwrap()
+        };
+        assert!(file("tails").contains("group_style = \"tails\""));
+        assert_eq!(file("meters"), ProfileConfig::default().to_toml().unwrap());
+        assert_eq!(super::coerce_group_style("tall".into()), "meters");
+    }
+
+    #[test]
+    fn the_fight_chart_round_trips_and_stays_out_of_the_file_at_row() {
+        let mut ui = UiConfig::default();
+        assert_eq!(ui.vitals_fight, "row");
+        for fight in super::VITALS_FIGHTS {
+            ui.vitals_fight = fight.into();
+            assert_eq!(through_toml(&ui).vitals_fight, fight);
+        }
+        assert!(!ProfileConfig::default()
+            .to_toml()
+            .unwrap()
+            .contains("vitals_fight"));
+        assert_eq!(super::coerce_vitals_fight("bars".into()), "row");
     }
 
     #[test]
@@ -3987,7 +4262,7 @@ name = "haste"
     #[test]
     fn affects_style_round_trips() {
         let mut ui = UiConfig::default();
-        for id in ["timers", "countdown", "chips", "chips_drain"] {
+        for id in AFFECTS_STYLES {
             ui.affects_style = id.into();
             assert_eq!(through_toml(&ui).affects_style, id);
         }

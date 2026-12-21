@@ -7,13 +7,13 @@ import { Row, Segmented, type SegmentedOption } from '../../ui';
 // How the Stats pane draws, from UiConfig stats_style. It writes through
 // the same debounced save as the other rows, which tells every window,
 // so the pane follows at once. The pane's own menu picks it too. Its
-// search anchor is layout:stats#stats-style.
+// search anchor is panes:stats#stats-style.
 
 const DESCRIPTIONS: Readonly<Record<StatsStyle, string>> = {
-  sheet:
-    'Two columns laid out like score, with each stat the way the game writes it, trained and then current in brackets.',
-  rows: 'A row for each number, with a small meter beside your stats, your armor and your hitroll.',
-  ledger: 'Big figures under small captions, like the Ledger vitals, with a line under each stat.',
+  rows: 'A row for each number. A stat bar shows what you trained, what gear and spells add or take away, and the points past the max.',
+  readout:
+    'A terminal readout in the game font. Each point of a stat is a segment, and the tall one is what you trained.',
+  tiles: 'Each number in its own tile, with a large figure. Armor shows as a ring.',
 };
 
 const OPTIONS: readonly SegmentedOption<StatsStyle>[] = STATS_STYLES.map((value) => ({
@@ -25,7 +25,7 @@ type StatsStyleRowProps = Pick<SettingsPageProps, 'config' | 'setConfig' | 'onEr
 
 export function StatsStyleRow({ config, setConfig, onError }: StatsStyleRowProps) {
   const { update } = useSettingsAutoSave(setConfig, onError);
-  const style = config?.stats_style ?? 'sheet';
+  const style = config?.stats_style ?? 'rows';
   const options = config ? OPTIONS : OPTIONS.map((o) => ({ ...o, disabled: true }));
   return (
     <Row label="Style" description={DESCRIPTIONS[style]} anchor="stats-style">

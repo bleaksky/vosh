@@ -155,11 +155,11 @@ async function draw(list: SessionRow[]) {
 
 const named = (cmd: string) => calls.filter((c) => c.cmd === cmd).map((c) => c.args);
 
-describe('Reconnect when the link drops', () => {
+describe('Connect again if the connection stops', () => {
   it('reads the profile Settings shows', async () => {
     saved.set('Build', false);
     const page = await draw([TOLLIVER, { ...ORLA, selected: true }]);
-    expect(page.label()).toBe('Reconnect when the link drops');
+    expect(page.label()).toBe('Connect again if the connection stops');
     expect(named('reconnect_get').at(-1)).toEqual({ profile: 'Build' });
     expect(page.on()).toBe(false);
   });

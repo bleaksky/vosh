@@ -267,6 +267,18 @@ impl GlyphAtlas {
     /// its coverage into slot `index` at the cell baseline. Italic shears the
     /// glyph so CoreGraphics antialiases the slant.
     fn rasterize_into(&mut self, c: char, index: u32, bold: bool, italic: bool) {
+        // A tick or dash cell of a prompt bar has no glyph in any font, so
+        // the atlas draws it.
+        if let Some(mark) = vosh_prompt::marks::mark_of(c) {
+            let w = self.cell_w;
+            let cov = super::marks::mark_coverage(mark, w, self.cell_h, self.baseline(), self.px);
+            let (sx, sy, _, _) = slot_rect(index, self.cols, self.slot_w, self.cell_h);
+            for (y, src) in cov.chunks_exact(w as usize).enumerate() {
+                let dst = ((sy + y as u32) * self.atlas_w + sx) as usize;
+                self.pixels[dst..dst + w as usize].copy_from_slice(src);
+            }
+            return;
+        }
         let face = if bold { &self.bold_font } else { &self.font };
         let Some(glyph_id) = face.glyph_for_char(c) else {
             return;

@@ -7,7 +7,7 @@ import { createConfigStore } from './configStore';
 // each profile keeps its own.
 
 const store = createConfigStore<StatsStyle>({
-  initial: 'sheet',
+  initial: 'rows',
   read: () => getUiConfig().then((cfg) => cfg.stats_style),
   follow: subscribeStatsStyleChanged,
 });

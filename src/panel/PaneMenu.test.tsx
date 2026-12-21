@@ -45,7 +45,8 @@ vi.mock('../stores/config/affectsDisplayStore', async () => {
   };
 });
 vi.mock('../stores/config/chatColorsStore', () => ({ useChatColors: () => new Map() }));
-vi.mock('../stores/config/statsStyleStore', () => ({ useStatsStyle: () => 'sheet' }));
+vi.mock('../stores/config/statsStyleStore', () => ({ useStatsStyle: () => 'rows' }));
+vi.mock('../stores/config/groupStyleStore', () => ({ useGroupStyle: () => 'meters' }));
 vi.mock('../lib/settingsLink', () => ({ openSettingsTab: vi.fn() }));
 // The layout the menu splits, none unless a test lays one out.
 const laid = vi.hoisted(() => ({ layout: null as PaneLayout | null }));
@@ -183,12 +184,14 @@ describe('PaneMenu', () => {
     }
   });
 
-  it('offers Style alone in the Stats menu, and Style nowhere but there and Affects', () => {
-    const rows = menuRows(menu('stats'));
-    expect(rows).toContain('Style');
-    expect(rows).not.toContain('Marker');
-    expect(rows).not.toContain('Change when affects warn…');
-    for (const pane of ['map', 'chat', 'group'] as const) {
+  it('offers Style alone in the Stats and Group menus, and Style nowhere but there and Affects', () => {
+    for (const pane of ['stats', 'group'] as const) {
+      const rows = menuRows(menu(pane));
+      expect(rows, pane).toContain('Style');
+      expect(rows, pane).not.toContain('Marker');
+      expect(rows, pane).not.toContain('Change when affects warn…');
+    }
+    for (const pane of ['map', 'chat'] as const) {
       expect(menuRows(menu(pane)), pane).not.toContain('Style');
     }
   });
@@ -234,6 +237,9 @@ describe('PaneMenu', () => {
     expect(list).toEqual([
       'Fold the pane',
       'Arrange panes',
+      '---',
+      'Glow',
+      'Scan lines',
       '---',
       'Edit weather_pane in Scripts…',
       '---',

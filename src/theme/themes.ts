@@ -8,6 +8,7 @@ import type { CustomTheme } from '../ipc/theme';
 import type { RawUiConfig } from '../ipc/uiConfig';
 import { CHROME_COLOR_KEYS, deriveChrome, type ChromeOverrides, type ChromeTokens } from './chrome';
 import { fitKey, GAME_SLOTS, type ColorVision } from './gameFit';
+import { onPhosphorGlowChanged, phosphorGlow, phosphorPaletteNow, PHOSPHOR_ID } from './phosphor';
 import { uniqueThemeId } from './themeImport';
 
 export interface XtermPalette {
@@ -1753,6 +1754,28 @@ const foxberryNight: AppTheme = {
   },
 };
 
+// ── Phosphor ────────────────────────────────────────────────────────
+// One color at several strengths on a dark ground tinted to match, as an
+// old screen glows. The Glow color in Settings sets the color
+// (theme/phosphor), so the palette is worked out from it, not stored.
+// Red and yellow stay as they are for danger and warnings, and the game
+// colors stay as the glow draws them, so Fit game colors keeps out.
+const phosphor: AppTheme = {
+  id: PHOSPHOR_ID,
+  label: 'Phosphor',
+  description: 'One glowing color on a dark ground, as an old screen draws. You pick the color.',
+  source: 'Vosh',
+  author: 'James Wright',
+  license: 'GPL-3.0',
+  get xterm() {
+    return phosphorPaletteNow();
+  },
+  fitGameColors: false,
+  get chrome() {
+    return { accent: phosphorGlow() };
+  },
+};
+
 export const BUILTIN_THEMES: AppTheme[] = [
   obsidianEmber,
   triad,
@@ -1784,6 +1807,12 @@ export const BUILTIN_THEMES: AppTheme[] = [
   foxberry,
   foxberryNight,
 ];
+
+/** Themes Vosh works out from a setting, not from stored colors, so
+ *  they keep out of the checks and the swaps worked out ahead for
+ *  BUILTIN_THEMES. The gallery shows them after the built in themes.
+ *  Phosphor draws in the Glow color. */
+export const MADE_THEMES: AppTheme[] = [phosphor];
 
 // ── Color vision swaps ──────────────────────────────────────────────
 // The swap of each built in theme for each color vision other than
@@ -2388,8 +2417,8 @@ let CUSTOM_THEMES: AppTheme[] = [];
 
 const customThemeListeners = new Set<() => void>();
 
-/** Hear every setCustomThemes, after the new list is in place. Returns
- *  the call that stops listening. */
+/** Hear every setCustomThemes, after the new list is in place, and every
+ *  new Phosphor glow. Returns the call that stops listening. */
 export function onCustomThemesChanged(listener: () => void): () => void {
   customThemeListeners.add(listener);
   return () => {
@@ -2462,6 +2491,14 @@ function withHeldFit(theme: AppTheme): AppTheme {
  *  fit takes the one this window holds for its colors (holdFit). */
 export function setCustomThemes(themes: AppTheme[]): void {
   CUSTOM_THEMES = themes.map(withHeldFit);
+  tellThemeListeners();
+}
+
+// A new Phosphor glow moves that theme's colors as a custom theme edit
+// moves its own, so every view that redraws on one redraws on the other.
+onPhosphorGlowChanged(tellThemeListeners);
+
+function tellThemeListeners(): void {
   for (const listener of customThemeListeners) {
     try {
       listener();
@@ -2574,20 +2611,20 @@ export function customToAppTheme(custom: {
  *  setCustomThemes are reflected without subscribing. */
 export const THEMES: AppTheme[] = new Proxy([] as AppTheme[], {
   get(_target, prop, receiver) {
-    const merged = [...BUILTIN_THEMES, ...CUSTOM_THEMES];
+    const merged = [...BUILTIN_THEMES, ...MADE_THEMES, ...CUSTOM_THEMES];
     const value = Reflect.get(merged, prop, receiver);
     return typeof value === 'function' ? value.bind(merged) : value;
   },
   has(_target, prop) {
-    const merged = [...BUILTIN_THEMES, ...CUSTOM_THEMES];
+    const merged = [...BUILTIN_THEMES, ...MADE_THEMES, ...CUSTOM_THEMES];
     return Reflect.has(merged, prop);
   },
   ownKeys() {
-    const merged = [...BUILTIN_THEMES, ...CUSTOM_THEMES];
+    const merged = [...BUILTIN_THEMES, ...MADE_THEMES, ...CUSTOM_THEMES];
     return Reflect.ownKeys(merged);
   },
   getOwnPropertyDescriptor(_target, prop) {
-    const merged = [...BUILTIN_THEMES, ...CUSTOM_THEMES];
+    const merged = [...BUILTIN_THEMES, ...MADE_THEMES, ...CUSTOM_THEMES];
     return Reflect.getOwnPropertyDescriptor(merged, prop);
   },
 });
@@ -2617,7 +2654,7 @@ export function themeShownBy(themes: readonly AppTheme[], id: string): AppTheme 
 
 /** The theme `id` shows (themeShownBy), else Obsidian Ember. */
 export function findTheme(id: string | undefined): AppTheme {
-  const all = [...BUILTIN_THEMES, ...CUSTOM_THEMES];
+  const all = [...BUILTIN_THEMES, ...MADE_THEMES, ...CUSTOM_THEMES];
   return (id !== undefined && themeShownBy(all, id)) || all[0];
 }
 
@@ -2654,7 +2691,7 @@ export function seedDarkTheme(theme: string, customThemes: CustomTheme[]): strin
  *  id collides. */
 export function freeBuiltinThemeIds(cfg: RawUiConfig): RawUiConfig {
   const customs = Array.isArray(cfg.custom_themes) ? cfg.custom_themes : [];
-  const builtinIds = new Set(BUILTIN_THEMES.map((t) => t.id));
+  const builtinIds = new Set([...BUILTIN_THEMES, ...MADE_THEMES].map((t) => t.id));
   if (!customs.some((t) => builtinIds.has(t.id))) return cfg;
   const taken = new Set([...builtinIds, ...customs.map((t) => t.id)]);
   const moved = new Map<string, string>();

@@ -36,7 +36,7 @@ export function GameTimeField({ config, update }: GameTimeFieldProps) {
   return (
     <Row
       label="Game time"
-      description="How the game time shows in the status line, like 18:00 or 6:00 PM."
+      description="How the game time shows in the status line, as 18:00 or 6:00 PM."
       anchor="game-time"
     >
       <Segmented

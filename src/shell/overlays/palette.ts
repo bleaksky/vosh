@@ -21,7 +21,13 @@ import {
   pickTheme,
 } from '../../theme/theme';
 import { galleryThemes } from '../../theme/themeThumb';
-import { BUILTIN_THEMES, THEMES, themeShownBy, type AppTheme } from '../../theme/themes';
+import {
+  BUILTIN_THEMES,
+  MADE_THEMES,
+  THEMES,
+  themeShownBy,
+  type AppTheme,
+} from '../../theme/themes';
 
 // Command registry for the ⌘K palette. Commands are built fresh each
 // time the palette opens so checks and labels reflect live state
@@ -196,6 +202,7 @@ const PANE_TITLES: Record<OfferedPaneType, string> = {
   affects: 'Show affects',
   group: 'Show group',
   stats: 'Show stats',
+  history: 'Show history',
   chat: 'Show chat',
   imm: 'Show staff queues',
 };
@@ -213,14 +220,14 @@ const SETTINGS_TABS: {
   shortcut?: SettingsShortcutId;
 }[] = [
   {
-    id: 'appearance:theme',
+    id: 'theme',
     title: 'Open theme settings',
     keywords: 'appearance catalog editor terminal palette colors',
   },
   {
-    id: 'appearance:text',
-    title: 'Open terminal text settings',
-    keywords: 'appearance font face size typography',
+    id: 'text',
+    title: 'Open text settings',
+    keywords: 'appearance terminal font face size typography',
   },
   { id: 'automation:timers#tick', title: 'Open tick settings', keywords: 'automation timer warn' },
   {
@@ -245,9 +252,19 @@ const SETTINGS_TABS: {
     keywords: 'prompt codes draw pinned preview',
   },
   {
-    id: 'input',
-    title: 'Open input settings',
-    keywords: 'command line caret cursor spell check paste history writing card',
+    id: 'command-line',
+    title: 'Open command line settings',
+    keywords: 'input caret cursor spell check history writing card',
+  },
+  {
+    id: 'sent',
+    title: 'Open sent command settings',
+    keywords: 'input echo mark paste speed pace',
+  },
+  {
+    id: 'panes',
+    title: 'Open pane settings',
+    keywords: 'affects stats panel',
   },
   {
     id: 'characters',
@@ -675,8 +692,9 @@ export function buildPaletteEntries(deps: PaletteDeps): PaletteEntry[] {
  *  Choose a theme list them the same way): the gallery's lead, the other
  *  built in themes by name, then your own themes as you added them. */
 export function themesInGalleryOrder(): { theme: AppTheme; custom: boolean }[] {
-  const custom = THEMES.filter((t) => !BUILTIN_THEMES.includes(t));
-  return galleryThemes(BUILTIN_THEMES, custom).map((theme) => ({
+  const shipped = [...BUILTIN_THEMES, ...MADE_THEMES];
+  const custom = THEMES.filter((t) => !shipped.includes(t));
+  return galleryThemes(shipped, custom).map((theme) => ({
     theme,
     custom: custom.includes(theme),
   }));
@@ -816,10 +834,13 @@ export const RECENT_SHOWN = 3;
 // may still hold them. readRecent renames them once to the links the
 // rows open now and marks the list with RECENT_VERSION.
 const RECENT_VERSION_KEY = 'vosh.palette.recentVersion';
-const RECENT_VERSION = '2';
+const RECENT_VERSION = '3';
 const RECENT_RENAMES: Readonly<Record<string, string>> = {
-  'settings-themes': 'settings-appearance:theme',
-  'settings-typography': 'settings-appearance:text',
+  'settings-themes': 'settings-theme',
+  'settings-typography': 'settings-text',
+  'settings-appearance:theme': 'settings-theme',
+  'settings-appearance:text': 'settings-text',
+  'settings-input': 'settings-command-line',
   'settings-tick': 'settings-automation:timers#tick',
   'settings-panels': 'settings-characters#layout',
   'settings-profiles': 'settings-characters',

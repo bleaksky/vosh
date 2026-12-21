@@ -184,6 +184,28 @@ export function gaugeFraction(row: AffectRow, full: AffectFulls): number | null 
   return Math.min(1, Math.max(0, row.ticks / Math.max(top, row.ticks)));
 }
 
+/** The most dashes one affect draws in Dashes. A longer affect shares
+ *  its hours out over these, so a 300 hour psalm still fits. */
+export const AFFECT_DASHES_MAX = 24;
+
+/** How many dashes an affect draws in Dashes and how many are lit, one
+ *  a tick from the hours it had at full. A permanent affect lights
+ *  every dash and a missing one none, twelve each. Null when the
+ *  server sent no hours. */
+export function affectDashes(
+  row: AffectRow,
+  full: AffectFulls,
+): { count: number; lit: number } | null {
+  if (row.state === 'missing') return { count: 12, lit: 0 };
+  if (row.ticks === null) return null;
+  if (row.ticks < 0) return { count: 12, lit: 12 };
+  const known = full[row.key];
+  const top = Math.max(known !== undefined && known > 0 ? known : row.ticks, row.ticks, 1);
+  const count = Math.min(AFFECT_DASHES_MAX, top);
+  const lit = Math.round((row.ticks / top) * count);
+  return { count, lit: row.ticks > 0 ? Math.max(1, lit) : 0 };
+}
+
 /** What the pane header counts: tracked affects you are missing, and
  *  tracked affects running out, at or under the hours you set, two
  *  unless you change them. */

@@ -1644,3 +1644,32 @@ fn a_regex_capture_and_no_capture_keep_one_row_and_its_breaks() {
     });
     assert_eq!(engine.zone(), 2);
 }
+
+#[test]
+fn a_spark_draws_the_recent_past_of_a_vital_from_char_vitals() {
+    let mut engine = PromptEngine::default();
+    engine.connect(true);
+    // Full, then half 12 seconds on, so two held slots between.
+    engine
+        .vars
+        .observe("Char.Vitals", json!({"hp": 1000, "maxhp": 1000}), at_ms(0));
+    engine.vars.observe(
+        "Char.Vitals",
+        json!({"hp": 500, "maxhp": 1000}),
+        at_ms(12_000),
+    );
+    let client = ClientValues::default();
+    let values = engine.vars.resolver(&client);
+    let drawn = crate::render_str("%{hp:spark:6}", &values, crate::RenderOptions::default());
+    // Two dim cells pad the four slots to six.
+    assert_eq!(drawn.plain, "▁▁███▅");
+    // A moon draws as the icon of its phase while it shows.
+    engine.vars.observe(
+        "World.Moons",
+        json!({"moons": [{"phase": 4, "active": true, "phase_name": "full"}]}),
+        at_ms(12_000),
+    );
+    let values = engine.vars.resolver(&client);
+    let moon = crate::render_str("%{moon1:glyph}", &values, crate::RenderOptions::default());
+    assert_eq!(moon.plain, "\u{e3d5}");
+}

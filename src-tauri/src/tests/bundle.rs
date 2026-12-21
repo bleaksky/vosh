@@ -146,6 +146,10 @@ fn public_fonts_hold_jetbrains_mono_and_the_licenses() {
         "JetBrainsMonoNerdFont-Bold.ttf",
         "JetBrainsMonoNerdFont-Regular.ttf",
         "OFL.txt",
+        // The ticks and dashes Vosh draws in the prompt on Windows and
+        // Linux. scripts/marks-font.py draws it from Vosh's own shapes, so
+        // it carries the Vosh license, the GPL version 3.
+        "VoshMarks.ttf",
     ]
     .iter()
     .map(|name| (*name).to_string())
@@ -158,7 +162,7 @@ fn public_fonts_hold_jetbrains_mono_and_the_licenses() {
     want.sort();
     assert_eq!(
         names, want,
-        "public/fonts should hold only the two JetBrains Mono files, their license and the icon glyph licenses. Each font needs a license before it ships."
+        "public/fonts should hold only the two JetBrains Mono files, their license, the icon glyph licenses and the Vosh marks font. Each font needs a license before it ships."
     );
 }
 

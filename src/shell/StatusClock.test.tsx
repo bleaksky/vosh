@@ -45,6 +45,18 @@ function rule(selector: string): string {
 }
 
 describe('StatusClock', () => {
+  it('draws the tick in large pixels with Pixels and the time as a value', () => {
+    const html = draw(
+      'pixel_value',
+      { secs: 14, warn: false, interval: 30 },
+      { text: '8:42', tint: null, daytime: true, hour: 8 },
+    );
+    expect(html).toContain('class="pixel-digits shell-status-pixels" role="img" aria-label="14s"');
+    expect(html.match(/class="pixel-glyph"/g)).toHaveLength(2);
+    expect(html).toContain('8:42');
+    expect(frameCss).toContain('.shell-status-pixels {');
+  });
+
   it('draws nothing while neither the tick nor the time is known', () => {
     expect(draw('value_only', null, null)).toBe('');
   });

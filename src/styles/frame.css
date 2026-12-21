@@ -706,13 +706,14 @@
 
 /* ── Status bar styles ─────────────────────────────────────────────── */
 
-/* Strip, Inset and Meters stand 32 px tall and Dashboard and Classic
-   44, scaled by your
-   panel size over 12 as Compact's 28 is. The row and the bar read the
-   same --status-line. */
+/* Strip, Inset, Meters, Ticks and Dashes stand 32 px tall and
+   Dashboard and Classic 44, scaled by your panel size over 12 as
+   Compact's 28 is. The row and the bar read the same --status-line. */
 .shell[data-status-style='strip'],
 .shell[data-status-style='inset'],
-.shell[data-status-style='meters'] {
+.shell[data-status-style='meters'],
+.shell[data-status-style='ticks'],
+.shell[data-status-style='dashes'] {
   --status-line: round(32px * var(--panel-text-px, 12) / 12, 1px);
 }
 
@@ -858,6 +859,28 @@
   text-align: right;
 }
 
+/* Beside a bar, the bar takes what the seconds leave of their three
+   places, so the gaps on either side of it stay even at 3s and at 31s
+   and the item keeps its width. */
+.shell-bar-tick-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-bar-tick-run.has-gauge {
+  min-width: calc(80px + 3ch);
+}
+
+.shell-bar-tick-run.has-gauge > .shell-bar-gauge.is-tick {
+  flex: 1 1 72px;
+  width: auto;
+}
+
+.shell-bar-tick-run.has-gauge > .shell-bar-secs {
+  min-width: 0;
+}
+
 .shell-bar-foe {
   --bar-ink: var(--warn);
 }
@@ -878,8 +901,11 @@
 
 /* Strip. Items 4 apart on the raised ground, a hairline 14 px tall
    between groups. Each vital reads its label, a 4 px gauge in its
-   color and its value, and the tick a 72 px bar. */
+   color and its value, and the tick a 72 px bar. Ticks and Dashes lay
+   out as Strip does and differ only in how a vital draws. */
 .shell-bar.is-strip,
+.shell-bar.is-ticks,
+.shell-bar.is-dashes,
 .shell-bar.is-classic,
 .shell-bar.is-inset {
   align-items: center;
@@ -910,6 +936,8 @@
 .shell-bar-target,
 .shell-bar-item.shell-bar-foe,
 .is-strip > .shell-status-text,
+.is-ticks > .shell-status-text,
+.is-dashes > .shell-status-text,
 .is-classic > .shell-status-text,
 .is-inset > .shell-status-text {
   flex: none;
@@ -919,6 +947,8 @@
 
 .shell-bar[data-squeeze] .shell-bar-room,
 .shell-bar.is-strip[data-squeeze] > .shell-status-text,
+.shell-bar.is-ticks[data-squeeze] > .shell-status-text,
+.shell-bar.is-dashes[data-squeeze] > .shell-status-text,
 .shell-bar.is-classic[data-squeeze] > .shell-status-text,
 .shell-bar.is-inset[data-squeeze] > .shell-status-text {
   flex: 0 1 auto;
@@ -953,6 +983,10 @@
    has gone. */
 .shell-bar.is-strip > .shell-bar-seam:first-child,
 .shell-bar.is-strip > .shell-bar-group:first-child > .shell-bar-seam,
+.shell-bar.is-ticks > .shell-bar-seam:first-child,
+.shell-bar.is-ticks > .shell-bar-group:first-child > .shell-bar-seam,
+.shell-bar.is-dashes > .shell-bar-seam:first-child,
+.shell-bar.is-dashes > .shell-bar-group:first-child > .shell-bar-seam,
 .shell-bar.is-classic > .shell-bar-seam:first-child,
 .shell-bar.is-classic > .shell-bar-group:first-child > .shell-bar-seam,
 .shell-bar.is-inset > .shell-bar-seam:first-child,
@@ -1023,6 +1057,44 @@
 
 .shell-bar-classic .shell-bar-early-pct {
   grid-area: pct;
+}
+
+/* Ticks and Dashes in the status line, the panel's marks
+   (VitalsTicks.tsx) in a track 64 px wide, 40 on a narrow line, in the
+   vital's color. */
+.shell-bar-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 64px;
+  height: 12px;
+  --vital-mark: var(--bar-ink, var(--secondary));
+  --vital-soft: var(--track);
+  --vital-ghost: color-mix(in srgb, var(--bar-ink, var(--secondary)) 35%, transparent);
+}
+
+.shell-bar-mark.is-narrow {
+  width: 40px;
+}
+
+.shell-bar-mark .vitals-ticks {
+  height: 10px;
+}
+
+.shell-bar-mark .vitals-tick {
+  height: 5px;
+}
+
+.shell-bar-mark .vitals-tick.is-quarter {
+  height: 8px;
+}
+
+.shell-bar-mark .vitals-tick.is-now {
+  height: 10px;
+}
+
+.shell-bar-mark .vitals-dash {
+  height: 4px;
 }
 
 .shell-bar-classic .shell-bar-early-track {
@@ -1335,6 +1407,8 @@
 }
 
 .shell-bar.is-strip.is-tight,
+.shell-bar.is-ticks.is-tight,
+.shell-bar.is-dashes.is-tight,
 .shell-bar.is-classic.is-tight,
 .shell-bar.is-inset.is-tight {
   gap: 2px;
@@ -1342,6 +1416,8 @@
 }
 
 .shell-bar.is-strip.is-tight .shell-bar-item,
+.shell-bar.is-ticks.is-tight .shell-bar-item,
+.shell-bar.is-dashes.is-tight .shell-bar-item,
 .shell-bar.is-classic.is-tight .shell-bar-item,
 .shell-bar.is-inset.is-tight .shell-bar-item {
   gap: 6px;
@@ -1694,4 +1770,12 @@
 .arrange-ghost .arrange-tile-name {
   font-size: 12px;
   line-height: 16px;
+}
+
+/* The tick in large pixels, the Pixels choice under Tick and time. Two
+   px a pixel, so a digit stands ten px tall in the line. */
+.shell-status-pixels {
+  --pixel: 2px;
+  --pixel-gap: 1px;
+  vertical-align: middle;
 }
