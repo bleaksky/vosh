@@ -339,7 +339,7 @@ pub(crate) async fn connect(host: &str, port: u16, tls: bool) -> Result<Stream, 
         let server_name = rustls_pki_types::ServerName::try_from(host.to_string())
             .map_err(|_| ConnectionError::InvalidHost(host.to_string()))?;
 
-        let config = build_tls_config();
+        let config = build_tls_config()?;
         let connector = TlsConnector::from(Arc::new(config));
         let tls_stream = connector
             .connect(server_name, tcp)
@@ -354,12 +354,19 @@ pub(crate) async fn connect(host: &str, port: u16, tls: bool) -> Result<Stream, 
     }
 }
 
-fn build_tls_config() -> ClientConfig {
+/// The TLS settings of a game socket. Two crypto backends are built in,
+/// aws-lc-rs by default and ring for the updater, so rustls cannot pick
+/// one alone, and a build that left it to rustls panicked here until the
+/// updater had installed ring. Vosh names its own.
+fn build_tls_config() -> Result<ClientConfig, ConnectionError> {
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    ClientConfig::builder()
+    let provider = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider();
+    Ok(ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| ConnectionError::Tls(e.to_string()))?
         .with_root_certificates(roots)
-        .with_no_client_auth()
+        .with_no_client_auth())
 }
 
 #[cfg(test)]
@@ -372,6 +379,13 @@ mod tests {
 
     use super::super::round_trip::{HELD_AT_MOST, SLOW};
     use super::connect;
+
+    /// The TLS settings build with both crypto backends built in and none
+    /// installed for the process, as before the updater's first check.
+    #[test]
+    fn the_tls_settings_build_without_a_default_backend() {
+        assert!(super::build_tls_config().is_ok());
+    }
 
     /// The kernel reads the round trip on the systems Vosh ships for. A
     /// line the game's machine acknowledged reached the game, so while
