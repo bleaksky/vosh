@@ -205,8 +205,12 @@ export function drawMap3D(
     });
   }
 
-  ctx.fillStyle = inks.ground;
-  ctx.fillRect(0, 0, w, h);
+  if (inks.clear) {
+    ctx.clearRect(0, 0, w, h);
+  } else {
+    ctx.fillStyle = inks.ground;
+    ctx.fillRect(0, 0, w, h);
+  }
   prims.sort((p, q) => p.floor - q.floor || q.depth - p.depth);
   for (const p of prims) p.draw();
   if (scene.you && walk) drawWalk(ctx, cam, scene.you, walk, inks);

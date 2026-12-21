@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseHex } from '../../theme/color';
-import { SECTORS, roomFill, sectorForCode, sectorIndex } from './mapPalette';
+import { SECTORS, groundIsClear, roomFill, sectorForCode, sectorIndex } from './mapPalette';
 
 describe('SECTORS', () => {
   // The glyphs and the Squares borders take a halo or a border at an
@@ -78,5 +78,22 @@ describe('roomFill', () => {
 
   it('keeps the sector fill when the panel is not hex', () => {
     expect(roomFill(SECTORS[1], 'rgba(247, 244, 238, 1)', true)).toBe('#28221a');
+  });
+});
+
+describe('groundIsClear', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('holds while glass or a shade lies on the window', () => {
+    const marks = new Set<string>();
+    vi.stubGlobal('document', { documentElement: { hasAttribute: (n: string) => marks.has(n) } });
+    expect(groundIsClear()).toBe(false);
+    marks.add('data-shade');
+    expect(groundIsClear()).toBe(true);
+    marks.clear();
+    marks.add('data-glass');
+    expect(groundIsClear()).toBe(true);
   });
 });

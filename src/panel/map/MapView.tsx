@@ -3,7 +3,7 @@ import { useTauriEvent } from '../../ipc/useTauriEvent';
 import { drawMap3D } from './map3dDraw';
 import { cameraFor, project, roofAt, roomAt as roomAt3d, sceneOf, type Camera } from './map3dScene';
 import { DEFAULT_MAP_3D_VIEW, MAP_3D_VIEW_KEY, loadMap3dView, type Map3dView } from './map3dView';
-import { MAP_COLORS, mapInks, mapThemeSignature } from './mapPalette';
+import { MAP_COLORS, groundIsClear, mapInks, mapThemeSignature } from './mapPalette';
 import { MAP_STYLE_KEY, loadMapStyle, type MapStyle } from './mapStyle';
 import { readPanelMarkFace, readPanelTextPx, subscribePanelFace } from '../panelFace';
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom } from './mapZoom';
@@ -313,10 +313,15 @@ export function MapView({ emptyText }: MapViewProps = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // A pane's drawing sits on the panel's own color with no box
     // around it, so the pane shows rooms, corridors, and doors with
-    // nothing behind them.
+    // nothing behind them. While glass or a shade lies on the window the
+    // panel paints that color itself, so the canvas leaves it clear.
     const ground = MAP_COLORS.panel;
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, 0, cssWidth, cssHeight);
+    if (groundIsClear()) {
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+    } else {
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+    }
 
     // A pane shows its empty state as page text instead.
     if (!tiles) return;
@@ -458,7 +463,7 @@ export function MapView({ emptyText }: MapViewProps = {}) {
     });
     observer.observe(root, {
       attributes: true,
-      attributeFilter: ['style', 'data-theme', 'data-appearance'],
+      attributeFilter: ['style', 'data-theme', 'data-appearance', 'data-glass', 'data-shade'],
     });
     return () => {
       observer.disconnect();
