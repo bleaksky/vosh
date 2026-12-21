@@ -126,7 +126,7 @@ export function useGlass(): void {
     }
   }, [look, glassOn, shadeOn, column]);
 
-  const blur = glassOn ? look.blur : 'none';
+  const blur = glassOn ? look.blur : 0;
   useEffect(() => {
     void windowGlassBlurSet(blur).catch(() => {});
   }, [blur]);

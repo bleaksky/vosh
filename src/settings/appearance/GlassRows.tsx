@@ -1,8 +1,6 @@
 import {
-  GLASS_BLURS,
   SHADE_COVERS,
   type Glass,
-  type GlassBlur,
   type Shade,
   type ShadeCovers,
   type UiConfig,
@@ -21,9 +19,6 @@ const GLASS_CHOICES: { value: Glass; label: string }[] = [
   { value: 'terminal', label: 'Terminal only' },
   { value: 'panels', label: 'Panels only' },
 ];
-
-const BLUR_LABELS: Record<GlassBlur, string> = { none: 'None', soft: 'Soft', strong: 'Strong' };
-const BLUR_CHOICES = GLASS_BLURS.map((value) => ({ value, label: BLUR_LABELS[value] }));
 
 const SHADE_CHOICES: { value: Shade; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -97,11 +92,12 @@ export function GlassSection({ config, update }: GlassProps) {
       <Row
         anchor="glass-blur"
         label="Blur"
-        description="Makes your desktop soft behind the window, so the text is easier to read."
+        description="Makes your desktop soft behind the window, so the text is easier to read. At 0% your desktop shows sharp."
       >
-        <Segmented<GlassBlur>
-          options={BLUR_CHOICES}
+        <Percent
+          label="Blur"
           value={config.glass_blur}
+          min={0}
           onChange={(value) => update({ glass_blur: value }, { now: true })}
         />
       </Row>

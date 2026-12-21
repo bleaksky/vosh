@@ -478,7 +478,7 @@ fn full_ui() -> UiConfig {
         phosphor_red_yellow: false,
         glass: "terminal".into(),
         glass_opacity: 45,
-        glass_blur: "strong".into(),
+        glass_blur: 55,
         shade: "edges".into(),
         shade_strength: 85,
         shade_covers: "window".into(),

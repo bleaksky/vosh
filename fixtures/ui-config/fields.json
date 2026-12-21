@@ -121,7 +121,7 @@
     "phosphor_red_yellow": false,
     "glass": "terminal",
     "glass_opacity": 45,
-    "glass_blur": "strong",
+    "glass_blur": 55,
     "shade": "edges",
     "shade_strength": 85,
     "shade_covers": "window",

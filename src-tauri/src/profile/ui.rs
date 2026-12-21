@@ -755,14 +755,15 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_glass_opacity"
     )]
     pub glass_opacity: u32,
-    /// How much the desktop blurs where it shows through: `none`, `soft`
-    /// (the default) or `strong`. Written only once it differs, and
-    /// unknown values coerce back to `soft` on save.
+    /// How much the desktop blurs where it shows through, 0 to 100
+    /// percent in steps of 5, 0 for none. 20 is the default. Written only
+    /// once it differs, and a hand edit holds to the range.
     #[serde(
         default = "default_glass_blur",
+        deserialize_with = "deserialize_glass_blur",
         skip_serializing_if = "is_default_glass_blur"
     )]
-    pub glass_blur: String,
+    pub glass_blur: u32,
     /// A shade that darkens the ground under the text: `off` (the
     /// default), `left`, `right` or `edges`. Written only once it
     /// differs, and unknown values coerce back to `off` on save.
@@ -1417,14 +1418,13 @@ pub(crate) fn coerce_text_glow(value: String) -> String {
 
 /// What can show through the main window. Anything else saves as `off`.
 pub(crate) const GLASSES: [&str; 4] = ["off", "window", "terminal", "panels"];
-/// How much the desktop blurs behind. Anything else saves as `soft`.
-pub(crate) const GLASS_BLURS: [&str; 3] = ["none", "soft", "strong"];
 /// Where the shade is darkest. Anything else saves as `off`.
 pub(crate) const SHADES: [&str; 4] = ["off", "left", "right", "edges"];
 /// Where the shade lies. Anything else saves as `terminal`.
 pub(crate) const SHADE_COVERS: [&str; 2] = ["terminal", "window"];
 
 pub(crate) const DEFAULT_GLASS_OPACITY: u32 = 70;
+pub(crate) const DEFAULT_GLASS_BLUR: u32 = 20;
 pub(crate) const DEFAULT_SHADE_STRENGTH: u32 = 60;
 
 /// Keep `value` when it is one of `known`, else take `fallback`.
@@ -1446,18 +1446,6 @@ fn is_default_glass(value: &str) -> bool {
 
 pub(crate) fn coerce_glass(value: String) -> String {
     coerce_choice(value, &GLASSES, "off")
-}
-
-fn default_glass_blur() -> String {
-    "soft".to_string()
-}
-
-fn is_default_glass_blur(value: &str) -> bool {
-    value == "soft"
-}
-
-pub(crate) fn coerce_glass_blur(value: String) -> String {
-    coerce_choice(value, &GLASS_BLURS, "soft")
 }
 
 fn default_shade() -> String {
@@ -1502,6 +1490,19 @@ pub(crate) fn coerce_glass_opacity(value: u32) -> u32 {
     coerce_step_percent(value, 30)
 }
 
+fn default_glass_blur() -> u32 {
+    DEFAULT_GLASS_BLUR
+}
+
+fn is_default_glass_blur(value: &u32) -> bool {
+    *value == DEFAULT_GLASS_BLUR
+}
+
+/// Hold the blur to 0 to 100 percent in steps of 5.
+pub(crate) fn coerce_glass_blur(value: u32) -> u32 {
+    coerce_step_percent(value, 0)
+}
+
 fn default_shade_strength() -> u32 {
     DEFAULT_SHADE_STRENGTH
 }
@@ -1543,6 +1544,13 @@ where
     D: Deserializer<'de>,
 {
     deserialize_percent(deser, coerce_glass_opacity, DEFAULT_GLASS_OPACITY)
+}
+
+pub(crate) fn deserialize_glass_blur<'de, D>(deser: D) -> Result<u32, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_percent(deser, coerce_glass_blur, DEFAULT_GLASS_BLUR)
 }
 
 pub(crate) fn deserialize_shade_strength<'de, D>(deser: D) -> Result<u32, D::Error>
@@ -2152,7 +2160,7 @@ impl Default for UiConfig {
             phosphor_red_yellow: true,
             glass: default_glass(),
             glass_opacity: DEFAULT_GLASS_OPACITY,
-            glass_blur: default_glass_blur(),
+            glass_blur: DEFAULT_GLASS_BLUR,
             shade: default_shade(),
             shade_strength: DEFAULT_SHADE_STRENGTH,
             shade_covers: default_shade_covers(),
@@ -4398,12 +4406,12 @@ name = "haste"
             (
                 ui.glass.as_str(),
                 ui.glass_opacity,
-                ui.glass_blur.as_str(),
+                ui.glass_blur,
                 ui.shade.as_str(),
                 ui.shade_strength,
                 ui.shade_covers.as_str()
             ),
-            ("off", 70, "soft", "off", 60, "terminal")
+            ("off", 70, 20, "off", 60, "terminal")
         );
         let toml = ProfileConfig::default().to_toml().unwrap();
         for key in ["glass", "shade"] {
@@ -4411,7 +4419,7 @@ name = "haste"
         }
         ui.glass = "terminal".into();
         ui.glass_opacity = 45;
-        ui.glass_blur = "strong".into();
+        ui.glass_blur = 55;
         ui.shade = "edges".into();
         ui.shade_strength = 85;
         ui.shade_covers = "window".into();
@@ -4420,12 +4428,12 @@ name = "haste"
             (
                 back.glass.as_str(),
                 back.glass_opacity,
-                back.glass_blur.as_str(),
+                back.glass_blur,
                 back.shade.as_str(),
                 back.shade_strength,
                 back.shade_covers.as_str()
             ),
-            ("terminal", 45, "strong", "edges", 85, "window")
+            ("terminal", 45, 55, "edges", 85, "window")
         );
     }
 
@@ -4440,15 +4448,15 @@ name = "haste"
         assert_eq!(read("shade_strength = -4").shade_strength, 0);
         assert_eq!(read("shade_strength = 101").shade_strength, 100);
         assert_eq!(read("shade_strength = true").shade_strength, 60);
+        assert_eq!(read("glass_blur = 0").glass_blur, 0);
+        assert_eq!(read("glass_blur = 140").glass_blur, 100);
+        assert_eq!(read("glass_blur = 33").glass_blur, 35);
+        assert_eq!(read("glass_blur = \"soft\"").glass_blur, 20);
         assert_eq!(super::coerce_glass("frosted".into()), "off");
-        assert_eq!(super::coerce_glass_blur("heavy".into()), "soft");
         assert_eq!(super::coerce_shade("top".into()), "off");
         assert_eq!(super::coerce_shade_covers("panel".into()), "terminal");
         for glass in super::GLASSES {
             assert_eq!(super::coerce_glass(glass.into()), glass);
-        }
-        for blur in super::GLASS_BLURS {
-            assert_eq!(super::coerce_glass_blur(blur.into()), blur);
         }
         for shade in super::SHADES {
             assert_eq!(super::coerce_shade(shade.into()), shade);

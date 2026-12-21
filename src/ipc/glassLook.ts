@@ -1,6 +1,7 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { GLASS_LOOK_CHANGED } from './events';
 import {
+  DEFAULT_GLASS_BLUR,
   DEFAULT_GLASS_OPACITY,
   DEFAULT_SHADE_STRENGTH,
   normalizeGlass,
@@ -10,7 +11,6 @@ import {
   normalizeShadeCovers,
   normalizeShadeStrength,
   type Glass,
-  type GlassBlur,
   type Shade,
   type ShadeCovers,
   type UiConfig,
@@ -22,7 +22,8 @@ export interface GlassLook {
   glass: Glass;
   /** 30 to 100 percent. */
   opacity: number;
-  blur: GlassBlur;
+  /** 0 to 100 percent, 0 for none. */
+  blur: number;
   shade: Shade;
   /** 0 to 100 percent. */
   strength: number;
@@ -32,7 +33,7 @@ export interface GlassLook {
 export const DEFAULT_GLASS_LOOK: GlassLook = {
   glass: 'off',
   opacity: DEFAULT_GLASS_OPACITY,
-  blur: 'soft',
+  blur: DEFAULT_GLASS_BLUR,
   shade: 'off',
   strength: DEFAULT_SHADE_STRENGTH,
   covers: 'terminal',

@@ -116,9 +116,9 @@ export function windowBackdropSet(backdrop: {
   return invoke('window_backdrop_set', { ...backdrop });
 }
 
-/** The blur behind this window while your desktop shows through it,
- *  `none` while it does not. */
-export function windowGlassBlurSet(blur: 'none' | 'soft' | 'strong'): Promise<void> {
+/** The blur behind this window while your desktop shows through it, 0
+ *  to 100 percent, 0 while it does not. */
+export function windowGlassBlurSet(blur: number): Promise<void> {
   return invoke('window_glass_blur_set', { blur });
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GLASS_LOOK, glassLookOf, normalizeGlassLook } from './glassLook';
-import { normalizeGlassOpacity, normalizeShadeStrength } from './uiConfig';
+import { normalizeGlassBlur, normalizeGlassOpacity, normalizeShadeStrength } from './uiConfig';
 
 describe('glass look', () => {
   it('reads a broadcast look and puts a default in for anything unknown', () => {
@@ -9,7 +9,7 @@ describe('glass look', () => {
       normalizeGlassLook({
         glass: 'terminal',
         opacity: 45,
-        blur: 'strong',
+        blur: 55,
         shade: 'edges',
         strength: 85,
         covers: 'window',
@@ -17,7 +17,7 @@ describe('glass look', () => {
     ).toEqual({
       glass: 'terminal',
       opacity: 45,
-      blur: 'strong',
+      blur: 55,
       shade: 'edges',
       strength: 85,
       covers: 'window',
@@ -36,6 +36,10 @@ describe('glass look', () => {
     expect(normalizeShadeStrength(-3)).toBe(0);
     expect(normalizeShadeStrength(101)).toBe(100);
     expect(normalizeShadeStrength(undefined)).toBe(60);
+    expect(normalizeGlassBlur(0)).toBe(0);
+    expect(normalizeGlassBlur(33)).toBe(35);
+    expect(normalizeGlassBlur(250)).toBe(100);
+    expect(normalizeGlassBlur('soft')).toBe(20);
   });
 
   it('takes the look from a config', () => {
@@ -43,7 +47,7 @@ describe('glass look', () => {
       glassLookOf({
         glass: 'panels',
         glass_opacity: 40,
-        glass_blur: 'none',
+        glass_blur: 0,
         shade: 'left',
         shade_strength: 25,
         shade_covers: 'terminal',
@@ -51,7 +55,7 @@ describe('glass look', () => {
     ).toEqual({
       glass: 'panels',
       opacity: 40,
-      blur: 'none',
+      blur: 0,
       shade: 'left',
       strength: 25,
       covers: 'terminal',

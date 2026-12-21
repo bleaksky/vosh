@@ -10,16 +10,16 @@ extern "C" {
     fn vosh_glass_blur_up() -> i32;
 }
 
-/// How far the blur reaches for `blur`, in points, 0 for none. The
-/// mockup blurs by 14 and 30 px, but macOS also frosts and saturates what
-/// it blurs, so the same radius reads much stronger there. Soft at 14 was
-/// too strong in your check on December 21.
-pub(crate) fn radius_for(blur: &str) -> f64 {
-    match blur {
-        "soft" => 6.0,
-        "strong" => 18.0,
-        _ => 0.0,
-    }
+/// The radius at a blur of 100 percent, in points. macOS frosts and
+/// saturates what it blurs, so a radius reads much stronger there than in
+/// the mockup, which reached 30 px for Strong.
+const MAX_RADIUS: f64 = 30.0;
+
+/// How far the blur reaches at `percent`, 0 to 100, in points, 0 for
+/// none. The default 20 percent is the 6 points that read soft on your
+/// check on December 21.
+pub(crate) fn radius_for(percent: u32) -> f64 {
+    f64::from(percent.min(100)) / 100.0 * MAX_RADIUS
 }
 
 /// Put a blur `radius` points wide under `ns_window`, or take it away
@@ -39,11 +39,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn soft_blurs_a_little_strong_more_and_anything_else_not_at_all() {
-        assert_eq!(radius_for("soft"), 6.0);
-        assert_eq!(radius_for("strong"), 18.0);
-        assert_eq!(radius_for("none"), 0.0);
-        assert_eq!(radius_for("fog"), 0.0);
+    fn the_blur_reaches_further_as_the_percent_climbs() {
+        assert_eq!(radius_for(0), 0.0);
+        assert_eq!(radius_for(20), 6.0);
+        assert_eq!(radius_for(60), 18.0);
+        assert_eq!(radius_for(100), 30.0);
+        assert_eq!(radius_for(400), 30.0);
     }
 
     #[test]

@@ -150,7 +150,7 @@ pub(crate) struct UiConfigPayload {
     pub phosphor_red_yellow: bool,
     pub glass: String,
     pub glass_opacity: u32,
-    pub glass_blur: String,
+    pub glass_blur: u32,
     pub shade: String,
     pub shade_strength: u32,
     pub shade_covers: String,
@@ -278,7 +278,7 @@ impl UiConfigPayload {
             phosphor_red_yellow: ui.phosphor_red_yellow,
             glass: ui.glass.clone(),
             glass_opacity: ui.glass_opacity,
-            glass_blur: ui.glass_blur.clone(),
+            glass_blur: ui.glass_blur,
             shade: ui.shade.clone(),
             shade_strength: ui.shade_strength,
             shade_covers: ui.shade_covers.clone(),
@@ -426,7 +426,8 @@ pub(crate) enum UiField {
     Glass(String),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_glass_opacity")]
     GlassOpacity(u32),
-    GlassBlur(String),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_glass_blur")]
+    GlassBlur(u32),
     Shade(String),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_shade_strength")]
     ShadeStrength(u32),
@@ -1826,7 +1827,7 @@ mod tests {
         let mut ui = UiConfig {
             glass: "panels".into(),
             glass_opacity: 40,
-            glass_blur: "none".into(),
+            glass_blur: 0,
             shade: "left".into(),
             shade_strength: 25,
             shade_covers: "window".into(),
@@ -1837,15 +1838,16 @@ mod tests {
             (
                 back.glass.as_str(),
                 back.glass_opacity,
-                back.glass_blur.as_str(),
+                back.glass_blur,
                 back.shade.as_str(),
                 back.shade_strength,
                 back.shade_covers.as_str()
             ),
-            ("panels", 40, "none", "left", 25, "window")
+            ("panels", 40, 0, "left", 25, "window")
         );
         ui.glass = "mist".into();
         ui.glass_opacity = 12;
+        ui.glass_blur = 300;
         ui.shade = "up".into();
         ui.shade_strength = 999;
         let back = through_payload(&ui);
@@ -1853,10 +1855,11 @@ mod tests {
             (
                 back.glass.as_str(),
                 back.glass_opacity,
+                back.glass_blur,
                 back.shade.as_str(),
                 back.shade_strength
             ),
-            ("off", 30, "off", 100)
+            ("off", 30, 100, "off", 100)
         );
     }
 

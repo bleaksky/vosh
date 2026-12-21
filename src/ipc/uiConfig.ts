@@ -383,8 +383,8 @@ export interface UiConfig {
   glass: Glass;
   /** How much of its color a part that shows through keeps, 30 to 100. */
   glass_opacity: number;
-  /** How much the desktop blurs behind, one of GLASS_BLURS. */
-  glass_blur: GlassBlur;
+  /** How much the desktop blurs behind, 0 to 100, 0 for none. */
+  glass_blur: number;
   /** Where the shade is darkest, one of SHADES. */
   shade: Shade;
   /** How dark the shade gets, 0 to 100. */
@@ -542,10 +542,6 @@ export function normalizeTextGlow(raw: unknown): TextGlow {
 export const GLASSES = ['off', 'window', 'terminal', 'panels'] as const;
 export type Glass = (typeof GLASSES)[number];
 
-/** How much the desktop blurs behind. `soft` is the default. */
-export const GLASS_BLURS = ['none', 'soft', 'strong'] as const;
-export type GlassBlur = (typeof GLASS_BLURS)[number];
-
 /** Where the shade is darkest. `off` is the default. */
 export const SHADES = ['off', 'left', 'right', 'edges'] as const;
 export type Shade = (typeof SHADES)[number];
@@ -555,16 +551,12 @@ export const SHADE_COVERS = ['terminal', 'window'] as const;
 export type ShadeCovers = (typeof SHADE_COVERS)[number];
 
 export const DEFAULT_GLASS_OPACITY = 70;
+export const DEFAULT_GLASS_BLUR = 20;
 export const DEFAULT_SHADE_STRENGTH = 60;
 
 /** Read a stored or broadcast glass. Anything unknown is off. */
 export function normalizeGlass(raw: unknown): Glass {
   return GLASSES.find((glass) => glass === raw) ?? 'off';
-}
-
-/** Read a stored or broadcast blur. Anything unknown is soft. */
-export function normalizeGlassBlur(raw: unknown): GlassBlur {
-  return GLASS_BLURS.find((blur) => blur === raw) ?? 'soft';
 }
 
 /** Read a stored or broadcast shade. Anything unknown is off. */
@@ -588,6 +580,11 @@ function stepPercent(raw: unknown, min: number, fallback: number): number {
 /** Read a stored or broadcast opacity, 30 to 100 in steps of 5. */
 export function normalizeGlassOpacity(raw: unknown): number {
   return stepPercent(raw, 30, DEFAULT_GLASS_OPACITY);
+}
+
+/** Read a stored or broadcast blur, 0 to 100 in steps of 5. */
+export function normalizeGlassBlur(raw: unknown): number {
+  return stepPercent(raw, 0, DEFAULT_GLASS_BLUR);
 }
 
 /** Read a stored or broadcast shade strength, 0 to 100 in steps of 5. */
@@ -736,7 +733,7 @@ export interface RawUiConfig {
   phosphor_red_yellow?: boolean;
   glass?: string;
   glass_opacity?: number;
-  glass_blur?: string;
+  glass_blur?: number;
   shade?: string;
   shade_strength?: number;
   shade_covers?: string;
