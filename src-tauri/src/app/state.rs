@@ -118,6 +118,11 @@ pub(crate) struct AppState {
     /// one: each wait goes to the test, which ends it.
     #[cfg(test)]
     pub(crate) redial_clock: std::sync::Mutex<Option<RedialClock>>,
+    /// In a test build, how often a new connection pings the game and
+    /// how long a ping waits before the link counts as dead, while a
+    /// test sets them. See [`crate::session::ping`].
+    #[cfg(test)]
+    pub(crate) ping_timing: std::sync::Mutex<Option<(std::time::Duration, std::time::Duration)>>,
     /// In a test build, the gate a redial that connected waits at before
     /// it takes the slot, while a test holds one. See
     /// [`crate::session::reconnect::hold_try`].
@@ -493,6 +498,8 @@ impl Default for AppState {
             log_this_computer: AtomicBool::new(true),
             #[cfg(test)]
             redial_clock: std::sync::Mutex::new(None),
+            #[cfg(test)]
+            ping_timing: std::sync::Mutex::new(None),
             #[cfg(test)]
             redial_gate: std::sync::Mutex::new(None),
         }

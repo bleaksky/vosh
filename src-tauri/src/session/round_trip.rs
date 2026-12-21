@@ -1,8 +1,10 @@
 //! The round trip to the game, which the status line shows.
-//! Every [`READ_EVERY`] the session loop reads the kernel's smoothed
-//! round trip time for the game socket, see [`kernel`]. The kernel only
-//! updates it as the game's machine acknowledges your bytes, so in a
-//! hard stall it stays low. The loop also times your oldest line the
+//! Every [`READ_EVERY`] the session loop reads the round trip of the
+//! game's latest answer to a `Core.Ping`, see [`super::ping`], or before
+//! the game answers one, the kernel's smoothed round trip time for the
+//! game socket, see [`kernel`]. The kernel only updates it as the game's
+//! machine acknowledges your bytes, so in a hard stall it stays low, and
+//! it never sees how long the game takes to read them. The loop also times your oldest line the
 //! game has not answered yet, see [`Waits`], and takes that wait when it
 //! is longer, so a stall counts up live.
 //!
@@ -299,7 +301,7 @@ impl RoundTrip {
     }
 
     /// The median of the readings of the last ten minutes.
-    fn usual(&self) -> Option<Duration> {
+    pub(crate) fn usual(&self) -> Option<Duration> {
         let mut readings: Vec<Duration> = self.recent.iter().map(|(_, d)| *d).collect();
         readings.sort_unstable();
         readings.get(readings.len() / 2).copied()

@@ -243,18 +243,31 @@ impl Stream {
         self.flush().await
     }
 
-    /// The round trip to the game at `now`: the kernel's smoothed round
-    /// trip time for the socket, or how long the oldest line the game has
-    /// not answered has waited when that is longer and the link or the
-    /// game is not answering. The network still carrying the line is the
-    /// link not answering. The game sending nothing at all past the
-    /// lags it puts on you, after a line sent at its prompt, is the game
-    /// not answering. None where
-    /// the system does not say. The sample says when the wait began
-    /// when the wait is the reading. See [`super::round_trip`].
-    pub(crate) fn round_trip(&mut self, now: Instant) -> Option<Sample> {
-        let kernel = self.kernel()?;
-        Some(self.waits.reading(kernel, now))
+    /// The round trip to the game at `now`: `ping`, the round trip of
+    /// the game's latest answer to a `Core.Ping`, or the kernel's
+    /// smoothed round trip time for the socket before the game answers
+    /// one, or how long the oldest line the game has not answered has
+    /// waited when that is longer and the link or the game is not
+    /// answering. The network still carrying the line is the link not
+    /// answering. The game sending nothing at all past the lags it puts
+    /// on you, after a line sent at its prompt, is the game not
+    /// answering. None where the system does not say and no ping was
+    /// answered. The sample says when the wait began when the wait is
+    /// the reading. See [`super::round_trip`].
+    pub(crate) fn round_trip(&mut self, now: Instant, ping: Option<Duration>) -> Option<Sample> {
+        let base = match (self.kernel(), ping) {
+            (Some(kernel), Some(ping)) => super::round_trip::kernel::Reading {
+                round_trip: ping,
+                ..kernel
+            },
+            (Some(kernel), None) => kernel,
+            (None, Some(ping)) => super::round_trip::kernel::Reading {
+                round_trip: ping,
+                in_flight: false,
+            },
+            (None, None) => return None,
+        };
+        Some(self.waits.reading(base, now))
     }
 
     /// The game's text ended on its prompt, or on something else, so a
@@ -375,7 +388,7 @@ mod tests {
         let mut game = game.await.expect("the game task");
 
         let fine = stream
-            .round_trip(Instant::now())
+            .round_trip(Instant::now(), None)
             .expect("a reading")
             .reading;
         assert!(fine < SLOW, "{fine:?}");
@@ -390,7 +403,7 @@ mod tests {
             .expect("the game hears them");
         tokio::time::sleep(Duration::from_millis(400)).await;
         let held = stream
-            .round_trip(Instant::now())
+            .round_trip(Instant::now(), None)
             .expect("a reading")
             .reading;
         assert!(held < SLOW, "{held:?}");
@@ -401,7 +414,7 @@ mod tests {
         let mut buf = [0u8; 64];
         assert!(stream.read(&mut buf).await.expect("the answer") > 0);
         let answered = stream
-            .round_trip(Instant::now())
+            .round_trip(Instant::now(), None)
             .expect("a reading")
             .reading;
         assert!(answered < SLOW, "{answered:?}");
@@ -426,7 +439,7 @@ mod tests {
         let mut line = [0u8; 6];
         game.read_exact(&mut line).await.expect("the game hears it");
         let silent = Instant::now() + HELD_AT_MOST + Duration::from_secs(1);
-        let stalled = stream.round_trip(silent).expect("a reading").reading;
+        let stalled = stream.round_trip(silent, None).expect("a reading").reading;
         assert!(stalled >= HELD_AT_MOST, "{stalled:?}");
 
         let mut gmcp = vec![255, 250, 201];
@@ -437,7 +450,7 @@ mod tests {
         game.write_all(&gmcp).await.expect("the packet");
         let mut buf = [0u8; 128];
         assert!(stream.read(&mut buf).await.expect("the packet") > 0);
-        let answered = stream.round_trip(silent).expect("a reading").reading;
+        let answered = stream.round_trip(silent, None).expect("a reading").reading;
         assert!(answered < SLOW, "{answered:?}");
     }
 }

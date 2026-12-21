@@ -112,6 +112,9 @@ pub(super) struct Conn<R: tauri::Runtime> {
     /// How many lines the pace held when the page last heard, see
     /// [`Conn::tell_pace`].
     pub(super) paced_told: usize,
+    /// The `Core.Ping`s of this connection, which tell a dead link from a
+    /// quiet one, see [`super::ping`].
+    pub(super) pinger: super::ping::Pinger,
 }
 
 impl<R: tauri::Runtime> Conn<R> {
@@ -221,6 +224,18 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
 
     let seen_output = session.output_count();
     let decoder = super::charset::Decoder::new(stream.charset());
+    // A test makes the pings fast.
+    #[cfg(test)]
+    let pinger = shared
+        .ping_timing
+        .lock()
+        .ok()
+        .and_then(|timing| *timing)
+        .map_or_else(super::ping::Pinger::default, |(every, dead)| {
+            super::ping::Pinger::timed(every, dead)
+        });
+    #[cfg(not(test))]
+    let pinger = super::ping::Pinger::default();
     let mut conn = Conn {
         app,
         stream,
@@ -243,6 +258,7 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
         writer_send: Vec::new(),
         writing_told: WritingState::default(),
         paced_told: 0,
+        pinger,
     };
     let pace = conn.session.connection.lock().send_pace;
     conn.stream.set_pace(pace);
@@ -282,6 +298,8 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
         let pace_until = conn.stream.pace_due();
         // When the soonest command that #delay holds comes due.
         let delay_until = conn.session.connection.lock().delays.next_at();
+        // When the next ping goes out, or the link would count as dead.
+        let ping_until = conn.pinger.deadline();
         tokio::select! {
             biased;
             outgoing = rx_outgoing.recv() => match outgoing {
@@ -398,6 +416,7 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
                     break Some("server closed connection".to_string());
                 }
                 Ok(n) => {
+                    conn.pinger.heard(Instant::now());
                     let batch = conn.handle_read(&buf[..n], &log_sink).await;
                     // The next read ends a hold. One that goes on holding
                     // keeps the first deadline, so a partial waits at most
@@ -503,6 +522,29 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
                     echo_lines(&conn.app, &conn.session, &out.lines);
                 }
             }
+            () = sleep_until_hold(ping_until), if ping_until.is_some() => {
+                let now = Instant::now();
+                match conn.pinger.due(now) {
+                    super::ping::Due::Dead => {
+                        warn!("no answer to a ping for {:?}, closing the link", super::ping::DEAD_AFTER);
+                        break Some(super::ping::DEAD_REASON.to_string());
+                    }
+                    super::ping::Due::Ping => {
+                        let usual = conn.session.connection.lock().round_trip.usual();
+                        let ping = super::ping::subnegotiation(usual);
+                        if let Err(e) = conn.stream.write_all(&ping).await {
+                            error!(error = %e, "ping write failed");
+                            break Some(format!("write failed: {e}"));
+                        }
+                        if let Err(e) = conn.stream.flush().await {
+                            error!(error = %e, "ping flush failed");
+                            break Some(format!("write failed: {e}"));
+                        }
+                        conn.pinger.sent(now);
+                    }
+                    super::ping::Due::Wait => {}
+                }
+            }
             () = sleep_until_hold(pace_until), if pace_until.is_some() => {
                 if let Err(e) = conn.stream.send_paced().await {
                     error!(error = %e, "paced send failed");
@@ -597,7 +639,7 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
             }
             _ = round_trip_interval.tick() => {
                 let now = Instant::now();
-                let sample = conn.stream.round_trip(now);
+                let sample = conn.stream.round_trip(now, conn.pinger.latest());
                 if let Some(sample) = sample {
                     let at = chrono::Local::now().time();
                     conn.session.connection.lock().round_trip.record(sample, now, at);
