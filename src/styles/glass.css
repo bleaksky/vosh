@@ -80,7 +80,9 @@
 
 /* The shade, the ground made darker, not black, so it keeps the theme's
    tint, the way the native renderer mixes it. It lies on the window, so
-   each ground it covers draws its own part of one gradient. */
+   each ground it covers draws its own part of one gradient. The stops
+   follow the eased fade the native renderer draws, so no edge shows
+   where the shade starts or stops. */
 :root[data-shade] .shell {
   --shade-color: color-mix(
     in srgb,
@@ -90,15 +92,48 @@
 }
 
 :root[data-shade='left'] .shell {
-  --shade-image: linear-gradient(to right, var(--shade-color) 0%, transparent 72%);
+  --shade-image: linear-gradient(
+    to right,
+    var(--shade-color) 0%,
+    color-mix(in srgb, var(--shade-color) 96%, transparent) 9%,
+    color-mix(in srgb, var(--shade-color) 84%, transparent) 18%,
+    color-mix(in srgb, var(--shade-color) 68%, transparent) 27%,
+    color-mix(in srgb, var(--shade-color) 50%, transparent) 36%,
+    color-mix(in srgb, var(--shade-color) 32%, transparent) 45%,
+    color-mix(in srgb, var(--shade-color) 16%, transparent) 54%,
+    color-mix(in srgb, var(--shade-color) 4%, transparent) 63%,
+    transparent 72%
+  );
 }
 
 :root[data-shade='right'] .shell {
-  --shade-image: linear-gradient(to left, var(--shade-color) 0%, transparent 72%);
+  --shade-image: linear-gradient(
+    to left,
+    var(--shade-color) 0%,
+    color-mix(in srgb, var(--shade-color) 96%, transparent) 9%,
+    color-mix(in srgb, var(--shade-color) 84%, transparent) 18%,
+    color-mix(in srgb, var(--shade-color) 68%, transparent) 27%,
+    color-mix(in srgb, var(--shade-color) 50%, transparent) 36%,
+    color-mix(in srgb, var(--shade-color) 32%, transparent) 45%,
+    color-mix(in srgb, var(--shade-color) 16%, transparent) 54%,
+    color-mix(in srgb, var(--shade-color) 4%, transparent) 63%,
+    transparent 72%
+  );
 }
 
 :root[data-shade='edges'] .shell {
-  --shade-image: radial-gradient(ellipse at center, transparent 42%, var(--shade-color) 100%);
+  --shade-image: radial-gradient(
+    ellipse at center,
+    transparent 42%,
+    color-mix(in srgb, var(--shade-color) 4%, transparent) 49.25%,
+    color-mix(in srgb, var(--shade-color) 16%, transparent) 56.5%,
+    color-mix(in srgb, var(--shade-color) 32%, transparent) 63.75%,
+    color-mix(in srgb, var(--shade-color) 50%, transparent) 71%,
+    color-mix(in srgb, var(--shade-color) 68%, transparent) 78.25%,
+    color-mix(in srgb, var(--shade-color) 84%, transparent) 85.5%,
+    color-mix(in srgb, var(--shade-color) 96%, transparent) 92.75%,
+    var(--shade-color) 100%
+  );
 }
 
 :root[data-shade-covers='window'] .shell-slot-panel,

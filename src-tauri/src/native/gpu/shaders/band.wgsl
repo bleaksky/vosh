@@ -55,13 +55,21 @@ fn lin_to_srgb(c: vec3<f32>) -> vec3<f32> {
     return select(hi, lo, c <= vec3<f32>(0.0031308));
 }
 
+// Interleaved gradient noise, 0 to 1, for the pixel at `pos`. Close
+// pixels get far apart values, so the noise reads as an even grain.
+fn grain(pos: vec2<f32>) -> f32 {
+    return fract(52.9829189 * fract(dot(pos, vec2<f32>(0.06711056, 0.00583715))));
+}
+
 @fragment
 fn fs(in: BandOut) -> @location(0) vec4<f32> {
     // A shade: the color at its alpha where it is darkest, fading to
     // nothing, as the CSS gradients of the mockup draw it. 1 is dark on
     // the left and gone 72 percent across, 2 the same from the right, 3
     // dark at the edges of an ellipse that clears inside 42 percent of
-    // the way to a corner.
+    // the way to a corner. The fade eases in and out, so no edge shows
+    // where it starts or stops, and a grain of half a step hides the
+    // steps an 8 bit target cuts a dark fade into.
     if (in.notch.x < 0.0) {
         let p = in.local / in.size;
         let side = -in.notch.x;
@@ -74,8 +82,11 @@ fn fs(in: BandOut) -> @location(0) vec4<f32> {
             let d = length((p - vec2<f32>(0.5, 0.5)) * 2.0) / sqrt(2.0);
             t = clamp((d - 0.42) / 0.58, 0.0, 1.0);
         }
+        t = smoothstep(0.0, 1.0, t);
         let sa = t * in.color.a;
-        return vec4<f32>(lin_to_srgb(in.color.rgb) * sa, sa);
+        let dither = select(0.0, (grain(in.pos.xy) - 0.5) / 255.0, t > 0.0);
+        let rgb = max(lin_to_srgb(in.color.rgb) * sa + vec3<f32>(dither), vec3<f32>(0.0));
+        return vec4<f32>(rgb, sa);
     }
     // A shadow: the shape sits `blur` inside the quad, and fades out
     // across twice that from just inside its edge.

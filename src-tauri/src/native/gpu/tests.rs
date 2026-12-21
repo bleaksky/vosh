@@ -2377,6 +2377,39 @@ fn glass_keeps_its_share_of_the_ground_in_its_column_and_a_shade_darkens_it_from
 }
 
 #[test]
+fn a_shade_fades_in_a_fine_grain_and_eases_out_with_no_edge() {
+    let shaded = style::Glass {
+        ground: None,
+        band: 1.0,
+        shade: Some(style::Shade {
+            side: style::ShadeSide::Left,
+            alpha: 1.0,
+            rect: None,
+        }),
+    };
+    let Some(frame) = render_glass(b"", 120, 3, shaded) else {
+        return;
+    };
+    let y = frame.h / 2;
+    let green = |x: u32| frame.rgba[((y * frame.w + x) * 4 + 1) as usize];
+    let at = |share: f32| (frame.w as f32 * share) as u32;
+    // A fade with no grain holds each level for a long run of pixels. The
+    // grain flips between the two levels around the true value, so
+    // neighbors differ far more often than the number of levels it spans.
+    let (from, to) = (at(0.2), at(0.5));
+    let flips = (from..to).filter(|x| green(*x) != green(x + 1)).count();
+    let levels = usize::from(green(to).abs_diff(green(from)));
+    assert!(flips > levels * 3, "{flips} flips over {levels} levels");
+    // Eased out, the shade is all but gone well before it ends at 72
+    // percent: within two levels of the ground at 66 percent, where a
+    // straight fade would still be about a tenth of the way down.
+    let bg = green(frame.w - 1);
+    for x in at(0.66)..at(0.72) {
+        assert!(bg - green(x) <= 2, "{} at {x} against {bg}", green(x));
+    }
+}
+
+#[test]
 fn the_shade_is_the_ground_at_a_third_of_its_light() {
     let deep = style::shade_color(Rgb {
         r: 12,
