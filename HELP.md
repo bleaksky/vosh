@@ -39,6 +39,8 @@ When the connection drops while you play, Vosh dials the same world again on its
 
 Sometimes a connection stops with no error, for example when your network changes. Vosh finds this quickly. Every 10 seconds, it sends the game a small message that the game answers at once. When an answer is 20 seconds late and nothing else came from the game, Vosh closes the connection. The terminal shows `[no answer from the game for 20 seconds]`, and Vosh dials again. Vosh does this only after the game answers one message, so a game that never answers keeps its connection. The answers also give the round trip time that the status line and `#lag` show.
 
+If your connection drops often, you can connect to The Forsaken Lands through Cloudflare. Turn on `Connect through Cloudflare` in Settings under General, then Connection. The row shows only when the session connects to the game on port `1848`. The change starts at your next connection. Your connection then goes to a Cloudflare site near you. When it drops, the game keeps your character for 5 minutes. Vosh connects again and shows `[back through Cloudflare, the game kept your character]`, then the text that you missed. After 5 minutes, Vosh shows `[the session Cloudflare held has ended, log in again]`. On this connection, the game does not get the size of your window.
+
 For each try that fails, the terminal shows a `[reconnect]` line with the reason. Vosh stops at the first try that connects. It sends nothing there, so the game waits at its prompt for about two minutes for you to log in.
 
 Some events start no new tries. Vosh never dials again after your `Disconnect`, after a `quit` you typed, or after a line from the game that ends your visit. An example of that line is `You have escaped from the Forsaken Lands.` A drop at the account menu or at the login prompt also starts nothing. When another session logs in as the character this one plays, the game closes this connection. Vosh then leaves it closed.
@@ -1803,7 +1805,7 @@ The session button in the title band holds the connection controls. Its dot show
 - To check the address of this session, choose `Edit the connection…`. The form holds `Host`, `Port`, and `Use TLS`. The defaults are `play.theforsakenlands.com` on port `1848` with TLS off. Click `Save`.
 - Choose the `Connect to` row, or press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux.
 
-`Use TLS` puts the connection in TLS. Set it to match what the server offers on that port. The default port `1848` needs it off. Settings under General, then Connection, edits the same address for the session in front. It has the `World`, `Host and port`, and `Use TLS` rows. Its `Connect again if the connection stops` row turns the reconnect after a drop on or off for the profile of that session.
+`Use TLS` puts the connection in TLS. Set it to match what the server offers on that port. The default port `1848` needs it off. Settings under General, then Connection, edits the same address for the session in front. It has the `World`, `Host and port`, and `Use TLS` rows. Its `Connect again if the connection stops` row turns the reconnect after a drop on or off for the profile of that session. For The Forsaken Lands on port `1848`, the `Connect through Cloudflare` row also shows.
 
 A disconnect has other effects. Session variables clear when the next connection opens, so nothing you set with `#var` lasts longer than its connection. Profile variables stay.
 
