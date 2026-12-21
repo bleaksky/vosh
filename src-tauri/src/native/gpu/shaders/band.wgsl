@@ -57,6 +57,26 @@ fn lin_to_srgb(c: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn fs(in: BandOut) -> @location(0) vec4<f32> {
+    // A shade: the color at its alpha where it is darkest, fading to
+    // nothing, as the CSS gradients of the mockup draw it. 1 is dark on
+    // the left and gone 72 percent across, 2 the same from the right, 3
+    // dark at the edges of an ellipse that clears inside 42 percent of
+    // the way to a corner.
+    if (in.notch.x < 0.0) {
+        let p = in.local / in.size;
+        let side = -in.notch.x;
+        var t = 0.0;
+        if (side < 1.5) {
+            t = max(0.0, 1.0 - p.x / 0.72);
+        } else if (side < 2.5) {
+            t = max(0.0, 1.0 - (1.0 - p.x) / 0.72);
+        } else {
+            let d = length((p - vec2<f32>(0.5, 0.5)) * 2.0) / sqrt(2.0);
+            t = clamp((d - 0.42) / 0.58, 0.0, 1.0);
+        }
+        let sa = t * in.color.a;
+        return vec4<f32>(lin_to_srgb(in.color.rgb) * sa, sa);
+    }
     // A shadow: the shape sits `blur` inside the quad, and fades out
     // across twice that from just inside its edge.
     if (in.shape.y < 0.0) {

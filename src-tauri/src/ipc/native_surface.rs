@@ -347,6 +347,52 @@ pub(crate) fn native_surface_set_text_glow(strength: f32) {
     }
 }
 
+/// Native renderer: what of the terminal surface the desktop shows
+/// through and the shade across it, from Settings, Theme, Glass and
+/// shade. While the desktop shows through, `ground_rect` is the terminal
+/// column, `[x, y, width, height]` in CSS px from the window's top left,
+/// where the ground draws keeping `ground` of its color, and the page
+/// paints the rest. With no rect the ground fills the surface. `band` is
+/// how much of its color a band keeps, 1 for all of it. `shade` is
+/// `left`, `right` or `edges`, or None for no shade, in the theme's
+/// darkest color at `shade_alpha` where it is darkest, over `shade_rect`,
+/// or the whole window with none. A no-op without the native surface.
+#[tauri::command]
+pub(crate) fn native_surface_set_glass(
+    ground: f32,
+    ground_rect: Option<[f32; 4]>,
+    band: f32,
+    shade: Option<String>,
+    shade_alpha: Option<f32>,
+    shade_rect: Option<[f32; 4]>,
+) {
+    #[cfg(native_surface)]
+    {
+        use crate::native::gpu::style::{Glass, Ground, Shade, ShadeSide};
+        let shade = shade
+            .as_deref()
+            .and_then(ShadeSide::parse)
+            .map(|side| Shade {
+                side,
+                alpha: shade_alpha.unwrap_or(0.0),
+                rect: shade_rect,
+            });
+        crate::native::gpu::style::set_glass(Glass {
+            ground: ground_rect.map(|rect| Ground {
+                alpha: ground,
+                rect,
+            }),
+            band,
+            shade,
+        });
+        crate::native::surface::request_redraw();
+    }
+    #[cfg(not(native_surface))]
+    {
+        let _ = (ground, ground_rect, band, shade, shade_alpha, shade_rect);
+    }
+}
+
 /// Native renderer: turn blinking text on or off, from the Blinking
 /// text setting and the system's reduce motion setting. Off, every
 /// blinking cell draws steady. A no-op without the native surface.

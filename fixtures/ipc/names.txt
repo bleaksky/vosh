@@ -66,6 +66,7 @@ command native_surface_set_cell_metrics(width, height, charHeight?)
 command native_surface_set_divider_color(color?)
 command native_surface_set_echo_band(color?)
 command native_surface_set_font(family, size)
+command native_surface_set_glass(ground, groundRect?, band, shade?, shadeAlpha?, shadeRect?)
 command native_surface_set_prompt_bands(on, session?)
 command native_surface_set_prompt_reach(px)
 command native_surface_set_text_glow(strength)
@@ -197,6 +198,7 @@ command updater_install_and_relaunch()
 command vitals_snapshot_get(session?)
 command vitals_text_watch(session?, cols?)
 command window_backdrop_set(background?, appearance?)
+command window_glass_blur_set(blur)
 command writing_character_set(character)
 command writing_file_get()
 command writing_start(job, session?)
@@ -251,6 +253,7 @@ event vosh://flush-pending-writes app heard
 event vosh://font-changed page heard
 event vosh://game-time-changed app page heard
 event vosh://get-started-open app heard
+event vosh://glass-look-changed page heard
 event vosh://group-style-changed app page heard
 event vosh://groups-changed app heard
 event vosh://help-find app heard

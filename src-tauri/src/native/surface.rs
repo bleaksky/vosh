@@ -209,7 +209,11 @@ fn redraw_now() {
         if let Some(handle) = slot.as_mut() {
             // A theme change repaints through here, so the backdrop that
             // shows during a resize follows it. Cached, so cheap.
-            platform::set_backdrop(&handle.platform, crate::native::gpu::style::theme_bg_rgb());
+            platform::set_backdrop(
+                &handle.platform,
+                crate::native::gpu::style::theme_bg_rgb(),
+                crate::native::gpu::style::glass().backdrop_alpha(),
+            );
             render(&mut handle.gpu);
         }
     }
@@ -271,6 +275,22 @@ pub(crate) fn set_bounds(x: f64, y: f64, width: f64, height: f64, dpr: f64, lent
 fn render(state: &mut GpuState) {
     // One moment for the half this frame draws and the flip it waits for.
     let now_ms = blink_now();
+    // While the desktop shows through, the layer is not opaque, and the
+    // compositor blends it over what lies under the window. It stays
+    // opaque otherwise, so glass costs nothing while it is off.
+    let glass = crate::native::gpu::style::glass();
+    let alpha_mode = if glass.ground.is_some() {
+        // On Metal this only marks the layer not opaque. Core Animation
+        // reads its pixels as premultiplied, which is what the shaders
+        // write.
+        wgpu::CompositeAlphaMode::PostMultiplied
+    } else {
+        wgpu::CompositeAlphaMode::Opaque
+    };
+    if state.config.alpha_mode != alpha_mode {
+        state.config.alpha_mode = alpha_mode;
+        state.surface.configure(&state.device, &state.config);
+    }
     let frame = match state.surface.get_current_texture() {
         Ok(f) => f,
         Err(e) => {
@@ -332,6 +352,7 @@ fn render(state: &mut GpuState) {
             pane_h,
             split_ratio(),
             placement,
+            glass,
         ))
     });
     if let Some(drawn) = drawn {
@@ -340,19 +361,17 @@ fn render(state: &mut GpuState) {
         // No grid yet: clear to the terminal background, since this fills
         // the whole window behind the page. The pass records its clear
         // when dropped at the end of this block.
-        let (bg_r, bg_g, bg_b) = crate::native::gpu::style::theme_bg_rgb();
+        let bg = crate::native::gpu::style::theme_bg_rgb();
         let _clear_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("term-surface-clear"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view: &view,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color {
-                        r: f64::from(bg_r) / 255.0,
-                        g: f64::from(bg_g) / 255.0,
-                        b: f64::from(bg_b) / 255.0,
-                        a: 1.0,
-                    }),
+                    load: wgpu::LoadOp::Clear(crate::native::gpu::ground_clear(
+                        bg,
+                        glass.backdrop_alpha(),
+                    )),
                     store: wgpu::StoreOp::Store,
                 },
             })],

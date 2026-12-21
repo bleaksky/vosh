@@ -242,6 +242,12 @@ pub(super) struct FrameInputs {
     /// past its glyphs the newest band reaches, in CSS px.
     pub(super) bands: bool,
     pub(super) reach: f32,
+    /// The plain ground draws clear, since the desktop shows through it or
+    /// a shade lies under it.
+    pub(super) clear_ground: bool,
+    /// How much of its color a band keeps while the desktop shows
+    /// through, 1 for all of it.
+    pub(super) band_alpha: f32,
 }
 
 /// A frame laid out: its quads, the ranges of them each draw takes, and
@@ -331,7 +337,13 @@ pub(super) fn build_frame(
     // show the plain ground.
     let (et_r, et_g, et_b) = vosh_automation::trigger::ECHO_TINT;
     let echo_tint = [et_r, et_g, et_b];
-    let echo_field = inputs.echo_band.map(rgb_to_rgba);
+    // The echo band is a band, so it lets the desktop through as the
+    // others do.
+    let echo_field = inputs.echo_band.map(|c| {
+        let mut field = rgb_to_rgba(c);
+        field[3] = inputs.band_alpha;
+        field
+    });
     if let Some(field) = echo_field {
         wash_paint.insert(echo_tint, field);
     }
@@ -432,7 +444,8 @@ pub(super) fn build_frame(
     // A card draws under its rows the same way, and its shadow under
     // the rows around it, so a frame that shows a card clears its ground
     // too.
-    let bands_on = inputs.bands || !carded.is_empty();
+    // Glass or a shade lies under the whole ground the same way.
+    let bands_on = inputs.bands || !carded.is_empty() || inputs.clear_ground;
     let mut region_boxes: Vec<Vec<LiftBox>> = Vec::new();
     if inputs.bands {
         for reg in &regions {
@@ -661,7 +674,10 @@ pub(super) fn build_frame(
         instances.extend(band_instances(
             &rects,
             shift,
-            chrome.selrow,
+            crate::color::Paint {
+                a: chrome.selrow.a * inputs.band_alpha,
+                ..chrome.selrow
+            },
             chrome.ring,
             placement.scale,
         ));

@@ -5,6 +5,8 @@
 pub(crate) mod appkit_guard;
 pub(crate) mod events;
 pub(crate) mod exit;
+#[cfg(target_os = "macos")]
+pub(crate) mod glass_blur;
 pub(crate) mod launch;
 pub(crate) mod menu;
 pub(crate) mod plugins;

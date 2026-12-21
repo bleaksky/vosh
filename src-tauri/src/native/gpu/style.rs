@@ -344,6 +344,139 @@ pub(super) fn resolve_chrome(
     }
 }
 
+/// Where the shade is darkest, from Settings, Theme, Glass and shade.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ShadeSide {
+    Left,
+    Right,
+    Edges,
+}
+
+impl ShadeSide {
+    /// Read `left`, `right` or `edges`, and nothing else.
+    pub(crate) fn parse(s: &str) -> Option<Self> {
+        match s {
+            "left" => Some(Self::Left),
+            "right" => Some(Self::Right),
+            "edges" => Some(Self::Edges),
+            _ => None,
+        }
+    }
+
+    /// The number the band shader reads the side from, negated into a
+    /// quad's `uv_max`.
+    pub(super) fn code(self) -> f32 {
+        match self {
+            Self::Left => 1.0,
+            Self::Right => 2.0,
+            Self::Edges => 3.0,
+        }
+    }
+}
+
+/// A shade that darkens the ground under the text, in the theme's
+/// darkest color, [`shade_color`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Shade {
+    pub side: ShadeSide,
+    /// How dark it gets where it is darkest, 0 to 1.
+    pub alpha: f32,
+    /// Where it lies, `[x, y, width, height]` in CSS px from the window's
+    /// top left, or None for the whole window.
+    pub rect: Option<[f32; 4]>,
+}
+
+/// The terminal ground while your desktop shows through the window. The
+/// surface spans the window, and the page paints the ground of every
+/// other part itself, so the surface draws its ground only here and
+/// leaves the rest clear.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Ground {
+    /// How much of its color the ground keeps, 1 for all of it.
+    pub alpha: f32,
+    /// The terminal column, `[x, y, width, height]` in CSS px from the
+    /// window's top left.
+    pub rect: [f32; 4],
+}
+
+/// What of the terminal surface the desktop shows through, and the shade
+/// across it, from Settings, Theme, Glass and shade.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Glass {
+    /// The ground while the desktop shows through, None while it does
+    /// not and the ground fills the surface.
+    pub ground: Option<Ground>,
+    /// How much of its color a band keeps, 1 for all of it.
+    pub band: f32,
+    pub shade: Option<Shade>,
+}
+
+impl Glass {
+    /// Nothing shows through and no shade lies over the ground.
+    pub(crate) const SOLID: Glass = Glass {
+        ground: None,
+        band: 1.0,
+        shade: None,
+    };
+
+    /// The plain ground of the cells draws clear, so the glass ground or
+    /// the shade under it shows.
+    pub(super) fn clears_ground(&self) -> bool {
+        self.ground.is_some_and(|g| g.alpha < 1.0) || self.shade.is_some()
+    }
+
+    /// The share of its color the layer keeps where nothing draws: none
+    /// while the desktop shows through, all of it otherwise.
+    pub(crate) fn backdrop_alpha(&self) -> f32 {
+        if self.ground.is_some() {
+            0.0
+        } else {
+            1.0
+        }
+    }
+}
+
+/// How much of the ground's light the shade's color keeps. The shade is
+/// the ground made darker, not black, so it keeps the theme's tint, as
+/// Phosphor's deep ground does in the mockup.
+const SHADE_LIGHT: f32 = 0.35;
+
+/// The shade's color for a ground `bg`: the same hue at a third of its
+/// light, as `color-mix(in srgb, bg 35%, black)` mixes it on the page.
+pub(crate) fn shade_color(bg: Rgb) -> Rgb {
+    let dark = |c: u8| (f32::from(c) * SHADE_LIGHT).round() as u8;
+    Rgb {
+        r: dark(bg.r),
+        g: dark(bg.g),
+        b: dark(bg.b),
+    }
+}
+
+static GLASS: Mutex<Glass> = Mutex::new(Glass::SOLID);
+
+/// Set what shows through and the shade, from the frontend.
+pub(crate) fn set_glass(glass: Glass) {
+    if let Ok(mut slot) = GLASS.lock() {
+        *slot = Glass {
+            ground: glass.ground.map(|g| Ground {
+                alpha: g.alpha.clamp(0.0, 1.0),
+                ..g
+            }),
+            band: glass.band.clamp(0.0, 1.0),
+            shade: glass.shade.map(|s| Shade {
+                alpha: s.alpha.clamp(0.0, 1.0),
+                ..s
+            }),
+        };
+    }
+}
+
+/// What shows through and the shade, solid with none until the frontend
+/// sets them.
+pub(crate) fn glass() -> Glass {
+    GLASS.lock().map_or(Glass::SOLID, |slot| *slot)
+}
+
 // When set, draw bright (ANSI 8-15) colored text with the bold font weight.
 /// How strong the glow around glyphs draws, as the bits of an f32 from 0
 /// for none, from the Text glow setting.
