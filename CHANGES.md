@@ -31,7 +31,8 @@ New looks for your vitals and panes, a Phosphor theme, your prompt as text you c
 
 ### Fixed
 
-- A line Vosh prints, such as a switch or a Lua error, no longer has an empty row above it.
+- A line Vosh prints, such as a switch, a Lua error, `[not connected]`, the tick warning or `[scrollback restored]`, no longer has an empty row above it.
+- With `telnetga` on in the game, your prompt no longer has an empty row under it, and what you type shows right after the prompt.
 - `%{queue:applications}` and `%{queue:apps}` show the count of open applications.
 - On a Mac, the pinned prompt draws double, curly, dotted and dashed underlines.
 - On a Mac, a drag above the terminal while you look at older lines scrolls back further, and the highlight goes away once the text is copied.
