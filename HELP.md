@@ -37,6 +37,8 @@ The status dot on the session button shows the state of the connection. When the
 
 When the connection drops while you play, Vosh dials the same world again on its own. The first try comes 3 seconds after the drop. Each next try waits twice as long as the one before it, 6, 12, 24, and 48 seconds. The last three tries come 60 seconds apart. That makes 8 tries in about five minutes.
 
+Sometimes a connection stops with no error, for example when your network changes. Vosh finds this quickly. Every 10 seconds, it sends the game a small message that the game answers at once. When an answer is 20 seconds late and nothing else came from the game, Vosh closes the connection. The terminal shows `[no answer from the game for 20 seconds]`, and Vosh dials again. Vosh does this only after the game answers one message, so a game that never answers keeps its connection. The answers also give the round trip time that the status line and `#lag` show.
+
 For each try that fails, the terminal shows a `[reconnect]` line with the reason. Vosh stops at the first try that connects. It sends nothing there, so the game waits at its prompt for about two minutes for you to log in.
 
 Some events start no new tries. Vosh never dials again after your `Disconnect`, after a `quit` you typed, or after a line from the game that ends your visit. An example of that line is `You have escaped from the Forsaken Lands.` A drop at the account menu or at the login prompt also starts nothing. When another session logs in as the character this one plays, the game closes this connection. Vosh then leaves it closed.
@@ -1805,7 +1807,7 @@ The session button in the title band holds the connection controls. Its dot show
 
 A disconnect has other effects. Session variables clear when the next connection opens, so nothing you set with `#var` lasts longer than its connection. Profile variables stay.
 
-When a connection ends, Vosh shows two faint lines in the terminal. The first line gives the time the connection opened, how long it lasted, and the round trip time, as an average and a range. The second line gives the number of lines you sent, how long ago the last one went, and the lines and data the game sent. Lines that your triggers, timers, and scripts sent count as yours. When Vosh reconnected after a drop, the second line also gives the number of times. Some systems give no round trip time, and then Vosh leaves it out.
+When a connection ends, Vosh shows two faint lines in the terminal. The first line gives the time the connection opened, how long it lasted, and the round trip time, as an average and a range. The second line gives the number of lines you sent, how long ago the last one went, and the lines and data the game sent. Lines that your triggers, timers, and scripts sent count as yours. When Vosh reconnected after a drop, the second line also gives the number of times. When the game does not answer the messages of Vosh and your system gives no round trip time, Vosh leaves it out.
 
 The chat pane empties when you choose `Disconnect` or connect to another world. It keeps its lines through a drop and the reconnect after it. When you reconnect, Vosh compares the host and port with your profiles and changes to the best match automatically. After login, it changes to the profile set to log in as your character.
 

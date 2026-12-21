@@ -210,6 +210,11 @@ async fn handle_event<R: tauri::Runtime>(
         }
         TelnetEvent::Subnegotiation { option, payload } if option == telnet_option::GMCP => {
             conn.perf.gmcp_packets += 1;
+            // The game's answer to a ping of Vosh's goes no further. An
+            // answer to a ping a script sent goes on as any packet does.
+            if super::ping::is_ping(&payload) && conn.pinger.answer(Instant::now()).is_some() {
+                return Ok(());
+            }
             batch.gmcp = true;
             handle_gmcp(conn, log_sink.id(), &payload, batch).await?;
             Ok(())
@@ -256,6 +261,8 @@ async fn handle_event<R: tauri::Runtime>(
                 conn.session.connection.lock().log_kinds.gmcp_on();
                 conn.stream.write_all(&hello_subnegotiation()).await?;
                 conn.stream.write_all(&supports_subnegotiation()).await?;
+                // The pings start with GMCP, the first at once.
+                conn.pinger.start(Instant::now());
             }
             conn.stream.flush().await?;
             Ok(())

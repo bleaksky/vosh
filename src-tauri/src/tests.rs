@@ -13,6 +13,7 @@ mod log_kinds;
 mod log_sessions;
 mod lua_panes;
 mod pace;
+mod ping;
 mod reconnect;
 mod screen_reader;
 mod scrollback_size;

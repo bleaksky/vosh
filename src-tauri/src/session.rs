@@ -71,6 +71,7 @@ mod log_sink;
 mod lua_timers;
 pub(crate) mod pace;
 mod perf;
+pub(crate) mod ping;
 pub(crate) mod prompt_view;
 mod read;
 mod reader;
