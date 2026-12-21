@@ -218,6 +218,10 @@ pub(crate) struct Session {
     /// The redials that reached the game since you last connected, which
     /// the summary at the end of a connection names.
     pub(crate) redials: std::sync::atomic::AtomicU32,
+    /// The token of the session the game's proxy on Cloudflare holds for
+    /// this session, which the next link through it sends to come back
+    /// to it. A leaf lock, held for a copy. See [`crate::session::ws`].
+    proxy_token: std::sync::Mutex<Option<String>>,
 }
 
 impl Session {
@@ -255,7 +259,24 @@ impl Session {
             redial: std::sync::Mutex::new(None),
             awaiting_game_prompt: crate::session::reconnect::AwaitingPrompt::default(),
             redials: std::sync::atomic::AtomicU32::new(0),
+            proxy_token: std::sync::Mutex::new(None),
         }
+    }
+
+    /// The token of the session the game's proxy holds for this one.
+    pub(crate) fn proxy_token(&self) -> Option<String> {
+        self.proxy_token
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Keep `token`, or forget the session the proxy held with None.
+    pub(crate) fn set_proxy_token(&self, token: Option<String>) {
+        *self
+            .proxy_token
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = token;
     }
 
     /// The profile the session plays. A session launch restored plays

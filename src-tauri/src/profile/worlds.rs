@@ -48,6 +48,13 @@ pub(crate) fn is_forsaken_lands(host: &str) -> bool {
     known_world(host).is_some_and(|w| w.domain == FORSAKEN_LANDS)
 }
 
+/// True when `host` and `port` play The Forsaken Lands on its own port,
+/// the game its proxy on Cloudflare reaches. Mirrors `proxyReaches` in
+/// src/lib/knownWorlds.ts.
+pub(crate) fn proxy_reaches(host: &str, port: u16) -> bool {
+    known_world(host).is_some_and(|w| w.domain == FORSAKEN_LANDS && w.port == port)
+}
+
 /// The name Vosh shows for a host, like `The Forsaken Lands` for
 /// `play.theforsakenlands.com`. Unknown hosts show as typed. Mirrors
 /// `worldName` in src/lib/knownWorlds.ts.

@@ -127,7 +127,7 @@ export type ReconnectPayload =
   | { kind: 'reached'; try: number }
   | { kind: 'stopped'; tries: number }
   | { kind: 'cancelled' }
-  | { kind: 'declined'; why: 'quit' | 'banned' | 'taken' | 'off' };
+  | { kind: 'declined'; why: 'quit' | 'banned' | 'taken' | 'ended' | 'off' };
 
 /** Hear each step of a session's redial, with that session. */
 export async function onReconnect(
@@ -160,6 +160,19 @@ export async function reconnectGet(profile?: string | null): Promise<boolean> {
  *  profile at once. */
 export async function reconnectSet(on: boolean, profile?: string | null): Promise<void> {
   await invoke('reconnect_set', { on, profile });
+}
+
+/** Whether `profile`, or the selected session's profile when it names
+ *  none, connects through the game's proxy on Cloudflare. */
+export async function cloudflareGet(profile?: string | null): Promise<boolean> {
+  return invoke<boolean>('cloudflare_get', { profile });
+}
+
+/** Turn the link through the game's proxy on Cloudflare on or off for
+ *  `profile`, or the selected session's profile when it names none.
+ *  Rust saves the profile at once, and the next connection uses it. */
+export async function cloudflareSet(on: boolean, profile?: string | null): Promise<void> {
+  await invoke('cloudflare_set', { on, profile });
 }
 
 /** How a profile reads the game's text and writes yours. UTF-8 reads

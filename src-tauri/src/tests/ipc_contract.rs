@@ -146,11 +146,18 @@ struct Unheard {
 /// Every name sent with no page listener. Everything else the app or the
 /// page sends must have one, so a rename at one sender alone fails even
 /// while another sender keeps the old name.
-const UNHEARD: &[Unheard] = &[Unheard {
-    name: r"https?://[^\s<>()\[\]]+",
-    why: "The terminal grid's pattern for a web address in the game output. \
+const UNHEARD: &[Unheard] = &[
+    Unheard {
+        name: r"https?://[^\s<>()\[\]]+",
+        why: "The terminal grid's pattern for a web address in the game output. \
               It is no event.",
-}];
+    },
+    Unheard {
+        name: "wss://theforsakenlands.com/play/ws",
+        why: "Where the link through the game's proxy on Cloudflare dials. \
+              It is no event.",
+    },
+];
 
 /// A name argument, as far as the source tells it.
 #[derive(Clone, Debug, PartialEq)]

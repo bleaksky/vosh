@@ -86,6 +86,7 @@ pub(crate) mod switches;
 pub(crate) mod vitals_text;
 pub(crate) mod walk;
 pub(crate) mod writer;
+pub(crate) mod ws;
 
 use std::sync::Arc;
 
@@ -480,6 +481,23 @@ pub(crate) async fn disconnect<R: tauri::Runtime>(
     crate::sessions::broadcast_sessions(app, state);
 }
 
+/// Where a link through the game's proxy on Cloudflare dials for `host`
+/// and `port`, None when the proxy does not reach that game. A test
+/// sets a fake proxy on a local port.
+fn proxy_url(state: &SharedState, host: &str, port: u16) -> Option<String> {
+    #[cfg(test)]
+    if let Some(url) = state
+        .proxy_url
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+    {
+        return Some(url);
+    }
+    let _ = state;
+    crate::profile::worlds::proxy_reaches(host, port).then(|| crate::session::ws::URL.to_string())
+}
+
 /// Open a connection, install a parser plus negotiator, and spin up the IO
 /// loop. The returned handle owns the outgoing channel; drop it to close.
 ///
@@ -517,8 +535,22 @@ pub(crate) async fn spawn<R: tauri::Runtime>(
         },
     );
 
-    let mut stream = socket::connect(&host, port, tls).await?;
-    info!(%host, port, tls, "session connected");
+    // A profile that turned the proxy on reaches the game through it, with
+    // the token of a session the proxy may still hold.
+    let proxy = if session.lock_profile().await.cloudflare {
+        proxy_url(state, &host, port)
+    } else {
+        None
+    };
+    let sent_token = proxy.as_ref().and_then(|_| session.proxy_token());
+    let mut stream = match &proxy {
+        Some(url) => socket::connect_proxy(url, sent_token.as_deref()).await?,
+        None => socket::connect(&host, port, tls).await?,
+    };
+    info!(%host, port, tls, proxy = proxy.is_some(), "session connected");
+    if let Some(link) = stream.proxy() {
+        session.set_proxy_token(link.token().map(str::to_string));
+    }
     // The profile's charset holds for the whole connection.
     let charset = session.lock_profile().await.charset;
     stream.set_charset(charset);
@@ -559,6 +591,17 @@ pub(crate) async fn spawn<R: tauri::Runtime>(
     );
     // What the plugins printed at launch, if nothing showed it yet.
     crate::app::plugins::show_launch_lines(&app, session);
+    // A link through the proxy that sent a token says whether the game
+    // kept your character, ahead of the text you missed.
+    if let (Some(link), Some(_)) = (stream.proxy(), &sent_token) {
+        let line = if link.resumed() {
+            "back through Cloudflare, the game kept your character"
+        } else {
+            "the session Cloudflare held has ended, log in again"
+        };
+        let said = format!("{}\r\n", crate::input::said(line));
+        crate::output::emit_said(&app, session, said.as_bytes());
+    }
 
     // Log sessions decides whether the connection writes the log.
     let (logged, lines, mark) = {

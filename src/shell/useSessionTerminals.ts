@@ -53,9 +53,10 @@ const onRedial = (cb: (payload: ReconnectPayload & { session: number }) => void)
 
 /** Why Vosh will not redial `session` after a drop, for the toast that
  *  says so. */
-function declinedWhy(why: 'quit' | 'banned' | 'taken', session: number): string {
+function declinedWhy(why: 'quit' | 'banned' | 'taken' | 'ended', session: number): string {
   if (why === 'quit') return 'you quit';
   if (why === 'banned') return 'the game banned this account';
+  if (why === 'ended') return 'the game ended the session';
   const character = getSessions().find((row) => row.id === session)?.character;
   return `another session took ${character ?? 'it'}`;
 }

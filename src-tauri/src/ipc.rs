@@ -96,6 +96,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         session::session_paced_drop,
         session::reconnect_get,
         session::reconnect_set,
+        session::cloudflare_get,
+        session::cloudflare_set,
         session::charset_get,
         session::charset_set,
         input::input_known_words,

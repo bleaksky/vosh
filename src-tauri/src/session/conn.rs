@@ -413,7 +413,15 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
             read = conn.stream.read(&mut buf) => match read {
                 Ok(0) => {
                     info!("server closed connection");
-                    break Some("server closed connection".to_string());
+                    // The game's proxy says why it ended the link.
+                    let closed = conn.stream.proxy().and_then(super::ws::WsLink::closed).cloned();
+                    if let Some(closed) = &closed {
+                        proxy_closed(&conn.session, closed);
+                    }
+                    break Some(closed.map_or_else(
+                        || "server closed connection".to_string(),
+                        |closed| closed.reason(),
+                    ));
                 }
                 Ok(n) => {
                     conn.pinger.heard(Instant::now());
@@ -1150,6 +1158,23 @@ async fn sleep_until_hold(until: Option<Instant>) {
     match until {
         Some(until) => tokio::time::sleep_until(until).await,
         None => std::future::pending().await,
+    }
+}
+
+/// The game's proxy ended the link as `closed`. Another window that took
+/// the session, or the game that ended it, declines the redial, and the
+/// session's token is no use again.
+fn proxy_closed(session: &Session, closed: &super::ws::Closed) {
+    if closed.ends_session() {
+        session.set_proxy_token(None);
+    }
+    let why = match closed {
+        super::ws::Closed::Taken => Some(super::reconnect::Why::Taken),
+        super::ws::Closed::Ended => Some(super::reconnect::Why::Ended),
+        super::ws::Closed::Down | super::ws::Closed::Other(_) => None,
+    };
+    if let Some(why) = why {
+        session.connection.lock().link.proxy_closed(why);
     }
 }
 

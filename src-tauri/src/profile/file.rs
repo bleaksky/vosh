@@ -115,6 +115,12 @@ pub(crate) struct ProfileConfig {
     /// you turn it off.
     #[serde(default, skip_serializing_if = "OnSwitch::is_on")]
     pub reconnect: OnSwitch,
+    /// A profile that plays The Forsaken Lands connects through the
+    /// game's proxy on Cloudflare, see [`crate::session::ws`]. Off at
+    /// first, so the file says `cloudflare = true` only once you turn it
+    /// on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cloudflare: bool,
     /// How the profile reads the game's text, UTF-8 at first, so the file
     /// says `charset = "latin1"` only once you choose Latin 1.
     #[serde(
@@ -310,6 +316,7 @@ impl ProfileConfig {
             alerts: profile.alerts.clone(),
             preset_edits: profile.preset_edits.clone(),
             reconnect: profile.reconnect,
+            cloudflare: profile.cloudflare,
             charset: profile.charset,
             extra: profile.file_extra.clone(),
         };
@@ -490,6 +497,7 @@ impl ProfileConfig {
         profile.alerts.clone_from(&self.alerts);
         profile.preset_edits.clone_from(&self.preset_edits);
         profile.reconnect = self.reconnect;
+        profile.cloudflare = self.cloudflare;
         profile.charset = self.charset;
         profile.file_extra = self.extra.clone();
 
