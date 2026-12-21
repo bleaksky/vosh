@@ -106,6 +106,9 @@ export interface MapInks {
   light: boolean;
   /** The panel, which the drawing sits on. */
   ground: string;
+  /** Leave the ground clear, for the panel's own to show, while glass or
+   *  a shade lies on the window. The drawing still mixes with `ground`. */
+  clear?: boolean;
   text: string;
   secondary: string;
   tertiary: string;
@@ -147,6 +150,7 @@ export function mapInks(): MapInks {
   return {
     light: lightAppearance(),
     ground: MAP_COLORS.panel,
+    clear: groundIsClear(),
     text: readCssVar('--text', '#c0bdbb'),
     secondary: readCssVar('--secondary', '#918e8c'),
     tertiary: readCssVar('--tertiary', '#646260'),
@@ -156,6 +160,15 @@ export function mapInks(): MapInks {
     font: readPanelFace(),
     labelPx: textPx(10, readPanelTextPx()),
   };
+}
+
+/** Whether glass or a shade lies on the window, from Settings, Theme.
+ *  The panel then paints a ground of its own you can see through or that
+ *  darkens toward a side, and the map leaves its ground clear over it. */
+export function groundIsClear(): boolean {
+  if (typeof document === 'undefined') return false;
+  const root = document.documentElement;
+  return root.hasAttribute('data-glass') || root.hasAttribute('data-shade');
 }
 
 // Every custom property a map style reads. A change to any of them
@@ -175,7 +188,8 @@ const THEME_VARS = [
 export function mapThemeSignature(): string {
   if (typeof document === 'undefined') return '';
   const style = getComputedStyle(document.documentElement);
-  return THEME_VARS.map((name) => style.getPropertyValue(name).trim()).join('|');
+  const colors = THEME_VARS.map((name) => style.getPropertyValue(name).trim()).join('|');
+  return `${colors}|${groundIsClear() ? 'clear' : 'solid'}`;
 }
 
 // Aabahran's sector codes: 0..9, then a, b and c for desert, lava and

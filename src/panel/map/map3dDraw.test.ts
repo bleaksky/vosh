@@ -60,6 +60,41 @@ function recorder() {
 const near = (a: XY, b: XY, d: number) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <= d;
 
 describe('drawMap3D', () => {
+  it('fills its ground, or leaves it clear while glass or a shade lies on the window', () => {
+    const view: Map3dView = { ...DEFAULT_MAP_3D_VIEW, floors: 'yours' };
+    const grounds = (clear: boolean) => {
+      const rects: string[] = [];
+      const state: Record<string | symbol, unknown> = {};
+      const ctx = new Proxy(state, {
+        get(target, key) {
+          if (key === 'fillRect')
+            return (x: number, y: number, w: number, h: number) =>
+              rects.push(`fill ${String(target.fillStyle)} ${x} ${y} ${w} ${h}`);
+          if (key === 'clearRect')
+            return (x: number, y: number, w: number, h: number) =>
+              rects.push(`clear ${x} ${y} ${w} ${h}`);
+          return key in target ? target[key] : () => undefined;
+        },
+      });
+      drawMap3D(
+        ctx as unknown as CanvasRenderingContext2D,
+        300,
+        348,
+        VAL_MIRAN,
+        view,
+        2,
+        { ...INKS, clear },
+        null,
+      );
+      return rects;
+    };
+    expect(grounds(false)[0]).toBe(`fill ${INKS.ground} 0 0 300 348`);
+    expect(grounds(true)[0]).toBe('clear 0 0 300 348');
+    expect(grounds(true).some((r) => r.endsWith(' 0 0 300 348') && r.startsWith('fill'))).toBe(
+      false,
+    );
+  });
+
   it('paints each stair mark over its own roof, with north at the top or the bottom', () => {
     for (const turn of [0, 180]) {
       const view: Map3dView = { ...DEFAULT_MAP_3D_VIEW, floors: 'yours', turn };
