@@ -741,6 +741,50 @@ pub(crate) struct UiConfig {
     /// and written only while off.
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub phosphor_red_yellow: bool,
+    /// What the desktop shows through in the main window: `off` (the
+    /// default), `window`, `terminal` or `panels`. Written only once it
+    /// differs, and unknown values coerce back to `off` on save.
+    #[serde(default = "default_glass", skip_serializing_if = "is_default_glass")]
+    pub glass: String,
+    /// How much of its own color a part that shows through keeps, 30 to
+    /// 100 percent in steps of 5. 70 is the default. Written only once it
+    /// differs, and a hand edit holds to the range.
+    #[serde(
+        default = "default_glass_opacity",
+        deserialize_with = "deserialize_glass_opacity",
+        skip_serializing_if = "is_default_glass_opacity"
+    )]
+    pub glass_opacity: u32,
+    /// How much the desktop blurs where it shows through: `none`, `soft`
+    /// (the default) or `strong`. Written only once it differs, and
+    /// unknown values coerce back to `soft` on save.
+    #[serde(
+        default = "default_glass_blur",
+        skip_serializing_if = "is_default_glass_blur"
+    )]
+    pub glass_blur: String,
+    /// A shade that darkens the ground under the text: `off` (the
+    /// default), `left`, `right` or `edges`. Written only once it
+    /// differs, and unknown values coerce back to `off` on save.
+    #[serde(default = "default_shade", skip_serializing_if = "is_default_shade")]
+    pub shade: String,
+    /// How dark the shade gets, 0 to 100 percent in steps of 5. 60 is
+    /// the default. Written only once it differs, and a hand edit holds
+    /// to the range.
+    #[serde(
+        default = "default_shade_strength",
+        deserialize_with = "deserialize_shade_strength",
+        skip_serializing_if = "is_default_shade_strength"
+    )]
+    pub shade_strength: u32,
+    /// Where the shade lies: `terminal` (the default) or `window`.
+    /// Written only once it differs, and unknown values coerce back to
+    /// `terminal` on save.
+    #[serde(
+        default = "default_shade_covers",
+        skip_serializing_if = "is_default_shade_covers"
+    )]
+    pub shade_covers: String,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1371,6 +1415,143 @@ pub(crate) fn coerce_text_glow(value: String) -> String {
     }
 }
 
+/// What can show through the main window. Anything else saves as `off`.
+pub(crate) const GLASSES: [&str; 4] = ["off", "window", "terminal", "panels"];
+/// How much the desktop blurs behind. Anything else saves as `soft`.
+pub(crate) const GLASS_BLURS: [&str; 3] = ["none", "soft", "strong"];
+/// Where the shade is darkest. Anything else saves as `off`.
+pub(crate) const SHADES: [&str; 4] = ["off", "left", "right", "edges"];
+/// Where the shade lies. Anything else saves as `terminal`.
+pub(crate) const SHADE_COVERS: [&str; 2] = ["terminal", "window"];
+
+pub(crate) const DEFAULT_GLASS_OPACITY: u32 = 70;
+pub(crate) const DEFAULT_SHADE_STRENGTH: u32 = 60;
+
+/// Keep `value` when it is one of `known`, else take `fallback`.
+fn coerce_choice(value: String, known: &[&str], fallback: &str) -> String {
+    if known.contains(&value.as_str()) {
+        value
+    } else {
+        fallback.to_string()
+    }
+}
+
+fn default_glass() -> String {
+    "off".to_string()
+}
+
+fn is_default_glass(value: &str) -> bool {
+    value == "off"
+}
+
+pub(crate) fn coerce_glass(value: String) -> String {
+    coerce_choice(value, &GLASSES, "off")
+}
+
+fn default_glass_blur() -> String {
+    "soft".to_string()
+}
+
+fn is_default_glass_blur(value: &str) -> bool {
+    value == "soft"
+}
+
+pub(crate) fn coerce_glass_blur(value: String) -> String {
+    coerce_choice(value, &GLASS_BLURS, "soft")
+}
+
+fn default_shade() -> String {
+    "off".to_string()
+}
+
+fn is_default_shade(value: &str) -> bool {
+    value == "off"
+}
+
+pub(crate) fn coerce_shade(value: String) -> String {
+    coerce_choice(value, &SHADES, "off")
+}
+
+fn default_shade_covers() -> String {
+    "terminal".to_string()
+}
+
+fn is_default_shade_covers(value: &str) -> bool {
+    value == "terminal"
+}
+
+pub(crate) fn coerce_shade_covers(value: String) -> String {
+    coerce_choice(value, &SHADE_COVERS, "terminal")
+}
+
+/// Hold a percent to `min` to 100, on the nearest step of 5.
+fn coerce_step_percent(value: u32, min: u32) -> u32 {
+    (value.min(100).saturating_add(2) / 5 * 5).clamp(min, 100)
+}
+
+fn default_glass_opacity() -> u32 {
+    DEFAULT_GLASS_OPACITY
+}
+
+fn is_default_glass_opacity(value: &u32) -> bool {
+    *value == DEFAULT_GLASS_OPACITY
+}
+
+/// Hold the opacity to 30 to 100 percent in steps of 5.
+pub(crate) fn coerce_glass_opacity(value: u32) -> u32 {
+    coerce_step_percent(value, 30)
+}
+
+fn default_shade_strength() -> u32 {
+    DEFAULT_SHADE_STRENGTH
+}
+
+fn is_default_shade_strength(value: &u32) -> bool {
+    *value == DEFAULT_SHADE_STRENGTH
+}
+
+/// Hold the shade strength to 0 to 100 percent in steps of 5.
+pub(crate) fn coerce_shade_strength(value: u32) -> u32 {
+    coerce_step_percent(value, 0)
+}
+
+/// Read a percent leniently, so a hand edit never stops a profile
+/// loading. A number holds to its range through `coerce`, and anything
+/// else reads as `fallback`.
+fn deserialize_percent<'de, D>(
+    deser: D,
+    coerce: fn(u32) -> u32,
+    fallback: u32,
+) -> Result<u32, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Raw {
+        Number(i64),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Raw::deserialize(deser)? {
+        Raw::Number(n) => coerce(u32::try_from(n.max(0)).unwrap_or(u32::MAX)),
+        Raw::Other(_) => fallback,
+    })
+}
+
+pub(crate) fn deserialize_glass_opacity<'de, D>(deser: D) -> Result<u32, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_percent(deser, coerce_glass_opacity, DEFAULT_GLASS_OPACITY)
+}
+
+pub(crate) fn deserialize_shade_strength<'de, D>(deser: D) -> Result<u32, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_percent(deser, coerce_shade_strength, DEFAULT_SHADE_STRENGTH)
+}
+
 /// The clocks the status line reads the game time on. Anything else
 /// saves as the default, the 24 hour clock.
 pub(crate) const GAME_TIMES: [&str; 2] = ["24h", "12h"];
@@ -1969,6 +2150,12 @@ impl Default for UiConfig {
             status_glow: false,
             status_scan_lines: false,
             phosphor_red_yellow: true,
+            glass: default_glass(),
+            glass_opacity: DEFAULT_GLASS_OPACITY,
+            glass_blur: default_glass_blur(),
+            shade: default_shade(),
+            shade_strength: DEFAULT_SHADE_STRENGTH,
+            shade_covers: default_shade_covers(),
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -4201,6 +4388,73 @@ name = "haste"
         assert_eq!(super::coerce_text_glow("bright".into()), "off");
         for glow in super::TEXT_GLOWS {
             assert_eq!(super::coerce_text_glow(glow.into()), glow);
+        }
+    }
+
+    #[test]
+    fn glass_and_shade_stay_off_and_out_of_the_file_until_you_change_them() {
+        let mut ui = UiConfig::default();
+        assert_eq!(
+            (
+                ui.glass.as_str(),
+                ui.glass_opacity,
+                ui.glass_blur.as_str(),
+                ui.shade.as_str(),
+                ui.shade_strength,
+                ui.shade_covers.as_str()
+            ),
+            ("off", 70, "soft", "off", 60, "terminal")
+        );
+        let toml = ProfileConfig::default().to_toml().unwrap();
+        for key in ["glass", "shade"] {
+            assert!(!toml.contains(key), "{key} in {toml}");
+        }
+        ui.glass = "terminal".into();
+        ui.glass_opacity = 45;
+        ui.glass_blur = "strong".into();
+        ui.shade = "edges".into();
+        ui.shade_strength = 85;
+        ui.shade_covers = "window".into();
+        let back = through_toml(&ui);
+        assert_eq!(
+            (
+                back.glass.as_str(),
+                back.glass_opacity,
+                back.glass_blur.as_str(),
+                back.shade.as_str(),
+                back.shade_strength,
+                back.shade_covers.as_str()
+            ),
+            ("terminal", 45, "strong", "edges", 85, "window")
+        );
+    }
+
+    #[test]
+    fn glass_and_shade_hold_a_hand_edit_to_their_choices_and_ranges() {
+        let read = |toml: &str| toml::from_str::<UiConfig>(toml).unwrap();
+        assert_eq!(read("glass_opacity = 5").glass_opacity, 30);
+        assert_eq!(read("glass_opacity = 260").glass_opacity, 100);
+        assert_eq!(read("glass_opacity = 62").glass_opacity, 60);
+        assert_eq!(read("glass_opacity = 63").glass_opacity, 65);
+        assert_eq!(read("glass_opacity = \"half\"").glass_opacity, 70);
+        assert_eq!(read("shade_strength = -4").shade_strength, 0);
+        assert_eq!(read("shade_strength = 101").shade_strength, 100);
+        assert_eq!(read("shade_strength = true").shade_strength, 60);
+        assert_eq!(super::coerce_glass("frosted".into()), "off");
+        assert_eq!(super::coerce_glass_blur("heavy".into()), "soft");
+        assert_eq!(super::coerce_shade("top".into()), "off");
+        assert_eq!(super::coerce_shade_covers("panel".into()), "terminal");
+        for glass in super::GLASSES {
+            assert_eq!(super::coerce_glass(glass.into()), glass);
+        }
+        for blur in super::GLASS_BLURS {
+            assert_eq!(super::coerce_glass_blur(blur.into()), blur);
+        }
+        for shade in super::SHADES {
+            assert_eq!(super::coerce_shade(shade.into()), shade);
+        }
+        for covers in super::SHADE_COVERS {
+            assert_eq!(super::coerce_shade_covers(covers.into()), covers);
         }
     }
 

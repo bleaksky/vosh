@@ -379,6 +379,18 @@ export interface UiConfig {
   /** Phosphor keeps red and yellow as their own colors. Off draws every
    *  color in the glow color. */
   phosphor_red_yellow: boolean;
+  /** What the desktop shows through, one of GLASSES. */
+  glass: Glass;
+  /** How much of its color a part that shows through keeps, 30 to 100. */
+  glass_opacity: number;
+  /** How much the desktop blurs behind, one of GLASS_BLURS. */
+  glass_blur: GlassBlur;
+  /** Where the shade is darkest, one of SHADES. */
+  shade: Shade;
+  /** How dark the shade gets, 0 to 100. */
+  shade_strength: number;
+  /** Where the shade lies, one of SHADE_COVERS. */
+  shade_covers: ShadeCovers;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
   tick_count: TickCount;
   /** The clock the status line reads the game time on, one of
@@ -526,6 +538,63 @@ export function normalizeTextGlow(raw: unknown): TextGlow {
   return TEXT_GLOWS.find((glow) => glow === raw) ?? 'off';
 }
 
+/** What the desktop shows through. `off` is the default. */
+export const GLASSES = ['off', 'window', 'terminal', 'panels'] as const;
+export type Glass = (typeof GLASSES)[number];
+
+/** How much the desktop blurs behind. `soft` is the default. */
+export const GLASS_BLURS = ['none', 'soft', 'strong'] as const;
+export type GlassBlur = (typeof GLASS_BLURS)[number];
+
+/** Where the shade is darkest. `off` is the default. */
+export const SHADES = ['off', 'left', 'right', 'edges'] as const;
+export type Shade = (typeof SHADES)[number];
+
+/** Where the shade lies. `terminal` is the default. */
+export const SHADE_COVERS = ['terminal', 'window'] as const;
+export type ShadeCovers = (typeof SHADE_COVERS)[number];
+
+export const DEFAULT_GLASS_OPACITY = 70;
+export const DEFAULT_SHADE_STRENGTH = 60;
+
+/** Read a stored or broadcast glass. Anything unknown is off. */
+export function normalizeGlass(raw: unknown): Glass {
+  return GLASSES.find((glass) => glass === raw) ?? 'off';
+}
+
+/** Read a stored or broadcast blur. Anything unknown is soft. */
+export function normalizeGlassBlur(raw: unknown): GlassBlur {
+  return GLASS_BLURS.find((blur) => blur === raw) ?? 'soft';
+}
+
+/** Read a stored or broadcast shade. Anything unknown is off. */
+export function normalizeShade(raw: unknown): Shade {
+  return SHADES.find((shade) => shade === raw) ?? 'off';
+}
+
+/** Read where a stored or broadcast shade lies. Anything unknown is the
+ *  terminal. */
+export function normalizeShadeCovers(raw: unknown): ShadeCovers {
+  return SHADE_COVERS.find((covers) => covers === raw) ?? 'terminal';
+}
+
+/** A percent held to `min` to 100 on the nearest step of 5, or
+ *  `fallback` when it is not a number. */
+function stepPercent(raw: unknown, min: number, fallback: number): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return fallback;
+  return Math.min(100, Math.max(min, Math.round(raw / 5) * 5));
+}
+
+/** Read a stored or broadcast opacity, 30 to 100 in steps of 5. */
+export function normalizeGlassOpacity(raw: unknown): number {
+  return stepPercent(raw, 30, DEFAULT_GLASS_OPACITY);
+}
+
+/** Read a stored or broadcast shade strength, 0 to 100 in steps of 5. */
+export function normalizeShadeStrength(raw: unknown): number {
+  return stepPercent(raw, 0, DEFAULT_SHADE_STRENGTH);
+}
+
 /** The ways the status line tick counts. `up`, the default, shows the
  *  seconds since the last tick. `down` shows the seconds left until the
  *  next and waits at 0 while the game runs late. `down_past_zero`
@@ -665,6 +734,12 @@ export interface RawUiConfig {
   status_glow?: boolean;
   status_scan_lines?: boolean;
   phosphor_red_yellow?: boolean;
+  glass?: string;
+  glass_opacity?: number;
+  glass_blur?: string;
+  shade?: string;
+  shade_strength?: number;
+  shade_covers?: string;
   tick_count?: string;
   game_time?: string;
   affects_style?: string;
@@ -856,6 +931,12 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     status_glow: cfg.status_glow === true,
     status_scan_lines: cfg.status_scan_lines === true,
     phosphor_red_yellow: cfg.phosphor_red_yellow !== false,
+    glass: normalizeGlass(cfg.glass),
+    glass_opacity: normalizeGlassOpacity(cfg.glass_opacity),
+    glass_blur: normalizeGlassBlur(cfg.glass_blur),
+    shade: normalizeShade(cfg.shade),
+    shade_strength: normalizeShadeStrength(cfg.shade_strength),
+    shade_covers: normalizeShadeCovers(cfg.shade_covers),
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),
     affects_style: normalizeAffectsStyle(cfg.affects_style),

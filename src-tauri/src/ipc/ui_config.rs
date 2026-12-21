@@ -148,6 +148,12 @@ pub(crate) struct UiConfigPayload {
     pub status_glow: bool,
     pub status_scan_lines: bool,
     pub phosphor_red_yellow: bool,
+    pub glass: String,
+    pub glass_opacity: u32,
+    pub glass_blur: String,
+    pub shade: String,
+    pub shade_strength: u32,
+    pub shade_covers: String,
     pub tick_count: String,
     pub game_time: String,
     pub affects_style: String,
@@ -270,6 +276,12 @@ impl UiConfigPayload {
             status_glow: ui.status_glow,
             status_scan_lines: ui.status_scan_lines,
             phosphor_red_yellow: ui.phosphor_red_yellow,
+            glass: ui.glass.clone(),
+            glass_opacity: ui.glass_opacity,
+            glass_blur: ui.glass_blur.clone(),
+            shade: ui.shade.clone(),
+            shade_strength: ui.shade_strength,
+            shade_covers: ui.shade_covers.clone(),
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
             affects_style: ui.affects_style.clone(),
@@ -411,6 +423,14 @@ pub(crate) enum UiField {
     StatusGlow(bool),
     StatusScanLines(bool),
     PhosphorRedYellow(bool),
+    Glass(String),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_glass_opacity")]
+    GlassOpacity(u32),
+    GlassBlur(String),
+    Shade(String),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_shade_strength")]
+    ShadeStrength(u32),
+    ShadeCovers(String),
     TickCount(String),
     GameTime(String),
     AffectsStyle(String),
@@ -658,6 +678,12 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::StatusGlow(v) => ui.status_glow = v,
             UiField::StatusScanLines(v) => ui.status_scan_lines = v,
             UiField::PhosphorRedYellow(v) => ui.phosphor_red_yellow = v,
+            UiField::Glass(v) => ui.glass = cfg::coerce_glass(v),
+            UiField::GlassOpacity(v) => ui.glass_opacity = cfg::coerce_glass_opacity(v),
+            UiField::GlassBlur(v) => ui.glass_blur = cfg::coerce_glass_blur(v),
+            UiField::Shade(v) => ui.shade = cfg::coerce_shade(v),
+            UiField::ShadeStrength(v) => ui.shade_strength = cfg::coerce_shade_strength(v),
+            UiField::ShadeCovers(v) => ui.shade_covers = cfg::coerce_shade_covers(v),
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
@@ -1792,6 +1818,45 @@ mod tests {
         assert_eq!(
             (back.phosphor_glow.as_str(), back.text_glow.as_str()),
             ("#7fd8ff", "off")
+        );
+    }
+
+    #[test]
+    fn glass_and_shade_round_trip_and_coerce_on_set() {
+        let mut ui = UiConfig {
+            glass: "panels".into(),
+            glass_opacity: 40,
+            glass_blur: "none".into(),
+            shade: "left".into(),
+            shade_strength: 25,
+            shade_covers: "window".into(),
+            ..UiConfig::default()
+        };
+        let back = through_payload(&ui);
+        assert_eq!(
+            (
+                back.glass.as_str(),
+                back.glass_opacity,
+                back.glass_blur.as_str(),
+                back.shade.as_str(),
+                back.shade_strength,
+                back.shade_covers.as_str()
+            ),
+            ("panels", 40, "none", "left", 25, "window")
+        );
+        ui.glass = "mist".into();
+        ui.glass_opacity = 12;
+        ui.shade = "up".into();
+        ui.shade_strength = 999;
+        let back = through_payload(&ui);
+        assert_eq!(
+            (
+                back.glass.as_str(),
+                back.glass_opacity,
+                back.shade.as_str(),
+                back.shade_strength
+            ),
+            ("off", 30, "off", 100)
         );
     }
 
