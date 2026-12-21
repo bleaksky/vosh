@@ -123,6 +123,11 @@ pub(crate) struct AppState {
     /// test sets them. See [`crate::session::ping`].
     #[cfg(test)]
     pub(crate) ping_timing: std::sync::Mutex<Option<(std::time::Duration, std::time::Duration)>>,
+    /// In a test build, where a link through the game's proxy dials, a
+    /// fake proxy on a local port, while a test sets one. See
+    /// [`crate::session::ws`].
+    #[cfg(test)]
+    pub(crate) proxy_url: std::sync::Mutex<Option<String>>,
     /// In a test build, the gate a redial that connected waits at before
     /// it takes the slot, while a test holds one. See
     /// [`crate::session::reconnect::hold_try`].
@@ -500,6 +505,8 @@ impl Default for AppState {
             redial_clock: std::sync::Mutex::new(None),
             #[cfg(test)]
             ping_timing: std::sync::Mutex::new(None),
+            #[cfg(test)]
+            proxy_url: std::sync::Mutex::new(None),
             #[cfg(test)]
             redial_gate: std::sync::Mutex::new(None),
         }

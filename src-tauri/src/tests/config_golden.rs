@@ -763,6 +763,8 @@ fn full_profile() -> ProfileConfig {
         preset_edits: full_preset_edits(),
         // Reconnect when the link drops, turned off.
         reconnect: OnSwitch(false),
+        // The link through the game's proxy on Cloudflare, turned on.
+        cloudflare: true,
         charset: crate::session::charset::Charset::Latin1,
         extra: BTreeMap::new(),
     };

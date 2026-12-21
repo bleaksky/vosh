@@ -1,7 +1,9 @@
-//! Raw TCP and TLS connection wrappers built on tokio.
+//! Raw TCP and TLS connection wrappers built on tokio, and the link
+//! through the game's proxy on Cloudflare, see [`super::ws`].
 //!
 //! Returns a [`Stream`] that the session loop reads from and writes to
-//! without caring whether the underlying transport is plain or TLS.
+//! without caring whether the underlying transport is plain, TLS or the
+//! proxy's.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -35,6 +37,9 @@ pub(crate) enum ConnectionError {
     Io(#[from] std::io::Error),
     #[error("tls error: {0}")]
     Tls(String),
+    /// The proxy on Cloudflare would not open the link, with its reason.
+    #[error("{0}")]
+    Proxy(String),
 }
 
 /// Either a plain TCP stream or a TLS-wrapped one, and when a line of
@@ -64,6 +69,7 @@ pub(crate) struct Stream {
 enum Io {
     Tcp(TcpStream),
     Tls(Box<TlsStream<TcpStream>>),
+    Ws(Box<super::ws::WsLink>),
 }
 
 impl Stream {
@@ -93,6 +99,7 @@ impl Stream {
         let read = match &mut self.io {
             Io::Tcp(s) => s.read(buf).await,
             Io::Tls(s) => s.read(buf).await,
+            Io::Ws(s) => s.read(buf).await,
         };
         if matches!(read, Ok(n) if n > 0) {
             self.waits.heard();
@@ -187,10 +194,17 @@ impl Stream {
     async fn write_raw(&mut self, buf: &[u8]) -> std::io::Result<()> {
         let line = buf.ends_with(b"\n");
         let reached = line && self.kernel().is_some_and(|k| !k.in_flight);
-        let bytes = super::charset::encode(self.charset, buf);
         match &mut self.io {
-            Io::Tcp(s) => AsyncWriteExt::write_all(s, &bytes).await?,
-            Io::Tls(s) => AsyncWriteExt::write_all(s.as_mut(), &bytes).await?,
+            Io::Tcp(s) => {
+                let bytes = super::charset::encode(self.charset, buf);
+                AsyncWriteExt::write_all(s, &bytes).await?;
+            }
+            Io::Tls(s) => {
+                let bytes = super::charset::encode(self.charset, buf);
+                AsyncWriteExt::write_all(s.as_mut(), &bytes).await?;
+            }
+            // The link writes by the charset only the bytes that go raw.
+            Io::Ws(s) => s.write(buf, self.charset).await?,
         }
         if line {
             let now = Instant::now();
@@ -282,6 +296,7 @@ impl Stream {
         let tcp = match &self.io {
             Io::Tcp(s) => s,
             Io::Tls(s) => s.get_ref().0,
+            Io::Ws(s) => s.tcp()?,
         };
         super::round_trip::kernel::read(tcp)
     }
@@ -295,6 +310,7 @@ impl Stream {
         match &mut self.io {
             Io::Tcp(s) => AsyncWriteExt::flush(s).await,
             Io::Tls(s) => AsyncWriteExt::flush(s.as_mut()).await,
+            Io::Ws(s) => s.flush().await,
         }
     }
 
@@ -302,6 +318,7 @@ impl Stream {
         match &mut self.io {
             Io::Tcp(s) => AsyncWriteExt::shutdown(s).await,
             Io::Tls(s) => AsyncWriteExt::shutdown(s.as_mut()).await,
+            Io::Ws(s) => s.close().await,
         }
     }
 
@@ -313,14 +330,24 @@ impl Stream {
     /// Only meaningful for plain TCP. TLS framing makes a single
     /// non-blocking read unable to surface application bytes in
     /// isolation, so the TLS variant always reports `WouldBlock` and the
-    /// caller falls back to its normal error path.
+    /// caller falls back to its normal error path. The proxy's link is
+    /// framed too.
     pub(crate) fn try_read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         match &mut self.io {
             Io::Tcp(s) => s.try_read(buf),
-            Io::Tls(_) => Err(std::io::Error::new(
+            Io::Tls(_) | Io::Ws(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::WouldBlock,
-                "try_read not supported on TLS streams",
+                "try_read not supported on framed streams",
             )),
+        }
+    }
+
+    /// The link through the proxy on Cloudflare, None on a plain or TLS
+    /// socket.
+    pub(crate) fn proxy(&self) -> Option<&super::ws::WsLink> {
+        match &self.io {
+            Io::Ws(s) => Some(s),
+            Io::Tcp(_) | Io::Tls(_) => None,
         }
     }
 }
@@ -339,7 +366,7 @@ pub(crate) async fn connect(host: &str, port: u16, tls: bool) -> Result<Stream, 
         let server_name = rustls_pki_types::ServerName::try_from(host.to_string())
             .map_err(|_| ConnectionError::InvalidHost(host.to_string()))?;
 
-        let config = build_tls_config();
+        let config = build_tls_config()?;
         let connector = TlsConnector::from(Arc::new(config));
         let tls_stream = connector
             .connect(server_name, tcp)
@@ -354,12 +381,35 @@ pub(crate) async fn connect(host: &str, port: u16, tls: bool) -> Result<Stream, 
     }
 }
 
-fn build_tls_config() -> ClientConfig {
+/// Open the link through the game's proxy at `url`, with the token of a
+/// session the proxy may still hold. Bounded by `CONNECT_TIMEOUT` as a
+/// plain connect is.
+pub(crate) async fn connect_proxy(
+    url: &str,
+    token: Option<&str>,
+) -> Result<Stream, ConnectionError> {
+    let attempt = super::ws::WsLink::open(url, token, Arc::new(build_tls_config()?));
+    match tokio::time::timeout(CONNECT_TIMEOUT, attempt).await {
+        Ok(Ok(link)) => Ok(Stream::new(Io::Ws(Box::new(link)))),
+        Ok(Err(reason)) => Err(ConnectionError::Proxy(reason)),
+        Err(_) => Err(ConnectionError::Timeout),
+    }
+}
+
+/// The TLS settings of a game socket and of the link through the
+/// proxy. Two crypto backends are built in, aws-lc-rs by default and ring
+/// for the updater, so rustls cannot pick one alone, and a build that
+/// left it to rustls panicked here until the updater had installed ring.
+/// Vosh names its own.
+fn build_tls_config() -> Result<ClientConfig, ConnectionError> {
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    ClientConfig::builder()
+    let provider = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider();
+    Ok(ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| ConnectionError::Tls(e.to_string()))?
         .with_root_certificates(roots)
-        .with_no_client_auth()
+        .with_no_client_auth())
 }
 
 #[cfg(test)]
@@ -372,6 +422,13 @@ mod tests {
 
     use super::super::round_trip::{HELD_AT_MOST, SLOW};
     use super::connect;
+
+    /// The TLS settings build with both crypto backends built in and none
+    /// installed for the process, as before the updater's first check.
+    #[test]
+    fn the_tls_settings_build_without_a_default_backend() {
+        assert!(super::build_tls_config().is_ok());
+    }
 
     /// The kernel reads the round trip on the systems Vosh ships for. A
     /// line the game's machine acknowledged reached the game, so while

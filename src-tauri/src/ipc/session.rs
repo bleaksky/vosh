@@ -422,6 +422,37 @@ pub(crate) async fn reconnect_set<R: tauri::Runtime>(
     Ok(())
 }
 
+/// Whether `profile`, or the profile the selected session plays when it
+/// names none, connects through the game's proxy on Cloudflare. Off at
+/// first.
+#[tauri::command]
+pub(crate) async fn cloudflare_get(
+    state: State<'_, SharedState>,
+    profile: Option<String>,
+) -> Result<bool, String> {
+    Ok(state.lock_named(profile).await?.cloudflare)
+}
+
+/// Turn the link through the game's proxy on Cloudflare on or off for
+/// `profile`, or for the profile the selected session plays when it
+/// names none, and save. A connection that runs keeps its link, and the
+/// next one takes the new choice.
+#[tauri::command]
+pub(crate) async fn cloudflare_set<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, SharedState>,
+    on: bool,
+    profile: Option<String>,
+) -> Result<(), String> {
+    let open = {
+        let mut p = state.lock_named(profile).await?;
+        p.cloudflare = on;
+        p.open().clone()
+    };
+    crate::disk::save::save_by(&app, &state, &open, crate::disk::save::SavePolicy::Now).await;
+    Ok(())
+}
+
 /// How `profile`, or the profile the selected session plays when it
 /// names none, reads the game's text.
 #[tauri::command]

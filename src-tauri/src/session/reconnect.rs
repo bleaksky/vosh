@@ -136,6 +136,9 @@ pub(crate) enum Why {
     Banned,
     /// Another session took the character.
     Taken,
+    /// The game's proxy on Cloudflare says the game ended the session,
+    /// as it does after a quit.
+    Ended,
     /// Reconnect when the link drops is off in the profile.
     Off,
 }
@@ -238,6 +241,12 @@ impl LinkWatch {
         if self.playing {
             self.taken = true;
         }
+    }
+
+    /// The game's proxy ended the link for `why`, which declines the
+    /// redial.
+    pub(crate) fn proxy_closed(&mut self, why: Why) {
+        self.closed = Some(why);
     }
 
     /// What a drop at `now` while you play means: None when it is

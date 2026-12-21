@@ -1,11 +1,12 @@
 {
-  "notes": "Taken from the code at 7dced45, moved for the Settings layout decision of October 8, and renamed for D15, which gave each palette row the link it opens as its id and then dropped the old tab ids and the tables of moved rows, so the file holds only the links Vosh sends today. The Settings deep links that search, the palette and other windows open, where each one lands, the anchors each Settings page draws as data-st-anchor, and the help topics its book buttons open. search lists the search index rows in order. palette maps each palette row that opens Settings, by the id the palette keeps in Recent, to the link it sends. senders maps the pane menu Edit tracked affects and Change when affects warn items, the Layout panes row and the Logs Save a scene and Search logs buttons to the links each one sends, first with the profile in use named Ilsabet and then with no profile known. links maps each link string to where it lands, and from menus holds the links the vitals pane menu, the prompt card, the terminal menu and the palette send that no test presses. from other pages and windows holds every link in senders. anchors lists what each page draws on every link, opened cold and warm, with the Prompt section on the Prompt page in each of its four states. src/settings/settingsAnchors.test.tsx holds the code to this file. Change it only in a commit tied to a numbered bug or a lettered decision, so the diff shows every link that moves. For M12, the Settings groups of December 20, the file follows Appearance into Theme and Text, Input into Command line and Sent commands, and the Affects and Stats sections of Layout into Panes. moved in 0.99.6 holds the old links, which still land on the new places.",
+  "notes": "Taken from the code at 7dced45, moved for the Settings layout decision of October 8, and renamed for D15, which gave each palette row the link it opens as its id and then dropped the old tab ids and the tables of moved rows, so the file holds only the links Vosh sends today. The Settings deep links that search, the palette and other windows open, where each one lands, the anchors each Settings page draws as data-st-anchor, and the help topics its book buttons open. search lists the search index rows in order. palette maps each palette row that opens Settings, by the id the palette keeps in Recent, to the link it sends. senders maps the pane menu Edit tracked affects and Change when affects warn items, the Layout panes row and the Logs Save a scene and Search logs buttons to the links each one sends, first with the profile in use named Ilsabet and then with no profile known. links maps each link string to where it lands, and from menus holds the links the vitals pane menu, the prompt card, the terminal menu and the palette send that no test presses. from other pages and windows holds every link in senders. anchors lists what each page draws on every link, opened cold and warm, with the Prompt section on the Prompt page in each of its four states. src/settings/settingsAnchors.test.tsx holds the code to this file. Change it only in a commit tied to a numbered bug or a lettered decision, so the diff shows every link that moves. For M12, the Settings groups of December 20, the file follows Appearance into Theme and Text, Input into Command line and Sent commands, and the Affects and Stats sections of Layout into Panes. moved in 0.99.6 holds the old links, which still land on the new places. For LK2, the link through Cloudflare of December 21, the Connection section gains its row, which shows only for The Forsaken Lands on its own port.",
   "search": [
     "general:connection#world",
     "general:connection#host",
     "general:connection#tls",
     "general:connection#charset",
     "general:connection#reconnect",
+    "general:connection#cloudflare",
     "general:updates",
     "general:updates#auto-update",
     "general:scope",
@@ -260,6 +261,7 @@
       "advanced",
       "auto-update",
       "charset",
+      "cloudflare",
       "connection",
       "gpu",
       "host",

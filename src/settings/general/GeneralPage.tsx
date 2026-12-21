@@ -28,6 +28,7 @@ import {
 } from '../../ui';
 import { CharsetRow } from './CharsetRow';
 import { ReconnectRow } from './ReconnectRow';
+import { CloudflareRow } from './CloudflareRow';
 import { OTHER, worldChoice, worldValue } from './worldChoice';
 
 // General: where Connect dials, updates and the settings every
@@ -179,6 +180,7 @@ function ConnectionSection({ onError }: { onError: (message: string | null) => v
       </Row>
       <CharsetRow onError={onError} />
       <ReconnectRow onError={onError} />
+      <CloudflareRow host={target.host} port={target.port} onError={onError} />
     </Section>
   );
 }

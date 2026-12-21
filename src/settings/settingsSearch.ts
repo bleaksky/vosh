@@ -74,6 +74,14 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('general', 'connection', 'reconnect'),
   },
   {
+    label: 'Connect through Cloudflare',
+    description:
+      'For an unstable connection. When your connection drops, the game keeps your character for 5 minutes, and you get the text you missed when Vosh connects again. Starts at your next connection.',
+    keywords:
+      'cloudflare proxy websocket web socket unstable lag drop dropped link dead hold resume europe asia far away',
+    target: at('general', 'connection', 'cloudflare'),
+  },
+  {
     label: 'Check for updates',
     keywords: 'update version install restart',
     target: at('general', 'updates'),

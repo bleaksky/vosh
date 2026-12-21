@@ -261,7 +261,7 @@ impl Harness {
 }
 
 /// Decode standard base64, as the webview does with an output.
-fn decode(b64: &str) -> Vec<u8> {
+pub(super) fn decode(b64: &str) -> Vec<u8> {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = Vec::new();
     let mut acc = 0u32;

@@ -110,6 +110,10 @@ pub(crate) struct Profile {
     /// Vosh dials again after the link drops while you play, see
     /// [`crate::session::reconnect`]. On at first.
     pub(crate) reconnect: OnSwitch,
+    /// A profile that plays The Forsaken Lands connects through the
+    /// game's proxy on Cloudflare, see [`crate::session::ws`]. Off at
+    /// first.
+    pub(crate) cloudflare: bool,
     /// How the profile reads the game's text, which a connection takes as
     /// it starts, see [`crate::session::charset`].
     pub(crate) charset: crate::session::charset::Charset,
