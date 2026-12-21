@@ -2839,6 +2839,20 @@ Vosh 0.99.7 quit on December 21 while you edited your prompt. The crash report s
 
 You sent the crash report on December 21, and the fix was built that day on fix/appkit-guard. On your word that day, it went into main before a release, which waits until you ask for one.
 
+#### December 21. GS1, glass and shade
+
+You asked on December 21 for two looks for Phosphor and any theme, your desktop through the window and a shade of dark across it, and asked for mockups first. On the canvas you checked that day, Translucence shows the desktop through the whole window, the terminal only or the panels only, at an opacity from 30 to 100 percent, with no blur, a soft blur or a strong one. Shade darkens the ground from the left, from the right or at the edges, at a strength you set, over the terminal or the whole window. You approved the canvas that day and asked for it on a branch to test, feat/glass-shade.
+
+- Settings, Theme gets a Glass and shade section with six rows. `Shows through`, `Opacity`, `Blur`, `Shade`, `Strength` and `Covers`. Each profile keeps them in six keys of its own, off at first, and the file holds none of them until you change one.
+- The shares come from the mockup. The terminal column, the title band and the panels keep the opacity you set when they show through, and a band in the terminal, the command line or your prompt keeps 15 points more. The shade is the theme's ground at a third of its light, so it keeps the theme's tint, and it reaches 92 percent at full strength.
+- On a Mac the native renderer clears to nothing while glass is on and draws the terminal column's ground itself at its share, so the page and the surface never lay one share over another. The shade draws on the same pass through the band shader, under the bands and the text. `useGlass` measures the column and sends it with the shares.
+- The page paints the grounds of the title band, the sessions and the panel through `styles/glass.css`, which mixes each theme color toward clear. With xterm the page paints the terminal column too, and xterm draws on a clear ground.
+- The blur on a Mac is an `NSVisualEffectView` behind the window's content, with the window's corner radius. Your Mac had Reduce transparency on, and while it is on macOS draws no blur behind any window. On your check, Soft at the mockup's 14 points read too strong once macOS frosts the blur, and you asked for the blur as a slider like Opacity. `Blur` is now 0 to 100 percent in steps of 5, up to 30 points, and its default of 20 percent is the 6 points you liked. On Windows both blurs ask for Acrylic. On Linux the desktop decides.
+- On your check the shade showed its steps and where it ended. The fade now eases in and out, and on a Mac the shader adds a grain of half a step so the 8 bit target shows no bands. The CSS stops follow the same eased fade.
+- Tests cover the keys and their ranges in the profile and the config, the IPC list, the shares, the column, the ground and shade quads, the premultiplied clear, a GPU frame with glass and a shade, and the blur radius.
+
+You checked it in the dev window on December 21. The blur, the slider, the eased shade with its grain, and the shade over the whole left column came from that check. A last fix moved the shade from the session list to the sidebar that holds it and its panes, and the list lays no ground of its own while glass or a shade is on. On your word that day, GS1 went into main. Windows and Linux were not run, and no release carries it yet.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

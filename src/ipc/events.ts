@@ -140,6 +140,9 @@ export const VITALS_OPTIONS_CHANGED = 'vosh://vitals-options-changed';
 /** Carries the Phosphor glow color, the text glow and scan lines, saved
  *  from Settings, to every window. */
 export const PHOSPHOR_LOOK_CHANGED = 'vosh://phosphor-look-changed';
+/** Carries what shows through the main window and the shade, saved from
+ *  Settings, to every window. */
+export const GLASS_LOOK_CHANGED = 'vosh://glass-look-changed';
 /** Carries your vitals text and the earlier ones, saved from Settings
  *  or the vitals text card, to every window. */
 export const VITALS_TEXT_CHANGED = 'vosh://vitals-text-changed';

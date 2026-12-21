@@ -1,0 +1,157 @@
+/* Glass and shade, from Settings, Theme, set on the root by
+   theme/useGlass. data-glass says what your desktop shows through:
+   window, terminal or panels. --glass-term-a, --glass-band-a,
+   --glass-title-a and --glass-panel-a are how much of its color the
+   terminal column, a band in it, the title band and the panels keep, 1
+   for all of it. data-shade is left, right or edges, data-shade-covers is
+   terminal or window, --shade-a is how dark the shade gets, and
+   --shade-pos and --shade-size place it on the window.
+
+   On a Mac the native renderer draws the terminal column's ground and its
+   shade under the page, and the page paints the grounds of the title band,
+   the sessions and the panel. With xterm the page paints every ground,
+   and xterm draws on a clear ground. */
+
+/* The theme's own colors, kept on the shell for the parts below to mix,
+   since a part cannot mix a color into itself. */
+:root[data-glass] .shell,
+:root[data-shade] .shell {
+  --glass-bg: var(--bg);
+  --glass-panel: var(--panel);
+  --glass-inputband: var(--inputband);
+  --glass-raised: var(--raised);
+  --glass-prompt-band: var(--prompt-band);
+}
+
+/* The terminal column keeps its share, and each band in it, the input
+   line, your prompt's band and the status line, keeps its own. */
+:root[data-glass] :is(.shell-slot-term, .shell-slot-input, .shell-slot-status) {
+  --bg: color-mix(in srgb, var(--glass-bg) calc(var(--glass-term-a) * 100%), transparent);
+  --inputband: color-mix(
+    in srgb,
+    var(--glass-inputband) calc(var(--glass-band-a) * 100%),
+    transparent
+  );
+  --raised: color-mix(in srgb, var(--glass-raised) calc(var(--glass-band-a) * 100%), transparent);
+  --prompt-band: color-mix(
+    in srgb,
+    var(--glass-prompt-band) calc(var(--glass-band-a) * 100%),
+    transparent
+  );
+}
+
+/* The panel and the sessions keep theirs. */
+:root[data-glass] :is(.shell-slot-panel, .shell-slot-sessions) {
+  --panel: color-mix(in srgb, var(--glass-panel) calc(var(--glass-panel-a) * 100%), transparent);
+}
+
+/* The sidebar paints the left column's ground under the session list
+   and its panes, so the list lays none of its own over it. Two grounds
+   would keep twice the share, and the list's would cover the shade. */
+:root:is([data-glass], [data-shade]) .shell-sidebar > .shell-sessions {
+  background-color: transparent;
+}
+
+/* The title band's ground over the terminal column. The panel and the
+   sessions paint their own under the rest of the band. A grid item of
+   its own, before every other, so it lies under them all. */
+:root[data-glass] .shell::before,
+:root[data-shade]:not([data-underlay]) .shell::before {
+  content: '';
+  grid-row: 1;
+  grid-column: 2;
+  pointer-events: none;
+  background-color: color-mix(
+    in srgb,
+    var(--glass-bg) calc(var(--glass-title-a, 1) * 100%),
+    transparent
+  );
+}
+
+/* With xterm the page paints the terminal column's ground, so the shell
+   and the terminal's own boxes go clear, and xterm draws on a clear
+   ground. */
+:root:is([data-glass], [data-shade]):not([data-underlay]) .shell,
+:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-area,
+:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-well,
+:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-pane,
+:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-sizer,
+:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-host {
+  background: transparent;
+}
+
+:root:is([data-glass], [data-shade]):not([data-underlay])
+  :is(.shell-slot-term, .shell-slot-input, .shell-slot-status) {
+  background-color: var(--bg);
+}
+
+/* The shade, the ground made darker, not black, so it keeps the theme's
+   tint, the way the native renderer mixes it. It lies on the window, so
+   each ground it covers draws its own part of one gradient. The stops
+   follow the eased fade the native renderer draws, so no edge shows
+   where the shade starts or stops. */
+:root[data-shade] .shell {
+  --shade-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--glass-bg) 35%, black) calc(var(--shade-a) * 100%),
+    transparent
+  );
+}
+
+:root[data-shade='left'] .shell {
+  --shade-image: linear-gradient(
+    to right,
+    var(--shade-color) 0%,
+    color-mix(in srgb, var(--shade-color) 96%, transparent) 9%,
+    color-mix(in srgb, var(--shade-color) 84%, transparent) 18%,
+    color-mix(in srgb, var(--shade-color) 68%, transparent) 27%,
+    color-mix(in srgb, var(--shade-color) 50%, transparent) 36%,
+    color-mix(in srgb, var(--shade-color) 32%, transparent) 45%,
+    color-mix(in srgb, var(--shade-color) 16%, transparent) 54%,
+    color-mix(in srgb, var(--shade-color) 4%, transparent) 63%,
+    transparent 72%
+  );
+}
+
+:root[data-shade='right'] .shell {
+  --shade-image: linear-gradient(
+    to left,
+    var(--shade-color) 0%,
+    color-mix(in srgb, var(--shade-color) 96%, transparent) 9%,
+    color-mix(in srgb, var(--shade-color) 84%, transparent) 18%,
+    color-mix(in srgb, var(--shade-color) 68%, transparent) 27%,
+    color-mix(in srgb, var(--shade-color) 50%, transparent) 36%,
+    color-mix(in srgb, var(--shade-color) 32%, transparent) 45%,
+    color-mix(in srgb, var(--shade-color) 16%, transparent) 54%,
+    color-mix(in srgb, var(--shade-color) 4%, transparent) 63%,
+    transparent 72%
+  );
+}
+
+:root[data-shade='edges'] .shell {
+  --shade-image: radial-gradient(
+    ellipse at center,
+    transparent 42%,
+    color-mix(in srgb, var(--shade-color) 4%, transparent) 49.25%,
+    color-mix(in srgb, var(--shade-color) 16%, transparent) 56.5%,
+    color-mix(in srgb, var(--shade-color) 32%, transparent) 63.75%,
+    color-mix(in srgb, var(--shade-color) 50%, transparent) 71%,
+    color-mix(in srgb, var(--shade-color) 68%, transparent) 78.25%,
+    color-mix(in srgb, var(--shade-color) 84%, transparent) 85.5%,
+    color-mix(in srgb, var(--shade-color) 96%, transparent) 92.75%,
+    var(--shade-color) 100%
+  );
+}
+
+:root[data-shade-covers='window'] .shell-slot-panel,
+:root[data-shade-covers='window'] .shell-sidebar,
+:root[data-shade-covers='window'][data-glass] .shell::before,
+:root[data-shade-covers='window']:not([data-underlay]) .shell::before,
+:root[data-shade]:not([data-underlay])
+  :is(.shell-slot-term, .shell-slot-input, .shell-slot-status) {
+  background-image: var(--shade-image);
+  background-attachment: fixed;
+  background-position: var(--shade-pos);
+  background-size: var(--shade-size);
+  background-repeat: no-repeat;
+}

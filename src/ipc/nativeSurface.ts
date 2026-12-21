@@ -117,6 +117,22 @@ export function nativeSurfaceSetTextGlow(strength: number): Promise<void> {
   return invoke('native_surface_set_text_glow', { strength });
 }
 
+/** What of the terminal surface your desktop shows through, and the
+ *  shade across it. `groundRect` is the terminal column in CSS px while
+ *  the desktop shows through, where the ground keeps `ground` of its
+ *  color, or null while it does not. `band` is the share a band keeps.
+ *  `shadeRect` null covers the whole window. */
+export function nativeSurfaceSetGlass(glass: {
+  ground: number;
+  groundRect: [number, number, number, number] | null;
+  band: number;
+  shade: 'left' | 'right' | 'edges' | null;
+  shadeAlpha: number;
+  shadeRect: [number, number, number, number] | null;
+}): Promise<void> {
+  return invoke('native_surface_set_glass', { ...glass });
+}
+
 /** Whether bright ANSI colors draw in the bold weight. */
 export function nativeSurfaceSetBrightBold(on: boolean): Promise<void> {
   return invoke('native_surface_set_bright_bold', { on });

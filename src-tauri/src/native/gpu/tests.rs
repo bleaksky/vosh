@@ -1353,6 +1353,12 @@ fn render_offscreen(
     render_frame(bytes, cols, rows, scale, line_height, false, false)
 }
 
+/// [`render_offscreen`] at scale 1 with what shows through and the shade
+/// of `glass`.
+fn render_glass(bytes: &[u8], cols: usize, rows: usize, glass: style::Glass) -> Option<Frame> {
+    render_with(bytes, cols, rows, 1.0, 1.0, (false, false), glass)
+}
+
 /// [`render_offscreen`] in the hidden half of a blink when
 /// `blink_hidden`, with every cell selected when `select_all`.
 fn render_frame(
@@ -1363,6 +1369,28 @@ fn render_frame(
     line_height: f32,
     blink_hidden: bool,
     select_all: bool,
+) -> Option<Frame> {
+    render_with(
+        bytes,
+        cols,
+        rows,
+        scale,
+        line_height,
+        (blink_hidden, select_all),
+        style::Glass::SOLID,
+    )
+}
+
+/// [`render_frame`] with `glass`. `flags` holds the blink half and
+/// select all.
+fn render_with(
+    bytes: &[u8],
+    cols: usize,
+    rows: usize,
+    scale: f32,
+    line_height: f32,
+    (blink_hidden, select_all): (bool, bool),
+    glass: style::Glass,
 ) -> Option<Frame> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::default());
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -1434,6 +1462,7 @@ fn render_frame(
         h,
         0.5,
         placement,
+        glass,
     );
     let row_bytes = (w * 4).div_ceil(256) * 256;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -1755,6 +1784,8 @@ fn frame_inputs(grid: &TermGrid) -> FrameInputs {
         echo_band: None,
         bands: false,
         reach: 0.0,
+        clear_ground: false,
+        band_alpha: 1.0,
     }
 }
 
@@ -2177,4 +2208,213 @@ fn a_marked_line_draws_its_bar_in_the_padding_and_the_one_you_point_at_wider() {
     assert_eq!(bars[0].offset, [-12.0, 2.0]);
     assert_eq!(bars[0].size, [5.0, cell_h - 4.0]);
     assert_eq!(bars[1].size, [3.0, cell_h - 4.0]);
+}
+
+#[test]
+fn glass_or_a_shade_draws_the_plain_ground_clear_and_lets_a_band_keep_its_share() {
+    let mut grid = TermGrid::new(20, 2);
+    let mut out = Output::new(false);
+    out.text(&[lift_start(1).as_slice(), b"100hp", &lift_end(1)].concat());
+    grid.session_output(&out);
+    let mut inputs = frame_inputs(&grid);
+    // Glass with bands off: the plain ground draws clear, so the clear
+    // the glass keeps shows under it.
+    inputs.clear_ground = true;
+    let frame = lay_out(&grid, &inputs);
+    assert_eq!(ground_at(&frame, 0, 0), [0.0; 4]);
+    assert_eq!(ground_at(&frame, 10, 1), [0.0; 4]);
+    // With bands on, a band keeps the share of its color the glass gives
+    // it.
+    inputs.bands = true;
+    inputs.band_alpha = 0.85;
+    let frame = lay_out(&grid, &inputs);
+    let band = &frame.instances[frame.bands[0].start as usize..frame.bands[0].end as usize];
+    let mut fill = paint_to_rgba(inputs.chrome.selrow);
+    fill[3] *= 0.85;
+    assert_eq!(band[0].color, fill);
+}
+
+#[test]
+fn an_echo_band_keeps_the_share_of_its_color_the_glass_gives_a_band() {
+    let (r, g, b) = vosh_automation::trigger::ECHO_TINT;
+    let open = format!("\x1b[48;2;{r};{g};{b}m");
+    let mut grid = TermGrid::new(12, 2);
+    grid.feed(format!("{open}\u{276f} \x1b[0m{open}look\x1b[0m\r\nplain").as_bytes());
+    let band = Rgb {
+        r: 230,
+        g: 225,
+        b: 244,
+    };
+    let mut inputs = frame_inputs(&grid);
+    inputs.echo_band = Some(band);
+    inputs.clear_ground = true;
+    inputs.band_alpha = 0.6;
+    let frame = lay_out(&grid, &inputs);
+    let mut field = rgb_to_rgba(band);
+    field[3] = 0.6;
+    assert_eq!(ground_at(&frame, 0, 0), field);
+    assert_eq!(ground_at(&frame, 11, 0), field);
+    assert_eq!(ground_at(&frame, 0, 1), [0.0; 4]);
+}
+
+#[test]
+fn the_ground_clear_keeps_its_share_premultiplied() {
+    let solid = ground_clear((255, 128, 0), 1.0);
+    assert_eq!(
+        (solid.r, solid.g, solid.b, solid.a),
+        (1.0, 128.0 / 255.0, 0.0, 1.0)
+    );
+    let glass = ground_clear((255, 128, 0), 0.5);
+    assert_eq!(
+        (glass.r, glass.g, glass.b, glass.a),
+        (0.5, 64.0 / 255.0, 0.0, 0.5)
+    );
+}
+
+#[test]
+fn a_shade_covers_its_box_at_the_scale_or_the_whole_target() {
+    let shade = style::Shade {
+        side: style::ShadeSide::Right,
+        alpha: 0.55,
+        rect: Some([10.0, 30.0, 600.0, 400.0]),
+    };
+    let black = Rgb { r: 0, g: 0, b: 0 };
+    let quad = shade_instance(&shade, black, 2.0, [2000, 1200]);
+    assert_eq!(quad.offset, [20.0, 60.0]);
+    assert_eq!(quad.size, [1200.0, 800.0]);
+    assert_eq!(quad.color, [0.0, 0.0, 0.0, 0.55]);
+    assert_eq!(quad.uv_max, [-2.0, 0.0]);
+    let whole = shade_instance(
+        &style::Shade {
+            rect: None,
+            ..shade
+        },
+        black,
+        2.0,
+        [2000, 1200],
+    );
+    assert_eq!(whole.offset, [0.0, 0.0]);
+    assert_eq!(whole.size, [2000.0, 1200.0]);
+}
+
+#[test]
+fn glass_keeps_its_share_of_the_ground_in_its_column_and_a_shade_darkens_it_from_its_side() {
+    // A blank grid, so every pixel is ground. The terminal column is the
+    // first 40 px, and the page paints the rest.
+    let glass = style::Glass {
+        ground: Some(style::Ground {
+            alpha: 0.5,
+            rect: [0.0, 0.0, 40.0, 10_000.0],
+        }),
+        band: 0.65,
+        shade: None,
+    };
+    let Some(frame) = render_glass(b"", 20, 3, glass) else {
+        return;
+    };
+    let bg = theme_bg();
+    let px = |f: &Frame, x: u32, y: u32| {
+        let i = ((y * f.w + x) * 4) as usize;
+        [f.rgba[i], f.rgba[i + 1], f.rgba[i + 2], f.rgba[i + 3]]
+    };
+    let half = |c: u8| (f32::from(c) * 0.5).round() as u8;
+    for (x, y) in [(0, 0), (20, frame.h / 2), (39, frame.h - 1)] {
+        let p = px(&frame, x, y);
+        assert!(
+            (i16::from(p[3]) - 128).abs() <= 1,
+            "alpha at {x},{y}: {p:?}"
+        );
+        for (got, want) in p[..3].iter().zip([half(bg.r), half(bg.g), half(bg.b)]) {
+            assert!(
+                (i16::from(*got) - i16::from(want)).abs() <= 1,
+                "{x},{y}: {p:?}"
+            );
+        }
+    }
+    for (x, y) in [(40, 0), (frame.w - 1, frame.h / 2)] {
+        assert_eq!(
+            px(&frame, x, y),
+            [0, 0, 0, 0],
+            "outside the column at {x},{y}"
+        );
+    }
+    // A shade dark on the left over a solid ground at full strength: the
+    // ground at a third of its light at the left edge, half way at 36
+    // percent, and the plain ground from 72 percent on.
+    let shaded = style::Glass {
+        ground: None,
+        band: 1.0,
+        shade: Some(style::Shade {
+            side: style::ShadeSide::Left,
+            alpha: 1.0,
+            rect: None,
+        }),
+    };
+    let Some(frame) = render_glass(b"", 20, 3, shaded) else {
+        return;
+    };
+    let y = frame.h / 2;
+    let left = px(&frame, 0, y);
+    let deep = style::shade_color(bg);
+    for (got, want) in left[..3].iter().zip([deep.r, deep.g, deep.b]) {
+        assert!(
+            (i16::from(*got) - i16::from(want)).abs() <= 1,
+            "left edge {left:?}"
+        );
+    }
+    assert_eq!(left[3], 255);
+    let right = px(&frame, frame.w - 1, y);
+    assert_eq!(right, [bg.r, bg.g, bg.b, 255]);
+    let at = px(&frame, (frame.w as f32 * 0.8) as u32, y);
+    assert_eq!(at, [bg.r, bg.g, bg.b, 255]);
+    let mid = px(&frame, (frame.w as f32 * 0.36) as u32, y);
+    let brightest = bg.r.max(bg.g).max(bg.b);
+    let mid_max = mid[0].max(mid[1]).max(mid[2]);
+    assert!(
+        mid_max > deep.r.max(deep.g).max(deep.b) && mid_max < brightest,
+        "{mid:?} against {bg:?}"
+    );
+}
+
+#[test]
+fn a_shade_fades_in_a_fine_grain_and_eases_out_with_no_edge() {
+    let shaded = style::Glass {
+        ground: None,
+        band: 1.0,
+        shade: Some(style::Shade {
+            side: style::ShadeSide::Left,
+            alpha: 1.0,
+            rect: None,
+        }),
+    };
+    let Some(frame) = render_glass(b"", 120, 3, shaded) else {
+        return;
+    };
+    let y = frame.h / 2;
+    let green = |x: u32| frame.rgba[((y * frame.w + x) * 4 + 1) as usize];
+    let at = |share: f32| (frame.w as f32 * share) as u32;
+    // A fade with no grain holds each level for a long run of pixels. The
+    // grain flips between the two levels around the true value, so
+    // neighbors differ far more often than the number of levels it spans.
+    let (from, to) = (at(0.2), at(0.5));
+    let flips = (from..to).filter(|x| green(*x) != green(x + 1)).count();
+    let levels = usize::from(green(to).abs_diff(green(from)));
+    assert!(flips > levels * 3, "{flips} flips over {levels} levels");
+    // Eased out, the shade is all but gone well before it ends at 72
+    // percent: within two levels of the ground at 66 percent, where a
+    // straight fade would still be about a tenth of the way down.
+    let bg = green(frame.w - 1);
+    for x in at(0.66)..at(0.72) {
+        assert!(bg - green(x) <= 2, "{} at {x} against {bg}", green(x));
+    }
+}
+
+#[test]
+fn the_shade_is_the_ground_at_a_third_of_its_light() {
+    let deep = style::shade_color(Rgb {
+        r: 12,
+        g: 40,
+        b: 51,
+    });
+    assert_eq!((deep.r, deep.g, deep.b), (4, 14, 18));
 }

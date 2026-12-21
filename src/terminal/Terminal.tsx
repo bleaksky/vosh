@@ -17,6 +17,7 @@ import { OutputShaper } from './outputShaper';
 import { RegionWriter } from './terminalRegion';
 import { echoMark } from '../input/maskedInput';
 import { getEchoMarkOptions, subscribeEchoMarkOptions } from '../stores/config/echoMarkStore';
+import { getGlassLook, subscribeGlassLook } from '../stores/config/glassLookStore';
 import { nativeSurfaceEnabled } from './terminalRenderer';
 import { BandLayer, LiftTracker, markLifted } from './xterm/liftBands';
 import { MarkLayer, MarkTracker } from './xterm/lineMarkBars';
@@ -206,16 +207,28 @@ export function Terminal({
     [],
   );
 
-  // The lift state the pane last applied, so the default never touches
-  // xterm's options.
+  // Whether xterm draws on a clear ground: under your prompt's bands, and
+  // while glass or a shade lies under the text, which the page paints
+  // when xterm draws the terminal.
+  const clearHere = useCallback(() => {
+    if (liftsHere()) return true;
+    if (nativeSurfaceEnabled()) return false;
+    const look = getGlassLook();
+    return look.glass !== 'off' || look.shade !== 'off';
+  }, [liftsHere]);
+
+  // The lift state and the clear ground the pane last applied, so the
+  // default never touches xterm's options.
   const appliedLiftRef = useRef(false);
+  const appliedClearRef = useRef(false);
 
   // Draw with the theme `themeId`, its ground clear while the pane lifts
-  // your prompts, and paint washes in its colors. xterm keeps the colors
-  // a row was written in, so washes already on screen take the new
-  // fields as the pane fills anew from the scrollback.
+  // your prompts or glass or a shade lies under it, and paint washes in
+  // its colors. xterm keeps the colors a row was written in, so washes
+  // already on screen take the new fields as the pane fills anew from the
+  // scrollback.
   const applyTheme = (term: XTerm, themeId: string = getCurrentThemeId()) => {
-    term.options.theme = themeFor(themeId, themeTerminalColorsRef.current, liftsHere());
+    term.options.theme = themeFor(themeId, themeTerminalColorsRef.current, clearHere());
     markBarsRef.current?.refresh();
     const fields = washFieldsFor(themeId, themeTerminalColorsRef.current);
     const refill = refillsWashes(washRef.current, fields, washWidthRef.current.washed());
@@ -223,13 +236,18 @@ export function Terminal({
     if (refill) refillRef.current?.();
   };
 
-  // Turn the bands on or off, with the clear ground they need.
+  // Turn the bands on or off, with the clear ground they need, and the
+  // clear ground on or off for glass or a shade.
   const applyLift = (term: XTerm) => {
     const on = liftsHere();
-    if (on === appliedLiftRef.current) return;
+    const clear = clearHere();
+    const lifting = on !== appliedLiftRef.current;
+    if (!lifting && clear === appliedClearRef.current) return;
     appliedLiftRef.current = on;
-    term.options.allowTransparency = on;
+    appliedClearRef.current = clear;
+    term.options.allowTransparency = clear;
     applyTheme(term);
+    if (!lifting) return;
     // The area is every pane's, so the pane that shows marks it, and a
     // pane that hides leaves the mark to the one that shows next.
     const area = containerRef.current?.closest('.terminal-area');
@@ -292,6 +310,10 @@ export function Terminal({
     const echoMarkNow = () => echoMark(getEchoMarkOptions());
     writer.setEchoMark(echoMarkNow());
     const stopEchoMark = subscribeEchoMarkOptions(() => writer.setEchoMark(echoMarkNow()));
+    // Glass or a shade turns the clear ground on or off, from the look
+    // the pane mounts on.
+    const stopGlass = subscribeGlassLook(() => applyLift(term));
+    applyLift(term);
     const localDecoder = new TextDecoder('utf-8', { fatal: false });
     // The newest output of the prompt stage the writer took, in the order
     // the session sent them.
@@ -905,6 +927,7 @@ export function Terminal({
       underlayWatch.disconnect();
       refillRef.current = null;
       stopEchoMark();
+      stopGlass();
       writer.dispose();
       bandsRef.current?.dispose();
       bandsRef.current = null;

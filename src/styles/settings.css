@@ -3444,3 +3444,35 @@
   border: 2px solid var(--text);
   background: var(--bg);
 }
+
+/* A percent in steps of 5, with its value beside it. */
+.st-percent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.st-percent-range {
+  width: 140px;
+  height: 4px;
+  appearance: none;
+  border-radius: 2px;
+  background: var(--edge);
+  cursor: pointer;
+}
+
+.st-percent-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--text);
+  background: var(--bg);
+}
+
+.st-percent-value {
+  min-width: 4ch;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

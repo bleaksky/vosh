@@ -281,6 +281,44 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'glow', 'status-scan-lines'),
   },
   {
+    label: 'Shows through',
+    description:
+      'Lets your desktop show through the main window. Choose the whole window, the terminal only or the panels only.',
+    keywords: 'glass translucent transparent translucence see through desktop window frosted',
+    target: at('theme', 'glass', 'glass'),
+  },
+  {
+    label: 'Opacity',
+    description: 'How much of its color each part that shows through keeps.',
+    keywords: 'glass translucent transparent alpha opacity see through',
+    target: at('theme', 'glass', 'glass-opacity'),
+  },
+  {
+    label: 'Blur',
+    description: 'Makes your desktop soft behind the window, so the text is easier to read.',
+    keywords: 'glass blur frosted vibrancy acrylic translucent',
+    target: at('theme', 'glass', 'glass-blur'),
+  },
+  {
+    label: 'Shade',
+    description:
+      'Makes the ground under the text darker on one side or at the edges. The text keeps its brightness.',
+    keywords: 'shade gradient vignette dark edges left right hue',
+    target: at('theme', 'glass', 'shade'),
+  },
+  {
+    label: 'Shade strength',
+    description: 'How dark the shade gets.',
+    keywords: 'shade gradient vignette strength dark',
+    target: at('theme', 'glass', 'shade-strength'),
+  },
+  {
+    label: 'Shade covers',
+    description: 'Puts the shade on the terminal only or on the whole window.',
+    keywords: 'shade gradient vignette terminal whole window',
+    target: at('theme', 'glass', 'shade-covers'),
+  },
+  {
     label: 'The 16 basic colors',
     description: 'Game text uses these colors when you turn off theme colors.',
     keywords: 'advanced terminal ansi base palette',

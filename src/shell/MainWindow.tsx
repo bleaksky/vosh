@@ -81,6 +81,7 @@ import { useWindowNotices } from './useWindowNotices';
 import { useWindowFocus } from './useWindowFocus';
 import { GlowFilters } from '../theme/GlowFilters';
 import { useTextGlow } from '../theme/useTextGlow';
+import { useGlass } from '../theme/useGlass';
 
 // Hide or show the panel. When focus sat on the title band's toggle or
 // inside the panel, the caret goes back to the command line: a hidden
@@ -426,6 +427,9 @@ function MainWindow() {
 
   // The glow around text and the scan lines from Settings, Theme.
   useTextGlow();
+
+  // What your desktop shows through and the shade, from Settings, Theme.
+  useGlass();
 
   // Keep the native surface under the page in step with this window.
   useNativeSurfaceBridge({

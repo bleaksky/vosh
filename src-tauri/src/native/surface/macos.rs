@@ -7,7 +7,7 @@
 
 use std::ffi::c_void;
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 use super::device::clamp_to_device;
@@ -257,15 +257,21 @@ fn set_scale(platform: &PlatformSurface, dpr: f64) {
     }
 }
 
-// Last backdrop color set on the layer, packed 0x00RRGGBB, plus one so the
+// Last backdrop color set on the layer, packed 0xAARRGGBB, plus one so the
 // initial zero means unset.
-static BACKDROP: AtomicU32 = AtomicU32::new(0);
+static BACKDROP: AtomicU64 = AtomicU64::new(0);
 
-/// Paint the layer's own background in the terminal color. During a live
-/// resize the drawable lags the view by a frame, and the uncovered strip
-/// shows this color instead of the desktop. Main thread only.
-pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8)) {
-    let packed = (u32::from(rgb.0) << 16 | u32::from(rgb.1) << 8 | u32::from(rgb.2)) + 1;
+/// Paint the layer's own background in the terminal color, keeping
+/// `alpha` of it while the desktop shows through. During a live resize
+/// the drawable lags the view by a frame, and the uncovered strip shows
+/// this color instead of the desktop. Main thread only.
+pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8), alpha: f32) {
+    let alpha_byte = (alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let packed = (u64::from(alpha_byte) << 24
+        | u64::from(rgb.0) << 16
+        | u64::from(rgb.1) << 8
+        | u64::from(rgb.2))
+        + 1;
     if BACKDROP.swap(packed, Ordering::AcqRel) == packed {
         return;
     }
@@ -282,7 +288,7 @@ pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8)) {
             f64::from(rgb.0) / 255.0,
             f64::from(rgb.1) / 255.0,
             f64::from(rgb.2) / 255.0,
-            1.0,
+            f64::from(alpha_byte) / 255.0,
         ];
         let color = CGColorCreate(space, components.as_ptr());
         CGColorSpaceRelease(space);
@@ -316,7 +322,11 @@ pub(super) fn place(handle: &mut SurfaceHandle, x: f64, y: f64, width: f64, heig
     let (px_w, px_h) = clamp_to_device(&handle.gpu.device, px_w, px_h);
     set_scale(&handle.platform, dpr);
     set_hidden(&handle.platform, false);
-    set_backdrop(&handle.platform, crate::native::gpu::style::theme_bg_rgb());
+    set_backdrop(
+        &handle.platform,
+        crate::native::gpu::style::theme_bg_rgb(),
+        crate::native::gpu::style::glass().backdrop_alpha(),
+    );
     // The window reports its real radius once it is on screen, and a
     // fullscreen switch also resizes the pane, so re-check here.
     sync_corner_radius(&handle.platform);

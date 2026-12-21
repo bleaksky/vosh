@@ -86,6 +86,38 @@ pub(crate) fn window_backdrop_set(
     set_backdrop(&app, background.as_deref(), appearance.as_deref())
 }
 
+/// The blur behind the window that asks, from Settings, Theme, Glass and
+/// shade: 0 to 100 percent, 0 for none, while the desktop shows through.
+/// On macOS a view of the window's own blurs what lies behind it, and on
+/// Windows the system's acrylic does, with no choice of how far. Linux
+/// leaves the blur to your desktop, so there it does nothing.
+#[tauri::command]
+pub(crate) fn window_glass_blur_set<R: tauri::Runtime>(window: tauri::WebviewWindow<R>, blur: u32) {
+    #[cfg(target_os = "macos")]
+    {
+        let radius = crate::app::glass_blur::radius_for(blur);
+        let Ok(ns_window) = window.ns_window() else {
+            return;
+        };
+        // The pointer crosses to the main thread as a number, since a raw
+        // pointer is not Send. The window outlives the call.
+        let ns_window = ns_window as usize;
+        let _ = window.run_on_main_thread(move || {
+            crate::app::glass_blur::set(ns_window as *mut std::ffi::c_void, radius);
+        });
+    }
+    #[cfg(windows)]
+    {
+        use tauri::window::{Effect, EffectsBuilder};
+        let effects = (blur > 0).then(|| EffectsBuilder::new().effect(Effect::Acrylic).build());
+        let _ = window.set_effects(effects);
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = (window, blur);
+    }
+}
+
 /// A window answers the quit request once it has sent what it held.
 #[tauri::command]
 pub(crate) fn pending_writes_flushed<R: tauri::Runtime>(window: tauri::WebviewWindow<R>) {

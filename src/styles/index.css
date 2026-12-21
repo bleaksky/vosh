@@ -21,3 +21,4 @@
 @import './frame.css'; /* shell, shell- */
 @import './sessions.css'; /* shell-sessions- */
 @import './snoop.css'; /* snoop- */
+@import './glass.css'; /* the grounds of the shell while glass or a shade is on, no classes */

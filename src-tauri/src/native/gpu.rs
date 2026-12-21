@@ -21,6 +21,7 @@
 #![allow(clippy::many_single_char_names)]
 
 use crate::native::grid::find::FindMatch;
+use alacritty_terminal::vte::ansi::Rgb;
 
 pub(crate) mod atlas;
 pub(crate) mod bands;
@@ -33,7 +34,7 @@ use atlas::{AtlasFonts, GlyphAtlas};
 use bands::{draw_bands, prompt_reach, set_stage};
 use decor::decor;
 use frame::{build_frame, split_regions, CellInstance, FrameInputs};
-use style::{ansi16, chrome_paint, drawn_char, echo_band, theme_bg, wants_bold_font};
+use style::{ansi16, chrome_paint, drawn_char, echo_band, theme_bg, wants_bold_font, Glass};
 
 /// Where the pane sits inside the render target, in device pixels. The
 /// macOS underlay surface spans the whole window, so the grid draws at the
@@ -82,8 +83,10 @@ const CELL_SHADER: &str = include_str!("gpu/shaders/cell.wgsl");
 /// instance's `uv_min` carries the radius and the ring width, zero for a
 /// fill. Its `uv_max` carries the notch, zero for none: the band is then
 /// the union of the rows above the last, full width down to the last
-/// row's top, and every row as wide as the last one. The output is
-/// premultiplied and sRGB encoded like the cells.
+/// row's top, and every row as wide as the last one. A negative
+/// `uv_max.x` makes the quad a shade instead, its side the negated code
+/// of `ShadeSide`. The output is premultiplied and sRGB encoded like the
+/// cells.
 const BAND_SHADER: &str = include_str!("gpu/shaders/band.wgsl");
 
 /// Owns the glyph atlas texture and the instanced pipeline that draws the
@@ -103,6 +106,10 @@ pub(crate) struct CellRenderer {
     band_pipeline: wgpu::RenderPipeline,
     band_bind_group: wgpu::BindGroup,
     band_uniform_buffer: wgpu::Buffer,
+    /// The shade draws through the band shader over the whole target, so
+    /// it has uniforms of its own for the target's size.
+    shade_bind_group: wgpu::BindGroup,
+    shade_uniform_buffer: wgpu::Buffer,
 }
 
 impl CellRenderer {
@@ -258,6 +265,30 @@ impl CellRenderer {
                 },
             ],
         });
+        let shade_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("shade-uniforms"),
+            size: std::mem::size_of::<Uniforms>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let shade_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("shade-bg"),
+            layout: &bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: shade_uniform_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&tex_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+            ],
+        });
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("cell-bg"),
             layout: &bgl,
@@ -389,6 +420,8 @@ impl CellRenderer {
             band_pipeline,
             band_bind_group,
             band_uniform_buffer,
+            shade_bind_group,
+            shade_uniform_buffer,
         }
     }
 
@@ -411,10 +444,10 @@ impl CellRenderer {
     }
 
     /// Lay out a frame of `grid` and draw it into `view`, clearing to
-    /// the default background first. `hover` is the link under the
-    /// pointer, `find` and `find_active` the find matches and the one
-    /// find is on, and `bands` whether a band goes under each lifted
-    /// prompt.
+    /// the default background first, as much of it as `glass` keeps, with
+    /// its shade over that. `hover` is the link under the pointer, `find`
+    /// and `find_active` the find matches and the one find is on, and
+    /// `bands` whether a band goes under each lifted prompt.
     pub(crate) fn draw(
         &mut self,
         device: &wgpu::Device,
@@ -430,6 +463,7 @@ impl CellRenderer {
         surface_h: u32,
         split_ratio: f32,
         placement: Placement,
+        glass: Glass,
     ) -> Drawn {
         let cols = grid.columns();
         let (regions, divider_px) = split_regions(
@@ -514,12 +548,46 @@ impl CellRenderer {
             mark_hover: crate::native::surface::pointer::hover_mark(),
             bands,
             reach: prompt_reach(),
+            clear_ground: glass.clears_ground(),
+            band_alpha: glass.band,
         };
         let atlas = &self.atlas;
         let space_uv = self.space_uv;
-        let frame = build_frame(grid, &inputs, |ch, bold, italic| {
+        let mut frame = build_frame(grid, &inputs, |ch, bold, italic| {
             atlas.uv_if_cached(ch, bold, italic).unwrap_or(space_uv)
         });
+        // The glass ground and the shade go last in the buffer and draw
+        // first, over the clear and under everything else.
+        let [target_w, target_h] = placement.target;
+        let bg = theme_bg();
+        let mut push = |quad: CellInstance| {
+            let at = frame.instances.len() as u32;
+            frame.instances.push(quad);
+            at..at + 1
+        };
+        let ground = glass
+            .ground
+            .map(|g| push(ground_instance(&g, bg, placement.scale)));
+        let shade = glass.shade.map(|s| {
+            push(shade_instance(
+                &s,
+                bg,
+                placement.scale,
+                [target_w, target_h],
+            ))
+        });
+        if ground.is_some() || shade.is_some() {
+            let shade_uniforms = Uniforms {
+                surface_size: [target_w as f32, target_h as f32],
+                glow: 0.0,
+                _pad: 0.0,
+            };
+            queue.write_buffer(
+                &self.shade_uniform_buffer,
+                0,
+                bytemuck::bytes_of(&shade_uniforms),
+            );
+        }
 
         let uniforms = Uniforms {
             surface_size: [surface_w as f32, surface_h as f32],
@@ -557,25 +625,19 @@ impl CellRenderer {
 
         // Clear to the terminal background so any sliver beyond the grid
         // matches the cells. The surface is a non-sRGB format and the shader
-        // writes sRGB-encoded values, so the clear is the raw sRGB bg.
-        let bg = theme_bg();
-        let clear = [
-            f32::from(bg.r) / 255.0,
-            f32::from(bg.g) / 255.0,
-            f32::from(bg.b) / 255.0,
-        ];
+        // writes sRGB-encoded values, so the clear is the raw sRGB bg. While
+        // the desktop shows through, the clear is clear, and the ground
+        // draws in the terminal column only.
         let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("cell-pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color {
-                        r: f64::from(clear[0]),
-                        g: f64::from(clear[1]),
-                        b: f64::from(clear[2]),
-                        a: 1.0,
-                    }),
+                    load: wgpu::LoadOp::Clear(ground_clear(
+                        (bg.r, bg.g, bg.b),
+                        glass.backdrop_alpha(),
+                    )),
                     store: wgpu::StoreOp::Store,
                 },
             })],
@@ -604,6 +666,29 @@ impl CellRenderer {
                 .filter(|r| !r.is_empty())
                 .map(|r| (r.clone(), [bx, from, bw, to.saturating_sub(from).max(1)]))
         };
+        if ground.is_some() || shade.is_some() {
+            set_stage(
+                &mut rpass,
+                (
+                    &self.band_pipeline,
+                    &self.shade_bind_group,
+                    [0, 0, target_w, target_h],
+                ),
+            );
+            rpass.set_scissor_rect(0, 0, target_w, target_h);
+            if let Some(range) = ground {
+                rpass.draw(0..6, range);
+            }
+            if let Some(range) = shade {
+                // The page draws the shade over the grounds it paints, so
+                // with glass the surface keeps its shade to its own.
+                let [x, y, w, h] = glass.ground.map_or([0, 0, target_w, target_h], |g| {
+                    snapped_rect(g.rect, placement.scale, [target_w, target_h])
+                });
+                rpass.set_scissor_rect(x, y, w, h);
+                rpass.draw(0..6, range);
+            }
+        }
         set_stage(&mut rpass, cells);
         match divider_px {
             Some(divider_px) => {
@@ -643,6 +728,63 @@ impl CellRenderer {
         }
         drop(rpass);
         frame.drawn
+    }
+}
+
+/// The clear for a ground of `rgb` that keeps `ground` of its color,
+/// premultiplied as the compositor reads a layer that is not opaque.
+pub(crate) fn ground_clear(rgb: (u8, u8, u8), ground: f32) -> wgpu::Color {
+    let a = f64::from(ground.clamp(0.0, 1.0));
+    wgpu::Color {
+        r: f64::from(rgb.0) / 255.0 * a,
+        g: f64::from(rgb.1) / 255.0 * a,
+        b: f64::from(rgb.2) / 255.0 * a,
+        a,
+    }
+}
+
+/// `rect` in CSS px as whole device pixels at `scale`, kept inside a
+/// target `target` big and at least a pixel each way.
+fn snapped_rect(rect: [f32; 4], scale: f32, target: [u32; 2]) -> [u32; 4] {
+    let edge = |v: f32, max: u32| ((v * scale).round().max(0.0) as u32).min(max);
+    let left = edge(rect[0], target[0].saturating_sub(1));
+    let top = edge(rect[1], target[1].saturating_sub(1));
+    let right = edge(rect[0] + rect[2], target[0]).max(left + 1);
+    let bottom = edge(rect[1] + rect[3], target[1]).max(top + 1);
+    [left, top, right - left, bottom - top]
+}
+
+/// The quad that draws the glass ground in `bg` through the band shader,
+/// a plain fill over the terminal column in whole device pixels.
+fn ground_instance(ground: &style::Ground, bg: Rgb, scale: f32) -> CellInstance {
+    let [x, y, w, h] = snapped_rect(ground.rect, scale, [u32::MAX, u32::MAX]);
+    let mut color = style::rgb_to_rgba(bg);
+    color[3] = ground.alpha;
+    CellInstance {
+        offset: [x as f32, y as f32],
+        size: [w as f32, h as f32],
+        color,
+        uv_min: [0.0, 0.0],
+        uv_max: [0.0, 0.0],
+    }
+}
+
+/// The quad that draws `shade` over a ground `bg` through the band
+/// shader, in device pixels of a target `target` big at `scale` device
+/// pixels a CSS pixel. A shade with no box covers the whole target.
+fn shade_instance(shade: &style::Shade, bg: Rgb, scale: f32, target: [u32; 2]) -> CellInstance {
+    let [x, y, w, h] = shade.rect.map_or(
+        [0.0, 0.0, target[0] as f32, target[1] as f32],
+        |[x, y, w, h]| [x * scale, y * scale, w * scale, h * scale],
+    );
+    let mut color = style::rgb_to_rgba(style::shade_color(bg));
+    color[3] = shade.alpha;
+    CellInstance {
+        offset: [x, y],
+        size: [w.max(1.0), h.max(1.0)],
+        color,
+        uv_min: [0.0, 0.0],
+        uv_max: [-shade.side.code(), 0.0],
     }
 }
 
