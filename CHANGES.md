@@ -2,6 +2,42 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.7, December 20, 2026
+
+New looks for your vitals and panes, a Phosphor theme, your prompt as text you can edit, variables in triggers, and Settings in smaller pages.
+
+### New
+
+- Your vitals have three new styles. `Ticks` and `Dashes` draw each vital as a row of marks, in the panel and in the status line. `Slats` stands each vital as a column, with a mark that holds your recent high so you see what a hit took.
+- `Fight chart` under `Opponent` in the vitals menu draws each round of a fight, your health above a line and your opponent's below it.
+- A `History` pane draws your health over the last half hour, with each fight shaded behind it. The `Traces` vitals style fills the area under each line.
+- The Group pane has a `Dotted tails` style. The Affects pane has `Dashes` and `Dotted tails`, which show the time each affect has left.
+- The Stats pane has three styles. `Rows` puts each stat on a bar with a mark for what you trained. `Readout` draws each point of a stat as a segment in your game font. `Tiles` puts each number in a box. Armor shows how much of each hit it takes off, and how much of it counts against being hit.
+- `Phosphor` is a new theme in one glowing color, which you pick with `Glow color`. Under Theme, `Text glow` adds a glow around text and `Scan lines` adds fine lines across the screen. `Keep red and yellow` keeps those two colors for danger and warnings.
+- Each pane's menu has `Glow` and `Scan lines`. The status line has its own two switches under Theme.
+- Your prompt can draw bars as `ticks` and `dashes`, as in `%{hp:bar:24:ticks}`. `%{hp:spark:14}` draws the last minute of a vital, and `%{moon1:glyph}` draws a moon as its phase.
+- `%{tnl:bar:20}` draws the experience to your next level as a bar that empties as you get closer.
+- The prompt card edits your prompt as text, with each value as a chip. Type `%` to add a value. Select brackets and a value, then pick `Show only…`, and the brackets hide while the value is empty. A color on a group colors every part in it.
+- A trigger pattern can use a variable, as in `$leader leaves north.`, and a list matches any of its items. What a trigger sends fills in your variables too.
+- `Show the commands triggers and Lua send` under Sent commands shows what your automation sends to the game.
+- A gauge in a Lua pane takes `style = "ticks"` and `style = "dashes"`. A block can be a `chart` of a list or large `digits`. The tick countdown in the Compact status bar can draw in large pixel digits with `Pixels`.
+
+### Changed
+
+- Settings has fourteen pages with shorter groups. Appearance is now Theme and Text, Input is now Command line and Sent commands, and the pane styles are on a new Panes page. Many labels are plainer. Search still finds each setting by its old name.
+- The Stats pane styles `Ledger`, `Score sheet` and `Split bars` are gone. A profile that used `Ledger` opens in `Tiles`, and the others open in `Rows`.
+- When a trigger, alias, button or script turns a trigger or group on or off, Vosh no longer prints a line about it. `Show when automation turns a trigger or group on or off` under Sent commands brings those lines back. A switch you type still shows.
+- A color in a plugin that Vosh cannot read draws in the usual color, and one line names it. The rest of the plugin keeps working. Six digit hex colors work without the `#`.
+
+### Fixed
+
+- A line Vosh prints, such as a switch or a Lua error, no longer has an empty row above it.
+- `%{queue:applications}` and `%{queue:apps}` show the count of open applications.
+- On a Mac, the pinned prompt draws double, curly, dotted and dashed underlines.
+- On a Mac, a drag above the terminal while you look at older lines scrolls back further, and the highlight goes away once the text is copied.
+- Panes and the room name on the map take a new Phosphor glow color at once.
+- A part of your pinned prompt that you push to the right edge stays at the right edge.
+
 ## 0.99.5, December 16, 2026
 
 The command line has five looks, a trigger can mark its lines, Lua can play sound, and you can copy items to your other profiles.
