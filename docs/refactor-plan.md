@@ -2829,6 +2829,16 @@ The tests that drew the old empty row now draw none, among them a prompt ending 
 
 On your word on December 21, GA1 went into main before your check of it and ships in 0.99.7, cut again in place of the first draft.
 
+#### December 21. AG1, no quit when macOS throws while it handles an event
+
+Vosh 0.99.7 quit on December 21 while you edited your prompt. The crash report shows a Rust abort, `core::panicking::panic_cannot_unwind`, in the `sendEvent:` that tao, the window library under Tauri, puts on the app. A build of 0.99.7 that keeps its symbols matched the shipped code function by function. The system log names the cause. The Writing Tools button of macOS 27.0, which shows beside text you select, failed an assertion in `NSCampoLightweightUIController.m` as the mouse entered it, and threw. A plain Cocoa app logs such an exception and goes on. tao's `sendEvent:` is a Rust function that cannot unwind, so Vosh aborted.
+
+- `src-tauri/src/app/appkit_guard.m` wraps AppKit's own `sendEvent:` on `NSApplication` and `NSWindow` in `@try`. tao calls both as its super method, so an exception stops in a C frame below tao's, and AppKit reports it as it reports any event exception. `run` installs the guard before the event loop starts. `build.rs` compiles the file on macOS with the cc crate, which the tree already held.
+- Two tests check that the guard wraps both methods and that an exception thrown inside the guarded call stops there.
+- Writing Tools is off in every Vosh window. In the dev window with the guard, you found the button in the wrong place. The prompt editor types into a hidden field one pixel wide in its corner, so the button sat there, and in the command line macOS misplaced it. You chose to turn it off. `src-tauri/src/app/writing_tools.m` sets `writingToolsBehavior` to none on the configuration in `-[WKWebView initWithFrame:configuration:]`, which wry calls for each window, since WebKit reads the switch only as it creates the view. Spell check stays on. Two tests check the wrap and the value it sets. Help says so beside the spell check of the writing card.
+
+You sent the crash report on December 21, and the fix was built that day on fix/appkit-guard. On your word that day, it went into main before a release, which waits until you ask for one.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
