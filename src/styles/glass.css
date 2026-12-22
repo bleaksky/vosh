@@ -161,6 +161,14 @@
   );
 }
 
+/* Where xterm draws the terminal, useGlass draws the shade itself with the
+   fade and grain of the native renderer, since a gradient comes out on
+   Windows in a grid of dots. The drawing takes the gradient's place once
+   it lands. */
+:root[data-shade][data-shade-drawn] .shell {
+  --shade-image: var(--shade-drawn);
+}
+
 :root[data-shade-covers='window'] .shell-slot-panel,
 :root[data-shade-covers='window'] .shell-sidebar,
 :root[data-shade-covers='window'][data-glass] .shell::before,
