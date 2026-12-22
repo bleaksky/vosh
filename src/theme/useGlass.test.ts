@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GLASS_LOOK } from '../ipc/glassLook';
+import glassCss from '../styles/glass.css?raw';
 import { glassShares, terminalColumn } from './useGlass';
 
 describe('glass shares', () => {
@@ -46,5 +47,21 @@ describe('the terminal column', () => {
     parts.set('.shell-slot-input', { left: 220, top: 600, right: 900, bottom: 640, width: 680 });
     parts.set('.shell-slot-status', { left: 220, top: 640, right: 900, bottom: 664, width: 680 });
     expect(terminalColumn(doc)).toEqual([220, 30, 680, 634]);
+  });
+});
+
+describe('glass.css where xterm draws the terminal', () => {
+  const flat = glassCss.replace(/\s+/g, ' ');
+
+  it('clears the grounds xterm paints of its own', () => {
+    expect(flat).toContain(
+      ':root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-pane .xterm :is(.xterm-viewport, .xterm-screen) { background-color: transparent; }',
+    );
+  });
+
+  it('keeps the live pane from drawing under the history pane', () => {
+    expect(flat).toContain(
+      ':root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-area-split .terminal-pane-live { clip-path: inset(var(--split-history-h, 0px) 0 0 0); }',
+    );
   });
 });
