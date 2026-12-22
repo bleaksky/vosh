@@ -2,6 +2,15 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.9, December 21, 2026
+
+Two fixes to the prompt editor.
+
+### Fixed
+
+- A delete or a backspace in the prompt editor no longer stops the card with an error.
+- The list of values that `%` opens shows in full when the caret is near the right edge of the editor.
+
 ## 0.99.8, December 21, 2026
 
 Your desktop can show through the window, a shade can darken its edges, and Vosh finds a dead connection and can connect through Cloudflare.
