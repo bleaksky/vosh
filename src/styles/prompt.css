@@ -1470,6 +1470,9 @@
 .pc-chips-menu {
   position: absolute;
   z-index: 2;
+  /* Its own width wherever it opens, which the editor reads to keep it
+     inside the card. */
+  width: max-content;
   min-width: 280px;
   max-width: 380px;
   padding: 4px;

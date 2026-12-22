@@ -231,6 +231,43 @@ describe('the prompt editor', () => {
     });
   });
 
+  it('opens the list of values to the left near the right edge, inside the card', async () => {
+    const proto = FakeElement.prototype as unknown as Record<string, unknown>;
+    const rect = proto.getBoundingClientRect;
+    const cls = (el: FakeElement) => el.getAttribute('class') ?? '';
+    proto.getBoundingClientRect = function (this: FakeElement) {
+      return cls(this).includes('pc-chips-query')
+        ? { left: 470, top: 20, right: 480, bottom: 46, width: 10 }
+        : { left: 0, top: 0, right: 528, bottom: 120, width: 528 };
+    };
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: FakeElement) {
+        return cls(this).includes('pc-chips-menu') ? 300 : 0;
+      },
+    });
+    Object.defineProperty(proto, 'parentElement', {
+      configurable: true,
+      get(this: FakeElement) {
+        return this.parentNode;
+      },
+    });
+    try {
+      const { host, type, keys } = await mount();
+      // The caret, and with it what you type after %, shows while the
+      // field has the focus.
+      await act(async () => on(keys()).onFocus());
+      await type('%');
+      const menu = findAll(host, (el) => el.getAttribute('role') === 'listbox')[0];
+      expect(menu.style.left).toBe('228px');
+      expect(menu.style.top).toBe('50px');
+    } finally {
+      proto.getBoundingClientRect = rect;
+      delete proto.offsetWidth;
+      delete proto.parentElement;
+    }
+  });
+
   it('keeps the selection inside a design that gets shorter under it', async () => {
     const host = doc.createElement('div');
     const root = createRoot(host as unknown as Element);
