@@ -5,6 +5,7 @@ import type { PromptPiece } from '../ipc/promptDesign';
 import type { BandEnv } from '../terminal/bandCells';
 import { FakeDocument, FakeElement, findAll } from '../test/fakeDom';
 import { unitsOf, type ChipSelection, type Plan } from './chipEdit';
+import { NOWHERE, type Pointing } from './promptPieces';
 import type { ChipModel } from './useChipEditor';
 
 // The prompt card's editor: values draw as chips that read their names,
@@ -19,6 +20,7 @@ const doc = new FakeDocument();
 const listening: { type: string; fn: (e?: unknown) => void; capture: boolean }[] = [];
 let createRoot: typeof import('react-dom/client').createRoot;
 let PromptChips: typeof import('./PromptChips').PromptChips;
+let useChipEditor: typeof import('./useChipEditor').useChipEditor;
 
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -47,6 +49,7 @@ beforeAll(async () => {
   });
   ({ createRoot } = await import('react-dom/client'));
   ({ PromptChips } = await import('./PromptChips'));
+  ({ useChipEditor } = await import('./useChipEditor'));
 });
 
 type Handler = (e?: unknown) => void;
@@ -226,6 +229,44 @@ describe('the prompt editor', () => {
       op: 'batch',
       ops: [{ op: 'insert_field', field: 'tick' }],
     });
+  });
+
+  it('keeps the selection inside a design that gets shorter under it', async () => {
+    const host = doc.createElement('div');
+    const root = createRoot(host as unknown as Element);
+    let shrink = () => {};
+    let select: (sel: ChipSelection) => void = () => {};
+    const seen: (ChipSelection | null)[] = [];
+    function Card() {
+      const [pieces, setPieces] = useState<PromptPiece[]>(PIECES);
+      const [pointing, setPointing] = useState<Pointing>(NOWHERE);
+      const chips = useChipEditor(pieces, pointing, setPointing, () => Promise.resolve(null));
+      shrink = () => setPieces(PIECES.slice(0, 2));
+      select = chips.select;
+      seen.push(chips.sel);
+      return (
+        <PromptChips
+          pieces={pieces}
+          units={chips.units}
+          sel={chips.sel}
+          env={env}
+          state={STATE}
+          onSelect={chips.select}
+          run={chips.run}
+          onUndo={() => {}}
+        />
+      );
+    }
+    await act(async () => root.render(<Card />));
+    cleanups.push(async () => act(async () => root.unmount()));
+    const n = unitsOf(PIECES).length;
+    await act(async () => select({ anchor: n - 2, focus: n }));
+    expect(seen[seen.length - 1]).toEqual({ anchor: n - 2, focus: n });
+    // The design loses its group with no new selection, as when an edit
+    // brings no parts back and the card describes the design again.
+    await act(async () => shrink());
+    const short = unitsOf(PIECES.slice(0, 2)).length;
+    expect(seen[seen.length - 1]).toEqual({ anchor: short, focus: short });
   });
 
   it('keeps % as text when a space follows it', async () => {

@@ -345,6 +345,7 @@ export function wholeUnits(
   a: number,
   b: number,
 ): [number, number] {
+  b = Math.min(b, units.length);
   if (a >= b) return [a, b];
   const [from, to] = wholeGroups(pieces, units[a].piece, units[b - 1].piece);
   let start = a;
@@ -581,7 +582,7 @@ export function copyText(
   pieces: readonly ChipPiece[],
   sel: ChipSelection,
 ): string {
-  const [a, b] = rangeOf(sel);
+  const [a, b] = rangeOf(clampSelection(sel, units.length));
   if (a >= b) return '';
   const first = units[a].piece;
   const last = units[b - 1].piece;

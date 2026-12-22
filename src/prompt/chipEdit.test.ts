@@ -201,6 +201,14 @@ describe('groups', () => {
     expect(wholeUnits(UNITS, PIECES, 6, 9)).toEqual([6, 11]);
     expect(wholeUnits(UNITS, PIECES, 8, 9)).toEqual([8, 9]);
   });
+
+  it('widens only over the units there are when a selection runs past them', () => {
+    expect(wholeUnits(UNITS, PIECES, 6, UNITS.length + 4)).toEqual([6, UNITS.length]);
+    expect(wholeUnits(UNITS, PIECES, UNITS.length + 2, UNITS.length + 4)).toEqual([
+      UNITS.length + 2,
+      UNITS.length,
+    ]);
+  });
 });
 
 describe('colors and styles on a selection', () => {
@@ -270,6 +278,14 @@ describe('copy', () => {
   it('copies a group start and end only together', () => {
     expect(copyText(UNITS, PIECES, { anchor: 6, focus: 9 })).toBe('[%{tank}');
     expect(copyText(UNITS, PIECES, { anchor: 6, focus: 11 })).toBe('%{if:tank}[%{tank}]%{end}');
+  });
+
+  it('copies what is there of a selection that runs past the design', () => {
+    const n = UNITS.length;
+    expect(copyText(UNITS, PIECES, { anchor: 0, focus: n + 5 })).toBe(
+      copyText(UNITS, PIECES, { anchor: 0, focus: n }),
+    );
+    expect(copyText(UNITS, PIECES, { anchor: n + 1, focus: n + 5 })).toBe('');
   });
 });
 
