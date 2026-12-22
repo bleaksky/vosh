@@ -134,14 +134,23 @@ function anyCut(node: HTMLElement): boolean {
   );
 }
 
-/** Whether a row of Readout's segments cannot fit even at a pixel
- *  each. Its two steps drop the max and then the segments, which helps
- *  the segments only, so a name cut short never sets them off. A wide
- *  game face once cut Pierce by a pixel, and every bar went with it. */
+/** The narrowest a Readout segment draws before the max gives way. */
+const THIN_SEGMENT_PX = 4;
+
+/** Whether Readout's stat bars need more room. Its two steps drop the
+ *  max and then the segments, which helps the segments only, so a name
+ *  cut short never sets them off. A wide game face once cut Pierce by a
+ *  pixel, and every bar went with it. The first step comes when a
+ *  segment would draw under 4 px, and the second only when the bars
+ *  cannot fit at a pixel a segment. */
 function segmentsCut(node: HTMLElement): boolean {
-  return [...node.querySelectorAll<HTMLElement>('.pane-stats-segs[data-fit]')].some(
-    (el) => el.scrollWidth > el.clientWidth,
-  );
+  const bars = [...node.querySelectorAll<HTMLElement>('.pane-stats-segs[data-fit]')];
+  if (bars.some((el) => el.scrollWidth > el.clientWidth)) return true;
+  if (node.classList.contains('is-bare')) return false;
+  return bars.some((el) => {
+    const seg = el.firstElementChild;
+    return seg instanceof HTMLElement && seg.getBoundingClientRect().width < THIN_SEGMENT_PX;
+  });
 }
 
 /** The armor classes the packet carries, in the score sheet's order. */
