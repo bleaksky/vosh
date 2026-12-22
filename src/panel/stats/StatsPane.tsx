@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import type { StatsStyle } from '../../ipc/uiConfig';
 import { useGiveWay } from '../../lib/useGiveWay';
 import { useStatsStyle } from '../../stores/config/statsStyleStore';
@@ -427,6 +427,17 @@ function ShareSegments({ pct, tone }: { pct: number; tone: string }) {
   );
 }
 
+/** How many segments the longest stat bar has, past its max too. */
+function mostSegments(stats: Stats): number {
+  return Math.max(
+    1,
+    ...STAT_KEYS.map((k) => {
+      const s = stats.stats[k];
+      return s ? Math.max(0, s.max - 3) + s.over : 0;
+    }),
+  );
+}
+
 function Readout({ stats }: { stats: Stats }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const level = useGiveWay(ref, 2, useWidthKey(stats), segmentsCut);
@@ -434,8 +445,11 @@ function Readout({ stats }: { stats: Stats }) {
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
+  // Every stat bar shares the column count of the longest, so a
+  // segment is as wide in each row and a bar's length shows its room.
+  const most = { '--segs-most': mostSegments(stats) } as CSSProperties;
   return (
-    <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`}>
+    <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`} style={most}>
       <Rule>Attributes</Rule>
       <ul className="pane-stats-readout-list">
         {STAT_KEYS.map((k) => {

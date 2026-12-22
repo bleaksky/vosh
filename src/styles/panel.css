@@ -986,8 +986,9 @@ body.is-arranging-drag * {
 
 /* Readout. A terminal readout in the game face, each caption in caps
    with a dashed rule to the right edge. Each point of a stat is a
-   segment 7 px wide that narrows to 1 px as the pane does, the one you
-   trained 4 px taller. Bare drops the max and tight the segments. */
+   segment 7 px wide, the one you trained 4 px taller, and every stat's
+   segments narrow together to 1 px as the pane does. Bare drops the
+   max and tight the segments. */
 .pane-stats-readout {
   --readout-key-w: round(30px * var(--mud-scale), 1px);
   --readout-value-w: round(22px * var(--mud-scale), 1px);
@@ -1149,6 +1150,16 @@ body.is-arranging-drag * {
   border-radius: 1px;
   background: currentColor;
   opacity: 0.16;
+}
+
+/* Readout's stat bars share one grid, as many columns as the longest
+   bar has segments. Each column is 7 px and narrows evenly as the pane
+   does, so a segment is as wide in every row and a longer bar still
+   means more room to grow, as the mockup drew it. */
+.pane-stats-readout .pane-stats-segs:not(.is-share) {
+  display: grid;
+  grid-template-columns: repeat(var(--segs-most, 20), minmax(1px, 7px));
+  align-items: end;
 }
 
 .pane-stats-segs > i.is-lit {

@@ -105,6 +105,13 @@ describe('Readout', () => {
     expect(wis).toContain('▼2');
   });
 
+  it('gives every stat bar the column count of the longest, past its max too', () => {
+    // Str and Con reach 23, so 20 segments, and Con has 2 past its max.
+    expect(draw('readout')).toContain('style="--segs-most:22"');
+    const one = parseStats({ int: { cur: 12, perm: 12, max: 18 } }) as Stats;
+    expect(draw('readout', one)).toContain('style="--segs-most:15"');
+  });
+
   it('marks a maxed stat with a wasted point as raised by one, in every style', () => {
     const dex = parseStats({ dex: { cur: 25, perm: 25, max: 25, over: 1 } }) as Stats;
     expect(draw('readout', dex)).toMatch(/<span class="pane-stats-readout-move is-up">▲1<\/span>/);
