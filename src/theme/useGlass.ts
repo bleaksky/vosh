@@ -1,16 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { nativeSurfaceSetGlass } from '../ipc/nativeSurface';
 import { windowGlassBlurSet } from '../ipc/windows';
 import type { GlassLook } from '../ipc/glassLook';
 import { useGlassLook } from '../stores/config/glassLookStore';
 import { nativeSurfaceEnabled } from '../terminal/terminalRenderer';
+import { parseHex } from './color';
+import type { ShadeAsk } from './shadeImage';
+import { drawShadeOffThread } from './shadeOffThread';
 
 // What your desktop shows through and the shade across the main window,
 // from Settings, Theme, Glass and shade. The root carries data-glass,
 // data-shade and data-shade-covers with the shares each part keeps, which
 // styles/glass.css reads. The native renderer on a Mac draws the terminal
 // column's ground and its shade itself, and the window blurs what lies
-// behind it. Nothing here runs while both are off.
+// behind it. Where xterm draws the terminal, a worker draws the shade with
+// the native renderer's fade and grain (theme/shadeImage). Nothing here
+// runs while both are off.
 
 /** A box in CSS px from the window's top left: x, y, width, height. */
 export type Box = [number, number, number, number];
@@ -78,12 +83,165 @@ function useTerminalColumn(on: boolean): Box | null {
   return column;
 }
 
+/** The window's size in CSS px and its device pixel ratio. */
+interface Viewport {
+  w: number;
+  h: number;
+  dpr: number;
+}
+
+function readViewport(): Viewport {
+  return { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1 };
+}
+
+/** Keep the window's size and pixel ratio while `on`. Moving the window
+ *  to another display changes the ratio and sends a resize too. */
+function useViewport(on: boolean): Viewport {
+  const [viewport, setViewport] = useState(readViewport);
+  useEffect(() => {
+    if (!on) return;
+    const update = () => {
+      const next = readViewport();
+      setViewport((prev) =>
+        prev.w === next.w && prev.h === next.h && prev.dpr === next.dpr ? prev : next,
+      );
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [on]);
+  return viewport;
+}
+
+/** The theme's ground as the root holds it, watched while `on`. */
+function useRootGround(on: boolean): string {
+  const [ground, setGround] = useState('');
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    const read = () => setGround(root.style.getPropertyValue('--bg').trim());
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(root, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+    return () => watch.disconnect();
+  }, [on]);
+  return ground;
+}
+
+/** The most device pixels a drawn shade holds, a 5K display at twice. */
+const MOST_PIXELS = 5120 * 2880;
+
+/** What to draw for the shade in a window of `viewport`, over the ground
+ *  `ground`, or null for nothing: a shade that is off, a ground that is
+ *  not hex, or a box not laid out yet. It covers the terminal column
+ *  `column` or the whole window, at the window's device pixels, and a
+ *  window past MOST_PIXELS draws it at fewer. */
+export function shadeAsk(
+  look: GlassLook,
+  column: Box | null,
+  viewport: Viewport,
+  ground: string,
+): ShadeAsk | null {
+  if (look.shade === 'off') return null;
+  const color = parseHex(ground);
+  if (!color) return null;
+  const box = look.covers === 'terminal' ? column : [0, 0, viewport.w, viewport.h];
+  if (!box || box[2] < 1 || box[3] < 1) return null;
+  const [, , w, h] = box;
+  const dpr = Math.min(viewport.dpr, Math.sqrt(MOST_PIXELS / (w * h)));
+  return {
+    width: Math.max(1, Math.round(w * dpr)),
+    height: Math.max(1, Math.round(h * dpr)),
+    side: look.shade,
+    alpha: glassShares(look).shade,
+    ground: color,
+  };
+}
+
+/** The drawn shade on the root and what it shows, or null. */
+let drawn: { url: string; kind: string } | null = null;
+
+/** The side, strength and ground of a drawing. Its size is not part of
+ *  it, since a drawing of another size still shows the right shade. */
+function kindOf(ask: ShadeAsk): string {
+  return `${ask.side} ${ask.alpha} ${ask.ground.r},${ask.ground.g},${ask.ground.b}`;
+}
+
+function showDrawn(url: string, kind: string): void {
+  const root = document.documentElement;
+  root.style.setProperty('--shade-drawn', `url("${url}")`);
+  root.dataset.shadeDrawn = '';
+  if (drawn) URL.revokeObjectURL(drawn.url);
+  drawn = { url, kind };
+}
+
+function dropDrawn(): void {
+  if (!drawn) return;
+  const root = document.documentElement;
+  delete root.dataset.shadeDrawn;
+  root.style.removeProperty('--shade-drawn');
+  URL.revokeObjectURL(drawn.url);
+  drawn = null;
+}
+
+/** How long a size holds still before the shade is drawn for it. */
+const DRAW_WAIT_MS = 150;
+
+/** Draw the shade where xterm draws the terminal, since the page's
+ *  gradient comes out on Windows in a grid of dots. The gradient shows
+ *  until the drawing lands. A new side, strength or ground drops the
+ *  drawing at once, and a new size keeps it, stretched, until the next
+ *  one lands. */
+function useDrawnShade(look: GlassLook, column: Box | null): void {
+  const on = look.shade !== 'off' && !nativeSurfaceEnabled();
+  const viewport = useViewport(on);
+  const ground = useRootGround(on);
+  const alpha = glassShares(look).shade;
+  const covers = look.covers;
+  const side = look.shade;
+  const ask = useMemo(
+    () => (on ? shadeAsk(look, column, viewport, ground) : null),
+    // look stands for its side, covers and strength, which alpha carries.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [on, side, covers, alpha, column, viewport, ground],
+  );
+
+  useEffect(() => {
+    if (!ask || drawn?.kind !== kindOf(ask)) dropDrawn();
+    if (!ask) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      void drawShadeOffThread(ask).then(async (png) => {
+        if (stale || !png) return;
+        const url = URL.createObjectURL(png);
+        try {
+          // Decode it before it shows, so the shade never blinks out.
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+        } catch {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        if (stale) URL.revokeObjectURL(url);
+        else showDrawn(url, kindOf(ask));
+      });
+    }, DRAW_WAIT_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [ask]);
+
+  useEffect(() => dropDrawn, []);
+}
+
 const SHARE_VARS = ['--glass-term-a', '--glass-band-a', '--glass-title-a', '--glass-panel-a'];
 const SHADE_VARS = ['--shade-a', '--shade-pos', '--shade-size'];
 
 /** Mark the root with the glass and the shade, tell the native renderer,
  *  and put the blur behind the window. */
-export function useGlass(): void {
+function useGlass(): void {
   const look = useGlassLook();
   const glassOn = look.glass !== 'off';
   const shadeOn = look.shade !== 'off';
@@ -126,8 +284,17 @@ export function useGlass(): void {
     }
   }, [look, glassOn, shadeOn, column]);
 
+  useDrawnShade(look, column);
+
   const blur = glassOn ? look.blur : 0;
   useEffect(() => {
     void windowGlassBlurSet(blur).catch(() => {});
   }, [blur]);
+}
+
+/** useGlass in a part of its own, so a resize it measures redraws
+ *  nothing else of the window. */
+export function Glass(): null {
+  useGlass();
+  return null;
 }

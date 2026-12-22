@@ -81,7 +81,7 @@ import { useWindowNotices } from './useWindowNotices';
 import { useWindowFocus } from './useWindowFocus';
 import { GlowFilters } from '../theme/GlowFilters';
 import { useTextGlow } from '../theme/useTextGlow';
-import { useGlass } from '../theme/useGlass';
+import { Glass } from '../theme/useGlass';
 
 // Hide or show the panel. When focus sat on the title band's toggle or
 // inside the panel, the caret goes back to the command line: a hidden
@@ -428,9 +428,6 @@ function MainWindow() {
   // The glow around text and the scan lines from Settings, Theme.
   useTextGlow();
 
-  // What your desktop shows through and the shade, from Settings, Theme.
-  useGlass();
-
   // Keep the native surface under the page in step with this window.
   useNativeSurfaceBridge({
     session: selected,
@@ -564,163 +561,168 @@ function MainWindow() {
   // lost underlay pointer forwarding, and no dropped command history.
   // The panel keeps its panes mounted while hidden, too.
   return (
-    <AppShell
-      panelOpen={panelOpen}
-      panelWidth={panelWidth}
-      onPanelWidth={setPanelWidth}
-      onMouseUp={handleAppMouseUp}
-      sessionsWidth={sessionsSidebar.width}
-      onSessionsWidth={sessionsSidebar.setWidth}
-      sessions={sessionsShown ? sidebarColumn : null}
-      sessionsOverlay={sessionsSidebar.overlay ? sessionSidebar(true) : null}
-      sessionsToggle={
-        sessionsSidebar.toggleable ? (
-          <SessionsToggle
-            pressed={sessionsSidebar.pressed}
-            onToggle={sessionsSidebar.toggle}
-            sidebar={sidebarHolds}
-          />
-        ) : null
-      }
-      titleBand={
-        <TitleBand
-          connection={connection}
-          panelOpen={panelOpen}
-          onTogglePanel={() => togglePanelKeepingCaret(focusInput)}
-          onTogglePalette={() => (paletteOpen ? closePalette() : setPaletteOpen(true))}
-          onOpenSettings={() => runCommand('settings')}
-          arranging={arranging}
-          onArrange={() => {
-            if (arranging) void finishArranging();
-            else void enterArrangeMode();
-          }}
-          onMenuClosed={focusInput}
-          renameInRow={sessionsShown ? () => sidebar.current?.rename(getSelected()) : undefined}
-          listSessions={sessionsSidebar.folded}
-          onCloseSession={closing.closeSession}
-        />
-      }
-      snoop={
-        <SnoopSplit
-          session={selected}
-          fontFamily={renderFamily}
-          fontSize={fontSize}
-          lineHeight={TERMINAL_LINE_HEIGHTS[terminalLineHeight]}
-          themeTerminalColors={themeTerminalColors}
-          onCaret={focusInput}
-        />
-      }
-      terminal={
-        <>
-          {terminalAreaElement}
-          <GlowFilters />
-        </>
-      }
-      arrange={arranging ? <ArrangeCard sidebarFits={sessionsSidebar.fits} /> : null}
-      reader={<ScreenReaderFeed />}
-      input={inputElement}
-      statusStyle={statusStyle}
-      panelSide={panelSide}
-      statusLine={
-        <StatusLine
-          connected={connection.live}
-          character={connection.character ?? null}
-          showVitals={lineShowsVitals}
-          textColors={textColors}
-        />
-      }
-      panel={<PanelHost promptShow={promptShow} textSize={panelTextPx} textColors={textColors} />}
-    >
-      <ArrangeGhost />
-      <CornerNotices
-        reconnect={
-          <ReconnectNotice
-            session={selected}
-            onTryAgain={() => void connection.connect()}
-            onError={handleError}
+    <>
+      {/* What your desktop shows through and the shade, from Settings,
+          Theme. */}
+      <Glass />
+      <AppShell
+        panelOpen={panelOpen}
+        panelWidth={panelWidth}
+        onPanelWidth={setPanelWidth}
+        onMouseUp={handleAppMouseUp}
+        sessionsWidth={sessionsSidebar.width}
+        onSessionsWidth={sessionsSidebar.setWidth}
+        sessions={sessionsShown ? sidebarColumn : null}
+        sessionsOverlay={sessionsSidebar.overlay ? sessionSidebar(true) : null}
+        sessionsToggle={
+          sessionsSidebar.toggleable ? (
+            <SessionsToggle
+              pressed={sessionsSidebar.pressed}
+              onToggle={sessionsSidebar.toggle}
+              sidebar={sidebarHolds}
+            />
+          ) : null
+        }
+        titleBand={
+          <TitleBand
+            connection={connection}
+            panelOpen={panelOpen}
+            onTogglePanel={() => togglePanelKeepingCaret(focusInput)}
+            onTogglePalette={() => (paletteOpen ? closePalette() : setPaletteOpen(true))}
+            onOpenSettings={() => runCommand('settings')}
+            arranging={arranging}
+            onArrange={() => {
+              if (arranging) void finishArranging();
+              else void enterArrangeMode();
+            }}
+            onMenuClosed={focusInput}
+            renameInRow={sessionsShown ? () => sidebar.current?.rename(getSelected()) : undefined}
+            listSessions={sessionsSidebar.folded}
+            onCloseSession={closing.closeSession}
           />
         }
-        offer={<WritingOffer onOpen={openWriting} />}
-      />
-      <GetStarted
-        play={{
-          live: connected,
-          character: connection.character,
-          connect: () => void connection.connect(),
-        }}
-        covered={promptCard !== null}
-        host={promptCardHost}
-        cell={cellSize}
-        show={promptShow}
-        onShowMe={showMeHere}
-        focusInput={focusInput}
-      />
-      {terminalMenu && (
-        <TerminalMenu
-          x={terminalMenu.x}
-          y={terminalMenu.y}
-          session={selected}
-          termRef={termRef}
-          historyTermRef={historyTermRef}
-          inputRef={inputRef}
-          onOpenFind={openFind}
-          onCustomizePrompt={() => openPromptCard('design')}
-          writeKinds={writeKinds}
-          onWrite={(kind) => openWriting(kind)}
-          onClose={() => setTerminalMenu(null)}
+        snoop={
+          <SnoopSplit
+            session={selected}
+            fontFamily={renderFamily}
+            fontSize={fontSize}
+            lineHeight={TERMINAL_LINE_HEIGHTS[terminalLineHeight]}
+            themeTerminalColors={themeTerminalColors}
+            onCaret={focusInput}
+          />
+        }
+        terminal={
+          <>
+            {terminalAreaElement}
+            <GlowFilters />
+          </>
+        }
+        arrange={arranging ? <ArrangeCard sidebarFits={sessionsSidebar.fits} /> : null}
+        reader={<ScreenReaderFeed />}
+        input={inputElement}
+        statusStyle={statusStyle}
+        panelSide={panelSide}
+        statusLine={
+          <StatusLine
+            connected={connection.live}
+            character={connection.character ?? null}
+            showVitals={lineShowsVitals}
+            textColors={textColors}
+          />
+        }
+        panel={<PanelHost promptShow={promptShow} textSize={panelTextPx} textColors={textColors} />}
+      >
+        <ArrangeGhost />
+        <CornerNotices
+          reconnect={
+            <ReconnectNotice
+              session={selected}
+              onTryAgain={() => void connection.connect()}
+              onError={handleError}
+            />
+          }
+          offer={<WritingOffer onOpen={openWriting} />}
         />
-      )}
-      <CoachRing />
-      {promptCard && (
-        // A selection mounts the card again for the session it brings to
-        // the front, and the card it leaves puts that session's live
-        // prompt back as it goes. Turning from your prompt to your vitals
-        // text mounts it again too.
-        <PromptCard
-          key={`${selected}:${cardBinding.kind}`}
-          session={selected}
-          binding={cardBinding}
-          opening={promptCard}
-          onBand={setCardBand}
+        <GetStarted
+          play={{
+            live: connected,
+            character: connection.character,
+            connect: () => void connection.connect(),
+          }}
+          covered={promptCard !== null}
           host={promptCardHost}
+          cell={cellSize}
           show={promptShow}
-          cell={cellSize}
-          monoFamily={renderFamily}
-          themeTerminalColors={themeTerminalColors}
-          brightBold={brightBold}
-          renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
-          onPromptDone={() => markDone('prompt')}
-          onClose={closePromptCard}
+          onShowMe={showMeHere}
+          focusInput={focusInput}
         />
-      )}
-      {writingCard && (
-        // A selection mounts the card again for the session it brings to
-        // the front.
-        <WritingCard
-          key={selected}
-          session={selected}
-          request={writingCard}
-          host={promptCardHost}
-          cell={cellSize}
-          fontFamily={renderFamily}
-          fontSize={fontSize}
-          themeTerminalColors={themeTerminalColors}
-          brightBold={brightBold}
-          renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
-          onClose={closeWriting}
-        />
-      )}
-      {paletteOpen && <CommandPalette deps={paletteDeps()} onClose={closePalette} />}
-      {closing.asking && (
-        <ConfirmDialog
-          title={closing.asking.title}
-          body={closing.asking.body}
-          confirmLabel={closing.asking.confirm}
-          onConfirm={closing.asking.onConfirm}
-          onCancel={closing.cancel}
-        />
-      )}
-    </AppShell>
+        {terminalMenu && (
+          <TerminalMenu
+            x={terminalMenu.x}
+            y={terminalMenu.y}
+            session={selected}
+            termRef={termRef}
+            historyTermRef={historyTermRef}
+            inputRef={inputRef}
+            onOpenFind={openFind}
+            onCustomizePrompt={() => openPromptCard('design')}
+            writeKinds={writeKinds}
+            onWrite={(kind) => openWriting(kind)}
+            onClose={() => setTerminalMenu(null)}
+          />
+        )}
+        <CoachRing />
+        {promptCard && (
+          // A selection mounts the card again for the session it brings to
+          // the front, and the card it leaves puts that session's live
+          // prompt back as it goes. Turning from your prompt to your vitals
+          // text mounts it again too.
+          <PromptCard
+            key={`${selected}:${cardBinding.kind}`}
+            session={selected}
+            binding={cardBinding}
+            opening={promptCard}
+            onBand={setCardBand}
+            host={promptCardHost}
+            show={promptShow}
+            cell={cellSize}
+            monoFamily={renderFamily}
+            themeTerminalColors={themeTerminalColors}
+            brightBold={brightBold}
+            renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
+            onPromptDone={() => markDone('prompt')}
+            onClose={closePromptCard}
+          />
+        )}
+        {writingCard && (
+          // A selection mounts the card again for the session it brings to
+          // the front.
+          <WritingCard
+            key={selected}
+            session={selected}
+            request={writingCard}
+            host={promptCardHost}
+            cell={cellSize}
+            fontFamily={renderFamily}
+            fontSize={fontSize}
+            themeTerminalColors={themeTerminalColors}
+            brightBold={brightBold}
+            renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
+            onClose={closeWriting}
+          />
+        )}
+        {paletteOpen && <CommandPalette deps={paletteDeps()} onClose={closePalette} />}
+        {closing.asking && (
+          <ConfirmDialog
+            title={closing.asking.title}
+            body={closing.asking.body}
+            confirmLabel={closing.asking.confirm}
+            onConfirm={closing.asking.onConfirm}
+            onCancel={closing.cancel}
+          />
+        )}
+      </AppShell>
+    </>
   );
 }
 

@@ -85,6 +85,24 @@
   background-color: var(--bg);
 }
 
+/* xterm's scroll box and screen paint the theme's ground of their own
+   (styles/terminal.css), so they go clear too, and the column's ground
+   and its shade show under the text. */
+:root:is([data-glass], [data-shade]):not([data-underlay])
+  .terminal-pane
+  .xterm
+  :is(.xterm-viewport, .xterm-screen) {
+  background-color: transparent;
+}
+
+/* The history pane lies over the live pane while the split is open, and
+   its ground no longer hides the live rows under it, so the live pane
+   draws nothing there. terminalArea keeps --split-history-h on the
+   terminal area at the history pane's height. */
+:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-area-split .terminal-pane-live {
+  clip-path: inset(var(--split-history-h, 0px) 0 0 0);
+}
+
 /* The shade, the ground made darker, not black, so it keeps the theme's
    tint, the way the native renderer mixes it. It lies on the window, so
    each ground it covers draws its own part of one gradient. The stops
@@ -141,6 +159,14 @@
     color-mix(in srgb, var(--shade-color) 96%, transparent) 92.75%,
     var(--shade-color) 100%
   );
+}
+
+/* Where xterm draws the terminal, useGlass draws the shade itself with the
+   fade and grain of the native renderer, since a gradient comes out on
+   Windows in a grid of dots. The drawing takes the gradient's place once
+   it lands. */
+:root[data-shade][data-shade-drawn] .shell {
+  --shade-image: var(--shade-drawn);
 }
 
 :root[data-shade-covers='window'] .shell-slot-panel,

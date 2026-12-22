@@ -149,6 +149,11 @@ export function terminalArea({
             className={`terminal-pane terminal-pane-history${historyReady ? '' : ' terminal-pane-history-priming'}${splitOpen ? '' : ' terminal-pane-history-kept'}`}
             handleLabel="resize scrollback split"
             snapPx={() => termRef.current?.cellHeight() ?? 0}
+            // Glass and a shade clear the history pane's ground, and the
+            // live pane draws nothing under it (styles/glass.css).
+            onSizeChange={(px) =>
+              terminalAreaRef.current?.style.setProperty('--split-history-h', `${px}px`)
+            }
           >
             <Terminal
               key={selected}
