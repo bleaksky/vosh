@@ -2881,7 +2881,13 @@ LK2, the link through Cloudflare.
 
 Help tells how to turn it on, what you see when Vosh comes back, and that the game gets no window size on this link.
 
-You checked LK2 in the dev window through Cloudflare on December 21 after the fix for the empty row, and on your word that day it went into main. The change to the proxy that passes the GA on waits for you. Windows and Linux were not run.
+You checked LK2 in the dev window through Cloudflare on December 21 after the fix for the empty row, and on your word that day it went into main. You made the change to the proxy that passes the GA on that day. Windows and Linux were not run. LK1 and LK2 ship in 0.99.8 with AG1 and GS1. Both Mac builds of the first cut failed to link, since an `@available` check in `glass_blur.m` called a helper of the compiler that Rust does not link when the build targets macOS 10.13, and a dev build targets the running macOS. A check through NSProcessInfo took its place, and on your word the tag moved to that fix.
+
+Two fixes to the prompt editor, from your report on 0.99.8 that day.
+
+- A delete stopped the card with an error. The editor kept its selection apart from the design the card shows, and the design can get shorter with no new selection, as when an edit brings no parts back and the card describes the design again. The copy field then read a unit past the end. The editor now keeps its selection inside the design, and copying and widening to whole groups take only the units there are.
+- The list of values that % opens is at least 280 px wide and opened at the caret, so near the right edge the card cut it off. It now has its own width wherever it opens, and near the right edge it opens to the left.
+- Tests cover a selection on a design that gets shorter under it, copying and widening past the end, and the list near the right edge. Each failed before its fix.
 
 ## Part 5. Decisions for you
 
