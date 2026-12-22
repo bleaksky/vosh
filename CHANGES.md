@@ -2,6 +2,15 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.10, December 22, 2026
+
+Glass and the shade on Windows and Linux.
+
+### Fixed
+
+- On Windows and Linux, your desktop shows through the terminal as you set it under Glass and shade, and the shade covers the terminal too.
+- The shade fades smoothly on Windows, with no grid of dots.
+
 ## 0.99.9, December 21, 2026
 
 Two fixes to the prompt editor.

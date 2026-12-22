@@ -2860,7 +2860,7 @@ On December 22 you checked GS1 on Windows. The terminal showed neither your desk
 - `useGlass` runs in a `Glass` part of its own, so the sizes it measures redraw nothing else of the main window.
 - A render in Chromium with real xterm panes, the real sheets and your ground showed the desktop through the terminal and the panel, no live rows under the split, the fade within a tenth of a step of the shader's, and no grid of dots. Windows was not run, so the Acrylic blur and the look on your display wait for your check. The Mac's native renderer is not touched.
 
-Built on fix/glass-xterm, it waits for your check on Windows.
+Built on fix/glass-xterm, it went into main on your word that day and ships in 0.99.10. Your check of it on Windows waits.
 
 #### December 21. LK1 and LK2, a dead link found in 20 seconds and a link through Cloudflare
 
