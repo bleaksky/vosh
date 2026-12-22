@@ -144,6 +144,7 @@ export function PromptChips({
   const fieldRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const queryRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [query, setQueryState] = useState<string | null>(null);
   // What you typed after %, as of the last key, which keys that come
@@ -460,7 +461,11 @@ export function PromptChips({
     if (q && box) {
       const r = q.getBoundingClientRect();
       const o = box.getBoundingClientRect();
-      setMenuAt({ left: Math.max(0, r.left - o.left), top: r.bottom - o.top + 4 });
+      // Near the right edge the list opens to the left, so the card does
+      // not cut it off.
+      const wide = menuRef.current?.offsetWidth ?? 0;
+      const left = Math.max(0, Math.min(r.left - o.left, o.width - wide));
+      setMenuAt({ left, top: r.bottom - o.top + 4 });
     } else {
       setMenuAt(null);
     }
@@ -738,6 +743,7 @@ export function PromptChips({
         />
         {query !== null && (
           <div
+            ref={menuRef}
             className="pc-chips-menu"
             role="listbox"
             aria-label="Values"

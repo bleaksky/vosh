@@ -5,6 +5,7 @@ import type { PromptPiece } from '../ipc/promptDesign';
 import type { BandEnv } from '../terminal/bandCells';
 import { FakeDocument, FakeElement, findAll } from '../test/fakeDom';
 import { unitsOf, type ChipSelection, type Plan } from './chipEdit';
+import { NOWHERE, type Pointing } from './promptPieces';
 import type { ChipModel } from './useChipEditor';
 
 // The prompt card's editor: values draw as chips that read their names,
@@ -19,6 +20,7 @@ const doc = new FakeDocument();
 const listening: { type: string; fn: (e?: unknown) => void; capture: boolean }[] = [];
 let createRoot: typeof import('react-dom/client').createRoot;
 let PromptChips: typeof import('./PromptChips').PromptChips;
+let useChipEditor: typeof import('./useChipEditor').useChipEditor;
 
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -47,6 +49,7 @@ beforeAll(async () => {
   });
   ({ createRoot } = await import('react-dom/client'));
   ({ PromptChips } = await import('./PromptChips'));
+  ({ useChipEditor } = await import('./useChipEditor'));
 });
 
 type Handler = (e?: unknown) => void;
@@ -226,6 +229,81 @@ describe('the prompt editor', () => {
       op: 'batch',
       ops: [{ op: 'insert_field', field: 'tick' }],
     });
+  });
+
+  it('opens the list of values to the left near the right edge, inside the card', async () => {
+    const proto = FakeElement.prototype as unknown as Record<string, unknown>;
+    const rect = proto.getBoundingClientRect;
+    const cls = (el: FakeElement) => el.getAttribute('class') ?? '';
+    proto.getBoundingClientRect = function (this: FakeElement) {
+      return cls(this).includes('pc-chips-query')
+        ? { left: 470, top: 20, right: 480, bottom: 46, width: 10 }
+        : { left: 0, top: 0, right: 528, bottom: 120, width: 528 };
+    };
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: FakeElement) {
+        return cls(this).includes('pc-chips-menu') ? 300 : 0;
+      },
+    });
+    Object.defineProperty(proto, 'parentElement', {
+      configurable: true,
+      get(this: FakeElement) {
+        return this.parentNode;
+      },
+    });
+    try {
+      const { host, type, keys } = await mount();
+      // The caret, and with it what you type after %, shows while the
+      // field has the focus.
+      await act(async () => on(keys()).onFocus());
+      await type('%');
+      const menu = findAll(host, (el) => el.getAttribute('role') === 'listbox')[0];
+      expect(menu.style.left).toBe('228px');
+      expect(menu.style.top).toBe('50px');
+    } finally {
+      proto.getBoundingClientRect = rect;
+      delete proto.offsetWidth;
+      delete proto.parentElement;
+    }
+  });
+
+  it('keeps the selection inside a design that gets shorter under it', async () => {
+    const host = doc.createElement('div');
+    const root = createRoot(host as unknown as Element);
+    let shrink = () => {};
+    let select: (sel: ChipSelection) => void = () => {};
+    const seen: (ChipSelection | null)[] = [];
+    function Card() {
+      const [pieces, setPieces] = useState<PromptPiece[]>(PIECES);
+      const [pointing, setPointing] = useState<Pointing>(NOWHERE);
+      const chips = useChipEditor(pieces, pointing, setPointing, () => Promise.resolve(null));
+      shrink = () => setPieces(PIECES.slice(0, 2));
+      select = chips.select;
+      seen.push(chips.sel);
+      return (
+        <PromptChips
+          pieces={pieces}
+          units={chips.units}
+          sel={chips.sel}
+          env={env}
+          state={STATE}
+          onSelect={chips.select}
+          run={chips.run}
+          onUndo={() => {}}
+        />
+      );
+    }
+    await act(async () => root.render(<Card />));
+    cleanups.push(async () => act(async () => root.unmount()));
+    const n = unitsOf(PIECES).length;
+    await act(async () => select({ anchor: n - 2, focus: n }));
+    expect(seen[seen.length - 1]).toEqual({ anchor: n - 2, focus: n });
+    // The design loses its group with no new selection, as when an edit
+    // brings no parts back and the card describes the design again.
+    await act(async () => shrink());
+    const short = unitsOf(PIECES.slice(0, 2)).length;
+    expect(seen[seen.length - 1]).toEqual({ anchor: short, focus: short });
   });
 
   it('keeps % as text when a space follows it', async () => {

@@ -3,12 +3,16 @@
 // is open. A selection made in the editor picks the part the card shows
 // the settings of, and a part picked anywhere else, as on your prompt,
 // moves the selection to it. Edits queue, and each is planned on the
-// design the last one made, so typing fast loses no character.
+// design the last one made, so typing fast loses no character. The
+// selection stays inside the design the card shows, since that design
+// can change without a new selection, as when the edit it came from
+// brings no parts back.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PromptDescribed, PromptEditOp, PromptPiece } from '../ipc/promptDesign';
 import {
   caretAt,
+  clampSelection,
   landed,
   pointingOf,
   selectionOf,
@@ -48,6 +52,15 @@ export function useChipEditor(
   if (busy.current === 0) latest.current = { pieces, units };
   const selRef = useRef(sel);
   selRef.current = sel;
+  // The same selection while it fits, so what follows it does not run
+  // again for nothing.
+  const kept = useMemo(
+    () =>
+      sel && (sel.anchor > units.length || sel.focus > units.length)
+        ? clampSelection(sel, units.length)
+        : sel,
+    [sel, units.length],
+  );
 
   const select = (
     next: ChipSelection | null,
@@ -74,7 +87,7 @@ export function useChipEditor(
         const now = latest.current;
         const plan = make({
           ...now,
-          sel: selRef.current ?? caretAt(now.units.length),
+          sel: clampSelection(selRef.current ?? caretAt(now.units.length), now.units.length),
         });
         if (!plan) return;
         const data = await edit(plan.ops);
@@ -89,5 +102,5 @@ export function useChipEditor(
       });
   };
 
-  return { units, sel, select, run };
+  return { units, sel: kept, select, run };
 }
