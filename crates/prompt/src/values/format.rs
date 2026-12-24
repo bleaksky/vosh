@@ -335,6 +335,20 @@ pub fn tank_bar_cells(pct: i64) -> [bool; 12] {
     cells
 }
 
+/// The game's `%P` bar as plain text, for a script that leaves the colors
+/// of the game out.
+pub(crate) fn tank_bar(pct: i64) -> String {
+    let mut out = String::from("[");
+    for (i, full) in tank_bar_cells(pct).into_iter().enumerate() {
+        if i != 0 && i % 3 == 0 {
+            out.push('|');
+        }
+        out.push(if full { '=' } else { '-' });
+    }
+    out.push(']');
+    out
+}
+
 impl Value {
     /// A number as a prompt value writes it, whole or with a decimal
     /// point. None when the text is no number.

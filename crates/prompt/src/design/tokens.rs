@@ -89,9 +89,10 @@ pub enum Scale {
 
 /// The line an underline draws. One kind holds at a time, so turning one
 /// on replaces another.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum UnderlineStyle {
     /// One straight line, SGR 4.
+    #[default]
     Single,
     /// Two straight lines, SGR 4:2.
     Double,
@@ -215,6 +216,8 @@ pub enum BarStyle {
     Ticks,
     /// One short dash to a cell with a gap, as the Dashes vitals draw.
     Dashes,
+    /// `▰` and `▱`. Only a script asks for it.
+    Slats,
 }
 
 impl BarStyle {
@@ -244,6 +247,7 @@ impl BarStyle {
             BarStyle::Classic => "classic",
             BarStyle::Ticks => "ticks",
             BarStyle::Dashes => "dashes",
+            BarStyle::Slats => "slats",
         }
     }
 
@@ -263,6 +267,7 @@ impl BarStyle {
             BarStyle::Braille => ("⣿", "⣀"),
             BarStyle::BrailleThin => ("⠿", "⠤"),
             BarStyle::Line | BarStyle::Classic => ("━", "─"),
+            BarStyle::Slats => ("▰", "▱"),
             BarStyle::Smooth | BarStyle::Inset | BarStyle::Ticks | BarStyle::Dashes => return None,
         })
     }

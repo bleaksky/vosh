@@ -20,8 +20,10 @@
 // Bar widths are capped at 80, so the float math is exact.
 #![allow(clippy::cast_precision_loss)]
 
+mod script;
 mod sgr;
 
+pub use script::{render_script, render_script_reading};
 pub use sgr::{Color, SgrState};
 
 use serde::Serialize;
@@ -504,6 +506,12 @@ fn draw(
         }
         w.end_span();
     }
+    finish(w)
+}
+
+/// What a writer wrote, ended with a reset, and whether each row reads a
+/// field the caller asked about.
+fn finish(mut w: Writer) -> (Rendered, Vec<bool>) {
     w.settle_push();
 
     let mut ansi = w.out;
@@ -644,7 +652,7 @@ fn write_value(
             if past.is_empty() {
                 past.extend(v.fraction());
             }
-            write_spark(w, &past, cells);
+            write_spark(w, &past, cells, None);
         }
         Resolved::Value(v) => {
             if !write_formatted(w, &v, &value.format, values, &values.label(field)) {
@@ -683,7 +691,8 @@ fn write_formatted(
             if !value.has_bar() {
                 return false;
             }
-            write_bar(w, value, usize::from(*width), color, *style, values);
+            let fill = bar_fill(value, color, values);
+            write_bar(w, value, usize::from(*width), &fill, *style);
         }
         (Format::Game, Value::TankHp(pct)) => write_tank_bar(w, *pct),
         (Format::Game, Value::Level { word, level }) => {
@@ -745,18 +754,10 @@ const TRACK: &str = "4;58:5:8";
 /// The left eighths of a cell, one to seven, for Smooth's last cell.
 const EIGHTHS: [&str; 8] = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
 
-fn write_bar(
-    w: &mut Writer,
-    value: &Value,
-    width: usize,
-    color: &BarColor,
-    style: BarStyle,
-    values: &dyn Values,
-) {
-    let before = w.state;
-    let fraction = value.fraction();
-    let fill = match color {
-        BarColor::Auto => how_full(fraction.unwrap_or(0.0)).params(false),
+/// The codes the full cells of a bar draw in.
+fn bar_fill(value: &Value, color: &BarColor, values: &dyn Values) -> String {
+    match color {
+        BarColor::Auto => how_full(value.fraction().unwrap_or(0.0)).params(false),
         BarColor::Game => value
             .game_percent()
             .map_or(Band::Plain, p_band)
@@ -765,35 +766,40 @@ fn write_bar(
         BarColor::Color(spec) => {
             color_params(spec, Layer::Fg, values).unwrap_or_else(|| Color::Ansi(2).params(false))
         }
-    };
+    }
+}
+
+fn write_bar(w: &mut Writer, value: &Value, width: usize, fill: &str, style: BarStyle) {
+    let before = w.state;
+    let fraction = value.fraction();
     match style {
-        BarStyle::Smooth => write_smooth(w, fraction, width, &fill),
+        BarStyle::Smooth => write_smooth(w, fraction, width, fill),
         BarStyle::Ticks => write_marks(
             w,
             &crate::marks::tick_cells(fraction.unwrap_or(0.0), width),
-            &fill,
+            fill,
         ),
         BarStyle::Dashes => write_marks(
             w,
             &crate::marks::dash_cells(fraction.unwrap_or(0.0), width),
-            &fill,
+            fill,
         ),
-        BarStyle::Inset => write_inset(w, value, fraction, width, &fill),
+        BarStyle::Inset => write_inset(w, value, fraction, width, fill),
         BarStyle::Classic => {
             // The percent takes four cells, so the line holds still as
             // the value drops from 100 to 9.
             let pct = fraction.map_or(0, |f| (f * 100.0).round() as i64);
-            w.sgr(&fill);
+            w.sgr(fill);
             w.text(&format!("{:>4} ", format!("{pct}%")), false);
             w.restore(before);
-            write_pair(w, fraction, width, &fill, ("━", "─"));
+            write_pair(w, fraction, width, fill, ("━", "─"));
             if let Some((text, _)) = bar_numbers(value) {
                 w.dim(&format!(" {text}"));
             }
         }
         glyphs => {
             let pair = glyphs.pair().unwrap_or(("█", "░"));
-            write_pair(w, fraction, width, &fill, pair);
+            write_pair(w, fraction, width, fill, pair);
         }
     }
     w.restore(before);
@@ -828,7 +834,8 @@ const SPARK_STEPS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇',
 /// A spark `cells` wide of `past`, oldest first, each cell its height by
 /// how full and its color by how full, as an Auto bar. A past shorter
 /// than the spark starts with dim low cells, so the spark holds its width.
-fn write_spark(w: &mut Writer, past: &[f64], cells: usize) {
+/// `fill` is one color for the whole of it.
+fn write_spark(w: &mut Writer, past: &[f64], cells: usize, fill: Option<&str>) {
     let before = w.state;
     let start = past.len().saturating_sub(cells);
     let pad = cells - (past.len() - start);
@@ -842,7 +849,8 @@ fn write_spark(w: &mut Writer, past: &[f64], cells: usize) {
         .map(|&f| {
             let f = f.clamp(0.0, 1.0);
             let step = ((f * 7.0).round() as usize).min(7);
-            (SPARK_STEPS[step], how_full(f).params(false))
+            let color = fill.map_or_else(|| how_full(f).params(false), str::to_string);
+            (SPARK_STEPS[step], color)
         })
         .collect();
     for run in shown.chunk_by(|a, b| a.1 == b.1) {
