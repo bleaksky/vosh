@@ -14,7 +14,14 @@ import {
 import { errorText } from '../lib/text';
 import { pushToast } from '../stores/toasts';
 import type { CardBinding } from './cardBinding';
-import { editedTable, movedBackTable, takeBackOnto, undoEntry, type UndoEntry } from './cardRules';
+import {
+  editedTable,
+  movedBackTable,
+  takeBackOnto,
+  undoEntry,
+  withoutOldScript,
+  type UndoEntry,
+} from './cardRules';
 import { caretAfter, moveBack, moveOp, type MoveMade, type Pointing } from './promptPieces';
 
 const UNDO_DEPTH = 50;
@@ -60,9 +67,10 @@ export function useDesignEdits(
     moves.current = [];
   }, []);
 
-  const save = (next: PromptConfig, keepUndo = true, asIs = false) => {
+  const save = (changed: PromptConfig, keepUndo = true, asIs = false) => {
     const before = latest.current;
     if (!before) return;
+    const next = withoutOldScript(before, changed);
     const at = opens.current;
     // Command Z takes back only what this change made.
     const entry = keepUndo ? undoEntry(before, next) : null;

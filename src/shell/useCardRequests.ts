@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { promptCodeReaderSet, subscribePromptCardOpen } from '../ipc/prompt';
 import { promptPreviewSet } from '../ipc/promptDesign';
@@ -21,6 +21,8 @@ interface CardRequestsArgs {
   focusInput: () => void;
   shownPanes: string[];
   panelLoaded: boolean;
+  /** Vosh reads a prompt in the selected session's profile. */
+  readsPrompt: boolean;
 }
 
 // The prompt card and the writing card the main window opens over your
@@ -31,10 +33,17 @@ export function useCardRequests({
   focusInput,
   shownPanes,
   panelLoaded,
+  readsPrompt,
 }: CardRequestsArgs) {
   // The prompt card (Edit the prompt…), open over your prompt, and the
   // view it opens on, or `point` to open on pointing at your game's line.
   const [promptCard, setPromptCard] = useState<CardRequest | null>(null);
+  // Your prompt opens in blocks once Vosh reads it. The older card takes
+  // you through the steps before that, your design as text and your
+  // vitals text, and hands over when it comes to rest on your prompt.
+  const [inBlocks, setInBlocks] = useState(false);
+  const readsPromptRef = useRef(readsPrompt);
+  readsPromptRef.current = readsPrompt;
   // What the card edits: your prompt, or your vitals text.
   const [cardBinding, setCardBinding] = useState<CardBinding>(PROMPT_BINDING);
   // The writing card, open over the terminal on a kind of text, or on
@@ -46,6 +55,7 @@ export function useCardRequests({
     (view: CardRequestView, binding: CardBinding = PROMPT_BINDING) => {
       setWritingCard(null);
       setCardBinding(binding);
+      setInBlocks(view === 'design' && binding.kind === 'prompt' && readsPromptRef.current);
       setPromptCard((prev) => nextCardRequest(prev, view));
     },
     [],
@@ -128,6 +138,8 @@ export function useCardRequests({
 
   return {
     promptCard,
+    inBlocks,
+    setInBlocks,
     cardBinding,
     writingCard,
     openPromptCard,

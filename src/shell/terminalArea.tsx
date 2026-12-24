@@ -1,4 +1,11 @@
-import type { Dispatch, MouseEvent, MutableRefObject, RefObject, SetStateAction } from 'react';
+import type {
+  Dispatch,
+  MouseEvent,
+  MutableRefObject,
+  ReactNode,
+  RefObject,
+  SetStateAction,
+} from 'react';
 import { TERMINAL_LINE_HEIGHTS } from '../ipc/uiConfig';
 import { PromptDock } from '../prompt/PromptDock';
 import type { CellSize } from '../prompt/pinnedDock';
@@ -51,6 +58,8 @@ type TerminalAreaArgs = Pick<
     promptLifted: boolean;
     dockLent: number;
     dockShows: boolean;
+    /** The Blocks editor over the terminal while it is open. */
+    promptEditor: ReactNode;
   };
 
 // The main window's terminal slot: the find bars, the scroll depth chip,
@@ -93,6 +102,7 @@ export function terminalArea({
   promptShow,
   cellSize,
   brightBold,
+  promptEditor,
 }: TerminalAreaArgs) {
   return (
     <div
@@ -220,6 +230,7 @@ export function terminalArea({
           blinkText={blinkText}
         />
       )}
+      {promptEditor}
     </div>
   );
 }

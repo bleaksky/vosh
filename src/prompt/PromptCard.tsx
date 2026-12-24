@@ -158,6 +158,9 @@ interface PromptCardProps {
   /** Done on your prompt's card, before it closes. Get started counts
    *  it as Customize your prompt. */
   onPromptDone?: () => void;
+  /** The card came to rest on your prompt, which the Blocks editor takes
+   *  from there. */
+  onRest?: () => void;
   onClose: () => void;
 }
 
@@ -174,6 +177,7 @@ export function PromptCard({
   opening,
   onBand,
   onPromptDone,
+  onRest,
   onClose,
 }: PromptCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -326,6 +330,11 @@ export function PromptCard({
     onBand?.(marksOnPrompt && (show?.show ?? 'text') === 'text');
   }, [marksOnPrompt, show?.show, onBand]);
   useEffect(() => () => onBand?.(false), [onBand]);
+
+  const rests = step === 'rest' && view === 'design' && !vitals;
+  useEffect(() => {
+    if (rests) onRest?.();
+  }, [rests, onRest]);
 
   // The text view needs a design to work on.
   useEffect(() => {

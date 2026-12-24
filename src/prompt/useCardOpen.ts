@@ -47,6 +47,24 @@ interface CardOpen {
   setRefresh: Setter<number>;
 }
 
+/** Who a session plays, the profile it plays in, and whether the game is
+ *  one Vosh knows. */
+export async function sessionPlayer(
+  session: number,
+): Promise<{ who: SessionIdentity | null; profile: string; known: boolean }> {
+  const [who, list] = await Promise.all([
+    sessionIdentityGet(session).catch(() => null),
+    profilesList().catch(() => null),
+  ]);
+  // The profile the session's row names, which the app may not have made
+  // active yet when you just selected the session.
+  const played = getSessions().find((row) => row.id === session)?.profile;
+  const profile = played ?? list?.active ?? who?.profile ?? 'default';
+  const entry = list?.profiles.find((p) => p.name === profile);
+  const host = who?.host ?? entry?.auto_match?.host ?? '';
+  return { who, profile, known: knownWorld(host) !== undefined };
+}
+
 /** Open the card, and open it again from its first step each time
  *  another profile becomes active. */
 export function useCardOpen({
@@ -89,25 +107,13 @@ export function useCardOpen({
         setMoreAt(null);
         setConfirmForget(false);
       }
-      void Promise.all([
-        binding.open(session),
-        promptStateGet(session),
-        sessionIdentityGet(session).catch(() => null),
-        profilesList().catch(() => null),
-      ])
-        .then(([opened, now, who, list]) => {
+      void Promise.all([binding.open(session), promptStateGet(session), sessionPlayer(session)])
+        .then(([opened, now, { who, profile, known }]) => {
           if (!alive || at !== opens.current) return;
-          // The profile the session's row names, which the app may not
-          // have made active yet when you just selected the session.
-          const played = getSessions().find((row) => row.id === session)?.profile;
-          const name = played ?? list?.active ?? who?.profile ?? 'default';
-          const entry = list?.profiles.find((p) => p.name === name);
-          const host = who?.host ?? entry?.auto_match?.host ?? '';
-          const known = knownWorld(host) !== undefined;
           take(opened);
           setState(now);
           setIdentity(who);
-          setActive(name);
+          setActive(profile);
           setKnownHost(known);
           // A vitals text reads no prompt, so it rests at once.
           setStep(

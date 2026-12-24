@@ -789,6 +789,15 @@ export function editedTable(
   return withDesign(now ?? start, template);
 }
 
+/** The table without the script it holds, once the design in the older
+ *  codes changes, since Vosh draws the script where there is one. Taking
+ *  the change back brings its script with it. */
+export function withoutOldScript(before: PromptConfig, next: PromptConfig): PromptConfig {
+  if (next.template === before.template || next.script !== before.script) return next;
+  const { script: _, ...rest } = next;
+  return rest;
+}
+
 /** The table once move `back` is taken back, on the table as it stands
  *  `now` for the same reason. */
 export function movedBackTable(
@@ -801,7 +810,9 @@ export function movedBackTable(
 
 /** What Command Z puts back: the fields one change of yours made, as
  *  they were before it. */
-export type UndoEntry = Partial<Pick<PromptConfig, 'template' | 'draw' | 'capture' | 'mirror'>>;
+export type UndoEntry = Partial<
+  Pick<PromptConfig, 'template' | 'script' | 'draw' | 'capture' | 'mirror'>
+>;
 
 /** The entry that takes back the change from `before` to `next`, or null
  *  when it changed none of the design, whether it follows the game, the
@@ -811,6 +822,7 @@ export type UndoEntry = Partial<Pick<PromptConfig, 'template' | 'draw' | 'captur
 export function undoEntry(before: PromptConfig, next: PromptConfig): UndoEntry | null {
   const entry: UndoEntry = {};
   if (before.template !== next.template) entry.template = before.template;
+  if (before.script !== undefined && before.script !== next.script) entry.script = before.script;
   if (before.mirror !== next.mirror) entry.mirror = before.mirror;
   if (before.draw !== next.draw) entry.draw = before.draw;
   if (JSON.stringify(before.capture) !== JSON.stringify(next.capture)) {

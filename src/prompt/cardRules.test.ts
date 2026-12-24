@@ -39,6 +39,7 @@ import {
   takeBackOnto,
   undoEntry,
   type CardStep,
+  withoutOldScript,
 } from './cardRules';
 import { moveBack, type MoveMade } from './promptPieces';
 import { promptShowLock } from './showState';
@@ -874,6 +875,21 @@ describe('Command Z', () => {
 
   it('keeps nothing for a change that changed nothing', () => {
     expect(undoEntry(table, { ...table })).toBeNull();
+  });
+
+  // The script beside a design in the older codes.
+  const now: PromptConfig = { ...table, template: '%hp', script: '{hp}' };
+
+  it('drops the script once the design in the older codes changes, and only then', () => {
+    const changed = withoutOldScript(now, { ...now, template: '%hp %mana' });
+    expect('script' in changed).toBe(false);
+    expect(changed.template).toBe('%hp %mana');
+    expect(withoutOldScript(now, { ...now, draw: false })).toEqual({ ...now, draw: false });
+  });
+
+  it('brings the script back when you take that change back', () => {
+    const changed = withoutOldScript(now, { ...now, template: '%hp %mana' });
+    expect(withoutOldScript(changed, now)).toBe(now);
   });
 });
 
