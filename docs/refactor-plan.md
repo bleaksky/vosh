@@ -2898,6 +2898,28 @@ Two fixes to the prompt editor, from your report on 0.99.8 that day.
 - The list of values that % opens is at least 280 px wide and opened at the caret, so near the right edge the card cut it off. It now has its own width wherever it opens, and near the right edge it opens to the left.
 - Tests cover a selection on a design that gets shorter under it, copying and widening past the end, and the list near the right edge. Each failed before its fix.
 
+#### December 24. PE1 to PE5, a prompt editor in blocks with a script under it
+
+You asked on December 24 to review the prompt editor again and to think of it as a restructure, since it was hard to use and still looked wrong in places. You asked for tests with else, and, or and xor, for "has a value", for the colors of the game to come off, and for functions of your own, with a new script language if it needs one. From three mockups you chose Blocks, as long as the script works too, and said to build it exactly as drawn. A second mockup added the controls the first one left out, and you liked the additions that day. The two mockups are the spec, and any difference needs a new mockup first.
+
+- PE1. The script in the prompt engine. Saved designs convert, and the profile keeps the old one.
+- PE2. The Blocks editor.
+- PE3. The Script view, with completion and clear error messages.
+- PE4. The menu of the editor, the first steps and your vitals text. The old editor goes away here, after you see what gets deleted.
+- PE5. The Help pages.
+
+Each one waits for your check before the next starts.
+
+PE1, the script, built that day on feat/prompt-editor.
+
+- `crates/prompt/src/script.rs` and its folder hold the language. Text is text, a value goes in braces, and the words after it say how it looks, such as `{hp bar 10 ticks red}`. `{if}`, `{else if}`, `{else}` and `{end}` take tests with and, or, xor, not, is, has, `<` and `>`. `{maxhp - hp}` works out a number, `{target or "nobody"}` gives a word for no value, and `part` and `rule` lines name functions and tests of your own.
+- A color stays on its own piece. Your color wins over the one the game gives, and `game-color` keeps the game's. In the old codes a color ran on until the next code, through conditions too.
+- A script that does not read gives one problem with its place and what to do, such as `Vosh has no value named opponet. Did you mean opponent?`.
+- `convert.rs` turns a design in the old codes into a script. A test draws the designs Vosh ships, odd ones and designs made at random with both engines, and compares every cell in some forty states of the game. 4,000 random designs drew the same, and so did the nine designs saved on your Mac.
+- Two things draw another way. The bold of the game's yellow stops at the value it colors, where it ran on through the rest of the row. A percent sign goes with its number, so it is gray beside a hidden one and gone with none. Without a max, `850/` with nothing after the slash reads `850`, and a color or a percent by a value with no share draws nothing, where the code printed as written.
+- The script takes words the mockup does not show, so every old design converts exactly. Among them are `by-game`, `by-fullness hp`, `numbers` for the text on an Inset bar, `rounded` and `no-sign`.
+- `[prompt] script` in the profile holds the script beside `template`, which older builds draw. The engine compiles the design once for each table, so a draw of your own design takes 13 microseconds in place of 17. Nothing writes the key yet. PE2 turns the conversion on, and keeps the script that `#prompt default` puts down among the earlier designs.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
