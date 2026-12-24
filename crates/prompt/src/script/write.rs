@@ -43,18 +43,24 @@ pub fn write(script: &Script) -> String {
     // A name above the prompt takes the empty line under it, so a prompt
     // that starts with one writes it as a word.
     let mut units = script.units.as_slice();
+    let mut row = Vec::new();
     if named && units.first() == Some(&Unit::Nl) {
-        out.push_str("{new-line}");
+        row.push("{new-line}".to_string());
         units = &units[1..];
     }
     let mut body = String::new();
-    lines(&mut body, units, 0);
+    lines(&mut body, row, units, 0);
     // The last block ends its line only when something follows it.
     if body.ends_with('\n') && units.last().is_some_and(|last| *last != Unit::Nl) {
         body.pop();
     }
-    // Text that reads as a name above the prompt goes in quotes.
-    if (body.starts_with("part ") || body.starts_with("rule ")) && !body.starts_with('{') {
+    // Text that reads as a name above the prompt goes in quotes, and so
+    // do spaces alone on the line under the names, which reads as empty.
+    let first = body.split('\n').next().unwrap_or("");
+    if named && !first.is_empty() && first.trim().is_empty() {
+        let _ = write!(out, "{{\"{first}\"}}");
+        out.push_str(&body[first.len()..]);
+    } else if (body.starts_with("part ") || body.starts_with("rule ")) && !body.starts_with('{') {
         let _ = write!(out, "{{\"{}\"}}", &body[..4]);
         out.push_str(&body[4..]);
     } else {
@@ -84,8 +90,8 @@ fn ends(units: &[Unit]) -> bool {
     at_start && !units.is_empty()
 }
 
-fn lines(out: &mut String, units: &[Unit], depth: usize) {
-    let mut row: Vec<String> = Vec::new();
+/// Write units as lines, after what `row` holds of the first one.
+fn lines(out: &mut String, mut row: Vec<String>, units: &[Unit], depth: usize) {
     let pad = "  ".repeat(depth);
     for unit in units {
         match unit {
@@ -100,11 +106,11 @@ fn lines(out: &mut String, units: &[Unit], depth: usize) {
                 for (i, arm) in arms.iter().enumerate() {
                     let word = if i == 0 { "if" } else { "else if" };
                     let _ = writeln!(out, "{pad}{{{word} {}}}", write_test(&arm.test, false));
-                    lines(out, &arm.units, depth + 1);
+                    lines(out, Vec::new(), &arm.units, depth + 1);
                 }
                 if let Some(other) = other {
                     let _ = writeln!(out, "{pad}{{else}}");
-                    lines(out, other, depth + 1);
+                    lines(out, Vec::new(), other, depth + 1);
                 }
                 let _ = writeln!(out, "{pad}{{end}}");
             }
