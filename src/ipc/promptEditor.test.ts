@@ -68,6 +68,12 @@ describe('the [prompt] table', () => {
     });
   });
 
+  it('keeps a script, and leaves the key out with none', () => {
+    const table = normalizePromptConfig({ template: '%hp', script: '{hp}' });
+    expect(table.script).toBe('{hp}');
+    expect('script' in normalizePromptConfig({ template: '%hp', script: null })).toBe(false);
+  });
+
   it('reads a design that follows the game, and a design of yours when left out', () => {
     const follows = normalizePromptConfig({ draw: true, template: '[%hp] ', mirror: true });
     expect(follows.mirror).toBe(true);

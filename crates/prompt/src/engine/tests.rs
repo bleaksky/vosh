@@ -1630,6 +1630,42 @@ fn the_band_keeps_the_rows_the_tallest_prompt_can_take() {
 }
 
 #[test]
+fn a_script_draws_in_place_of_the_old_codes() {
+    let mut engine = zoned(PROMPT, "%hp%nl%nl%mana", true);
+    let table = engine.config().clone();
+    let draw = |engine: &PromptEngine| {
+        let client = ClientValues::default();
+        engine
+            .design()
+            .render(&engine.vars.resolver(&client), engine.render_options(false))
+            .plain
+    };
+    let with = |script: &str| PromptConfig {
+        script: Some(script.into()),
+        ..table.clone()
+    };
+    engine.set_config(with(
+        "{if hp}{hp}{new-line}{else}none{end}{right}{time}{tick}",
+    ));
+    assert!(draw(&engine).starts_with("none"), "{}", draw(&engine));
+    assert!(engine.draws() && engine.pushes_right());
+    // The tank line as sent, the row and its one break.
+    assert_eq!(engine.zone(), 3);
+    let clock = engine.clock().expect("a clock");
+    assert!(clock.tick && clock.wall);
+    // A name no value has yet draws as written, for a plugin to fill.
+    engine.set_config(with("{mine red}"));
+    assert_eq!(draw(&engine), "{mine red}");
+    // A script with nothing to draw leaves the game's own prompt.
+    engine.set_config(with("{# later}"));
+    assert!(!engine.draws());
+    // One that does not read gives way to the design it came from.
+    engine.set_config(with("{if hp}no end"));
+    assert!(engine.draws());
+    assert_eq!(engine.zone(), 4);
+}
+
+#[test]
 fn a_regex_capture_and_no_capture_keep_one_row_and_its_breaks() {
     let mut engine = PromptEngine::default();
     assert_eq!(engine.zone(), 1);

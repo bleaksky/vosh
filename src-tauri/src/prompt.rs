@@ -52,7 +52,7 @@ pub(crate) fn set_config(
 ) -> Result<bool, String> {
     // Turning drawing on with no design follows the game, as Settings,
     // the card's switch and #prompt draw do.
-    if config.draw && !c.prompt.config().draw && config.template.is_empty() {
+    if config.draw && !c.prompt.config().draw && !config.has_design() {
         config.mirror = true;
     }
     set_config_as_is(p, c, config)
@@ -119,7 +119,8 @@ pub(crate) fn keep_table(p: &mut Profile, c: &Connection, before: u64) {
 /// and where it shows. A line that changes any of them repaints it.
 pub(crate) fn prompt_look(c: &Connection) -> (bool, String, vosh_prompt::PromptShow) {
     let config = c.prompt.config();
-    (config.draw, config.template.clone(), config.show)
+    let design = config.script.as_ref().unwrap_or(&config.template);
+    (config.draw, design.clone(), config.show)
 }
 
 /// Hand what a `[prompt]` edit in `session` chose to the engine of every

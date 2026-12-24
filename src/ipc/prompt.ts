@@ -150,7 +150,11 @@ export type PromptCapture =
 /** The active profile's `[prompt]` table. */
 export interface PromptConfig {
   draw: boolean;
+  /** The design in the old codes. With a script it is the design the
+   *  script came from, which an older build draws. */
   template: string;
+  /** The design as a prompt script, which draws in place of `template`. */
+  script?: string;
   /** At most two designs the card opened with, newest first. */
   previous_templates: string[];
   capture: PromptCapture;
@@ -165,6 +169,7 @@ export interface PromptConfig {
 interface RawPromptConfig {
   draw?: unknown;
   template?: unknown;
+  script?: unknown;
   previous_templates?: unknown;
   capture?: unknown;
   show?: unknown;
@@ -180,6 +185,7 @@ export function normalizePromptConfig(raw: RawPromptConfig | null): PromptConfig
   return {
     draw: raw?.draw === true,
     template: typeof raw?.template === 'string' ? raw.template : '',
+    ...(typeof raw?.script === 'string' ? { script: raw.script } : {}),
     previous_templates: Array.isArray(raw?.previous_templates)
       ? raw.previous_templates.filter((t): t is string => typeof t === 'string')
       : [],

@@ -124,6 +124,12 @@ A pane in `[ui.panes]` writes `folded = true` while it is folded down
 to its header, and nothing while it is open. Builds before 0.95.6 drop
 the key and open the pane.
 
+`[prompt]` keeps your design as a prompt script in `script`. `template`
+beside it holds the design in the old codes that the script came from,
+and a build before the script draws that one. With no `script`, or one
+that does not read, Vosh draws `template`. Following the game or picking
+Vosh's default takes `script` out.
+
 The first save that adds `[prompt]` to a file without one first copies
 the file to `<name>.toml.before-prompt-editor`. The prompt capture
 upgrade reads that copy to tell when an older build dropped `[prompt]`

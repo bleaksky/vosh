@@ -699,6 +699,7 @@ fn full_prompt() -> PromptConfig {
     PromptConfig {
         draw: true,
         template: "%hp/%maxhp hp %mana/%maxmana mn > ".into(),
+        script: Some("{hp of-max} hp {mana of-max} mn > ".into()),
         previous_templates: vec!["%hp hp > ".into(), "> ".into()],
         capture: CaptureConfig::Aabahran(AabahranCapture {
             prompt: "<%hhp %mm %vmv> ".into(),

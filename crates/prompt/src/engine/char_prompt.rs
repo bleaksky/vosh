@@ -10,7 +10,6 @@ use super::{stamp, GamePromptSeen, PromptEngine, SeenKind};
 use crate::aabahran::{CompileError, Origin, Who};
 use crate::capture;
 use crate::config::{AabahranCapture, CaptureConfig, CaptureSource};
-use crate::design::Template;
 use crate::values;
 use crate::values::gmcp::CharPrompt;
 
@@ -99,7 +98,7 @@ impl PromptEngine {
     fn lost_since(&self, before: &[String]) -> Vec<String> {
         let now = self.fed();
         let mut lost: Vec<String> = Vec::new();
-        for field in Template::parse(&self.config.template).reads() {
+        for field in self.design.reads() {
             let Some(entry) = values::entry_for(&field).filter(|e| !e.param) else {
                 continue;
             };

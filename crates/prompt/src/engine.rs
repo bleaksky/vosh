@@ -10,9 +10,11 @@
 //! so this module never imports the card.
 
 mod char_prompt;
+mod design;
 mod replies;
 mod status;
 
+pub use design::Design;
 pub use replies::{GamePromptSeen, SeenKind};
 pub use status::Status;
 
@@ -23,7 +25,6 @@ use serde_json::Value as Json;
 
 use crate::aabahran::Who;
 use crate::config::{AabahranCapture, CaptureConfig, PromptConfig};
-use crate::design::Template;
 use crate::stage::Stage;
 use crate::values::gmcp::{Observed, CHAR_STATE, CHAR_STATUS};
 use crate::values::overrides::PromptPreview;
@@ -59,6 +60,8 @@ impl Clock {
 #[derive(Debug, Clone, Default)]
 pub struct PromptEngine {
     config: PromptConfig,
+    /// The design of the table, compiled.
+    design: Design,
     /// What the session feeds the prompt: script values, the capture, the
     /// latest packet of each GMCP package and the hidden state.
     pub vars: Vars,
@@ -197,14 +200,11 @@ impl PromptEngine {
     fn compile(&mut self) {
         self.stage.set_show(self.config.show);
         self.stage.set_capture_for(&self.config.capture, self.who);
-        let template = Template::parse(&self.config.template);
-        let reads = template.reads();
+        self.design = Design::of(&self.config);
+        let reads = self.design.reads();
         self.stage.set_reads(&reads);
         self.clock = Clock::of(&reads);
-        self.right = template
-            .tokens()
-            .iter()
-            .any(|t| t.kind == crate::design::TokenKind::Right);
+        self.right = self.design.pushes_right();
     }
 
     /// Keep a GMCP packet. Char.Status and Char.State say who the prompt
@@ -288,7 +288,12 @@ impl PromptEngine {
     /// Vosh draws your design over a prompt it reads: drawing is on and
     /// the design is not empty.
     pub fn draws(&self) -> bool {
-        self.config.draw && !self.config.template.is_empty()
+        self.config.draw && !self.design.is_empty()
+    }
+
+    /// The design your prompt draws.
+    pub fn design(&self) -> &Design {
+        &self.design
     }
 
     /// The clock pieces your design draws: None while it reads none, or
@@ -329,8 +334,7 @@ impl PromptEngine {
     /// The rows the band above the command line keeps while your prompt
     /// shows pinned. See `Stage::zone`.
     pub fn zone(&self) -> usize {
-        self.stage
-            .zone(self.draws(), &Template::parse(&self.config.template))
+        self.stage.zone(self.draws(), self.design.breaks())
     }
 
     /// Record a candidate in the ring, on a send or a GA or EOR, with

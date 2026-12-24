@@ -31,8 +31,7 @@ fn render_prompt(p: &Profile, c: &Connection, now: Instant) -> vosh_prompt::Rend
     #[cfg(test)]
     RENDERS.with(|n| n.set(n.get() + 1));
     let client = client_values(p, c, now);
-    vosh_prompt::render_str(
-        &c.prompt.config().template,
+    c.prompt.design().render(
         &c.prompt.vars.resolver(&client),
         c.prompt.render_options(false),
     )
@@ -91,8 +90,7 @@ pub(super) fn prompt_view(p: &Profile, c: &Connection, now: Instant) -> PromptVi
     let client = client_values(p, c, now);
     let resolver = c.prompt.vars.resolver(&client);
     let overrides = preview.overrides(&resolver);
-    let shown = vosh_prompt::render_str(
-        &c.prompt.config().template,
+    let shown = c.prompt.design().render(
         &vosh_prompt::values::overrides::Overridden::new(
             &resolver,
             &overrides,
