@@ -1,0 +1,221 @@
+import { act } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Script, ScriptUnit } from '../../ipc/promptScript';
+import { FakeDocument } from '../../test/fakeDom';
+import { remove, type } from './tree';
+import type { BlocksState } from './useBlocks';
+
+// The script the editor holds: it opens what your profile saves, saves
+// each change as text, takes back changes, and reads the prompt again
+// when it changes somewhere else.
+
+type Args = Record<string, unknown>;
+type Handler = (event: { payload: unknown }) => void;
+const h = vi.hoisted(() => ({
+  config: {} as Record<string, unknown>,
+  sets: [] as Record<string, unknown>[],
+  heard: new Map<string, Set<(event: { payload: unknown }) => void>>(),
+  toasts: [] as string[],
+}));
+
+// A script of names and words alone, which is all these tests need.
+const read = (source: string): Script => ({
+  l: source
+    .split(/(\{\w+\})/)
+    .filter(Boolean)
+    .map(
+      (part): ScriptUnit =>
+        /^\{\w+\}$/.test(part)
+          ? { t: 'val', e: { k: 'name', n: part.slice(1, -1) }, fns: [], st: {} }
+          : { t: 'text', s: part, st: {} },
+    ),
+});
+const write = (script: Script) =>
+  script.l
+    .map((unit) =>
+      unit.t === 'text' ? unit.s : unit.t === 'val' && unit.e.k === 'name' ? `{${unit.e.n}}` : '',
+    )
+    .join('');
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async (command: string, args: Args = {}) => {
+    switch (command) {
+      case 'prompt_card_open':
+      case 'prompt_config_get':
+        return h.config;
+      case 'prompt_config_set':
+        h.config = args.config as Record<string, unknown>;
+        h.sets.push(h.config);
+        return null;
+      case 'prompt_state_get':
+        return { catalog: [], forsaken: true, new_build: true };
+      case 'prompt_script_read': {
+        const source = String(args.source);
+        if (args.codes) return { script: read(source.replace(/%(\w+)/g, '{$1}')), text: '' };
+        if (source.includes('{!')) return { problem: { msg: 'Close the brace.', at: 0, len: 1 } };
+        return { script: read(source), text: source };
+      }
+      case 'prompt_blocks': {
+        const { script } = args.request as { script: Script };
+        return { text: write(script), prompt: { ansi: '', rows: 1 }, blocks: [], drawn: [] };
+      }
+      default:
+        return null;
+    }
+  }),
+}));
+vi.mock('@tauri-apps/api/event', () => ({
+  emit: vi.fn(() => Promise.resolve()),
+  listen: vi.fn((name: string, fn: Handler) => {
+    const set = h.heard.get(name) ?? new Set<Handler>();
+    h.heard.set(name, set.add(fn));
+    return Promise.resolve(() => void set.delete(fn));
+  }),
+}));
+vi.mock('../../stores/toasts', () => ({
+  pushToast: (toast: { message: string }) => h.toasts.push(toast.message),
+}));
+
+const doc = new FakeDocument();
+let createRoot: typeof import('react-dom/client').createRoot;
+let useBlocks: typeof import('./useBlocks').useBlocks;
+
+beforeAll(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('window', {
+    document: doc,
+    location: { protocol: 'about:' },
+    HTMLIFrameElement: class {},
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  vi.stubGlobal('navigator', { userAgent: 'node', platform: '' });
+  ({ createRoot } = await import('react-dom/client'));
+  ({ useBlocks } = await import('./useBlocks'));
+});
+
+const cleanups: (() => Promise<void>)[] = [];
+afterEach(async () => {
+  for (const clean of cleanups.splice(0)) await clean();
+  h.sets = [];
+  h.toasts = [];
+});
+
+const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+
+async function mount(config: Args) {
+  h.config = {
+    draw: true,
+    template: '',
+    previous_templates: [],
+    show: 'pinned',
+    mirror: true,
+    capture: { kind: 'aabahran', prompt: '%h', fprompt: '', follow_game: true },
+    ...config,
+  };
+  const seen: { now: BlocksState | null; steps: number } = { now: null, steps: 0 };
+  function Harness() {
+    seen.now = useBlocks(1, 80, () => (seen.steps += 1));
+    return null;
+  }
+  const container = doc.createElement('div');
+  doc.body.appendChild(container);
+  const root = createRoot(container as unknown as HTMLElement);
+  await act(async () => root.render(<Harness />));
+  await settle();
+  cleanups.push(async () => {
+    await act(async () => root.unmount());
+    doc.body.removeChild(container);
+  });
+  const blocks = () => {
+    if (!seen.now) throw new Error('not mounted');
+    return seen.now;
+  };
+  return {
+    blocks,
+    steps: () => seen.steps,
+    text: () => {
+      const { tree } = blocks();
+      return tree && write(tree.script);
+    },
+    run: async (fn: (blocks: BlocksState) => void) => {
+      await act(async () => fn(blocks()));
+      await settle();
+    },
+  };
+}
+
+const typeAtEnd = (words: string) => (blocks: BlocksState) => {
+  blocks.select({ sel: null, car: { path: [], i: blocks.tree?.script.l.length ?? 0 } });
+  blocks.edit((t) => type(t, words), 'type');
+};
+
+/** Your profile's prompt changed somewhere else. */
+async function changedElsewhere(config: Args) {
+  h.config = { ...h.config, ...config };
+  await act(async () => {
+    for (const [name, fns] of h.heard) {
+      if (/prompt.*config|config.*prompt/.test(name)) for (const fn of fns) fn({ payload: null });
+    }
+  });
+  await settle();
+}
+
+describe('the script the editor holds', () => {
+  it('opens a design in the older codes, and saves nothing until you change it', async () => {
+    const m = await mount({ template: '%hp of %maxhp' });
+    expect(m.text()).toBe('{hp} of {maxhp}');
+    expect(h.sets).toEqual([]);
+  });
+
+  it('saves a change as script and keeps the older design beside it', async () => {
+    const m = await mount({ template: '%hp' });
+    await m.run(typeAtEnd(' hp'));
+    expect(h.config).toMatchObject({ script: '{hp} hp', template: '%hp', mirror: false });
+  });
+
+  it('keeps an empty script empty', async () => {
+    const m = await mount({ template: '%hp', script: '' });
+    expect(m.text()).toBe('');
+  });
+
+  it('opens the older design when the script does not read, and says so', async () => {
+    const m = await mount({ template: '%mana', script: '{!' });
+    expect(m.text()).toBe('{mana}');
+    expect(h.toasts).toEqual(['Vosh cannot read your prompt script. Close the brace.']);
+    expect(h.sets).toEqual([]);
+  });
+
+  it('takes typing back in one step, and brings it again', async () => {
+    const m = await mount({ script: '{hp}' });
+    await m.run(typeAtEnd('a'));
+    await m.run((b) => b.edit((t) => type(t, 'b'), 'type'));
+    expect(h.config.script).toBe('{hp}ab');
+    await m.run((b) => b.undo());
+    expect(h.config.script).toBe('{hp}');
+    expect([m.blocks().canUndo, m.blocks().canRedo]).toEqual([false, true]);
+    await m.run((b) => b.redo());
+    expect(h.config.script).toBe('{hp}ab');
+  });
+
+  it('shows a change made elsewhere, and leaves what it saved itself alone', async () => {
+    const m = await mount({ script: '{hp}{mana}' });
+    await m.run((b) => {
+      b.select({ sel: { path: [], a: 0, b: 1 }, car: null });
+      b.edit(remove);
+    });
+    const { tree } = m.blocks();
+    await changedElsewhere({});
+    expect(m.blocks().tree).toBe(tree);
+    await changedElsewhere({ script: '{move}' });
+    expect(m.text()).toBe('{move}');
+    expect(m.blocks().canUndo).toBe(false);
+  });
+
+  it('hands over to the older card when there is no prompt to read yet', async () => {
+    const m = await mount({ capture: { kind: 'none' } });
+    expect(m.steps()).toBe(1);
+    expect(m.blocks().tree).toBeNull();
+  });
+});

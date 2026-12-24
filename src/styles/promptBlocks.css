@@ -1,0 +1,756 @@
+/* The Blocks editor of your prompt (src/prompt/blocks), over the
+   terminal: the values on the left, your prompt in blocks, and the
+   settings of the block you pick. The measures are the ones of the
+   mockup James picked on December 24, 2026, so a change of look starts
+   with a new mockup. The editor sets --pb-mono, --pb-fg and --pb-c-* on
+   its root from the terminal. */
+
+.pb {
+  --pb-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --pb-line: color-mix(in srgb, var(--text) 14%, transparent);
+  position: absolute;
+  inset: 0;
+  /* Over the pinned band and the scan lines. */
+  z-index: var(--z-in-pane);
+  display: flex;
+  flex-direction: column;
+  background: var(--xterm-bg);
+  color: var(--text);
+  font: 13px/18px var(--font-ui);
+}
+
+.pb,
+.pb * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.pb button,
+.pb select,
+.pb input {
+  font: inherit;
+  color: inherit;
+}
+
+.pb button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+}
+
+.pb :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pb-term {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.pb-card {
+  position: absolute;
+  inset: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  background: var(--raised);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px var(--pb-line),
+    0 18px 50px rgb(0 0 0 / 0.45);
+}
+
+/* Your prompt under the card, at the place of the pinned one. The blank
+   line the dock keeps over the band goes, since the card is there and
+   not the text of the game. */
+.pb-band {
+  flex: none;
+  padding: 0 16px 6px;
+}
+
+.pb-band > .prompt-dock {
+  margin-top: calc(-1 * var(--pb-dock-gap, 0px)) !important;
+  pointer-events: none;
+}
+
+/* The controls. */
+
+.pb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--pb-line);
+  white-space: nowrap;
+}
+
+.pb button.pb-btn {
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pb-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.pb-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pb button.pb-btn.is-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+
+.pb button.pb-btn.is-quiet {
+  box-shadow: none;
+  color: var(--secondary);
+}
+
+.pb button.pb-btn.is-danger {
+  color: var(--danger-text);
+}
+
+.pb button.pb-btn.is-on {
+  background: var(--pb-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* A button in a line of small text. */
+.pb button.pb-btn.is-inline {
+  min-height: 20px;
+  padding: 0 4px;
+  color: var(--accent);
+}
+
+.pb-select,
+.pb-input {
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--field);
+  padding: 0 9px;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.pb-select {
+  appearance: none;
+  padding-right: 24px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--secondary) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--secondary) 50%);
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-position:
+    calc(100% - 14px) 12px,
+    calc(100% - 9px) 12px;
+  background-repeat: no-repeat;
+  max-width: 100%;
+}
+
+.pb-select option,
+.pb-select optgroup {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.pb-input.is-number {
+  width: 62px;
+}
+
+.pb .pb-mono {
+  font-family: var(--pb-mono);
+  font-size: 0.92em;
+}
+
+.pb-input.pb-mono {
+  font-size: 13px;
+}
+
+.pb-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: var(--field);
+  border-radius: 9px;
+  padding: 2px;
+}
+
+.pb .pb-seg button {
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+
+.pb .pb-seg button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--pb-line);
+}
+
+/* The head. */
+
+.pb-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--sep);
+}
+
+.pb-head b {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.pb-space {
+  flex: 1;
+}
+
+.pb-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) 312px;
+  border-radius: 0 0 16px 16px;
+}
+
+.pb-body > * {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* The values. */
+
+.pb-shelf {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--sep);
+  border-bottom-left-radius: 16px;
+}
+
+.pb-shelf .pb-find {
+  margin: 10px;
+  padding-left: 20px;
+  width: calc(100% - 20px);
+  height: 32px;
+  flex: none;
+}
+
+.pb-values {
+  overflow: auto;
+  padding: 0 6px 8px;
+}
+
+.pb-values h4 {
+  margin: 8px 8px 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+
+.pb button.pb-value {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  touch-action: none;
+}
+
+.pb-value:hover,
+.pb-value.is-on {
+  background: var(--hover);
+}
+
+.pb-value > span {
+  flex: none;
+}
+
+.pb-value samp {
+  margin-left: auto;
+  font: 12.5px/20px var(--pb-mono);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pb-fg);
+}
+
+.pb-dim {
+  color: var(--secondary);
+}
+
+.pb-void {
+  margin: 0;
+  color: var(--tertiary);
+  padding: 8px;
+  font-size: 12.5px;
+}
+
+/* Your prompt in blocks. */
+
+.pb-canvas {
+  padding: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The field your keys go to, as what you type, copy and paste reaches a
+   field alone. It sits at the block you picked, where macOS opens its
+   accent menu. */
+.pb textarea.pb-keys {
+  position: fixed;
+  width: 1px;
+  height: 19px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  pointer-events: none;
+}
+
+.pb-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: flex-end;
+  padding: 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 3.5%, transparent);
+  margin-bottom: 7px;
+  min-height: 46px;
+}
+
+.pb-line .pb-line {
+  background: none;
+  padding: 3px 0;
+  margin: 0;
+  min-height: 36px;
+}
+
+.pb-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 38px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--xterm-bg);
+  box-shadow: inset 0 0 0 1px var(--pb-line);
+  cursor: grab;
+  font: 13px/19px var(--pb-mono);
+  color: var(--pb-fg);
+  white-space: pre;
+  touch-action: none;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.pb-block small {
+  font: 11.5px/14px var(--font-ui);
+  color: var(--secondary);
+}
+
+.pb-block.is-text {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+  padding: 2px 6px;
+  min-width: 18px;
+  align-items: center;
+}
+
+.pb-block.is-gap {
+  box-shadow: none;
+  min-width: 12px;
+  padding: 0;
+  color: var(--tertiary);
+}
+
+.pb-block.is-gap:hover {
+  background: var(--hover);
+}
+
+.pb-block.is-wide {
+  flex: 1;
+  align-items: center;
+  min-width: 90px;
+  color: var(--tertiary);
+}
+
+.pb-block.is-break {
+  color: var(--tertiary);
+}
+
+.pb-block.is-picked {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.pb-off {
+  opacity: 0.42;
+}
+
+.pb-dot {
+  opacity: 0.35;
+}
+
+.pb-group {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--pb-line);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  padding: 0 8px 6px;
+  touch-action: none;
+}
+
+.pb-group.is-big {
+  flex-basis: 100%;
+}
+
+.pb-group.is-picked {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.pb-group-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+  color: var(--secondary);
+  cursor: grab;
+  font-size: 12.5px;
+}
+
+.pb-group-head b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pb-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tertiary);
+}
+
+.pb-live.is-on {
+  background: var(--accent);
+}
+
+.pb-drop {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  align-self: stretch;
+  min-height: 30px;
+}
+
+/* The marks of a new line and the right edge, which few terminal faces
+   hold at one cell wide. */
+.pb-key {
+  font-family: Menlo, Consolas, var(--pb-mono);
+  font-style: normal;
+}
+
+/* A block you drag, beside the pointer. */
+.pb-lift {
+  position: fixed;
+  z-index: var(--z-menu);
+  pointer-events: none;
+  font: 14px/24px var(--pb-mono);
+  background: var(--raised);
+  padding: 3px 9px;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 10px 26px rgb(0 0 0 / 0.4);
+  white-space: pre;
+  color: var(--pb-fg);
+}
+
+.pb-paused {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 12px;
+  margin-bottom: 9px;
+  border-radius: 10px;
+  background: var(--pb-soft);
+}
+
+/* The settings of the block you pick. */
+
+.pb-settings {
+  border-left: 1px solid var(--sep);
+}
+
+.pb-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px 0;
+  flex-wrap: wrap;
+}
+
+.pb-title b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pb-title .pb-mono {
+  color: var(--secondary);
+  order: 3;
+  flex-basis: 100%;
+}
+
+.pb-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 10px 14px 14px;
+}
+
+.pb-field {
+  margin-bottom: 11px;
+}
+
+.pb-field > em {
+  display: block;
+  font-style: normal;
+  color: var(--secondary);
+  margin-bottom: 5px;
+}
+
+.pb-field small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary);
+  margin-top: 5px;
+}
+
+.pb-field small.is-only {
+  margin: 0;
+}
+
+.pb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.pb-row.is-under {
+  margin-top: 6px;
+}
+
+.pb-grow {
+  width: 100%;
+}
+
+.pb-row .pb-grow {
+  flex: 1;
+  width: auto;
+}
+
+.pb-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pb .pb-forms > * {
+  min-height: 30px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--xterm-bg);
+  font: 13px/20px var(--pb-mono);
+  color: var(--pb-fg);
+  box-shadow: inset 0 0 0 1px var(--pb-line);
+  white-space: pre;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.pb .pb-forms > [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.pb-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pb-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--pb-line);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.pb-swatch[aria-pressed='true'],
+.pb-swatch.is-on {
+  outline: 2px solid var(--accent);
+  outline-offset: 1.5px;
+}
+
+.pb-swatch input {
+  position: absolute;
+  inset: -6px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pb button.pb-swatch.is-none {
+  display: grid;
+  place-items: center;
+  font: 12px var(--font-ui);
+  color: var(--pb-fg);
+}
+
+/* A test you write. */
+
+.pb-tests {
+  background: var(--field);
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.pb-tests .pb-tests {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.pb-tests .pb-test {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.pb-tests .pb-select,
+.pb-tests .pb-input {
+  background-color: var(--raised);
+}
+
+.pb button.pb-x {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--secondary);
+  margin-left: auto;
+}
+
+.pb button.pb-x:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* The menu of more styles. */
+
+.pb-menu {
+  position: fixed;
+  z-index: var(--z-menu);
+  width: 206px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--pb-line),
+    0 16px 40px rgb(0 0 0 / 0.45);
+}
+
+.pb-menu p {
+  margin: 0;
+  padding: 5px 10px 2px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+.pb-menu hr {
+  border: 0;
+  border-top: 1px solid var(--sep);
+  margin: 5px 8px;
+}
+
+.pb-menu .pb-swatches {
+  padding: 2px 8px 6px;
+}
+
+.pb button.pb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 10px 3px 6px;
+  border-radius: 7px;
+}
+
+.pb-item:hover {
+  background: var(--hover);
+}
+
+.pb-tick {
+  width: 14px;
+  flex: none;
+  font: 12px var(--pb-mono);
+  color: var(--accent);
+  font-style: normal;
+  text-align: center;
+}
+
+/* A window with no room for three columns stacks them. */
+.pb-card.is-narrow {
+  overflow: auto;
+}
+
+/* Done stays in reach while the columns scroll under it. */
+.pb-card.is-narrow .pb-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  background: var(--raised);
+}
+
+.pb-card.is-narrow .pb-body {
+  flex: none;
+  grid-template-columns: 1fr;
+}
+
+.pb-card.is-narrow .pb-body > * {
+  border: 0;
+}
+
+.pb-card.is-narrow .pb-shelf {
+  max-height: 210px;
+  border-bottom: 1px solid var(--sep);
+}
+
+.pb-card.is-narrow .pb-settings {
+  border-top: 1px solid var(--sep);
+}
