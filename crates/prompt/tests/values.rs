@@ -1146,3 +1146,29 @@ fn every_catalog_entry_resolves_and_has_a_sample() {
         "Blackwatch Guard ██████░░░░ 60% quite a few wounds\n1020/1020hp 800/800mn 930/930mv tick 14 [S] 1250g 2 missing"
     );
 }
+
+/// The Blocks editor keeps its own list of values, in `values.ts`. Its test
+/// holds that list to this one.
+#[test]
+fn the_list_the_editor_reads_is_the_catalog() {
+    let kinds: BTreeMap<&str, serde_json::Value> = CATALOG
+        .iter()
+        .map(|entry| {
+            let kind = serde_json::to_value(entry.kind).expect("a kind");
+            (
+                entry.name,
+                json!({ "kind": kind, "label": entry.label, "param": entry.param }),
+            )
+        })
+        .collect();
+    let shared: serde_json::Value =
+        serde_json::from_str(include_str!("../../../fixtures/prompt/values.json"))
+            .expect("the shared list");
+    let now = json!(kinds);
+    assert_eq!(
+        shared,
+        now,
+        "put this in fixtures/prompt/values.json\n{}",
+        serde_json::to_string_pretty(&now).expect("json")
+    );
+}
