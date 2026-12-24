@@ -759,6 +759,7 @@ pub(crate) mod tests {
             template: "%mana".into(),
             script: None,
             previous_templates: vec!["%move".into()],
+            previous_scripts: Vec::new(),
             capture: vosh_prompt::CaptureConfig::Aabahran(vosh_prompt::config::AabahranCapture {
                 prompt: "<%h%m %vmv> ".into(),
                 ..vosh_prompt::config::AabahranCapture::default()

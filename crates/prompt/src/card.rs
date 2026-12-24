@@ -8,11 +8,13 @@
 //! - [`report`] says what a capture compiles to, with the [`presets`] it
 //!   offers to start from.
 //! - [`presets`] holds the designs Vosh ships, its default among them.
+//! - [`blocks`] draws a script block by block for the Blocks editor.
 //! - [`candidates`] groups the candidates ring by shape and checks a
 //!   capture against it and your scrollback.
 //! - [`sentences`] says what a setting reads and shows, with the label
 //!   each code and value goes by.
 
+pub mod blocks;
 pub mod candidates;
 pub mod describe;
 pub mod edit;

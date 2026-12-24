@@ -22,6 +22,7 @@ use std::sync::atomic::Ordering;
 
 use tauri::{AppHandle, State};
 use vosh_prompt::capture::Recognizer;
+use vosh_prompt::card::blocks::{Blocks, BlocksRequest};
 use vosh_prompt::card::candidates::{CandidateGroup, CaptureCheck};
 use vosh_prompt::card::describe::{Described, FormView};
 use vosh_prompt::card::edit::EditOp;
@@ -35,10 +36,10 @@ use crate::app::state::SharedState;
 use crate::disk::save::mark_profile_dirty;
 use crate::prompt::last_seen::{last_seen, LastSeen};
 use crate::prompt::{
-    capture_from_line, card_open, choose_in_other_sessions, compile, describe, designs, edit,
-    forms, line_triggers, prompt_show_state, prompt_state, render_all, reported_hidden,
-    request_prompt_repaint, set_config, set_config_as_is, Edited, LineTrigger, PromptDesign,
-    PromptShowState, RenderRequest, ValuesFrom,
+    blocks, capture_from_line, card_open, choose_in_other_sessions, compile, describe, designs,
+    edit, forms, line_triggers, prompt_show_state, prompt_state, render_all, reported_hidden,
+    request_prompt_repaint, script_read, set_config, set_config_as_is, Edited, LineTrigger,
+    PromptDesign, PromptShowState, RenderRequest, ScriptRead, ValuesFrom,
 };
 use crate::sessions::SessionId;
 
@@ -284,6 +285,39 @@ pub(crate) async fn prompt_forms(
     let p = session.lock_profile().await;
     let c = session.connection.lock();
     Ok(forms(&p, &c, &field, preview))
+}
+
+/// Read a design as the script tree the Blocks editor works on: a script,
+/// or with `codes` a design in the old codes, which converts. A script
+/// that does not read answers with the problem and where it is. With
+/// `strict` a name nothing supplies is one too.
+#[tauri::command]
+pub(crate) async fn prompt_script_read(
+    state: State<'_, SharedState>,
+    source: String,
+    codes: Option<bool>,
+    strict: Option<bool>,
+    session: Option<SessionId>,
+) -> Result<ScriptRead, String> {
+    let session = state.session(session)?;
+    let p = session.lock_profile().await;
+    let c = session.connection.lock();
+    let (codes, strict) = (codes.unwrap_or(false), strict.unwrap_or(false));
+    Ok(script_read(&p, &c, &source, codes, strict))
+}
+
+/// Draw the script the Blocks editor holds: its text, the prompt, each
+/// block on its own, and the other units `request` names.
+#[tauri::command]
+pub(crate) async fn prompt_blocks(
+    state: State<'_, SharedState>,
+    request: BlocksRequest,
+    session: Option<SessionId>,
+) -> Result<Blocks, String> {
+    let session = state.session(session)?;
+    let p = session.lock_profile().await;
+    let c = session.connection.lock();
+    Ok(blocks(&p, &c, &request))
 }
 
 /// Show what the open card shows on your prompt in place of the live

@@ -420,6 +420,7 @@ previous_templates = [
     "%hp hp > ",
     "> ",
 ]
+previous_scripts = ["{hp} hp > "]
 show = "pinned"
 
 [prompt.capture]

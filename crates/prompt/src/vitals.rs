@@ -94,7 +94,7 @@ fn at_full(live: &dyn Values) -> Overrides {
     }
     Overrides {
         values,
-        lament: false,
+        ..Overrides::default()
     }
 }
 

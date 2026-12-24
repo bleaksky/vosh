@@ -203,6 +203,17 @@ fn write_unit(unit: &Unit) -> String {
     }
 }
 
+/// What a block shows of its script: the value, or the test of an `if`.
+pub(crate) fn write_head(unit: &Unit) -> String {
+    match unit {
+        Unit::Val(val) => write_val(val),
+        Unit::If { arms, .. } => arms.first().map_or(String::new(), |arm| {
+            format!("{{if {}}}", write_test(&arm.test, false))
+        }),
+        _ => String::new(),
+    }
+}
+
 /// `{hp bar 10 red}`.
 pub(crate) fn write_val(val: &Val) -> String {
     let mut words = vec![top(&val.e)];

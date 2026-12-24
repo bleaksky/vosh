@@ -713,6 +713,57 @@ fn opening_the_card_keeps_the_design_it_found_first() {
     );
 }
 
+#[test]
+fn opening_the_editor_keeps_the_script_it_found_first() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let config = PromptConfig {
+        script: Some("{hp}".into()),
+        previous_scripts: vec!["a".into(), "b".into(), "c".into()],
+        ..PromptConfig::from_legacy(true, "%hp")
+    };
+    assert_eq!(set_config(&mut p, &mut c, config), Ok(true));
+    let (opened, changed) = card_open(&mut p, &mut c);
+    assert!(changed);
+    assert_eq!(opened.previous_scripts, ["{hp}", "a"]);
+    // The old copy beside a script is not a design of its own.
+    assert_eq!(opened.previous_templates, Vec::<String>::new());
+    assert!(!card_open(&mut p, &mut c).1);
+}
+
+#[test]
+fn a_design_reads_as_the_tree_the_editor_works_on() {
+    let p = Profile::default();
+    let c = Connection::default();
+    let read = |source: &str, codes, strict| {
+        serde_json::to_value(script_read(&p, &c, source, codes, strict)).unwrap()
+    };
+    let hp = json!({"t": "val", "e": {"k": "name", "n": "hp"}, "fns": [], "st": {}});
+    let opened = read("%hp", true, false);
+    assert_eq!(opened["text"], "{hp}");
+    assert_eq!(opened["script"], json!({ "l": [hp] }));
+    assert_eq!(read("{hp}", false, false), opened);
+    // A plugin can set a value later, so only a strict read minds one.
+    assert_eq!(read("{honor}", false, false)["text"], "{honor}");
+    assert_eq!(read("a {honor}", false, true)["problem"]["at"], json!(3));
+}
+
+#[test]
+fn the_blocks_draw_with_the_values_of_the_session() {
+    let p = Profile {
+        name: Some("tester".into()),
+        ..Profile::default()
+    };
+    let c = Connection::default();
+    let request = serde_json::from_value(json!({
+        "script": {"l": [{"t": "val", "e": {"k": "name", "n": "profile"}}]},
+    }))
+    .unwrap();
+    let drawn = blocks(&p, &c, &request);
+    assert_eq!(drawn.text, "{profile}");
+    assert_eq!(drawn.prompt.plain, "tester");
+}
+
 /// A live profile whose `[prompt]` table holds more than Settings
 /// shows, a capture and an earlier design, with its connection.
 pub(crate) fn prompt_profile() -> (Profile, Connection) {

@@ -251,7 +251,7 @@ fn the_card_closing_repaints_the_live_render_with_nothing_to_restore() {
         preview: Some(Preview::Fight),
         overrides: Some(Overrides {
             values: [("opponent".to_string(), serde_json::json!("a rat"))].into(),
-            lament: false,
+            ..Overrides::default()
         }),
         ..PromptPreview::default()
     }));

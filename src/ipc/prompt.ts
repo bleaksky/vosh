@@ -157,6 +157,8 @@ export interface PromptConfig {
   script?: string;
   /** At most two designs the card opened with, newest first. */
   previous_templates: string[];
+  /** At most two scripts the editor opened with, newest first. */
+  previous_scripts?: string[];
   capture: PromptCapture;
   show: PromptShow;
   /** The design follows the game. The backend writes it from your PROMPT
@@ -171,9 +173,14 @@ interface RawPromptConfig {
   template?: unknown;
   script?: unknown;
   previous_templates?: unknown;
+  previous_scripts?: unknown;
   capture?: unknown;
   show?: unknown;
   mirror?: unknown;
+}
+
+function texts(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((t): t is string => typeof t === 'string') : [];
 }
 
 /** A table from what the backend sent. It leaves out an empty list of
@@ -186,9 +193,10 @@ export function normalizePromptConfig(raw: RawPromptConfig | null): PromptConfig
     draw: raw?.draw === true,
     template: typeof raw?.template === 'string' ? raw.template : '',
     ...(typeof raw?.script === 'string' ? { script: raw.script } : {}),
-    previous_templates: Array.isArray(raw?.previous_templates)
-      ? raw.previous_templates.filter((t): t is string => typeof t === 'string')
-      : [],
+    previous_templates: texts(raw?.previous_templates),
+    ...(texts(raw?.previous_scripts).length > 0
+      ? { previous_scripts: texts(raw?.previous_scripts) }
+      : {}),
     capture:
       capture && typeof capture === 'object' && kinds.includes(capture.kind)
         ? capture

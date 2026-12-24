@@ -57,7 +57,7 @@ pub use read::{read, Problem};
 pub use write::write;
 
 pub(crate) use eval::{padded, text as text_of, Eval, Got, Scope};
-pub(crate) use write::write_val;
+pub(crate) use write::{write_head, write_val};
 
 /// A prompt as its script says it.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

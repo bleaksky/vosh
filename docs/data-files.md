@@ -128,7 +128,9 @@ the key and open the pane.
 beside it holds the design in the old codes that the script came from,
 and a build before the script draws that one. With no `script`, or one
 that does not read, Vosh draws `template`. Following the game or picking
-Vosh's default takes `script` out.
+Vosh's default takes `script` out. `previous_scripts` keeps the last two
+scripts you opened the editor on, newest first, as `previous_templates`
+keeps the designs in the old codes.
 
 The first save that adds `[prompt]` to a file without one first copies
 the file to `<name>.toml.before-prompt-editor`. The prompt capture

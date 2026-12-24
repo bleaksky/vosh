@@ -18,11 +18,13 @@ use tauri::AppHandle;
 use tokio::time::Instant;
 use tracing::warn;
 use vosh_prompt::capture::Recognizer;
+use vosh_prompt::card::blocks::{Blocks, BlocksRequest, Opened};
 use vosh_prompt::card::describe::{Described, FormView};
 use vosh_prompt::card::edit::EditOp;
 use vosh_prompt::card::report::{CompileReport, CompileRequest};
 use vosh_prompt::card::state::PromptState;
 use vosh_prompt::config::PREVIOUS_TEMPLATES;
+use vosh_prompt::script::Problem;
 use vosh_prompt::values::overrides::{Overridden, Overrides, Preview, PromptPreview};
 use vosh_prompt::values::Samples;
 use vosh_prompt::{
@@ -72,6 +74,7 @@ pub(crate) fn set_config_as_is(
         vosh_prompt::card::report::check_capture(&config.capture, c.prompt.who())?;
     }
     config.previous_templates.truncate(PREVIOUS_TEMPLATES);
+    config.previous_scripts.truncate(PREVIOUS_TEMPLATES);
     let before = c.prompt.revision();
     take_config(p, c, config);
     Ok(c.prompt.revision() != before)
@@ -513,13 +516,62 @@ pub(crate) fn forms(
     field: &str,
     preview: Option<Preview>,
 ) -> Vec<FormView> {
-    let field = match field.split_once(':') {
-        Some((name, param)) => FieldRef::with_param(name, param),
-        None => FieldRef::new(field),
-    };
+    let field = field_named(field);
     with_values(p, c, preview, None, |values, _| {
         vosh_prompt::card::describe::forms(&field, values)
     })
+}
+
+/// A script the Blocks editor asked to read: the tree and its text, or
+/// the first thing in it that does not read.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub(crate) enum ScriptRead {
+    Opened(Opened),
+    Problem { problem: Problem },
+}
+
+/// The body of [`prompt_script_read`]. With `codes` the source is a design
+/// in the old codes, which always converts. With `strict` a name nothing
+/// supplies is a problem.
+///
+/// [`prompt_script_read`]: crate::ipc::prompt::prompt_script_read
+pub(crate) fn script_read(
+    p: &Profile,
+    c: &Connection,
+    source: &str,
+    codes: bool,
+    strict: bool,
+) -> ScriptRead {
+    if codes {
+        return ScriptRead::Opened(Opened::codes(source));
+    }
+    let client = client_values(p, c, Instant::now());
+    let live = c.prompt.vars.resolver(&client);
+    let known =
+        |name: &str| !strict || !matches!(live.resolve(&field_named(name)), Resolved::Unknown);
+    match Opened::script(source, &known) {
+        Ok(opened) => ScriptRead::Opened(opened),
+        Err(problem) => ScriptRead::Problem { problem },
+    }
+}
+
+/// The body of [`prompt_blocks`].
+///
+/// [`prompt_blocks`]: crate::ipc::prompt::prompt_blocks
+pub(crate) fn blocks(p: &Profile, c: &Connection, request: &BlocksRequest) -> Blocks {
+    let client = client_values(p, c, Instant::now());
+    let live = c.prompt.vars.resolver(&client);
+    let now = chrono::Local::now().naive_local();
+    vosh_prompt::card::blocks::draw(request, &live, now)
+}
+
+/// The field a design names, `hp` or `aff:sanctuary`.
+fn field_named(name: &str) -> FieldRef {
+    match name.split_once(':') {
+        Some((name, param)) => FieldRef::with_param(name, param),
+        None => FieldRef::new(name),
+    }
 }
 
 /// A design after an edit, and how it draws with the live values and

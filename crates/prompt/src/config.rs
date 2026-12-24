@@ -145,7 +145,8 @@ const AT_A_GLANCE_FIRST: &str = concat!(
 /// game when it loads ([`PromptConfig::counts_as_no_design`]).
 pub const RETIRED_DEFAULTS: [&str; 2] = [AT_A_GLANCE, AT_A_GLANCE_FIRST];
 
-/// How many earlier designs `previous_templates` keeps.
+/// How many earlier designs `previous_templates` and `previous_scripts`
+/// keep.
 pub const PREVIOUS_TEMPLATES: usize = 2;
 
 /// The `[prompt]` table: whether Vosh draws your prompt, the design it
@@ -168,6 +169,9 @@ pub struct PromptConfig {
     /// a preset never loses the one you had.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub previous_templates: Vec<String>,
+    /// The same for designs that were scripts, newest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub previous_scripts: Vec<String>,
     /// How Vosh reads the game's prompt. None reads nothing and hides
     /// nothing.
     #[serde(
@@ -311,18 +315,20 @@ impl PromptConfig {
 
     /// The card opened on the saved design. When it differs from the
     /// newest earlier design, it goes first and the oldest beyond
-    /// [`PREVIOUS_TEMPLATES`] drops. An empty design is never kept, and
-    /// neither is one that follows the game, since Same as the game
-    /// brings it back. Returns whether the list changed.
+    /// [`PREVIOUS_TEMPLATES`] drops. A script goes among the earlier
+    /// scripts. An empty design is never kept, and neither is one that
+    /// follows the game, since Same as the game brings it back. Returns
+    /// whether a list changed.
     pub fn note_opened(&mut self) -> bool {
-        if self.mirror
-            || self.template.is_empty()
-            || self.previous_templates.first() == Some(&self.template)
-        {
+        let (list, design) = match &self.script {
+            Some(script) => (&mut self.previous_scripts, script),
+            None => (&mut self.previous_templates, &self.template),
+        };
+        if self.mirror || design.is_empty() || list.first() == Some(design) {
             return false;
         }
-        self.previous_templates.insert(0, self.template.clone());
-        self.previous_templates.truncate(PREVIOUS_TEMPLATES);
+        list.insert(0, design.clone());
+        list.truncate(PREVIOUS_TEMPLATES);
         true
     }
 
@@ -531,6 +537,8 @@ pub mod file_table {
         script: Option<&'a str>,
         #[serde(skip_serializing_if = "<[String]>::is_empty")]
         previous_templates: &'a [String],
+        #[serde(skip_serializing_if = "<[String]>::is_empty")]
+        previous_scripts: &'a [String],
         #[serde(skip_serializing_if = "CaptureConfig::is_none")]
         capture: &'a CaptureConfig,
         #[serde(skip_serializing_if = "PromptShow::is_text")]
@@ -546,6 +554,7 @@ pub mod file_table {
                 template,
                 script,
                 previous_templates,
+                previous_scripts,
                 capture,
                 show,
                 mirror,
@@ -556,6 +565,7 @@ pub mod file_table {
                 template,
                 script: script.as_deref(),
                 previous_templates,
+                previous_scripts,
                 capture,
                 show: *show,
                 mirror: (*mirror != said).then_some(*mirror),
@@ -633,7 +643,7 @@ mod tests {
         };
         let calm = Overrides {
             values: [("fight".to_string(), false.into())].into(),
-            lament: false,
+            ..Overrides::default()
         };
         assert_eq!(draw(&calm), "1020/1020hp 800/800mn 930/930mv");
         assert_eq!(
@@ -670,6 +680,7 @@ mod tests {
             script: None,
             template: JAMES.to_string(),
             previous_templates: vec!["%hp".into()],
+            previous_scripts: Vec::new(),
             capture: CaptureConfig::Regex(RegexCapture {
                 lines: vec![r"\[(?<hp>\d+)/(?<maxhp>\d+)hp\]".into()],
                 settle: false,
@@ -1061,6 +1072,7 @@ mod tests {
             script: None,
             template: JAMES.into(),
             previous_templates: vec!["%hp".into()],
+            previous_scripts: vec!["{hp} ".into()],
             capture: codes(prompt, "%h> "),
             show: PromptShow::Pinned,
             mirror: false,
