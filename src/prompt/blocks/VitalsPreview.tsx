@@ -3,6 +3,7 @@ import type { PieceCell } from '../../panel/vitalsTextFit';
 import { TextRuns } from '../../panel/VitalsText';
 import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
+import type { VitalsNotice } from '../vitalsNotice';
 import type { Drawing } from './drawing';
 import { vitalsRows, type VitalsRow } from './vitalsRows';
 
@@ -17,11 +18,8 @@ export interface VitalsPlaceView {
   cols: number | null;
   /** The face the panel draws your text in. */
   family: string;
-  /** What your vitals show as in place of the text, such as `as gauges`,
-   *  or null while the text shows. */
-  hiddenBy: string | null;
-  /** Show the text in the game again. */
-  onShow: () => void;
+  /** Why the game does not show the whole text, or null while it does. */
+  notice: VitalsNotice | null;
 }
 
 interface PicksProps {

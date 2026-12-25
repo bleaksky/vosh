@@ -2976,6 +2976,7 @@ You approved a mockup of the editor for your vitals text that day, and asked for
 - `Edit…` in Settings and `Edit your text…` on the vitals menu open `Edit your vitals text`, in a window of its own. It has the blocks, the script and the color wheel of the prompt editor. Both windows can be open at once, and a block you copy in one pastes in the other.
 - The preview is as wide as your panel, so a line ends there where it ends in the panel. It follows the panel as you change its width. With the panel off it shows the one row of the status line.
 - Your vitals in the game change as you edit. While they show in another style, the editor says so, and `Show this text` brings the text back.
+- While a pinned prompt hides your vitals in the panel, the editor says that too. `Always show your vitals` turns off `Hide vitals while your prompt is pinned`. You approved the words that day.
 - `Start from a design` has Bars, Ticks, Percent and Start empty beside the texts you have had.
 - `[ui] vitals_script` holds the script beside `vitals_text`, which older builds draw. `desks.ts` is the one place that knows which of the two an editor works on.
 - With several blocks selected the button reads `Save as one block`, in both editors.

@@ -4,14 +4,15 @@ import { isMacPlatform } from '../lib/shortcuts';
 import { panelFontFamily } from '../panel/panelFont';
 import { panelWidthFloor } from '../panel/paneLayout';
 import { panelWidthOf, usePanelLayout } from '../panel/panelLayoutStore';
-import { pickVitalsStyle } from '../panel/vitalsPicks';
+import { panelVitals } from '../panel/vitalsView';
 import { usePanelText } from '../settings/layout/usePanelVitals';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
 import { BlocksEditor } from './blocks/BlocksEditor';
 import { vitalsDesk } from './blocks/desks';
 import type { VitalsPlaceView } from './blocks/VitalsPreview';
 import { EditorWindow } from './EditorWindow';
-import { hiddenBy } from './vitalsHiddenBy';
+import { usePromptShow } from './showState';
+import { vitalsNotice } from './vitalsNotice';
 
 // Edit your vitals text, in a window of its own beside the game, so you
 // see your real vitals change as you edit them. It is the editor of your
@@ -51,24 +52,23 @@ function WithVitals({
   children: (vitals: VitalsPlaceView) => ReactNode;
 }) {
   const layout = usePanelLayout();
-  const { style, place } = useVitalsOptions();
+  const options = useVitalsOptions();
+  const { style, place } = options;
+  const promptShow = usePromptShow();
   const width = Math.max(panelWidthFloor(isMacPlatform()), panelWidthOf(layout));
   const { cols } = usePanelText(config, width);
   // With the panel closed your vitals move to the status line.
   const inPanel = place === 'panel' && layout?.panel_open !== false;
+  // As the panel decides it. The status line always shows the text.
+  const hides = inPanel && panelVitals(promptShow, options) === 'opponent';
   const family = panelFontFamily(config.panel_font) ?? 'var(--font-panel-game)';
   const vitals = useMemo<VitalsPlaceView>(
     () => ({
       cols: inPanel ? cols : null,
       family,
-      hiddenBy: hiddenBy(style),
-      onShow: () => {
-        pickVitalsStyle('text').catch((e: unknown) =>
-          console.error('[vitals text] showing the text failed', e),
-        );
-      },
+      notice: vitalsNotice(style, hides),
     }),
-    [inPanel, cols, family, style],
+    [inPanel, cols, family, style, hides],
   );
   return children(vitals);
 }

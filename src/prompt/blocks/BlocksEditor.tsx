@@ -423,11 +423,19 @@ function Editor({
                         </button>
                       </div>
                     )}
-                    {vitals?.hiddenBy && (
+                    {vitals?.notice && (
                       <div className="pb-paused">
-                        {`Your vitals show ${vitals.hiddenBy} now, so this text does not show in the game.`}
-                        <button type="button" className="pb-btn" onClick={vitals.onShow}>
-                          Show this text
+                        {vitals.notice.says}
+                        <button
+                          type="button"
+                          className="pb-btn"
+                          onClick={() => {
+                            vitals.notice?.onPress().catch((e: unknown) => {
+                              console.error('[vitals text] showing your vitals failed', e);
+                            });
+                          }}
+                        >
+                          {vitals.notice.button}
                         </button>
                       </div>
                     )}
