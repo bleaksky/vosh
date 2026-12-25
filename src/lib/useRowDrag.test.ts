@@ -55,7 +55,7 @@ describe('dragging a session row', () => {
   });
 });
 
-// The vitals list under Edit the vitals sets its rows 40 apart and
+// The vitals list under Edit vitals sets its rows 40 apart and
 // moves a vital from the keyboard a place at a time.
 
 describe('moving a vital', () => {

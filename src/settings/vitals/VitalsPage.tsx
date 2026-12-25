@@ -4,7 +4,7 @@ import type { SettingsPageProps } from '../pageTypes';
 import { useSettingsAutoSave } from '../useSettingsAutoSave';
 
 // Vitals: Style, with the gallery, Show your vitals in and Hide vitals
-// while your prompt is pinned, then Edit the vitals, both moved whole
+// while your prompt is pinned, then Edit vitals, both moved whole
 // from Layout with their anchors so old links still land. The section keeps its id, vitals, and takes the title Style so
 // the tab does not say Vitals twice. The vitals pane menu's Customize
 // vitals… lands here.

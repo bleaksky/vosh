@@ -74,7 +74,7 @@ export const FORGET = { id: 'forget', label: "Remove your game's prompt", danger
 
 /** The card's title, which names it to a reader too, and the name of
  *  its More button. A vitals text has its own title, which keeps it
- *  apart from Edit the vitals…, which opens Settings. */
+ *  apart from Edit vitals…, which opens Settings. */
 export function cardNames(kind: 'prompt' | 'vitals'): { title: string; options: string } {
   return kind === 'vitals'
     ? { title: 'Your vitals text', options: 'Vitals text options' }
@@ -82,10 +82,8 @@ export function cardNames(kind: 'prompt' | 'vitals'): { title: string; options: 
 }
 
 /** What More offers on the vitals text card, which reads no prompt:
- *  Edit the vitals…, which opens Settings there. */
-export const VITALS_MORE: readonly MoreItem[] = [
-  { id: 'customize-vitals', label: 'Edit the vitals…' },
-];
+ *  Edit vitals…, which opens Settings there. */
+export const VITALS_MORE: readonly MoreItem[] = [{ id: 'customize-vitals', label: 'Edit vitals…' }];
 
 /** What More in the card's header offers. On The Forsaken Lands: Change
  *  codes… only when the game sent no prompt setting this session, then

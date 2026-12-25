@@ -12,7 +12,7 @@ import {
 } from '../../stores/gmcp/vitalsStore';
 
 // What the Style gallery under Settings, Layout, Vitals and the
-// Edit the vitals section under it work out, kept apart from their
+// Edit vitals section under it work out, kept apart from their
 // components for their tests: the numbers the tiles draw, what a pick
 // saves, where the arrow keys move it, the width and scale of a tile,
 // the caption under the tiles, and when Reset to default wakes.
@@ -133,10 +133,10 @@ export function tileFit(panel: number, tile: number): { width: number; scale: nu
   return { width, scale: Math.min(1, tile / width) };
 }
 
-/** The Edit the vitals fields Reset to default puts back. */
+/** The Edit vitals fields Reset to default puts back. */
 type CustomFields = keyof typeof DEFAULT_VITALS_CUSTOM;
 
-/** Whether anything under Edit the vitals differs from what Reset to
+/** Whether anything under Edit vitals differs from what Reset to
  *  default puts back, every vital on in today's order on Default, your
  *  opponent on top, Current and max, Line, and the warning and Show
  *  each hit off. */

@@ -84,18 +84,18 @@ const styleRows = (options: VitalsOptions, done = () => {}) =>
   );
 
 describe('vitals menu', () => {
-  it('offers Style, Values, Opponent and Edit the vitals', () => {
+  it('offers Style, Values, Opponent and Edit vitals', () => {
     expect(labels(menuRows(DEFAULT_VITALS_OPTIONS))).toEqual([
       'Style',
       'Values',
       'Opponent',
-      'Edit the vitals…',
+      'Edit vitals…',
     ]);
   });
 
-  it('opens Edit the vitals in Settings', () => {
+  it('opens Edit vitals in Settings', () => {
     menuRows(DEFAULT_VITALS_OPTIONS)
-      .find((row) => row.children === 'Edit the vitals…')
+      .find((row) => row.children === 'Edit vitals…')
       ?.onSelect?.();
     expect(openSettingsTab).toHaveBeenCalledWith('vitals:customize-vitals');
   });
@@ -107,7 +107,7 @@ describe('vitals menu', () => {
       'Values (off)',
       'Opponent (off)',
       'Edit your text…',
-      'Edit the vitals…',
+      'Edit vitals…',
     ]);
     rows.find((row) => row.children === 'Edit your text…')?.onSelect?.();
     // It opens the window of your text, not Settings.

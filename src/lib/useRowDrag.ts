@@ -9,7 +9,7 @@ import {
 import { useEscape } from './escapeStack';
 
 // Dragging a row of a list to another place, as the sessions sidebar
-// moves a session and Edit the vitals moves a vital. A press on a row
+// moves a session and Edit vitals moves a vital. A press on a row
 // that moves 4 px lifts it. The row follows the pointer, the rows
 // between its place and where it would land part to make room, and an
 // accent line marks that place. Letting go moves the row there. A press
