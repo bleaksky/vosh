@@ -1,3 +1,4 @@
+import { promptLastSeen, type PromptLastSeen } from '../../ipc/prompt';
 import { createSessionStore } from '../sessionStore';
 
 // Your prompt settings in the game, from Char.Prompt. Aabahran sends
@@ -7,8 +8,8 @@ import { createSessionStore } from '../sessionStore';
 // pasting it. The prompt engine in the backend keeps its own copy to read
 // your prompt. The prompt card and Settings read this one for the codes,
 // `enabled`, and when the game sent them, which their source line names
-// (the game sent them when you logged in, or at 12:58). While it holds
-// nothing they ask the backend with prompt_last_seen.
+// (the game sent them when you logged in, or at 12:58). A window that
+// loads while you play asks the backend for the last one it heard.
 
 export interface GamePrompt {
   /** False after `prompt off`. The game still sends the prompt time
@@ -51,6 +52,23 @@ interface GamePromptState {
   awaitingLogin: boolean;
 }
 
+/** The last Char.Prompt the backend heard. It can answer with codes from
+ *  your log or from what you typed too, which the game did not send. */
+export function lastSent(state: GamePromptState, data: unknown): GamePromptState {
+  const last = data as PromptLastSeen | null;
+  if (last?.source !== 'gmcp' || last.prompt === null) return state;
+  return {
+    ...state,
+    seen: {
+      enabled: last.enabled ?? true,
+      prompt: last.prompt,
+      fprompt: last.fprompt ?? '',
+      receivedAt: new Date(last.at ?? Date.now()).getTime() || Date.now(),
+      atLogin: last.at_login,
+    },
+  };
+}
+
 const store = createSessionStore<GamePromptState, GamePromptSeen | null>({
   state: { seen: null, awaitingLogin: false },
   packages: {
@@ -69,6 +87,8 @@ const store = createSessionStore<GamePromptState, GamePromptSeen | null>({
     payload.kind === 'disconnected'
       ? { seen: null, awaitingLogin: false }
       : { ...state, awaitingLogin: true },
+  // The game sent it before this window opened or loaded again.
+  snapshot: { ask: promptLastSeen, take: (state, last) => lastSent(state, last) },
   view: (state) => state.seen,
 });
 
