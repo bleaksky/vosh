@@ -77,6 +77,25 @@ pub(crate) struct FakeServer {
 }
 
 impl FakeServer {
+    /// How many links came so far.
+    fn linked(&self) -> usize {
+        self.links.lock().expect("the links").len()
+    }
+
+    /// Wait for a link after the first `before`. The system answers a
+    /// dial before the server takes it, and a push in between reaches
+    /// no link.
+    async fn until_linked(&self, before: usize) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        while self.linked() == before {
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "the server never took the link"
+            );
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    }
+
     /// Write `bytes` on every link that plays, as the game does at the
     /// end of a pulse.
     pub(crate) fn push(&self, bytes: &[u8]) {
@@ -363,6 +382,7 @@ impl Harness {
         if let Ok(mut g) = session.current_character.lock() {
             *g = None;
         }
+        let before = server.linked();
         let handle = crate::session::spawn(
             self.app.handle().clone(),
             state,
@@ -377,6 +397,10 @@ impl Harness {
         .await
         .expect("the fake game answers");
         *session.slot.lock().await = Some(handle);
+        // A link through the fake proxy goes to a game of its own.
+        if state.proxy_url.lock().expect("the proxy").is_none() {
+            server.until_linked(before).await;
+        }
     }
 
     /// Close the first session's connection.

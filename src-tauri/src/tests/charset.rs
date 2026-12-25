@@ -70,6 +70,9 @@ async fn a_switch_to_a_latin1_profile_reads_latin1_from_the_next_read() {
     std::fs::create_dir_all(file.parent().expect("the profiles folder")).expect("the folder");
     std::fs::write(&file, "charset = \"latin1\"\n").expect("the profile file");
     h.connect().await;
+    // The login picks the profile of your character, so a switch before
+    // it would not hold.
+    h.until_shown("Welcome to the fake Aabahran, Tester.").await;
     let session = h.state.selected_session();
     crate::profile::switch::apply_profile_switch(h.app.handle(), &h.state, &session, "Healer")
         .await
