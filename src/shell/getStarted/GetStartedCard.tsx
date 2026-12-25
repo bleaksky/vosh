@@ -102,7 +102,7 @@ export function GetStartedCard({
   // The prompt card keeps the row over your prompt in view. Get started
   // points at no prompt, so it sits one row lower, its foot one row and
   // 4 px above the command line.
-  const anchor = useCardPlace(host, cell, show, false);
+  const anchor = useCardPlace(host, cell, show);
   const row = cell?.height ?? 17.5;
   const world = view.target.host;
   const steps = stepsFor(view.target);
@@ -168,7 +168,7 @@ export function GetStartedCard({
         if (folding && event.target === event.currentTarget) onFolded();
       }}
       style={{
-        left: anchor && 'left' in anchor ? anchor.left : 12,
+        left: anchor?.left ?? 12,
         bottom: anchor ? anchor.bottom - row : 0,
         maxHeight: anchor ? anchor.maxHeight + row : undefined,
         visibility: anchor ? 'visible' : 'hidden',

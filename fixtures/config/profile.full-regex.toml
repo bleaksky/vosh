@@ -415,10 +415,12 @@ travel = []
 [prompt]
 draw = true
 template = "%hp/%maxhp hp %mana/%maxmana mn > "
+script = "{hp of-max} hp {mana of-max} mn > "
 previous_templates = [
     "%hp hp > ",
     "> ",
 ]
+previous_scripts = ["{hp} hp > "]
 show = "pinned"
 
 [prompt.capture]

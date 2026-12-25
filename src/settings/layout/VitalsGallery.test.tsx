@@ -4,7 +4,8 @@ import { normalizeUiConfig, type UiConfig } from '../../ipc/uiConfig';
 import { VITALS_STYLES } from '../../ipc/uiConfigVitals';
 import { nextVitals, type Vitals } from '../../stores/gmcp/vitalsStore';
 import type { BandEnv } from '../../terminal/bandCells';
-import { VitalsTiles } from './VitalsGallery';
+import { findTheme, themeTokens } from '../../theme/themes';
+import { galleryInks, VitalsTiles } from './VitalsGallery';
 import { arrowPick, galleryCaption, galleryVitals, SAMPLE_VITALS, tileFit } from './vitalsStyles';
 import { VITALS_STYLE_FAMILIES, vitalsStylePick } from '../../panel/vitalsView';
 
@@ -161,6 +162,26 @@ describe('the Style gallery', () => {
     expect(html).toContain(
       'Gauges. Each vital fills a pill between its label and its value, as the Group pane shows your group. Each tile draws your vitals at your panel&#x27;s width, 300 pt, scaled to fit.',
     );
+  });
+});
+
+describe('the colors the tiles draw in', () => {
+  const nord = findTheme('nord');
+  const inks = (patch: Partial<UiConfig>) =>
+    galleryInks(config(patch), SAMPLE_VITALS, nord.xterm, themeTokens(nord));
+
+  it('are your own hex colors, as the panel draws them', () => {
+    expect(inks({ vitals_hex: { hp: '#3b6fd4' } })).toEqual({ hp: '#3b6fd4' });
+  });
+
+  it('leave a hex color out under Theme colors only', () => {
+    expect(inks({ vitals_hex: { hp: '#3b6fd4' }, vitals_theme_only: true })).toEqual({});
+  });
+
+  it('go by how full each vital is under Color by how full', () => {
+    const full = inks({ vitals_by_fill: true });
+    expect(Object.keys(full).sort()).toEqual(['hp', 'mana', 'move']);
+    expect(inks({ vitals_by_fill: true, vitals_hex: { hp: '#3b6fd4' } })).toEqual(full);
   });
 });
 

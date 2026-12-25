@@ -319,8 +319,10 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
                 }
                 Some(OutgoingMsg::WindowSize { cols, rows }) => {
                     // A design that pushes part of a row to the right
-                    // edge draws again at the new width. The card hears
-                    // the state with it, so its marks move with the push.
+                    // edge draws again at the new width. The prompt editor
+                    // hears of each new width, so its marks move with the
+                    // push and it says when your prompt is too long.
+                    let new_width = conn.negotiator.window_size.0 != cols;
                     let (out, state) = {
                         let p = conn.session.lock_profile().await;
                         let mut c = conn.session.connection.lock();
@@ -334,10 +336,9 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
                         let out = redraw.then(|| {
                             repaint_step(&p, &mut c, conn.others_wrote(), Instant::now())
                         });
-                        let state = out
-                            .as_ref()
-                            .filter(|out| !out.is_empty())
-                            .and_then(|_| watched_state(&conn.session, &p, &c));
+                        let state = new_width
+                            .then(|| watched_state(&conn.session, &p, &c))
+                            .flatten();
                         (out, state)
                     };
                     if let Some(out) = out.filter(|out| !out.is_empty()) {

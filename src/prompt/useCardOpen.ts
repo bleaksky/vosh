@@ -8,36 +8,32 @@ import { profilesList } from '../ipc/profiles';
 import {
   onPromptState,
   onPromptStatus,
+  promptCardOpen,
+  promptConfigGet,
   promptStateGet,
   promptWatch,
+  subscribePromptConfigChanged,
   type PromptConfig,
   type PromptState,
 } from '../ipc/prompt';
 import { promptPreviewSet } from '../ipc/promptDesign';
 import { knownWorld } from '../lib/knownWorlds';
 import { getSessions } from '../stores/session/sessionsStore';
-import type { CardBinding } from './cardBinding';
-import { openingStep, type CardRequest, type CardStep } from './cardRules';
-import type { CardView } from './PromptCard';
+import { codeReaderStep, openingStep, type CardRequest, type CardStep } from './cardRules';
 import { followCardProfile } from './promptCardSync';
-import { NOWHERE, type Pointing } from './promptPieces';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
-/** What the card hands its open steps: who it opens for, the edits it
+/** What the card hands its open steps: who it opens for, the table it
  *  forgets and the steps it resets, and the card state it sets. */
 interface CardOpen {
   session: number;
-  binding: CardBinding;
-  vitals: boolean;
   opening: CardRequest;
   opens: { current: number };
   take: (config: PromptConfig) => void;
-  forgetEdits: () => void;
+  forget: () => void;
   resetSteps: () => void;
   setStep: Setter<CardStep | null>;
-  setPointing: Setter<Pointing>;
-  setView: Setter<CardView>;
   setMoreAt: Setter<HTMLElement | null>;
   setConfirmForget: Setter<boolean>;
   setState: Setter<PromptState | null>;
@@ -47,20 +43,34 @@ interface CardOpen {
   setRefresh: Setter<number>;
 }
 
+/** Who a session plays, the profile it plays in, and whether the game is
+ *  one Vosh knows. */
+export async function sessionPlayer(
+  session: number,
+): Promise<{ who: SessionIdentity | null; profile: string; known: boolean }> {
+  const [who, list] = await Promise.all([
+    sessionIdentityGet(session).catch(() => null),
+    profilesList().catch(() => null),
+  ]);
+  // The profile the session's row names, which the app may not have made
+  // active yet when you just selected the session.
+  const played = getSessions().find((row) => row.id === session)?.profile;
+  const profile = played ?? list?.active ?? who?.profile ?? 'default';
+  const entry = list?.profiles.find((p) => p.name === profile);
+  const host = who?.host ?? entry?.auto_match?.host ?? '';
+  return { who, profile, known: knownWorld(host) !== undefined };
+}
+
 /** Open the card, and open it again from its first step each time
  *  another profile becomes active. */
 export function useCardOpen({
   session,
-  binding,
-  vitals,
   opening,
   opens,
   take,
-  forgetEdits,
+  forget,
   resetSteps,
   setStep,
-  setPointing,
-  setView,
   setMoreAt,
   setConfirmForget,
   setState,
@@ -69,57 +79,45 @@ export function useCardOpen({
   setKnownHost,
   setRefresh,
 }: CardOpen) {
-  // The step the card was asked to open on, read once as it opens.
-  const opensOn = useRef(opening.view === 'point' ? ('point' as const) : undefined);
+  // What the card was asked to open on, read once as it opens.
+  const opensOn = useRef(opening.view);
 
   // Open: keep the design among the earlier ones, read the state, and
   // name who the card saves for. When another profile becomes active the
-  // card opens again for it, from its first step, with nothing to take
-  // back, and saves nothing until it has read that profile's table.
+  // card opens again for it, from its first step, and saves nothing until
+  // it has read that profile's table.
   useEffect(() => {
     let alive = true;
     const open = (first: boolean) => {
       const at = ++opens.current;
       if (!first) {
-        forgetEdits();
+        forget();
         setStep(null);
-        setPointing(NOWHERE);
-        setView('design');
         resetSteps();
         setMoreAt(null);
         setConfirmForget(false);
       }
-      void Promise.all([
-        binding.open(session),
-        promptStateGet(session),
-        sessionIdentityGet(session).catch(() => null),
-        profilesList().catch(() => null),
-      ])
-        .then(([opened, now, who, list]) => {
+      void Promise.all([promptCardOpen(session), promptStateGet(session), sessionPlayer(session)])
+        .then(([opened, now, { who, profile, known }]) => {
           if (!alive || at !== opens.current) return;
-          // The profile the session's row names, which the app may not
-          // have made active yet when you just selected the session.
-          const played = getSessions().find((row) => row.id === session)?.profile;
-          const name = played ?? list?.active ?? who?.profile ?? 'default';
-          const entry = list?.profiles.find((p) => p.name === name);
-          const host = who?.host ?? entry?.auto_match?.host ?? '';
-          const known = knownWorld(host) !== undefined;
           take(opened);
           setState(now);
           setIdentity(who);
-          setActive(name);
+          setActive(profile);
           setKnownHost(known);
-          // A vitals text reads no prompt, so it rests at once.
-          setStep(
-            vitals
-              ? 'rest'
-              : ((first ? opensOn.current : undefined) ??
-                  openingStep({
-                    capture: opened.capture,
-                    forsaken: now.forsaken || known || opened.capture.kind === 'aabahran',
-                    gameSent: now.new_build,
-                  })),
-          );
+          const asked = first ? opensOn.current : 'design';
+          if (asked === 'point') setStep('point');
+          else if (asked === 'codes' || asked === 'use-codes') {
+            setStep(codeReaderStep(now.new_build));
+          } else {
+            setStep(
+              openingStep({
+                capture: opened.capture,
+                forsaken: now.forsaken || known || opened.capture.kind === 'aabahran',
+                gameSent: now.new_build,
+              }),
+            );
+          }
         })
         .catch((e: unknown) => console.error('[prompt card] opening failed', e));
     };
@@ -149,8 +147,13 @@ export function useCardOpen({
       }),
     );
     keep(
-      binding.follow(session, (next) => {
-        if (alive) take(next);
+      subscribePromptConfigChanged(() => {
+        const at = opens.current;
+        void promptConfigGet(session)
+          .then((next) => {
+            if (alive && at === opens.current) take(next);
+          })
+          .catch(() => {});
       }),
     );
     return () => {
@@ -164,15 +167,11 @@ export function useCardOpen({
     // identity, so the effect still runs only as the card mounts.
   }, [
     session,
-    binding,
-    vitals,
-    forgetEdits,
+    forget,
     opens,
     resetSteps,
     take,
     setStep,
-    setPointing,
-    setView,
     setMoreAt,
     setConfirmForget,
     setState,

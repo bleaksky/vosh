@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react';
-import { openVitalsTextCard } from '../ipc/prompt';
+import { openVitalsTextWindow } from '../ipc/windows';
 import { openSettingsTab } from '../lib/settingsLink';
 import { formatSettingsTarget } from '../lib/settingsNav';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
@@ -18,14 +18,15 @@ import {
 } from './vitalsPicks';
 
 // The menu a right click on your vitals opens, on the panel footer or
-// on the status line's vitals. It opens at the pointer, as the terminal's menu does, with
-// Style, Values and Opponent, each a submenu with a check on your pick,
-// Style's with a line between families of styles, then
-// Edit the vitals…, which opens Settings there. Under Text it adds Edit
-// your text…, which opens the card for your text, and Values goes quiet, since your text writes its own
-// values. Colors stay in Edit the vitals. A pick saves alone for the
-// profile, then tells every window, so the footer, the status line and
-// Settings follow at once. The footer and the status line take no
+// on the status line's vitals. It opens at the pointer, as the
+// terminal's menu does, with Style, Values and Opponent, each a submenu
+// with a check on your pick, Style's with a line between families of
+// styles. Edit vitals… opens the editor of your vitals text with any style,
+// which says when the text does not show, and Vitals settings… opens
+// Settings at What shows. Under Text, Values goes quiet, since your text
+// writes its own values. Colors stay in Settings. A pick saves alone for
+// the profile, then tells every window, so the footer, the status line
+// and Settings follow at once. The footer and the status line take no
 // focus, so the keyboard reaches every choice in Settings.
 
 type VitalsSubmenu = 'style' | 'values' | 'opponent';
@@ -171,18 +172,16 @@ export function VitalsMenu({ x, y, onClose }: Props) {
         {submenuRow('values', text)}
         {submenuRow('opponent', text)}
         <MenuSeparator />
-        {text && (
-          <MenuItem
-            onHover={closeSub}
-            onFocus={closeSub}
-            onSelect={() => {
-              onClose();
-              void openVitalsTextCard().catch(() => undefined);
-            }}
-          >
-            Edit your text…
-          </MenuItem>
-        )}
+        <MenuItem
+          onHover={closeSub}
+          onFocus={closeSub}
+          onSelect={() => {
+            onClose();
+            openVitalsTextWindow();
+          }}
+        >
+          Edit vitals…
+        </MenuItem>
         <MenuItem
           onHover={closeSub}
           onFocus={closeSub}
@@ -191,7 +190,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
             openSettingsAt();
           }}
         >
-          Edit the vitals…
+          Vitals settings…
         </MenuItem>
       </MenuSurface>
       {sub}

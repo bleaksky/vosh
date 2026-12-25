@@ -50,6 +50,7 @@ function render(ansi: string, pushWidth: number) {
     spans: [
       {
         piece: 2,
+        push: true,
         row: 0,
         col: 18,
         width: pushWidth,
@@ -68,7 +69,6 @@ const PUSHED: Pushed = {
   live: render(LIVE, 2),
   full: render(FULL, 1),
   fight: [true, false],
-  right: [2],
 };
 
 const doc = new FakeDocument();

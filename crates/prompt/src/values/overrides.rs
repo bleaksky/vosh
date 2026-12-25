@@ -30,12 +30,16 @@ pub struct Overrides {
     /// Hide every value lamented tears hides.
     #[serde(default)]
     pub lament: bool,
+    /// Draw only what comes first after a login: your vitals and what
+    /// Vosh knows itself. Every other value has nothing to show.
+    #[serde(default)]
+    pub login: bool,
 }
 
 impl Overrides {
     /// True when the overrides change nothing.
     pub fn is_empty(&self) -> bool {
-        self.values.is_empty() && !self.lament
+        self.values.is_empty() && !self.lament && !self.login
     }
 
     /// The override for `field`, matched by name or alias in any case,
@@ -77,18 +81,33 @@ pub enum Preview {
     Fight,
     /// Every value lamented tears hides, hidden.
     Lament,
+    /// An immortal at work: Wizi 60, pacified, three applications and the
+    /// room editor open.
+    Building,
+    /// The first prompt after a login, before the game sent the rest.
+    AfterLogin,
 }
 
 /// The health Low health draws.
 const LOW_HEALTH: i64 = 180;
 
 impl Preview {
+    pub const ALL: [Self; 6] = [
+        Self::Now,
+        Self::LowHealth,
+        Self::Fight,
+        Self::Lament,
+        Self::Building,
+        Self::AfterLogin,
+    ];
+
     /// The values the preview draws in place of `live`'s. Fight makes you
     /// the tank: your name, and your health as the game counts a tank's,
     /// from `live`, or the catalog's samples when it has neither.
     pub(crate) fn overrides(self, live: &dyn Values) -> Overrides {
         let mut values = BTreeMap::new();
         let mut lament = false;
+        let mut login = false;
         match self {
             Preview::Now => {}
             Preview::LowHealth => {
@@ -116,9 +135,70 @@ impl Preview {
                 values.insert("tank_hp".to_string(), health);
             }
             Preview::Lament => lament = true,
+            Preview::Building => {
+                values.insert("fight".to_string(), Json::Bool(false));
+                for (name, value) in [
+                    ("wizi", Json::from(60)),
+                    ("pacify", Json::from("pacified")),
+                    ("queue:apps", Json::from(3)),
+                    ("olc", Json::from("REdit")),
+                ] {
+                    values.insert(name.to_string(), value);
+                }
+            }
+            Preview::AfterLogin => login = true,
         }
-        Overrides { values, lament }
+        Overrides {
+            values,
+            lament,
+            login,
+        }
     }
+}
+
+impl Preview {
+    /// The values the Blocks editor draws at this moment. Low health is in
+    /// a fight there, and a fight changes your health and mana and gives
+    /// you a target when `live` has none.
+    pub(crate) fn scene(self, live: &dyn Values) -> Overrides {
+        let mut scene = self.overrides(live);
+        if !matches!(self, Preview::Fight | Preview::LowHealth) {
+            return scene;
+        }
+        if self == Preview::LowHealth {
+            let hp = FieldRef::new("hp");
+            let health = scene.values.clone();
+            scene = Preview::Fight.overrides(live);
+            scene.values.extend(health);
+            // The clock an override can name does not matter for health.
+            let low = Overridden::new(live, &scene, NaiveDateTime::default());
+            if let Resolved::Value(value) = low.resolve(&hp) {
+                if let Some(pct) = tank_pct(&value) {
+                    scene.values.insert("tank_hp".to_string(), pct.into());
+                }
+            }
+        }
+        for name in ["hp_change", "mana_change", "target"] {
+            let shows = !matches!(
+                live.resolve(&FieldRef::new(name)),
+                Resolved::Value(Value::Change(0))
+                    | Resolved::Absent
+                    | Resolved::Missing
+                    | Resolved::Unknown
+            );
+            if let (false, Some(entry)) = (shows, values::entry(name)) {
+                scene.values.insert(name.to_string(), entry.sample.into());
+            }
+        }
+        scene
+    }
+}
+
+/// A value the game sends with the first prompt after a login, or that
+/// Vosh knows itself.
+fn at_login(field: &FieldRef) -> bool {
+    let name = field.name.as_str();
+    Pair::of(name).is_some() || matches!(name, "time" | "date" | "profile")
 }
 
 /// Your health as the game counts a tank's, `100 * hit / max` with
@@ -184,6 +264,7 @@ impl PromptPreview {
             out.values
                 .extend(over.values.iter().map(|(k, v)| (k.clone(), v.clone())));
             out.lament |= over.lament;
+            out.login |= over.login;
         }
         out
     }
@@ -311,6 +392,12 @@ impl Values for Overridden<'_> {
         }
         if self.overrides.lament && lament_hides(field) {
             return Resolved::Hidden;
+        }
+        if self.overrides.login && !at_login(field) {
+            return match self.inner.resolve(field) {
+                Resolved::Unknown => Resolved::Unknown,
+                _ => Resolved::Absent,
+            };
         }
         self.inner.resolve(field)
     }

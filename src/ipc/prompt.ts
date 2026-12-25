@@ -120,8 +120,8 @@ export async function hiddenGet(session: number): Promise<HiddenPayload> {
 //
 // The prompt editor's commands and events. The backend owns every byte
 // decision: the card reads the [prompt] table, asks what a capture
-// compiles to, draws designs through prompt_render, and writes template
-// text only through prompt_edit.
+// compiles to and draws designs through prompt_render, and the editor
+// writes a script through the commands in promptScript.ts.
 
 /** Where a capture came from. */
 export type PromptCaptureSource = 'gmcp' | 'session' | 'log' | 'typed' | 'migrated';
@@ -150,9 +150,15 @@ export type PromptCapture =
 /** The active profile's `[prompt]` table. */
 export interface PromptConfig {
   draw: boolean;
+  /** The design in the old codes. With a script it is the design the
+   *  script came from, which an older build draws. */
   template: string;
+  /** The design as a prompt script, which draws in place of `template`. */
+  script?: string;
   /** At most two designs the card opened with, newest first. */
   previous_templates: string[];
+  /** At most two scripts the editor opened with, newest first. */
+  previous_scripts?: string[];
   capture: PromptCapture;
   show: PromptShow;
   /** The design follows the game. The backend writes it from your PROMPT
@@ -165,10 +171,16 @@ export interface PromptConfig {
 interface RawPromptConfig {
   draw?: unknown;
   template?: unknown;
+  script?: unknown;
   previous_templates?: unknown;
+  previous_scripts?: unknown;
   capture?: unknown;
   show?: unknown;
   mirror?: unknown;
+}
+
+function texts(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((t): t is string => typeof t === 'string') : [];
 }
 
 /** A table from what the backend sent. It leaves out an empty list of
@@ -180,9 +192,11 @@ export function normalizePromptConfig(raw: RawPromptConfig | null): PromptConfig
   return {
     draw: raw?.draw === true,
     template: typeof raw?.template === 'string' ? raw.template : '',
-    previous_templates: Array.isArray(raw?.previous_templates)
-      ? raw.previous_templates.filter((t): t is string => typeof t === 'string')
-      : [],
+    ...(typeof raw?.script === 'string' ? { script: raw.script } : {}),
+    previous_templates: texts(raw?.previous_templates),
+    ...(texts(raw?.previous_scripts).length > 0
+      ? { previous_scripts: texts(raw?.previous_scripts) }
+      : {}),
     capture:
       capture && typeof capture === 'object' && kinds.includes(capture.kind)
         ? capture
@@ -215,10 +229,14 @@ export type PromptCardView = 'text' | 'point' | null;
 
 export interface PromptCardRequest {
   view: PromptCardView;
-  /** The card for your vitals text, Your vitals text, in place of your
-   *  prompt's. */
-  vitals?: true;
+  /** A step of the card from the Edit the prompt window, or the first
+   *  one your prompt still needs. It opens the card and never the window,
+   *  which closes for it. */
+  steps?: PromptCardStep;
 }
+
+const CARD_STEPS = ['first', 'codes', 'use-codes', 'point'] as const;
+export type PromptCardStep = (typeof CARD_STEPS)[number];
 
 /** Ask the main window to open the prompt card, from any window, such as
  *  Customize… in Settings. */
@@ -226,10 +244,10 @@ export async function openPromptCard(view: PromptCardView = null): Promise<void>
   await emit(PROMPT_CARD_OPEN, { view });
 }
 
-/** Ask the main window to open the card for your vitals text, from Edit…
- *  in Settings or Edit your text… on the vitals menu. */
-export async function openVitalsTextCard(): Promise<void> {
-  await emit(PROMPT_CARD_OPEN, { view: null, vitals: true });
+/** Ask the main window to open the card on a step, from the Edit the
+ *  prompt window. */
+export async function openPromptSteps(steps: PromptCardStep): Promise<void> {
+  await emit(PROMPT_CARD_OPEN, { view: null, steps });
 }
 
 /** Hear a window ask for the prompt card. */
@@ -237,10 +255,14 @@ export async function subscribePromptCardOpen(
   cb: (request: PromptCardRequest) => void,
 ): Promise<UnlistenFn> {
   return listen<unknown>(PROMPT_CARD_OPEN, (event) => {
-    const raw = event.payload as { view?: unknown; vitals?: unknown } | null;
+    const raw = event.payload as { view?: unknown; steps?: unknown } | null;
     const view = raw?.view;
     const known = view === 'text' || view === 'point' ? view : null;
-    cb(raw?.vitals === true ? { view: known, vitals: true } : { view: known });
+    const steps = CARD_STEPS.find((step) => step === raw?.steps);
+    cb({
+      view: known,
+      ...(steps ? { steps } : {}),
+    });
   });
 }
 
@@ -266,6 +288,8 @@ export interface PromptDesign {
   profile: string;
   display_name: string;
   template: string;
+  /** The design as a script, which draws in place of `template`. */
+  script?: string;
 }
 
 /** The designs every other profile holds, for From another profile. */
@@ -599,6 +623,8 @@ export interface PromptState {
   open_row: PromptOpenRow | null;
   /** The GMCP packages that came this session. */
   packages: string[];
+  /** Your PROMPT setting in the game, while Vosh reads its codes. */
+  setting: string | null;
 }
 
 /** The catalog with live states and sources, the status, the new build

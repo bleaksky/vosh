@@ -176,7 +176,7 @@ impl ProfileFile {
 
     fn draws(&self) -> bool {
         let prompt = self.config.prompt_config();
-        prompt.draw && !prompt.template.is_empty()
+        prompt.draw && prompt.has_design()
     }
 
     /// Give the profile `capture` unless it has one. Returns whether it

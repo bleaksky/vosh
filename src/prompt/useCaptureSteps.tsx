@@ -1,7 +1,8 @@
 // The prompt card's capture steps, which tell Vosh how to read your
 // prompt: the codes the game sent, your setting when the game sent
-// none, or the line another game prints and the names of its numbers. A
-// capture they save takes the card on to the designs to start from.
+// none, or the line another game prints and the names of its numbers. The
+// first capture they save takes the card on to the designs to start from,
+// and a later one goes straight back to the editor.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -12,10 +13,11 @@ import {
   openingStep,
   savedCapture,
   withCapture,
+  type CardRequestView,
   type CardStep,
 } from './cardRules';
 import { numberMarks, wholeMarks, type ScreenAsk } from './promptScreen';
-import { NOWHERE, rawMarks, type Pointing } from './promptPieces';
+import { rawMarks } from './promptPieces';
 import {
   promptCandidates,
   promptLineTriggers,
@@ -33,6 +35,8 @@ import { PointName, PointPick, type PointedLine } from './PromptPoint';
 
 /** What the steps read from the card and change in it. */
 interface StepsCard {
+  /** What the card was asked to open on. */
+  opening: CardRequestView;
   /** The session whose prompt the card works on. */
   session: number;
   step: CardStep | null;
@@ -43,9 +47,8 @@ interface StepsCard {
   /** The game's latest Char.Prompt. */
   game: GamePromptSeen | null;
   config: PromptConfig | null;
-  save: (next: PromptConfig) => void;
-  /** Forget clears the part you picked, and closes the dialog that asks. */
-  setPointing: (pointing: Pointing) => void;
+  save: (next: PromptConfig) => Promise<boolean>;
+  /** Forget closes the dialog that asks. */
   setConfirmForget: (open: boolean) => void;
   /** Counts each new prompt state. */
   refresh: number;
@@ -62,6 +65,7 @@ interface StepsCard {
  *  as it opens again for another profile, changeCodes and
  *  chooseCodeReader from More, and forget once you confirm Forget. */
 export function useCaptureSteps({
+  opening,
   session,
   step,
   setStep,
@@ -70,7 +74,6 @@ export function useCaptureSteps({
   game,
   config,
   save,
-  setPointing,
   setConfirmForget,
   refresh,
   env,
@@ -78,7 +81,7 @@ export function useCaptureSteps({
   measure,
 }: StepsCard) {
   // The code reader for another game, once you choose it in More.
-  const [codesChosen, setCodesChosen] = useState(false);
+  const [codesChosen, setCodesChosen] = useState(opening === 'use-codes');
   const [entryCodes, setEntryCodes] = useState<{ prompt: string; fprompt: string } | null>(null);
   const [request, setRequest] = useState<CodesRequest | null>(null);
   const [pointed, setPointed] = useState<PointedLine | null>(null);
@@ -108,12 +111,12 @@ export function useCaptureSteps({
   }, []);
 
   /** Change codes… in More: the setting step with the codes the profile holds. */
+  const held =
+    config?.capture.kind === 'aabahran'
+      ? { prompt: config.capture.prompt, fprompt: config.capture.fprompt }
+      : null;
   const changeCodes = () => {
-    setEntryCodes(
-      config?.capture.kind === 'aabahran'
-        ? { prompt: config.capture.prompt, fprompt: config.capture.fprompt }
-        : null,
-    );
+    setEntryCodes(held);
     setStep('codes-entry');
   };
 
@@ -144,13 +147,16 @@ export function useCaptureSteps({
   const saveCapture = (next: PromptCapture) => {
     if (!config) return;
     const first = firstCapture(config.capture);
-    save(withCapture(config, next));
-    setStep('start');
-    if (first) {
-      void promptLineTriggers(next, session)
-        .then(setLineTriggers)
-        .catch(() => setLineTriggers([]));
+    const saved = save(withCapture(config, next));
+    if (!first) {
+      // The editor reads the table as it opens, so the codes save first.
+      void saved.then((done) => done && setStep('rest'));
+      return;
     }
+    setStep('start');
+    void promptLineTriggers(next, session)
+      .then(setLineTriggers)
+      .catch(() => setLineTriggers([]));
   };
 
   const useCodes = (report: PromptCompileReport) => {
@@ -175,15 +181,13 @@ export function useCaptureSteps({
     setConfirmForget(false);
     if (!config) return;
     const next: PromptConfig = { ...config, capture: { kind: 'none' } };
-    save(next);
+    void save(next);
     setRequest(null);
-    setPointing(NOWHERE);
     setStep(openingStep({ capture: next.capture, forsaken, gameSent }));
   };
 
-  // The marks on your prompt: your design's parts while the card draws
-  // it, or the values Vosh reads on the game's own line while it reads
-  // your codes.
+  // The marks on your prompt: the values Vosh reads on the game's own
+  // line while it reads your codes.
   const openRow = state?.open_row ?? null;
   // With no row open, as before the profile reads a prompt, the marks
   // find the game's line on screen.
@@ -247,7 +251,7 @@ export function useCaptureSteps({
           <CodesEntry
             key="codes-entry"
             session={session}
-            initial={entryCodes}
+            initial={entryCodes ?? (opening === 'codes' ? held : null)}
             onRead={(next) => {
               setRequest(next);
               setStep('codes');

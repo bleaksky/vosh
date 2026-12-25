@@ -147,7 +147,7 @@ export function CodesEntry({ session, initial, onRead, onPoint, onGameSent }: Co
           />
         </div>
         <p className="pc-note">
-          The game uses your fight prompt while you fight, once you set one with fprompt.
+          In a fight, the game shows your fight prompt. To set one, type fprompt in the game.
         </p>
       </div>
       <div className="pc-rule" aria-hidden="true" />
@@ -386,6 +386,19 @@ export function CommandBox({ command, className }: { command: string; className?
   );
 }
 
+/** What the row says. A trigger from a preset has no button, so with
+ *  those alone there is nothing to move. */
+function lineTriggersSay(triggers: readonly PromptLineTrigger[]): string {
+  const one = triggers.length === 1;
+  const says = one
+    ? 'This trigger no longer sees your prompt.'
+    : 'These triggers no longer see your prompt.';
+  if (triggers.every((t) => t.preset)) return says;
+  return one
+    ? `${says} To let it see your prompt again, move it to Prompts.`
+    : `${says} To let them see your prompt again, move them to Prompts.`;
+}
+
 interface LineTriggersProps {
   triggers: readonly PromptLineTrigger[];
   /** Set one to match Prompts. It resolves once the trigger moved. */
@@ -404,10 +417,7 @@ export function LineTriggers({ triggers, onMove }: LineTriggersProps) {
     <div className="pc-d6">
       <p className="pc-d6-text">
         <span className="pc-warn-dot dot is-warn" aria-hidden="true" />
-        <span>
-          These triggers matched your prompt as a line. Vosh now sends your prompt only to Prompts
-          triggers.
-        </span>
+        <span>{lineTriggersSay(triggers)}</span>
       </p>
       <ul className="pc-d6-list">
         {triggers.map((t) => (

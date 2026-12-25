@@ -6,7 +6,7 @@
 
 import { profileDisplayName } from '../lib/characterProfiles';
 import { listJoin, possessive } from '../lib/text';
-import type { MoveMade } from './promptPieces';
+import { startSources, type Source } from './blocks/starts';
 import { parseSgrCells, textCells, type Cell } from '../terminal/sgrCells';
 import type { SessionIdentity } from '../ipc/characters';
 import type {
@@ -19,8 +19,6 @@ import type {
   PromptLastSeen,
   PromptLineNumber,
   PromptPreset,
-  PromptShow,
-  PromptShowState,
 } from '../ipc/prompt';
 import type { GamePromptSeen } from '../stores/gmcp/gamePromptStore';
 
@@ -63,29 +61,14 @@ export function codeReaderStep(gameSent: boolean): CardStep {
   return openingStep({ capture: { kind: 'none' }, forsaken: true, gameSent });
 }
 
-export type MoreItemId = 'change-codes' | 'point' | 'use-codes' | 'forget' | 'customize-vitals';
+export type MoreItemId = 'change-codes' | 'point' | 'use-codes' | 'forget';
 
 export type MoreItem = { id: MoreItemId; label: string; danger?: boolean } | 'separator';
 
-const CHANGE_CODES: MoreItem = { id: 'change-codes', label: 'Change codes…' };
-const POINT: MoreItem = { id: 'point', label: 'Point at the line instead…' };
-const USE_CODES: MoreItem = { id: 'use-codes', label: 'Use Forsaken Lands prompt codes…' };
-const FORGET: MoreItem = { id: 'forget', label: "Remove your game's prompt", danger: true };
-
-/** The card's title, which names it to a reader too, and the name of
- *  its More button. A vitals text has its own title, which keeps it
- *  apart from Edit the vitals…, which opens Settings. */
-export function cardNames(kind: 'prompt' | 'vitals'): { title: string; options: string } {
-  return kind === 'vitals'
-    ? { title: 'Your vitals text', options: 'Vitals text options' }
-    : { title: 'Edit the prompt', options: 'Prompt options' };
-}
-
-/** What More offers on the vitals text card, which reads no prompt:
- *  Edit the vitals…, which opens Settings there. */
-export const VITALS_MORE: readonly MoreItem[] = [
-  { id: 'customize-vitals', label: 'Edit the vitals…' },
-];
+export const CHANGE_CODES = { id: 'change-codes', label: 'Change codes…' } as const;
+export const POINT = { id: 'point', label: 'Point at the line instead…' } as const;
+export const USE_CODES = { id: 'use-codes', label: 'Use Forsaken Lands prompt codes…' } as const;
+export const FORGET = { id: 'forget', label: "Remove your game's prompt", danger: true } as const;
 
 /** What More in the card's header offers. On The Forsaken Lands: Change
  *  codes… only when the game sent no prompt setting this session, then
@@ -113,16 +96,6 @@ export function moreItems(input: {
     items.push(FORGET);
   }
   return items;
-}
-
-/** The buttons in the header beside Close: Edit as text once the card is
- *  past the capture steps, and More while it has anything to offer. */
-export function headerButtons(
-  step: CardStep,
-  more: readonly MoreItem[],
-): { editAsText: boolean; more: boolean } {
-  const design = step === 'start' || step === 'rest';
-  return { editAsText: design, more: design || more.length > 0 };
 }
 
 /** `Saved for` the logged in character when it owns the profile, else
@@ -153,7 +126,7 @@ function sameDay(a: Date, b: Date): boolean {
 export function codesSourceLine(game: GamePromptSeen | null): string | null {
   if (!game) return null;
   const when = game.atLogin ? 'when you logged in' : `at ${clockTime(new Date(game.receivedAt))}`;
-  return `The game sent these codes ${when}. Change them in the game and Vosh follows.`;
+  return `The game sent these codes ${when}. If you change them in the game, Vosh uses the new ones.`;
 }
 
 /** Where Vosh saw your setting when the game sent none this session: the
@@ -412,89 +385,33 @@ export function matchTone(check: PromptCaptureCheck): 'ok' | 'warn' | 'none' {
 // The start list
 // ---------------------------------------------------------------------
 
-export interface StartRow {
-  id: string;
-  label: string;
-  template: string;
-  checked: boolean;
-}
+/** A design to start from, in the older codes or as a script. */
+export type StartRow = Pick<Source, 'id' | 'label' | 'text' | 'codes'>;
 
-/** The rows of the start list and the Presets menu, in order:
- *  Vosh's default, Yours, Your design before that when it exists, then
- *  the presets in their order, the designs other profiles hold for From
- *  another profile, and Start empty. An earlier design the same as the
- *  default or as the row above it is left out. While your design follows
- *  the game, Same as the game takes the check. Otherwise the first other
- *  row that holds your design takes it. */
+/** The rows of the start list, in order: Vosh's default, Yours and Your
+ *  design before that, then the presets in their order, the designs other
+ *  profiles hold for From another profile, and Start empty. */
 export function startRows(
   presets: readonly PromptPreset[],
   config: PromptConfig,
   designs: readonly PromptDesign[],
 ): { rows: StartRow[]; others: StartRow[]; empty: StartRow | null } {
-  const row = (id: string, label: string, template: string): StartRow => ({
-    id,
-    label,
-    template,
-    checked: false,
-  });
-  const fallback = presets.find((p) => p.id === 'default');
-  const rows: StartRow[] = [];
-  if (fallback) rows.push(row('default', fallback.label, fallback.template));
-  const [yours, before] = config.previous_templates;
-  const kept = (t: string | undefined, not: (string | undefined)[]): t is string =>
-    t !== undefined && t.length > 0 && !not.includes(t);
-  if (kept(yours, [fallback?.template])) rows.push(row('yours', 'Yours', yours));
-  if (kept(before, [fallback?.template, yours])) {
-    rows.push(row('before', 'Your design before that', before));
-  }
-  for (const preset of presets) {
-    if (preset.id === 'default' || preset.id === 'empty') continue;
-    rows.push(row(preset.id, preset.label, preset.template));
-  }
-  const others = designs.map((d) =>
-    row(
-      `profile:${d.profile}`,
-      `${possessive(profileDisplayName(d.display_name))} prompt`,
-      d.template,
+  const names = new Map<string, string>([
+    ...presets.map(({ id, label }) => [id, label] as const),
+    ...designs.map(
+      ({ profile, display_name }) =>
+        [`profile:${profile}`, `${possessive(profileDisplayName(display_name))} prompt`] as const,
     ),
+  ]);
+  const all = startSources(config, presets, designs).map(
+    ({ id, label, text, codes }): StartRow => ({ id, label: names.get(id) ?? label, text, codes }),
   );
-  const emptyPreset = presets.find((p) => p.id === 'empty');
-  const empty = emptyPreset ? row('empty', emptyPreset.label, '') : null;
-  const all = [...rows, ...others, ...(empty ? [empty] : [])];
-  // A design that follows the game is empty only while there are no
-  // codes to follow, and then no row holds it.
-  const first = config.mirror
-    ? config.template
-      ? all.find((r) => r.id === 'game')
-      : undefined
-    : all.find((r) => r.id !== 'game' && r.template === config.template);
-  if (first) first.checked = true;
-  return { rows, others, empty };
-}
-
-/** The Presets of the vitals text card: Vosh's text, Yours, Your text
- *  before that from the earlier texts, and Your 0.7 text while your 0.7
- *  template was on. A text the same as a row above it is left out, and
- *  the first row that holds your text takes the check. */
-export function vitalsStartRows(
-  config: PromptConfig,
-  vosh: string,
-  legacy: string | null,
-): { rows: StartRow[]; others: StartRow[]; empty: null } {
-  const [yours, before] = config.previous_templates;
-  const rows: StartRow[] = [];
-  const add = (id: string, label: string, template: string | null | undefined) => {
-    if (template && !rows.some((row) => row.template === template)) {
-      rows.push({ id, label, template, checked: false });
-    }
+  const isOther = ({ id }: StartRow) => id.startsWith('profile:');
+  return {
+    rows: all.filter((row) => row.id !== 'empty' && !isOther(row)),
+    others: all.filter(isOther),
+    empty: all.find((row) => row.id === 'empty') ?? null,
   };
-  add('default', "Vosh's text", vosh);
-  add('yours', 'Yours', yours);
-  add('before', 'Your text before that', before);
-  add('legacy', 'Your 0.7 text', legacy);
-  const first = rows.find((row) => row.template === config.template);
-  if (first) first.checked = true;
-  return { rows, others: [], empty: null };
 }
 
 // ---------------------------------------------------------------------
@@ -646,31 +563,6 @@ export function cardAnchor(input: {
   };
 }
 
-/** The vitals text card's gap to the panel and its foot's to the input
- *  band. */
-const BESIDE_GAP = 12;
-const ABOVE_INPUT = 16;
-
-/** Where the vitals text card sits, as CSS `right` and `bottom` from the
- *  window's edges, and the most it may be tall: over the terminal 12 px
- *  from the panel, its foot just over the input band, so the footer it
- *  edits stays in view. The terminal area ends at the panel and at the
- *  input band. */
-export function besideAnchor(input: {
-  areaTop: number;
-  areaRight: number;
-  areaBottom: number;
-  viewportW: number;
-  viewportH: number;
-}): { right: number; bottom: number; maxHeight: number } {
-  const edge = input.areaBottom - ABOVE_INPUT;
-  return {
-    right: input.viewportW - input.areaRight + BESIDE_GAP,
-    bottom: input.viewportH - edge,
-    maxHeight: Math.max(0, edge - (input.areaTop + CARD_TOP_MARGIN)),
-  };
-}
-
 // ---------------------------------------------------------------------
 // Where its menus open
 // ---------------------------------------------------------------------
@@ -728,105 +620,25 @@ export function menuPosition(
   return maxHeight === undefined ? pos : { ...pos, maxHeight };
 }
 
-/** The table once you pick `row` in the start list or the Presets menu.
- *  Picking a start is how you ask Vosh to draw it, so drawing turns on.
- *  Same as the game follows the game from then on, and any other start
- *  makes the design yours. */
+/** The table once you pick `row` in the start list. Picking a start is
+ *  how you ask Vosh to draw it, so drawing turns on. Same as the game
+ *  follows the game from then on, and any other start is a design of your
+ *  own. */
 export function withStart(
   config: PromptConfig,
-  row: Pick<StartRow, 'id' | 'template'>,
+  { id, text, codes }: Pick<StartRow, 'id' | 'text' | 'codes'>,
 ): PromptConfig {
-  return { ...config, template: row.template, draw: true, mirror: row.id === 'game' };
-}
-
-/** The table once you edit the design. An edit makes the design yours,
- *  starting from the text it edited, even one that followed the game. */
-export function withDesign(config: PromptConfig, template: string): PromptConfig {
-  return { ...config, template, mirror: false };
-}
-
-/** The table once you pick where your prompt shows at the card's foot.
- *  Only the place changes. Command Z never takes it back, as it never
- *  takes back a place you picked in Settings, since the card moves with
- *  your prompt to its new place. */
-export function withShow(config: PromptConfig, show: PromptShow): PromptConfig {
-  return { ...config, show };
-}
-
-/** What the button at the card's foot reads of where your prompt
- *  shows. Right after your first capture the card's table holds it a
- *  round trip before the state reads it. The button waits quietly then,
- *  off with nothing to say, so it never asks you to customize the prompt
- *  you are customizing. */
-export function cardShowState(
-  show: PromptShowState | null,
-  capture: PromptCapture,
-): PromptShowState | null {
-  return show && !show.capture && hasCapture(capture) ? null : show;
-}
-
-/** The table once the opposite Option key takes move `back` back. The
- *  design is the one before the move, and it follows the game again when
- *  it did then, as Command Z puts it back. */
-export function withMoveTakenBack(
-  config: PromptConfig,
-  back: Pick<MoveMade, 'before' | 'mirror'>,
-): PromptConfig {
-  return { ...withDesign(config, back.before), mirror: back.mirror };
-}
-
-/** The table an edit of the design saves once its round trips land, or
- *  null when the design came out as it was. The edit began on `start`,
- *  and the table can change while it waits, as when you pick where your
- *  prompt shows or turn Draw your prompt off. So the new design goes on
- *  the table as it stands `now`, and those changes stay. */
-export function editedTable(
-  start: PromptConfig,
-  now: PromptConfig | null,
-  template: string,
-): PromptConfig | null {
-  if (template === start.template) return null;
-  return withDesign(now ?? start, template);
-}
-
-/** The table once move `back` is taken back, on the table as it stands
- *  `now` for the same reason. */
-export function movedBackTable(
-  start: PromptConfig,
-  now: PromptConfig | null,
-  back: Pick<MoveMade, 'before' | 'mirror'>,
-): PromptConfig {
-  return withMoveTakenBack(now ?? start, back);
-}
-
-/** What Command Z puts back: the fields one change of yours made, as
- *  they were before it. */
-export type UndoEntry = Partial<Pick<PromptConfig, 'template' | 'draw' | 'capture' | 'mirror'>>;
-
-/** The entry that takes back the change from `before` to `next`, or null
- *  when it changed none of the design, whether it follows the game, the
- *  switch or the capture. Only those, so taking it back never puts back
- *  what changed elsewhere since: the codes the game sent, or where your
- *  prompt shows. */
-export function undoEntry(before: PromptConfig, next: PromptConfig): UndoEntry | null {
-  const entry: UndoEntry = {};
-  if (before.template !== next.template) entry.template = before.template;
-  if (before.mirror !== next.mirror) entry.mirror = before.mirror;
-  if (before.draw !== next.draw) entry.draw = before.draw;
-  if (JSON.stringify(before.capture) !== JSON.stringify(next.capture)) {
-    entry.capture = before.capture;
-  }
-  return Object.keys(entry).length > 0 ? entry : null;
-}
-
-/** The table as it stands now with `entry` taken back. */
-export function takeBackOnto(now: PromptConfig, entry: UndoEntry): PromptConfig {
-  return { ...now, ...entry };
+  const { script: _, ...rest } = config;
+  const design = codes ? { template: text } : { script: text };
+  return { ...rest, ...design, draw: true, mirror: id === 'game' };
 }
 
 /** What a request to open the card asks for: the view to open on, the
- *  design's parts or its text, or pointing at your game's line. */
-export type CardRequestView = 'design' | 'text' | 'point';
+ *  design's parts or its text, or a step that tells Vosh what your
+ *  game's prompt holds: your codes, the codes of The Forsaken Lands on
+ *  another game, or pointing at the line. */
+export type CardRequestView = 'design' | 'text' | StepView;
+export type StepView = 'codes' | 'use-codes' | 'point';
 
 /** A request to open the card, counted so the card, open already, hears
  *  the same request again, such as Edit the prompt as text… after you went

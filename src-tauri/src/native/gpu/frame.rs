@@ -16,7 +16,7 @@ use vosh_automation::trigger::color::wash_field;
 
 use super::bands::{
     band_instances, band_rects, band_viewport, card_instances, card_rects, card_runs, ground_tint,
-    lift_boxes, mark_bars, mark_instances, widen_newest, LiftBox, MAX_LIFT_ROWS,
+    lift_boxes, mark_bars, mark_instances, LiftBox, MAX_LIFT_ROWS,
 };
 use super::decor::{line_instances, Decor};
 use super::style::{
@@ -238,10 +238,8 @@ pub(super) struct FrameInputs {
     /// The band the echo of each command you send sits on, or None while
     /// you give it none.
     pub(super) echo_band: Option<Rgb>,
-    /// Your prompt shows lifted, so each lift draws on a band, and how far
-    /// past its glyphs the newest band reaches, in CSS px.
+    /// Your prompt shows lifted, so each lift draws on a band.
     pub(super) bands: bool,
-    pub(super) reach: f32,
     /// The plain ground draws clear, since the desktop shows through it or
     /// a shade lies under it.
     pub(super) clear_ground: bool,
@@ -646,8 +644,6 @@ pub(super) fn build_frame(
         (placement.y - band_view[1]) as f32,
     ];
     let mut band_ranges: Vec<Range<u32>> = Vec::new();
-    let newest = region_boxes.iter().flatten().map(|b| b.id).max();
-    let reach = inputs.reach * placement.scale;
     let no_boxes: Vec<LiftBox> = Vec::new();
     let card_fill = {
         let blue = inputs.wash_palette[4];
@@ -669,8 +665,7 @@ pub(super) fn build_frame(
             chrome.ring.is_some(),
             placement.scale,
         ));
-        let mut rects = band_rects(boxes, reg.y0, cell_w, cell_h, placement.scale);
-        widen_newest(&mut rects, boxes, newest, reach);
+        let rects = band_rects(boxes, reg.y0, cell_w, cell_h, placement.scale);
         instances.extend(band_instances(
             &rects,
             shift,

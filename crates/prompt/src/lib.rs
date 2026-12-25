@@ -18,6 +18,9 @@
 //!   renderer, the samples and a preview's overrides.
 //! - [`render`](mod@render) draws a design as ANSI text with a span per
 //!   piece, and tracks the SGR state as it writes.
+//! - [`script`] is the prompt script, the language the Blocks editor
+//!   writes. It reads, writes and tests one, and converts a design in the
+//!   old codes.
 //! - [`capture`] recognizes your prompt in what the game sends, by your
 //!   pattern or by Aabahran's shapes. It also reads the capture triggers
 //!   older builds used, and builds a capture from a line another game
@@ -50,6 +53,7 @@ pub mod engine;
 pub mod legacy;
 pub mod marks;
 pub mod render;
+pub mod script;
 pub mod stage;
 #[cfg(feature = "testkit")]
 pub mod testkit;

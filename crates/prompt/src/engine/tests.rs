@@ -114,6 +114,7 @@ fn the_state_reports_the_fields_the_status_and_the_packages() {
     assert_eq!(state.status, engine.status_report());
     assert_eq!(state.packages, ["Char.Prompt", "Char.Vitals"]);
     assert_eq!(state.open_row, None);
+    assert_eq!(state.setting.as_deref(), Some("<%hhp %mm> "));
     let hp = state.catalog.iter().find(|f| f.name == "hp").expect("hp");
     assert!(hp.in_prompt);
     let mood = state.catalog.iter().find(|f| f.name == "mood");
@@ -1627,6 +1628,42 @@ fn the_band_keeps_the_rows_the_tallest_prompt_can_take() {
     // No more than six.
     let tall = "%hp%nl%hp%nl%hp%nl%hp%nl%hp%nl%hp%nl%hp%nl%hp";
     assert_eq!(zoned(PROMPT, tall, true).zone(), crate::stage::ZONE_MAX);
+}
+
+#[test]
+fn a_script_draws_in_place_of_the_old_codes() {
+    let mut engine = zoned(PROMPT, "%hp%nl%nl%mana", true);
+    let table = engine.config().clone();
+    let draw = |engine: &PromptEngine| {
+        let client = ClientValues::default();
+        engine
+            .design()
+            .render(&engine.vars.resolver(&client), engine.render_options(false))
+            .plain
+    };
+    let with = |script: &str| PromptConfig {
+        script: Some(script.into()),
+        ..table.clone()
+    };
+    engine.set_config(with(
+        "{if hp}{hp}{new-line}{else}none{end}{right}{time}{tick}",
+    ));
+    assert!(draw(&engine).starts_with("none"), "{}", draw(&engine));
+    assert!(engine.draws() && engine.pushes_right());
+    // The tank line as sent, the row and its one break.
+    assert_eq!(engine.zone(), 3);
+    let clock = engine.clock().expect("a clock");
+    assert!(clock.tick && clock.wall);
+    // A name no value has yet draws as written, for a plugin to fill.
+    engine.set_config(with("{mine red}"));
+    assert_eq!(draw(&engine), "{mine red}");
+    // A script with nothing to draw leaves the game's own prompt.
+    engine.set_config(with("{# later}"));
+    assert!(!engine.draws());
+    // One that does not read gives way to the design it came from.
+    engine.set_config(with("{if hp}no end"));
+    assert!(engine.draws());
+    assert_eq!(engine.zone(), 4);
 }
 
 #[test]

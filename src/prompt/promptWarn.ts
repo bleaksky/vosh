@@ -1,11 +1,18 @@
-// The parts of your design no value fills, which the card rings on your
-// prompt and Settings rings in its preview, in --warn: a name Vosh does
+// The parts of your design no value fills, which Settings rings in its
+// preview, in --warn: a name Vosh does
 // not know, and a value only a code of your prompt in the game sends
 // while your prompt leaves that code out and no package sends it.
 
-import { needsCode } from './pickerRows';
 import type { PromptFieldState } from '../ipc/prompt';
 import type { PromptPiece, PromptSpan, PromptToken } from '../ipc/promptDesign';
+
+/** The field reads nothing until your prompt in the game shows its code:
+ *  it comes only from the prompt, or from a package only the new server
+ *  build sends that has not come this session. */
+function needsCode(f: PromptFieldState): boolean {
+  if (f.codes.length === 0 || f.in_prompt) return false;
+  return f.package === null || (f.new_build && !f.sent);
+}
 
 /** The pieces of a design to ring. */
 export function warnedPieces(

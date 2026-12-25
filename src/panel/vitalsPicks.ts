@@ -69,6 +69,11 @@ export function vitalsFightChoices(options: VitalsOptions): MenuChoice<VitalsFig
   }));
 }
 
+/** Turn off Hide vitals while your prompt is pinned. */
+export function keepVitalsWhilePinned(): Promise<void> {
+  return pickVitals({ vitals_hide_when_pinned: false }, { hide_when_pinned: false });
+}
+
 export function pickVitalsFight(fight: VitalsFight): Promise<void> {
   return pickVitals({ vitals_fight: fight }, { fight });
 }

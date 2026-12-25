@@ -2,37 +2,31 @@
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { PromptShowState } from '../ipc/prompt';
-import type { PromptPreviewName } from '../ipc/promptDesign';
-import { besideAnchor, cardAnchor, type CardStep } from './cardRules';
+import { cardAnchor, type CardStep } from './cardRules';
 import { BAND_OUTSET_Y, dockGap, type CellSize } from './pinnedDock';
-import type { CardView, PromptCardHost } from './PromptCard';
+import type { PromptCardHost } from './PromptCard';
 
-/** Where the card sits: from the window's left over your prompt, or
- *  from its right beside the panel. */
-export type CardAnchor =
-  | { left: number; bottom: number; maxHeight: number }
-  | { right: number; bottom: number; maxHeight: number };
+/** Where the card sits, from the window's left. */
+export interface CardAnchor {
+  left: number;
+  bottom: number;
+  maxHeight: number;
+}
 
-/** Place the card over your prompt in `host`, or with `beside` over the
- *  terminal beside the panel, and follow it as the window or the
- *  terminal area resizes and as anything in `after` changes: the step,
- *  a new prompt state (`refresh`), the view, the design or the preview.
- *  Get started sits in the same place and names none of them. Null
- *  until the card is first placed. */
+/** Place the card over your prompt in `host`, and follow it as the window
+ *  or the terminal area resizes and as anything in `after` changes: the
+ *  step, or a new prompt state (`refresh`). Get started sits in the same
+ *  place and names none of them. Null until the card is first placed. */
 export function useCardPlace(
   host: PromptCardHost,
   cell: CellSize | null,
   show: PromptShowState | null,
-  beside: boolean,
   after: Partial<{
     step: CardStep | null;
     refresh: number;
-    view: CardView;
-    template: string;
-    drawn: PromptPreviewName;
   }> = {},
 ) {
-  const { step, refresh, view, template, drawn } = after;
+  const { step, refresh } = after;
   const [anchor, setAnchor] = useState<CardAnchor | null>(null);
 
   // Sit over your prompt, and follow it.
@@ -40,18 +34,6 @@ export function useCardPlace(
     const area = host.area();
     if (!area) return;
     const rect = area.getBoundingClientRect();
-    if (beside) {
-      setAnchor(
-        besideAnchor({
-          areaTop: rect.top,
-          areaRight: rect.right,
-          areaBottom: rect.bottom,
-          viewportW: window.innerWidth,
-          viewportH: window.innerHeight,
-        }),
-      );
-      return;
-    }
     const cellH = cell?.height ?? 17.5;
     const term = host.terminal();
     let lastRowTop = rect.bottom - cellH;
@@ -80,11 +62,11 @@ export function useCardPlace(
       viewportH: window.innerHeight,
     });
     setAnchor({ left: rect.left + 12, ...placed });
-  }, [host, cell, show, beside]);
+  }, [host, cell, show]);
 
   useLayoutEffect(() => {
     void relayout();
-  }, [relayout, step, refresh, view, template, drawn]);
+  }, [relayout, step, refresh]);
 
   useEffect(() => {
     const onResize = () => void relayout();

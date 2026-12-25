@@ -20,6 +20,7 @@ import {
   shownStyle,
   subscribeVitalsOptionsChanged,
   subscribeVitalsTextChanged,
+  vitalsTextOf,
 } from '../ipc/uiConfigVitals';
 import { useTauriEvent } from '../ipc/useTauriEvent';
 import { subscribeSettingsGotoTab } from '../ipc/windows';
@@ -50,7 +51,7 @@ import { getShownProfile, isShownHeld, subscribeShownMoves } from './shownProfil
 import { ShownSession } from './ShownSession';
 import { applyPromptBandLook } from '../prompt/promptBandLook';
 import { Sidebar } from './Sidebar';
-import { useSettingsClose } from './useSettingsClose';
+import { useWindowClose } from '../lib/useWindowClose';
 import { settingsSaveHolds } from './useSettingsAutoSave';
 import { vitalsStylePick } from '../panel/vitalsView';
 import { WindowControls } from '../ui/WindowControls';
@@ -134,8 +135,13 @@ const VITALS_MENU_FIELDS: readonly (keyof UiFields)[] = [
   'vitals_values',
 ];
 
-/** The fields the vitals text card saves. */
-const VITALS_TEXT_FIELDS: readonly (keyof UiFields)[] = ['vitals_text', 'vitals_text_previous'];
+/** The fields the editor of your vitals text saves. */
+const VITALS_TEXT_FIELDS: readonly (keyof UiFields)[] = [
+  'vitals_text',
+  'vitals_text_previous',
+  'vitals_script',
+  'vitals_script_previous',
+];
 
 export function SettingsWindow() {
   const mac = isMacPlatform();
@@ -178,7 +184,7 @@ export function SettingsWindow() {
 
   // Closing the window, and quitting, send every write still waiting,
   // the field you are typing in included.
-  useSettingsClose();
+  useWindowClose();
 
   // A page with unsaved changes can hold a move to another group, or to
   // another page inside its group, until you answer its question. Any
@@ -374,15 +380,13 @@ export function SettingsWindow() {
     );
   });
 
-  // The vitals text card saves your text in the main window. The config
-  // copy takes it, so Edit the vitals previews it, and keeps yours
+  // The editor saves your text in a window of its own. The config
+  // copy takes it, so What shows previews it, and keeps yours
   // while this window's own save holds it.
   useTauriEvent(subscribeVitalsTextChanged, (change) => {
     if (settingsSaveHolds(VITALS_TEXT_FIELDS)) return;
     setConfig((prev) =>
-      prev &&
-      (prev.vitals_text !== change.vitals_text ||
-        prev.vitals_text_previous.join('\u0000') !== change.vitals_text_previous.join('\u0000'))
+      prev && JSON.stringify(vitalsTextOf(prev)) !== JSON.stringify(vitalsTextOf(change))
         ? { ...prev, ...change }
         : prev,
     );

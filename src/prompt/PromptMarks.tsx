@@ -1,39 +1,27 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { bandRowsTop, type CellSize } from './pinnedDock';
-import { fitBand, lineColumns, linesPlain } from './bandFit';
+import { fitBand, linesPlain } from './bandFit';
 import {
   dockMapper,
-  endPlace,
-  layoutMarks,
   rawLayout,
   textMapper,
   type Box,
   type MarkLayout,
-  type Pointing,
   type RawMark,
 } from './promptPieces';
-import { bandPlain, dockCellAt, dockPieceAt, layoutPrompt, pieceAtCell } from './promptPointer';
+import { bandPlain } from './promptPointer';
 import { findOnScreen, type ScreenAsk } from './promptScreen';
 import type { PromptOpenRow, PromptShowState } from '../ipc/prompt';
-import { type PromptPiece } from '../ipc/promptDesign';
 import { onOutput } from '../ipc/terminal';
 import { getPinnedBand } from '../stores/session/pinnedPromptStore';
 import { getSelected } from '../stores/session/sessionsStore';
-import { setPromptReach } from '../stores/session/promptReachStore';
 import type { PromptCardHost } from './PromptCard';
 
-// The prompt card's marks on your prompt: the part you picked with the
-// accent tint and a 1 px accent ring, the caret where what you add
-// goes, a ↵ after each row a line break ends, and the warn ring on a
-// part Vosh cannot fill. While the card reads your codes the tint sits
-// on each value Vosh reads in the game's own line. They are DOM over
-// the terminal, tints and 1 px rings that leave the glyphs readable.
-// The edit band under them is the renderer's own band pass, never a
-// fill here. They draw only while the terminal shows its newest rows.
-//
-// A click on a part of your prompt picks it, a click past its last cell
-// puts the caret there, and a click on a ↵ picks the line break. Clicks
-// anywhere else go on to the terminal as usual.
+// The prompt card's marks while it reads your codes: the accent tint on
+// each value Vosh reads in the game's own line, and the warn ring on a
+// run it cannot read. They are DOM over the terminal, tints and 1 px
+// rings that leave the glyphs readable. They draw only while the
+// terminal shows its newest rows.
 
 interface PromptMarksProps {
   host: PromptCardHost;
@@ -41,67 +29,34 @@ interface PromptMarksProps {
   cell: CellSize | null;
   /** The open row as the card last read it. */
   openRow: PromptOpenRow | null;
-  /** Your design's parts and what the card points at, while it draws it. */
-  design: {
-    pieces: readonly PromptPiece[];
-    pointing: Pointing;
-    warn: ReadonlySet<number>;
-  } | null;
-  /** The marks on the game's own lines while the card reads your codes. */
+  /** The marks on the game's own lines. */
   raw: readonly RawMark[] | null;
   /** The game's own line to find on screen, where no open row shows it:
    *  while the profile reads no prompt, and while you point at the line
    *  on another game. */
   screen: ScreenAsk | null;
   refresh: number;
-  /** A click picked a part or placed the caret, with Shift held to pick
-   *  every part from the one picked to it. */
-  onPoint: (pointing: Pointing, shift?: boolean) => void;
-  /** The card, whose own clicks are its own. */
-  card: () => HTMLElement | null;
 }
 
-interface Measured {
-  layout: MarkLayout;
-  /** What a click at a point in client px points at, or null off your
-   *  prompt. */
-  hit: ((x: number, y: number) => Pointing | null) | null;
-  /** The client x one past the last glyph of your prompt's widest row,
-   *  where its band reaches from, or null with no band to widen. */
-  textRight: number | null;
-}
-
-const NONE: MarkLayout = { picked: [], values: [], warn: [], returns: [], caret: null };
+const NONE: MarkLayout = { values: [], warn: [] };
 
 function boxStyle(box: Box): CSSProperties {
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 }
 
-export function PromptMarks({
-  host,
-  show,
-  cell,
-  openRow,
-  design,
-  raw,
-  screen,
-  refresh,
-  onPoint,
-  card,
-}: PromptMarksProps) {
+export function PromptMarks({ host, show, cell, openRow, raw, screen, refresh }: PromptMarksProps) {
   const [layout, setLayout] = useState<MarkLayout>(NONE);
-  const measured = useRef<Measured | null>(null);
   const pinned = show?.show === 'pinned' && show.capture;
 
-  const measure = useCallback(async (): Promise<Measured | null> => {
+  const measure = useCallback(async (): Promise<MarkLayout> => {
     if (pinned) {
       const dock = host.dock();
       const band = getPinnedBand();
-      if (!dock || !band || !cell) return null;
+      if (!dock || !band || !cell || !raw || !openRow) return NONE;
       const r = dock.getBoundingClientRect();
       const rows = Number(dock.getAttribute('data-rows')) || 1;
-      // The rows and the spans as the band fitted them to the terminal's
-      // columns (src/prompt/bandFit.ts).
+      // The rows as the band fitted them to the terminal's columns
+      // (src/prompt/bandFit.ts).
       const fit = fitBand(band.text, band.spans, rows, cell.cols);
       const shown = fit.lines.length;
       const plain = bandPlain(band.text).split('\n');
@@ -115,51 +70,23 @@ export function PromptMarks({
         shown,
         cellW: cell.width,
         cellH: cell.height,
-        rows: plain,
       });
-      if (!design) {
-        if (!raw || !openRow) return null;
-        // The game's own lines are the band's last rows.
-        const from = plain.length - openRow.raw_lines.length;
-        return {
-          layout: rawLayout(
-            raw.map((m) => ({ ...m, row: m.row + from })),
-            mapper,
-          ),
-          hit: null,
-          textRight: null,
-        };
-      }
-      const lineBreaks = new Set(design.pieces.filter((p) => p.kind === 'nl').map((p) => p.piece));
-      const layout = layoutMarks({
-        spans: fit.spans,
-        lineBreaks,
+      // The game's own lines are the band's last rows.
+      const from = plain.length - openRow.raw_lines.length;
+      return rawLayout(
+        raw.map((m) => ({ ...m, row: m.row + from })),
         mapper,
-        grid: { cellW: cell.width, cellH: cell.height },
-        pointing: design.pointing,
-        warn: design.warn,
-      });
-      const hit = (x: number, y: number): Pointing | null => {
-        if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) return null;
-        const piece = dockPieceAt(band, rows, cell, x - r.left, y - r.top);
-        if (piece !== null) return { picked: piece, caret: null };
-        const at = dockCellAt(band.text, rows, cell, x - r.left, y - r.top);
-        return at ? { picked: null, caret: endPlace(design.pieces) } : null;
-      };
-      // The band reaches to the last glyph of its widest row, as the
-      // dock counts it.
-      const widest = Math.max(0, ...fit.lines.map(lineColumns));
-      return { layout, hit, textRight: r.left + widest * cell.width };
+      );
     }
     const term = host.terminal();
     const grid = term?.grid() ?? null;
-    if (!term || !grid) return null;
+    if (!term || !grid) return NONE;
     // No open row shows the game's line, so the marks find it on screen:
     // the last text there while Vosh reads your codes, every row of its
     // shape while you point at it.
-    if (!design && screen && (screen.mode === 'shape' || !openRow)) {
+    if (screen && (screen.mode === 'shape' || !openRow)) {
       const shown = await term.screenRows().catch(() => null);
-      if (!shown?.atBottom) return null;
+      if (!shown?.atBottom) return NONE;
       const layouts = findOnScreen(shown.rows, screen, shown.cols).map((found) =>
         rawLayout(
           screen.marks(found.lines),
@@ -171,77 +98,20 @@ export function PromptMarks({
         ),
       );
       return {
-        layout: {
-          ...NONE,
-          values: layouts.flatMap((l) => l.values),
-          warn: layouts.flatMap((l) => l.warn),
-        },
-        hit: null,
-        textRight: null,
+        values: layouts.flatMap((l) => l.values),
+        warn: layouts.flatMap((l) => l.warn),
       };
     }
-    if (!openRow) return null;
+    if (!openRow || !raw) return NONE;
     const region = await term.promptRegion().catch(() => null);
-    if (!region || region.gen !== openRow.gen || !region.atBottom) return null;
-    if (!design) {
-      if (!raw) return null;
-      return {
-        layout: rawLayout(raw, textMapper(openRow.raw_lines.join('\n'), region, grid)),
-        hit: null,
-        textRight: null,
-      };
-    }
-    if (openRow.spans.length === 0) return null;
-    const lineBreaks = new Set(design.pieces.filter((p) => p.kind === 'nl').map((p) => p.piece));
-    const layout = layoutMarks({
-      spans: openRow.spans,
-      lineBreaks,
-      mapper: textMapper(openRow.plain, region, grid),
-      grid,
-      pointing: design.pointing,
-      warn: design.warn,
-    });
-    const placed = layoutPrompt(openRow.plain, region.col, region.cols);
-    const lastRow = Math.max(0, ...placed.flat().map((p) => p.row));
-    // One past the last glyph of the widest screen row, as a band counts.
-    const rowTexts = openRow.plain.split('\n').map((row) => Array.from(row));
-    let rightmost = 0;
-    placed.forEach((row, r) =>
-      row.forEach((p, i) => {
-        if (p.width > 0 && (rowTexts[r]?.[i] ?? ' ').trim() !== '') {
-          rightmost = Math.max(rightmost, p.col + p.width);
-        }
-      }),
-    );
-    const hit = (x: number, y: number): Pointing | null => {
-      const at = term.cellAt(x, y);
-      if (!at) return null;
-      const piece = pieceAtCell(openRow, region, at);
-      if (piece !== null) return { picked: piece, caret: null };
-      // On a row of your prompt past its last cell, the caret goes to
-      // the end.
-      if (at.row >= region.row && at.row <= region.row + lastRow) {
-        return { picked: null, caret: endPlace(design.pieces) };
-      }
-      return null;
-    };
-    return { layout, hit, textRight: grid.left + rightmost * grid.cellW };
-  }, [pinned, host, cell, openRow, design, raw, screen]);
+    if (!region || region.gen !== openRow.gen || !region.atBottom) return NONE;
+    return rawLayout(raw, textMapper(openRow.raw_lines.join('\n'), region, grid));
+  }, [pinned, host, cell, openRow, raw, screen]);
 
   const run = useCallback(() => {
     let alive = true;
     void measure().then((next) => {
-      if (!alive) return;
-      measured.current = next;
-      const shown = next?.layout ?? NONE;
-      setLayout(shown);
-      // The band reaches past its widest row for the ↵ and caret.
-      const rights = [
-        ...shown.returns.map((r) => r.box.left + r.box.width),
-        ...(shown.caret ? [shown.caret.left + shown.caret.width] : []),
-      ];
-      const textRight = next?.textRight ?? null;
-      setPromptReach(textRight === null ? 0 : Math.max(0, ...rights.map((x) => x - textRight)));
+      if (alive) setLayout(next);
     });
     return () => {
       alive = false;
@@ -293,88 +163,14 @@ export function PromptMarks({
     };
   }, [finding, run]);
 
-  useEffect(() => () => setPromptReach(0), []);
-
-  // A click on your prompt picks a part or places the caret. The card
-  // takes it whole, so the terminal neither selects nor takes focus.
-  const pointRef = useRef(onPoint);
-  pointRef.current = onPoint;
-  const cardRef = useRef(card);
-  cardRef.current = card;
-  useEffect(() => {
-    const card = () => cardRef.current();
-    const swallow = (e: Event) => {
-      e.stopPropagation();
-      e.preventDefault();
-    };
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target instanceof Element ? e.target : null;
-      // The card, its menus and dialogs, and a line break mark handle
-      // their own presses.
-      if (
-        target &&
-        (card()?.contains(target) ||
-          target.closest('[data-menu-surface], [role="dialog"], .pc-mark-return'))
-      ) {
-        return;
-      }
-      const hit = measured.current?.hit?.(e.clientX, e.clientY) ?? null;
-      if (!hit) return;
-      swallow(e);
-      window.addEventListener('mouseup', swallow, { capture: true, once: true });
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      pointRef.current(hit, e.shiftKey);
-      card()?.focus({ preventScroll: true });
-    };
-    // xterm starts a selection on mousedown, which a page may still send
-    // after a pointerdown the card took.
-    const onMouseDown = (e: MouseEvent) => {
-      const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest('.pc-mark-return')) return;
-      if (e.button === 0 && measured.current?.hit?.(e.clientX, e.clientY)) swallow(e);
-    };
-    window.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('mousedown', onMouseDown, true);
-    return () => {
-      window.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('mousedown', onMouseDown, true);
-    };
-  }, []);
-
   return (
-    <>
-      <div className="pc-marks" aria-hidden="true">
-        {layout.warn.map((b, i) => (
-          <span key={`w${i}`} className="pc-mark-warn" style={boxStyle(b)} />
-        ))}
-        {layout.values.map((b, i) => (
-          <span key={`v${i}`} className="pc-mark-value" style={boxStyle(b)} />
-        ))}
-        {layout.picked.map((b, i) => (
-          <span key={`p${i}`} className="pc-mark-token" style={boxStyle(b)} />
-        ))}
-        {layout.caret && <span className="pc-mark-caret" style={boxStyle(layout.caret)} />}
-      </div>
-      {layout.returns.map((r) => (
-        <button
-          key={r.piece}
-          type="button"
-          tabIndex={-1}
-          className="pc-mark-return"
-          aria-label="Line break"
-          aria-pressed={r.picked}
-          style={boxStyle(r.box)}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onPoint({ picked: r.piece, caret: null }, e.shiftKey);
-            card()?.focus({ preventScroll: true });
-          }}
-        >
-          ↵
-        </button>
+    <div className="pc-marks" aria-hidden="true">
+      {layout.warn.map((b, i) => (
+        <span key={`w${i}`} className="pc-mark-warn" style={boxStyle(b)} />
       ))}
-    </>
+      {layout.values.map((b, i) => (
+        <span key={`v${i}`} className="pc-mark-value" style={boxStyle(b)} />
+      ))}
+    </div>
   );
 }

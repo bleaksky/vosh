@@ -12,7 +12,7 @@ import {
 } from '../../stores/gmcp/vitalsStore';
 
 // What the Style gallery under Settings, Layout, Vitals and the
-// Edit the vitals section under it work out, kept apart from their
+// What shows section under it work out, kept apart from their
 // components for their tests: the numbers the tiles draw, what a pick
 // saves, where the arrow keys move it, the width and scale of a tile,
 // the caption under the tiles, and when Reset to default wakes.
@@ -112,7 +112,7 @@ const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
   candles: 'Candles. Each vital burns down like a candle, and the flame dims when you run low.',
   slats:
     'Slats. Each vital stands as a column of thin slats. A cap stays at your highest value of the last two seconds, then sinks, so after a hit the gap shows what you lost.',
-  text: 'Text. You write your vitals with the codes your prompt uses, in a card like the Edit the prompt card.',
+  text: 'Text. You design your vitals as you design your prompt.',
 };
 
 /** The caption under the tiles: what `style` does, then the width the
@@ -133,10 +133,10 @@ export function tileFit(panel: number, tile: number): { width: number; scale: nu
   return { width, scale: Math.min(1, tile / width) };
 }
 
-/** The Edit the vitals fields Reset to default puts back. */
+/** The What shows fields Reset to default puts back. */
 type CustomFields = keyof typeof DEFAULT_VITALS_CUSTOM;
 
-/** Whether anything under Edit the vitals differs from what Reset to
+/** Whether anything under What shows differs from what Reset to
  *  default puts back, every vital on in today's order on Default, your
  *  opponent on top, Current and max, Line, and the warning and Show
  *  each hit off. */
@@ -160,10 +160,13 @@ export function customDiffers(config: Pick<UiConfig, CustomFields>): boolean {
 }
 
 /** Whether your vitals text differs from the one Text starts from,
- *  your 0.7 template `legacy` or Vosh's, which Reset to default puts
- *  back under Text. */
-export function textDiffers(text: string, legacy: string | null): boolean {
-  return text !== '' && text !== startVitalsText(legacy);
+ *  your 0.7 template or Vosh's, which Reset to default puts back under
+ *  Text. */
+export function textDiffers(
+  config: Pick<UiConfig, 'vitals_text' | 'vitals_script' | 'vitals_legacy_text'>,
+): boolean {
+  const { vitals_text: text, vitals_legacy_text: legacy } = config;
+  return config.vitals_script !== null || (text !== '' && text !== startVitalsText(legacy));
 }
 
 /** `order` with `vital` moved to place `to`. */

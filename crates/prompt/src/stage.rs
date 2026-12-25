@@ -94,7 +94,7 @@ use std::collections::{BTreeSet, VecDeque};
 use crate::aabahran::Who;
 use crate::capture::Recognizer;
 use crate::config::{CaptureConfig, PromptShow};
-use crate::design::{FieldRef, Template, TokenKind};
+use crate::design::FieldRef;
 use crate::render::{SgrState, Span};
 
 use blocks::OpenLift;
@@ -300,20 +300,15 @@ impl Stage {
     /// prompt this capture reads, so the band keeps one height while the
     /// capture, the design and the switch stay the same. Drawing, a way
     /// the game prints your prompt takes the lines above its last that
-    /// show as sent, plus a row for the design and one for every line
-    /// break in it, conditions or not. A design that reads the whole
+    /// show as sent, plus a row for the design and one for each of the
+    /// `breaks`, the most line breaks it can draw. A design that reads the whole
     /// prompt as sent takes that prompt's lines in its place. Not
     /// drawing, and for the away prompt, it takes its own lines. At least
     /// 1 and at most [`ZONE_MAX`].
-    pub(crate) fn zone(&self, draw: bool, template: &Template) -> usize {
+    pub(crate) fn zone(&self, draw: bool, breaks: usize) -> usize {
         let Some(recognizer) = &self.recognizer else {
             return 1;
         };
-        let breaks = template
-            .tokens()
-            .iter()
-            .filter(|t| t.kind == TokenKind::Nl)
-            .count();
         let most = recognizer
             .shapes()
             .iter()

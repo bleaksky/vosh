@@ -616,14 +616,21 @@ pub(crate) struct UiConfig {
     /// pick. Off by default and written only once you turn it on.
     #[serde(default, skip_serializing_if = "is_false")]
     pub vitals_theme_only: bool,
-    /// The text the Text style writes your vitals with, in your prompt's
-    /// codes. Empty by default.
+    /// The text the Text style writes your vitals with, in the older
+    /// codes. Empty by default. With a `vitals_script` it is the text the
+    /// script came from, which an older build draws.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub vitals_text: String,
     /// At most two texts you had before, newest first, as `[prompt]`
     /// keeps `previous_templates`, so a reset never loses one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vitals_text_previous: Vec<String>,
+    /// The text as a prompt script, which draws in place of `vitals_text`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vitals_script: Option<String>,
+    /// The same for texts that were scripts, newest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vitals_script_previous: Vec<String>,
     /// Show each hit: the part a hit took stays pale for a moment on
     /// every style with a fill, then drains. Off by default and written
     /// only once you turn it on.
@@ -2143,6 +2150,8 @@ impl Default for UiConfig {
             vitals_theme_only: false,
             vitals_text: String::new(),
             vitals_text_previous: Vec::new(),
+            vitals_script: None,
+            vitals_script_previous: Vec::new(),
             vitals_hit: false,
             vitals_by_fill: false,
             vitals_glyphs: default_vitals_glyphs(),
@@ -2694,6 +2703,18 @@ pub(crate) fn replace_vitals_text(ui: &mut UiConfig, text: String) {
         previous.insert(0, replaced);
     }
     ui.vitals_text_previous = normalize_vitals_text_previous(previous);
+}
+
+/// Write a new vitals script, or put it down for `vitals_text` with None,
+/// and put the one it replaces first among the earlier scripts.
+pub(crate) fn replace_vitals_script(ui: &mut UiConfig, script: Option<String>) {
+    let replaced = std::mem::replace(&mut ui.vitals_script, script);
+    let mut previous = std::mem::take(&mut ui.vitals_script_previous);
+    previous.retain(|earlier| Some(earlier) != ui.vitals_script.as_ref());
+    if let Some(replaced) = replaced.filter(|script| Some(script) != ui.vitals_script.as_ref()) {
+        previous.insert(0, replaced);
+    }
+    ui.vitals_script_previous = normalize_vitals_text_previous(previous);
 }
 
 fn default_font_family() -> String {

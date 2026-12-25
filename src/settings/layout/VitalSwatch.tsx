@@ -19,7 +19,7 @@ import {
   type ColorMark,
 } from './vitalColorMarks';
 
-// A vital's color under Edit the vitals: a 22 pt swatch of the color
+// A vital's color under What shows: a 22 pt swatch of the color
 // you picked, or a dashed ring for Default. A click opens the list Chat
 // uses for a channel, Default and the theme's sixteen, each on its play
 // palette color, with a check on your pick and a mark on a color near

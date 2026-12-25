@@ -2898,6 +2898,111 @@ Two fixes to the prompt editor, from your report on 0.99.8 that day.
 - The list of values that % opens is at least 280 px wide and opened at the caret, so near the right edge the card cut it off. It now has its own width wherever it opens, and near the right edge it opens to the left.
 - Tests cover a selection on a design that gets shorter under it, copying and widening past the end, and the list near the right edge. Each failed before its fix.
 
+#### December 24. PE1 to PE5, a prompt editor in blocks with a script under it
+
+You asked on December 24 to review the prompt editor again and to think of it as a restructure, since it was hard to use and still looked wrong in places. You asked for tests with else, and, or and xor, for "has a value", for the colors of the game to come off, and for functions of your own, with a new script language if it needs one. From three mockups you chose Blocks, as long as the script works too, and said to build it exactly as drawn. A second mockup added the controls the first one left out, and you liked the additions that day. The two mockups are the spec, and any difference needs a new mockup first.
+
+- PE1. The script in the prompt engine. Saved designs convert, and the profile keeps the old one.
+- PE2. The Blocks editor.
+- PE3. The Script view, with completion and clear error messages.
+- PE4. The menu of the editor, the first steps and your vitals text. The old editor goes away here, after you see what gets deleted.
+- PE5. The Help pages.
+
+Each one waits for your check before the next starts.
+
+PE1, the script, built that day on feat/prompt-editor.
+
+- `crates/prompt/src/script.rs` and its folder hold the language. Text is text, a value goes in braces, and the words after it say how it looks, such as `{hp bar 10 ticks red}`. `{if}`, `{else if}`, `{else}` and `{end}` take tests with and, or, xor, not, is, has, `<` and `>`. `{maxhp - hp}` works out a number, `{target or "nobody"}` gives a word for no value, and `part` and `rule` lines name functions and tests of your own.
+- A color stays on its own piece. Your color wins over the one the game gives, and `game-color` keeps the game's. In the old codes a color ran on until the next code, through conditions too.
+- A script that does not read gives one problem with its place and what to do, such as `Vosh has no value named opponet. Did you mean opponent?`.
+- `convert.rs` turns a design in the old codes into a script. A test draws the designs Vosh ships, odd ones and designs made at random with both engines, and compares every cell in some forty states of the game. 4,000 random designs drew the same, and so did the nine designs saved on your Mac.
+- Two things draw another way. The bold of the game's yellow stops at the value it colors, where it ran on through the rest of the row. A percent sign goes with its number, so it is gray beside a hidden one and gone with none. Without a max, `850/` with nothing after the slash reads `850`, and a color or a percent by a value with no share draws nothing, where the code printed as written.
+- The script takes words the mockup does not show, so every old design converts exactly. Among them are `by-game`, `by-fullness hp`, `numbers` for the text on an Inset bar, `rounded` and `no-sign`.
+- `[prompt] script` in the profile holds the script beside `template`, which older builds draw. The engine compiles the design once for each table, so a draw of your own design takes 13 microseconds in place of 17. Nothing writes the key yet. PE2 turns the conversion on, and keeps the script that `#prompt default` puts down among the earlier designs.
+
+You liked the additions and asked for PE2 that day. PE2, the Blocks editor, built that day on feat/prompt-editor, passed your look at its page that day.
+
+- `src/prompt/blocks/` holds the editor. The page keeps the script as a tree and changes it, and Rust alone reads, writes and draws it, through `prompt_script_read` and `prompt_blocks`. `BlocksEditor.tsx` draws the values, the blocks, the settings of the block you pick, and your prompt on its band. `src/styles/promptBlocks.css` holds its look.
+- A script compared every size, space and color of the editor with the mockup in Foxberry Night, Foxberry and Phosphor, and the names, forms and settings of each value in three designs. They agree but for the rows below.
+- Your prompt under the card draws on its real band. The empty part of an Inset bar is a thin line there, as before, where the mockup drew it gray.
+- A block with nothing to show at the moment you pick draws an example, dimmed. Low health draws in a fight, as in the mockup.
+- People here, Things here and Group size count names, so each offers a number or the names, where the mockup had them as text.
+- A card under 820 px stacks its columns, and the row with Done stays at the top.
+- The fields of a test alone have the gap of the ones in a list, where the mockup let them touch. You chose the gap that day.
+- Every change saves as script. `template` stays as it was for older builds, and a change in the older card drops the script, which Undo brings back. The older card stays for the first steps, the codes of the game, your design as text and your vitals text, and hands over once it rests on your prompt.
+- 55,000 random edits each saved and read back the same. They found two faults in how a script is written, spaces alone and a new line under the names, both fixed. Your nine saved designs open, and a key press takes 4 to 5 ms to show.
+- `fixtures/prompt/values.json` holds the values both sides know, and a test on each side compares its own list with it.
+
+You asked for the script and the menu that day, with a check of the whole once both are in. PE3, the Script view, and the menu of PE4 were built that day on feat/prompt-editor, and passed your look in the dev window with one fix.
+
+- `Script` shows your prompt as text in the colors of the mockup, with the words that finish what you type. `ScriptView.tsx` draws it, `scriptText.ts` colors the text and finds the words, and `scriptWords.ts` holds what each word says. `fixtures/prompt/words.json` holds the words of the language, and a test on each side compares its own list with it.
+- Your text stays laid out as you type it. While it does not read, the line under it says why and your prompt stays as it was. Text you leave unfinished comes back when you open the editor again, while Vosh runs.
+- The list offers a function only where it changes something, so `spark` shows after a value with a most and not after a name. The mockup offered some that did nothing.
+- `Edit the prompt as text…` opens the Script view, and the preview in Settings draws the script.
+- The `⋯` menu is the one of the second mockup. Start from a design has two rows more, `Yours` and `Your design before that`, which the older card has today. On a game that is not The Forsaken Lands, `Change codes…` reads `Use Forsaken Lands prompt codes…`, as today.
+- The steps for the codes of the game stay in the older card, and it hands over to the editor when it is done.
+- A page that loads again while you play asks the backend for the codes the game sent. It had forgotten them, and the step that shows them was empty.
+- The card, its menus and the words it offers stay solid while Glass shows your desktop through the terminal. Glass had thinned them with the rest of the terminal column.
+
+You asked if the editor could have a window of its own, so you see the game while you edit, and approved the mockup of it that day. It was built that day on feat/prompt-window, and passed your look in the dev window that day.
+
+- `Edit the prompt` opens in its own window in front of the game. Your real prompt changes as you edit, and you can type in the game while the window is open. Vosh keeps the place and size you give it.
+- `src/prompt/PromptWindow.tsx` is the window. It follows the session the main window shows. The values, blocks, settings, script and menu are the ones of the card.
+- Its title band is 32 px high, as in Settings and Help. The mockup drew 38.
+- The window needs 640 by 480 or more. A menu too long for a low window scrolls.
+- The steps for the codes of the game and your vitals text stay in the older card over the terminal. The window closes for a step, and the card opens it again when it is done.
+- The window saves your last change before it closes and before Vosh quits. Glass does not reach it, so the rule that kept the card solid is gone.
+- On a Mac the editor moves with the game window when you drag the game window. macOS ties a window to the one it stays in front of.
+
+In that look you asked for a better preview and for a color wheel, since you could not put in a hex of your own without the window of macOS. You approved the mockup of both that day. They were built that day on feat/prompt-window, and passed your look in the dev window with one fix.
+
+- Your prompt shows at the top, over the blocks and over the script. `Preview.tsx` draws it with the rows of the pinned band. Its text is 14 px, and gets smaller down to 11 px for a long prompt, which scrolls after that. Nothing is cut.
+- Each part of the preview belongs to a block. Click a part and Vosh picks its block. Point at one and the other lights up. The engine already names the block that drew each part.
+- The box keeps the height of the moment with the most rows, so the blocks stay in place as you look at each moment. `prompt_blocks` gives that count, and the columns of your game window.
+- A line under the box says when your prompt is too long for your game window, and by how many characters. It follows the window as you change its size.
+- `{right}` reaches the edge of the box at any width. The page lays the row out itself, so a new width asks Rust for nothing.
+- `ColorWheel.tsx` is the wheel, open in the editor under its button. A hex color applies once you type or paste the whole of it. The wheel also offers the hex colors your prompt has already. The background and the underline have the same.
+- One drag in the wheel, one key you hold and one stay in the hex field are each one step to undo.
+- In a narrow window the columns scroll under your prompt, so you see it as you change it.
+- In the dev window you saw the settings jump as you moved the wheel. Each new color took the pictures off the `Show as` buttons until Vosh drew them again. Each button now keeps its picture until the next one comes, through `Undo` too, and the preview follows a fast drag.
+
+You asked that day what a part is, since the label did not say. A block you save is now a block everywhere, and the word part is gone from the editor and the script.
+
+- `Save this block` keeps the blocks you pick under a name, to use again for other values. `Your blocks` lists them, and `Show as` offers them. The script writes `block meter(x) = {x bar 10}`.
+- No release has had the older word, so the reader does not take it.
+
+You approved a mockup of the editor for your vitals text that day, and asked for a label that is right for several blocks. Both were built that day on feat/prompt-window, and passed your look on December 25.
+
+- `Edit…` in Settings and `Edit vitals…` on the vitals menu open `Edit your vitals text`, in a window of its own. The menu has the item with every style, as you asked on December 25, and the item that opens Settings is `Vitals settings…`, there and in the `⋯` menu of both editors. It has the blocks, the script and the color wheel of the prompt editor. Both windows can be open at once, and a block you copy in one pastes in the other.
+- The preview is as wide as your panel, so a line ends there where it ends in the panel. It follows the panel as you change its width. With the panel off it shows the one row of the status line.
+- Your vitals in the game change as you edit. While they show in another style, the editor says so, and `Show this text` brings the text back.
+- While a pinned prompt hides your vitals in the panel, the editor says that too. `Always show your vitals` turns off `Hide vitals while your prompt is pinned`. You approved the words that day.
+- `Start from a design` has Bars, Ticks, Percent and Start empty beside the texts you have had.
+- `[ui] vitals_script` holds the script beside `vitals_text`, which older builds draw. `desks.ts` is the one place that knows which of the two an editor works on.
+- With several blocks selected the button reads `Save as one block`, in both editors.
+- A script compared each design with the mockup in and out of a fight. They agree but for the numbers, since the editor keeps your own vitals in a fight and the mockup had made up ones.
+- The older card no longer opens on your vitals text, so the rings on the footer that went with it do not show.
+
+- A design in the old codes, such as one from the forum, becomes script when you paste it, in the Script view and in the blocks. `Opened::pasted` decides, and a script or plain words paste as they are.
+- On December 25 you approved the list of files of the older editor to delete, and a mockup of the two changes that come before it. The step after setup offers the designs and opens the one you pick in the editor, with `Not now` in place of the buttons of the older card. A value the game does not send says so in the list, on its block and in its settings, with the command to type in the game.
+- Both were built that day, and then the older editor went away with its tests, its styles and the commands `prompt_edit` and `prompt_forms`. `prompt_describe` stays for the preview in Settings and says only what that preview reads. A click on your prompt in the game no longer picks a part of it. Your check waits.
+- In the dev window that day you found four faults, each fixed the same day. A click in the Script view did not move the cursor. A change to `Color by how full` waited for another setting before the panel took it. The style previews left out your own colors. The preview of your vitals text put the room for a hidden line above the text, and now centers the text in it.
+- You approved a mockup of the Script view for a value the game does not send, and it was built that day. The value has the yellow dot of its block, and with the cursor on it the line under the script gives the command to type in the game, with `Copy`.
+- You asked for STE100 in the prompts and tooltips of both editors. The words of the list, the messages and the notes were read one by one and written again where they needed it, with one verb for one thing, such as shows in place of draws and writes. A script measured the word list, and no text in it is cut off.
+- The messages of the script reader took the same words, and the code that widened the prompt band for the older card is gone from Rust.
+
+You asked for the Help pages on December 25. PE5 was built that day on feat/prompt-window.
+
+- `Edit the prompt` at 4.11 is new. It tells how to open the window, add and move blocks, change a block, show one only in a fight or on a test of your own, save a block and use the `⋯` menu. It stands last in Layout, so no topic changes its number.
+- 9.3 is `Prompt script` in place of `Prompt design codes`. It has every value and every word of the script in tables, with an example for each. The older codes are gone from Help, but for the line that says a design with them becomes script when you paste it. The topic id stays, so no link moves.
+- 2.8, 4.4 and 4.7 name the windows in place of the older card, and so do two texts in Settings under Vitals.
+- A test reads every example that Help shows, and one more holds Help to the lists of values and words in the engine. They found that `new-line` was left out.
+- The examples also showed two faults, both fixed. A script could not read a group member such as `member_hp:1`. The engine knew a member only by name, where the editor offers a number. Now a number is the place of the member in the group, and a name works as before.
+- The word list no longer offers `name` for the vitals of a member, where it did nothing.
+- On your look that day, 9.3 was hard to read, since it used words such as rule before it said what they are. Blocks, tests with a name, math and notes now have a section each, which says what the thing is, shows a script and tells what you see. Each script in the tables has a row of its own. A test draws the block examples and compares them with what Help says.
+
+On your word on December 25, PE1 to PE5 went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

@@ -36,7 +36,7 @@ describe('the help sidebar', () => {
     expect(html).toContain('aria-label="Help topics"');
     expect(html.match(/class="st-nav-item hp-section"/g)).toHaveLength(HELP_SECTIONS.length);
     expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
-    expect(html).toMatch(/aria-current="page"[^>]*><span class="st-nav-label">Prompt design codes/);
+    expect(html).toMatch(/aria-current="page"[^>]*><span class="st-nav-label">Prompt script/);
     expect(html.match(/class="st-nav-item hp-topic"/g)).toHaveLength(3);
     // The Cmd+F keycaps sit in the empty search.
     expect(html).toContain('<kbd class="keycap is-glyph">⌘</kbd>');
@@ -51,7 +51,7 @@ describe('the help sidebar', () => {
     expect(html).toContain('role="listbox"');
     expect(html.match(/role="option"/g)).toHaveLength(rankTopics('prompt').length);
     expect(html).toMatch(
-      /aria-selected="true"[^>]*>.*?<span class="st-nav-label">Choose where your prompt shows<\/span><span[^>]*>, in Layout<\/span>/,
+      /aria-selected="true"[^>]*>.*?<span class="st-nav-label">Edit the prompt<\/span><span[^>]*>, in Layout<\/span>/,
     );
     // The keycaps leave while the search holds text.
     expect(html).not.toContain('keycap');

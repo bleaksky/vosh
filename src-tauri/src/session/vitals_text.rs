@@ -11,8 +11,8 @@ use std::time::Duration;
 use chrono::Timelike;
 use tauri::AppHandle;
 use tokio::time::Instant;
+use vosh_prompt::engine::Design;
 use vosh_prompt::vitals::{self, VitalsText};
-use vosh_prompt::Template;
 
 use crate::app::events;
 use crate::profile::live::Profile;
@@ -73,12 +73,12 @@ pub(crate) fn render(
     now: Instant,
 ) -> Option<VitalsText> {
     let cols = session.vitals_watch.get().cols?;
-    let template = Template::parse(&p.ui.vitals_text_drawn());
+    let text = Design::read(p.ui.vitals_script.as_deref(), &p.ui.vitals_text_drawn());
     let client = crate::prompt::client_values(p, c, now);
     let live = c.prompt.vars.resolver(&client);
     let clock = chrono::Local::now().naive_local();
-    let drawn = vitals::draw(&template, &live, Some(cols), clock);
-    let reads = vitals::clock(&template);
+    let drawn = vitals::draw(&text, &live, Some(cols), clock);
+    let reads = vitals::clock(&text);
     let next = if reads.tick {
         Some(now + Duration::from_secs(1))
     } else if reads.wall {

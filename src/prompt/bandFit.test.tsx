@@ -2,7 +2,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { BandEnv } from '../terminal/bandCells';
 import type { PromptShowState } from '../ipc/prompt';
-import { fitBand, lineColumns, linesPlain, type BandSpan } from './bandFit';
+import {
+  columnsNeeded,
+  fitBand,
+  lineColumns,
+  linesPlain,
+  wholePrompt,
+  type BandSpan,
+} from './bandFit';
 import { dockGap } from './pinnedDock';
 import { dockPieceAt } from './promptPointer';
 import { PinnedBand } from './PromptDock';
@@ -162,6 +169,40 @@ const state: PromptShowState = {
   zone: 1,
   promptsOff: false,
 };
+
+describe('a prompt shown whole', () => {
+  const NEEDS = LEFT.length + 1 + RIGHT.length;
+
+  it('needs its two parts and one space, however far the session pushed', () => {
+    for (const cols of [40, 155, 300]) {
+      const { text, spans } = pushed(cols);
+      expect(columnsNeeded(text, spans)).toBe(NEEDS);
+    }
+    expect(columnsNeeded('one\r\nthree', [])).toBe(5);
+    expect(columnsNeeded('', [])).toBe(0);
+  });
+
+  it('ends the right part on the last column with room, and cuts nothing without', () => {
+    const { text, spans } = pushed(40);
+    const wide = wholePrompt(text, spans, NEEDS + 30);
+    expect(lineColumns(wide.lines[0])).toBe(NEEDS + 30);
+    expect(wide.spans[2]).toMatchObject({ piece: 2, col: NEEDS + 30 - RIGHT.length });
+    const narrow = wholePrompt(text, spans, 20);
+    expect(narrow.lines[0].more).toBeNull();
+    expect(linesPlain(narrow.lines)).toEqual([`${LEFT} ${RIGHT}`]);
+  });
+
+  it('leaves a row that fits at the width of the window beside one that does not', () => {
+    const { text, spans } = pushed(40);
+    const second: BandSpan[] = [
+      { piece: 3, row: 1, col: 0, width: 1 },
+      { piece: 4, row: 1, col: 1, width: 1, push: true },
+      { piece: 5, row: 1, col: 2, width: 1 },
+    ];
+    const both = wholePrompt(`${text}\r\na b`, [...spans, ...second], 20);
+    expect(both.lines.map(lineColumns)).toEqual([NEEDS, 20]);
+  });
+});
 
 describe('the pinned band with a push', () => {
   const cell = { width: 6, height: 15, cols: 153 };

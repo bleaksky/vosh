@@ -24,7 +24,7 @@ vi.mock('./scripts/ScriptsPage', () => ({ ScriptsPage: () => null }));
 vi.mock('./general/GeneralPage', () => ({ GeneralPage: shownTarget }));
 vi.mock('./automation/AutomationPage', () => ({ AutomationPage: shownTarget }));
 // The window's own close and controls reach the app, so they stand down.
-vi.mock('./useSettingsClose', () => ({ useSettingsClose: () => undefined }));
+vi.mock('../lib/useWindowClose', () => ({ useWindowClose: () => undefined }));
 vi.mock('../ui/WindowControls', () => ({ WindowControls: () => null }));
 
 function shownTarget({ target }: SettingsPageProps) {

@@ -162,20 +162,60 @@ function moveSpan<S extends BandSpan>(span: S, moves: Moves): S | null {
   return clip(span.col, Math.min(span.col + span.width, moves.cut));
 }
 
-/** The band for `text` at `cols` columns: the last `zone` rows it shows,
- *  the pinned prompt's row it starts on, and `spans` moved to where the
- *  band draws their pieces, their rows still the pinned prompt's. */
+/** The columns a row takes with the gap of its push at one space. */
+function rowNeeds(row: Cell[], push: BandSpan | null): number {
+  if (!push) return shownColumns(row);
+  const right = shownColumns(row.slice(push.col + push.width));
+  return shownColumns(row.slice(0, push.col)) + 1 + right;
+}
+
+interface Fitted<S> {
+  lines: BandLine[];
+  /** The row of the prompt the lines start on. */
+  first: number;
+  /** The spans where the lines draw their pieces, their rows still the
+   *  prompt's. */
+  spans: S[];
+}
+
+/** The band for `text` at `cols` columns: the last `zone` rows it shows. */
 export function fitBand<S extends BandSpan>(
   text: string,
   spans: readonly S[],
   zone: number,
   cols: number,
-): { lines: BandLine[]; first: number; spans: S[] } {
-  const limit = Math.max(1, cols);
+): Fitted<S> {
+  return fitRows(text, spans, zone, () => Math.max(1, cols));
+}
+
+/** The columns the widest row of `text` takes with every push at one
+ *  space, which is the least a window needs to show it whole. */
+export function columnsNeeded(text: string, spans: readonly BandSpan[]): number {
+  let most = 0;
+  fitRows(text, spans, Infinity, (needs) => (most = Math.max(most, needs)));
+  return most;
+}
+
+/** Every row of `text` at `cols` columns, one that needs more left as
+ *  wide as it is. */
+export function wholePrompt<S extends BandSpan>(
+  text: string,
+  spans: readonly S[],
+  cols: number,
+): Fitted<S> {
+  return fitRows(text, spans, Infinity, (needs) => Math.max(1, cols, needs));
+}
+
+function fitRows<S extends BandSpan>(
+  text: string,
+  spans: readonly S[],
+  zone: number,
+  limitOf: (needs: number) => number,
+): Fitted<S> {
   const { rows, first } = bandCut(text, Math.max(1, zone));
   const fits = rows.map((row, r) => {
     const push = spans.find((s) => s.push && s.row === first + r) ?? null;
-    return fitRow(row, push && { col: push.col, width: push.width }, limit);
+    return fitRow(row, push, limitOf(rowNeeds(row, push)));
   });
   const moved: S[] = [];
   for (const span of spans) {

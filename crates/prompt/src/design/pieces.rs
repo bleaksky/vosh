@@ -67,13 +67,7 @@ impl Template {
         }
     }
 
-    pub(crate) fn source(&self) -> &str {
-        &self.source
-    }
-
-    /// The template has no source. Test only. The tests in `tests/` reach
-    /// it through the `testkit` feature.
-    #[cfg(any(test, feature = "testkit"))]
+    /// The template has no source.
     pub fn is_empty(&self) -> bool {
         self.source.is_empty()
     }

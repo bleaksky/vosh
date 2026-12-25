@@ -157,6 +157,8 @@
 
 /* MUD text, a command, a code or a file, in your terminal font. */
 .hp-chip {
+  /* You type these, so <= stays two characters. */
+  font-variant-ligatures: none;
   padding: 1px 5px;
   border-radius: var(--r-key);
   background: var(--field);
@@ -244,6 +246,7 @@
 }
 
 .hp-codes {
+  font-variant-ligatures: none;
   display: flex;
   flex-wrap: wrap;
   column-gap: 12px;
@@ -261,6 +264,7 @@
    code editor (src/ui/codeEditorStyle.ts), by the classes the lezer
    class highlighter gives (src/help/helpCode.ts). */
 .hp-codeblock {
+  font-variant-ligatures: none;
   margin: 16px 0 0;
   padding: 12px 16px;
   border-radius: var(--r-card);

@@ -106,23 +106,10 @@ async fn the_card_watches_your_prompt_and_an_edit_repaints_it() {
     assert_eq!(hp["state"], "value");
     assert_eq!(hp["in_prompt"], true);
 
-    // The card edits the design and saves it, and the open row repaints
-    // at once. Every window hears which profile's table changed.
-    let op: vosh_prompt::card::edit::EditOp = serde_json::from_value(serde_json::json!({
-        "op": "insert_field",
-        "at": 3,
-        "field": "mana",
-    }))
-    .expect("an op");
-    let edited = {
-        let session = h.state.selected_session();
-        let p = h.state.selected_profile().await;
-        let c = session.connection.lock();
-        crate::prompt::edit(&p, &c, "<%hp>", &op).expect("the edit")
-    };
-    assert_eq!(edited.template, "<%hp>%mana");
+    // A window saves a new design, and the open row repaints at once.
+    // Every window hears which profile's table changed.
     let config = vosh_prompt::PromptConfig {
-        template: edited.template,
+        template: "<%hp>%mana".into(),
         ..h.prompt_table().await
     };
     crate::ipc::prompt::prompt_config_set(
@@ -243,6 +230,34 @@ async fn a_new_width_tells_the_card_where_the_push_draws_now() {
         "region {gen} in {:?}",
         String::from_utf8_lossy(&repaint.bytes)
     );
+    h.finish(grid).await;
+}
+
+// The prompt editor says when your prompt is too long for the game
+// window, so a new width sends the state whatever the design.
+// The guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_width_reaches_the_editor_with_no_push_in_the_design() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(vosh_prompt::PromptConfig {
+        template: "<%hp>".into(),
+        ..codes(PROMPT)
+    })
+    .await;
+    crate::ipc::prompt::prompt_watch(h.app.state(), true, None).expect("the editor watches");
+    h.connect().await;
+    h.until("a prompt state", |h| state_at(h, 6).is_some())
+        .await;
+
+    let states = |h: &Harness| h.events("session://prompt-state").len();
+    let before = states(&h);
+    if let Some(handle) = h.state.selected_session().slot.lock().await.as_ref() {
+        assert!(handle.set_window_size(80, 40));
+    }
+    h.until("the state at the new width", |h| states(h) > before)
+        .await;
     h.finish(grid).await;
 }
 

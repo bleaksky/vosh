@@ -1,5 +1,5 @@
-//! The commands for the app's windows. Opening Settings, Help and a
-//! session's snoop window, quitting, the notices launch leaves for the
+//! The commands for the app's windows. Opening Settings, Help, Edit the
+//! prompt and a session's snoop window, quitting, the notices launch leaves for the
 //! main window, the theme ground a new window opens on, a window's answer
 //! when a quit asks for the writes it holds, and the macOS menu bar's
 //! state and Copy.
@@ -10,7 +10,8 @@ use crate::app::exit::ANSWERS;
 use crate::app::menu::MenuState;
 use crate::app::state::{LaunchNotice, SharedState};
 use crate::app::windows::{
-    open_aux_window, set_backdrop, snoop_window, WindowPlace, HELP_WINDOW, SETTINGS_WINDOW,
+    open_aux_window, set_backdrop, snoop_window, WindowPlace, HELP_WINDOW, PROMPT_WINDOW,
+    SETTINGS_WINDOW, VITALS_TEXT_WINDOW,
 };
 use crate::sessions::SessionId;
 
@@ -34,6 +35,22 @@ pub(crate) async fn open_settings_window(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub(crate) async fn open_help_window(app: AppHandle) -> Result<(), String> {
     open_aux_window(&app, &HELP_WINDOW)
+}
+
+/// Open (or focus, if already open) Edit the prompt in its own window,
+/// where the React entry renders `PromptWindow`. It stays in front of the
+/// main window. The page that asked leaves the view it should open in
+/// (src/prompt/promptWindowLink.ts).
+#[tauri::command]
+pub(crate) async fn open_prompt_window(app: AppHandle) -> Result<(), String> {
+    open_aux_window(&app, &PROMPT_WINDOW)
+}
+
+/// Open (or focus, if already open) Edit your vitals text in its own
+/// window, where the React entry renders `VitalsTextWindow`.
+#[tauri::command]
+pub(crate) async fn open_vitals_text_window(app: AppHandle) -> Result<(), String> {
+    open_aux_window(&app, &VITALS_TEXT_WINDOW)
 }
 
 /// Open in a window, from the snoop split's menu. Every tab

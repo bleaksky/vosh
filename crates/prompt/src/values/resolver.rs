@@ -540,11 +540,18 @@ impl<'a> Resolver<'a> {
                 let id = id.trim().parse::<i64>().ok();
                 group.members.iter().find(|m| m.id.is_some() && m.id == id)
             }
-            None => group.members.iter().find(|m| {
-                m.name
-                    .as_deref()
-                    .is_some_and(|n| gmcp::same_words(n, wanted))
-            }),
+            // A name, or a place in the group from 1.
+            None => {
+                let named = group.members.iter().find(|m| {
+                    m.name
+                        .as_deref()
+                        .is_some_and(|n| gmcp::same_words(n, wanted))
+                });
+                named.or_else(|| {
+                    let place = wanted.parse::<usize>().ok()?;
+                    group.members.get(place.checked_sub(1)?)
+                })
+            }
         };
         let Some(m) = found else {
             return Resolved::Absent;

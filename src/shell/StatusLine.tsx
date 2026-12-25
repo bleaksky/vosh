@@ -41,7 +41,7 @@ import {
   type VitalTone,
 } from '../panel/vitalsView';
 import { TextRuns, type TextColors } from '../panel/VitalsText';
-import { vitalsTextPieces } from '../panel/vitalsTextFit';
+import { vitalsTextPieces, LINE_COLS } from '../panel/vitalsTextFit';
 import { daylightTint, isDaytime } from './daylight';
 import { formatGameTime } from './gameTime';
 import { StatusClock, type ClockMoons, type ClockTick, type ClockTime } from './StatusClock';
@@ -69,10 +69,10 @@ import { VisuallyHidden } from '../ui';
 // never show twice. Every drawn style but Text shows one quiet form
 // here, labels and values with no mark and no color. It follows the
 // order, the vitals you turned off, Values and Warn before you run low
-// from Edit the vitals, keeps every vital you leave on with or without
+// from What shows, keeps every vital you leave on with or without
 // a max, and ignores Hide vitals while your prompt is pinned. In a
 // fight your opponent follows your vitals with its health in the warn
-// tone, wherever Edit the vitals places its row in the panel. A target
+// tone, wherever What shows places its row in the panel. A target
 // you set on the same mob joins that item, and a target on another mob
 // keeps its own Target item after it. Out of a fight, or while the line
 // leaves your vitals to the panel, your target shows by name alone. As
@@ -108,10 +108,6 @@ import { VisuallyHidden } from '../ui';
 // as phase icons in their own colors, with a word for an eclipse, the
 // triad, or a near alignment. Tick and time in Settings (chip_style)
 // shows each value alone, after a caption, or after an icon.
-
-/** The line splits each row of your text at its push, so the push
- *  needs no room and the session renders the text one cell wide. */
-const LINE_COLS = 1;
 
 interface Props {
   connected: boolean;
@@ -194,7 +190,7 @@ export function StatusLine({ connected, character, showVitals, textColors }: Pro
 }
 
 /** The play palette's slots each vital takes when you picked no color
- *  for it under Edit the vitals: bright red, blue and green on a dark
+ *  for it under What shows: bright red, blue and green on a dark
  *  theme, and the plain ones on a light theme. */
 const BAR_SLOTS = {
   dark: { hp: 9, mana: 12, move: 10 },

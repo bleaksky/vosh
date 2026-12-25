@@ -4,6 +4,7 @@
 
 use serde::Serialize;
 
+use crate::config::CaptureConfig;
 use crate::design::{FieldRef, Format};
 use crate::engine::{PromptEngine, StatusReport};
 use crate::render::Span;
@@ -85,6 +86,9 @@ pub struct PromptState {
     pub open_row: Option<OpenRowState>,
     /// The GMCP packages that came this session, for More from the game.
     pub packages: Vec<String>,
+    /// Your PROMPT setting in the game, while Vosh reads its codes. The
+    /// editor adds a code to it for a value the game does not send.
+    pub setting: Option<String>,
 }
 
 // The engine's state is what the card receives, so it is built here
@@ -121,6 +125,10 @@ impl PromptEngine {
                 }
             }),
             packages: self.vars.gmcp().packages().map(str::to_string).collect(),
+            setting: match &self.config().capture {
+                CaptureConfig::Aabahran(codes) => Some(codes.prompt.clone()),
+                CaptureConfig::None | CaptureConfig::Regex(_) => None,
+            },
         }
     }
 }

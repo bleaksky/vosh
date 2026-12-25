@@ -106,12 +106,6 @@ export function nativeSurfaceSetPromptBands(on: boolean, session?: number): Prom
   return invoke('native_surface_set_prompt_bands', { on, session });
 }
 
-/** How far the band under the open row reaches past its last glyph, in
- *  CSS px, for the prompt card's line break mark and caret. */
-export function nativeSurfaceSetPromptReach(px: number): Promise<void> {
-  return invoke('native_surface_set_prompt_reach', { px });
-}
-
 /** How strong the glow around glyphs draws, 0 for none. */
 export function nativeSurfaceSetTextGlow(strength: number): Promise<void> {
   return invoke('native_surface_set_text_glow', { strength });

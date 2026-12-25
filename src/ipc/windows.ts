@@ -14,6 +14,8 @@ import {
   HELP_FIND,
   HELP_GOTO,
   HELP_OPEN,
+  PROMPT_WINDOW_DONE,
+  PROMPT_WINDOW_SCRIPT,
   SETTINGS_FIND,
   SETTINGS_GOTO_TAB,
 } from './events';
@@ -66,6 +68,42 @@ export function openHelpWindow(): void {
   invoke('open_help_window').catch((e: unknown) => {
     console.error('[help] open_help_window failed', e);
   });
+}
+
+/** Open Edit the prompt in its own window, or bring it forward. Callers
+ *  go through openPromptWindow (src/prompt/promptWindowLink.ts). */
+export function openPromptEditorWindow(): void {
+  invoke('open_prompt_window').catch((e: unknown) => {
+    console.error('[prompt] open_prompt_window failed', e);
+  });
+}
+
+/** Open Edit your vitals text in its own window, or bring it forward,
+ *  from Edit… in Settings or Edit vitals… on the vitals menu. */
+export function openVitalsTextWindow(): void {
+  invoke('open_vitals_text_window').catch((e: unknown) => {
+    console.error('[vitals text] open_vitals_text_window failed', e);
+  });
+}
+
+/** Show the script in an open Edit the prompt window. */
+export function emitPromptWindowScript(): Promise<void> {
+  return emit(PROMPT_WINDOW_SCRIPT);
+}
+
+/** Hear a window ask the editor for its script. */
+export function subscribePromptWindowScript(cb: () => void): Promise<UnlistenFn> {
+  return listen(PROMPT_WINDOW_SCRIPT, () => cb());
+}
+
+/** Say you pressed Done in the Edit the prompt window. */
+export function emitPromptWindowDone(): Promise<void> {
+  return emit(PROMPT_WINDOW_DONE);
+}
+
+/** Hear Done in the Edit the prompt window. */
+export function subscribePromptWindowDone(cb: () => void): Promise<UnlistenFn> {
+  return listen(PROMPT_WINDOW_DONE, () => cb());
 }
 
 /** Take an open Help window to `target`, which resolveHelpTarget reads. */

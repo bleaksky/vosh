@@ -105,6 +105,8 @@
     "vitals_theme_only": true,
     "vitals_text": "%hp/%maxhp %mn/%maxmn %mv/%maxmv",
     "vitals_text_previous": ["%hp(%pct_hp)h %mn(%pct_mn)m %mv(%pct_mv)v"],
+    "vitals_script": "{hp of-max} {mana of-max} {move of-max}",
+    "vitals_script_previous": ["{hp}h {mana}m {move}v"],
     "vitals_hit": true,
     "vitals_by_fill": true,
     "vitals_glyphs": "braille",

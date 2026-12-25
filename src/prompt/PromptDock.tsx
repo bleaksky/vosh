@@ -11,9 +11,8 @@ import {
   lentRows,
   type CellSize,
 } from './pinnedDock';
-import { fitBand, lineColumns, type BandSpan } from './bandFit';
+import { fitBand, lineColumns, type BandLine, type BandSpan } from './bandFit';
 import { usePinnedBand } from '../stores/session/pinnedPromptStore';
-import { usePromptReach } from '../stores/session/promptReachStore';
 import { useBandEnv } from './useBandEnv';
 import { useBlinkShown } from '../lib/blink';
 import type { Cell } from '../terminal/sgrCells';
@@ -84,7 +83,6 @@ export function PromptDock({
   blinkText,
 }: PromptDockProps) {
   const band = usePinnedBand();
-  const reach = usePromptReach();
   const env = useBandEnv(themeTerminalColors, brightBold, renderer);
   return (
     <PinnedBand
@@ -94,7 +92,6 @@ export function PromptDock({
       cell={cell}
       fontSize={fontSize}
       env={env}
-      reach={reach}
       blinkText={blinkText}
     />
   );
@@ -116,9 +113,6 @@ interface PinnedBandProps {
   cell: CellSize;
   fontSize: number;
   env: BandEnv;
-  /** How far past its widest row the band reaches for the prompt card's
-   *  ↵ and caret, in px. */
-  reach?: number;
   /** Blinking text is on. The band flips on the clock the terminal
    *  flips on, and only while a cell it draws blinks. */
   blinkText?: boolean;
@@ -134,17 +128,11 @@ export function PinnedBand({
   cell,
   fontSize,
   env,
-  reach: extra = 0,
   blinkText = false,
 }: PinnedBandProps) {
   const zone = Math.max(1, state.zone);
   const limit = Math.max(1, cell.cols);
-  const rows = useMemo(
-    () => (pin ? fitBand(pin, spans, zone, limit).lines : []),
-    [pin, spans, zone, limit],
-  );
-  const blinking = useMemo(() => rows.some((row) => row.cells.some(blinks)), [rows]);
-  const blinkHidden = !useBlinkShown(blinkText && blinking);
+  const { rows, blinkHidden } = useBandRows(pin, spans, zone, limit, blinkText);
   const shown = dockRows(pin, zone, state.promptsOff);
   if (shown === 0) return null;
   const height = dockHeight(shown, cell.height);
@@ -154,13 +142,8 @@ export function PinnedBand({
   const band: CSSProperties = {
     left: -BAND_OUTSET_X,
     bottom: BAND_LIFT,
-    width: cols * cell.width + 2 * BAND_OUTSET_X + extra,
+    width: cols * cell.width + 2 * BAND_OUTSET_X,
     height: rows.length * cell.height + 2 * BAND_OUTSET_Y,
-  };
-  const text: CSSProperties = {
-    fontSize: `${fontSize}px`,
-    lineHeight: `${cell.height}px`,
-    height: cell.height,
   };
   // The prompts off sentence sits on the bottom row slot.
   const noteTop = height - BAND_LIFT - BAND_OUTSET_Y - cell.height;
@@ -185,43 +168,109 @@ export function PinnedBand({
         rows.length > 0 &&
         cols > 0 && (
           <div className="prompt-band" style={band} data-prompt-band="">
-            {rows.map((row, r) => {
-              const runs = bandRuns(row.cells, env, limit);
-              const fills = tickFills(runs);
-              const top = BAND_OUTSET_Y + r * cell.height;
-              return (
-                <div key={r} className="prompt-band-row" style={{ top }}>
-                  {runs.map((run, i) => (
-                    <Run
-                      key={i}
-                      run={run}
-                      cell={cell}
-                      text={text}
-                      fontSize={fontSize}
-                      fills={fills}
-                      blinkHidden={blinkHidden}
-                    />
-                  ))}
-                  {row.more !== null && (
-                    <span
-                      className="prompt-band-glyph prompt-band-more"
-                      style={{
-                        ...text,
-                        left: BAND_OUTSET_X + row.more * cell.width,
-                        width: cell.width,
-                      }}
-                    >
-                      …
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+            <BandRows {...{ rows, cell, fontSize, env, limit, blinkHidden }} />
           </div>
         )
       )}
     </div>
   );
+}
+
+/** The size of a cell. */
+type CellShape = Omit<CellSize, 'cols'>;
+
+/** Lines of your prompt with no band of their own, for the preview in
+ *  Edit the prompt. */
+export function PromptLines({
+  lines,
+  cell,
+  fontSize,
+  env,
+  blinkText,
+}: {
+  lines: readonly BandLine[];
+  cell: CellShape;
+  fontSize: number;
+  env: BandEnv;
+  blinkText: boolean;
+}) {
+  const blinkHidden = useBlinkHidden(lines, blinkText);
+  return (
+    <div className="prompt-lines" style={{ left: -BAND_OUTSET_X, top: -BAND_OUTSET_Y }}>
+      <BandRows {...{ rows: lines, cell, fontSize, env, blinkHidden }} limit={Infinity} />
+    </div>
+  );
+}
+
+/** The rows of `pin` cut to the band, and whether its blinking text is in
+ *  its hidden half. */
+function useBandRows(
+  pin: string | null,
+  spans: readonly BandSpan[],
+  zone: number,
+  limit: number,
+  blinkText: boolean,
+) {
+  const rows = useMemo(
+    () => (pin ? fitBand(pin, spans, zone, limit).lines : []),
+    [pin, spans, zone, limit],
+  );
+  return { rows, blinkHidden: useBlinkHidden(rows, blinkText) };
+}
+
+function useBlinkHidden(rows: readonly BandLine[], blinkText: boolean): boolean {
+  const blinking = useMemo(() => rows.some((row) => row.cells.some(blinks)), [rows]);
+  return !useBlinkShown(blinkText && blinking);
+}
+
+/** Each row of a band, its characters on the cell grid. */
+function BandRows({
+  rows,
+  cell,
+  fontSize,
+  env,
+  limit,
+  blinkHidden,
+}: {
+  rows: readonly BandLine[];
+  cell: CellShape;
+  fontSize: number;
+  env: BandEnv;
+  limit: number;
+  blinkHidden: boolean;
+}) {
+  const text: CSSProperties = {
+    fontSize: `${fontSize}px`,
+    lineHeight: `${cell.height}px`,
+    height: cell.height,
+  };
+  return rows.map((row, r) => {
+    const runs = bandRuns(row.cells, env, limit);
+    const fills = tickFills(runs);
+    return (
+      <div key={r} className="prompt-band-row" style={{ top: BAND_OUTSET_Y + r * cell.height }}>
+        {runs.map((run, i) => (
+          <Run
+            key={i}
+            run={run}
+            cell={cell}
+            text={text}
+            fontSize={fontSize}
+            fills={fills}
+            blinkHidden={blinkHidden}
+          />
+        ))}
+        {row.more !== null && (
+          <span
+            className="prompt-band-glyph prompt-band-more"
+            style={{ ...text, left: BAND_OUTSET_X + row.more * cell.width, width: cell.width }}
+          >
+            …
+          </span>
+        )}
+      </div>
+    );
+  });
 }
 
 /** One line across a run, drawn on the run's text in clear. */
@@ -308,7 +357,7 @@ function BandTicks({
 }: {
   ticks: readonly [BandTick, BandTick];
   left: number;
-  cell: CellSize;
+  cell: CellShape;
   fontSize: number;
   color: string;
   fill: string | undefined;
@@ -350,7 +399,7 @@ function Run({
   blinkHidden,
 }: {
   run: BandRun;
-  cell: CellSize;
+  cell: CellShape;
   text: CSSProperties;
   fontSize: number;
   /** The fill color of each tick cell, by column (tickFills). */

@@ -22,7 +22,7 @@ import { hitFill, type HitView } from './vitalsHit';
 // cell cannot drain. On a narrow panel each bar drops under its label
 // and value (vitalsDrawnFit.ts).
 //
-// Glyphs under Edit the vitals can trade the blocks for a pair of
+// Glyphs under What shows can trade the blocks for a pair of
 // glyphs, as the June client drew its bars: a filled glyph for each lit
 // cell and an empty one for the rest, whole cells only.
 

@@ -35,6 +35,8 @@ import { ArrangeCard } from '../panel/arrange/ArrangeCard';
 import { ArrangeGhost } from '../panel/arrange/ArrangeGhost';
 import { disconnectSession } from '../ipc/session';
 import { DEFAULT_WHEEL_LINES, TERMINAL_LINE_HEIGHTS } from '../ipc/uiConfig';
+import { useTauriEvent } from '../ipc/useTauriEvent';
+import { subscribePromptWindowDone } from '../ipc/windows';
 import { listenForQuitFlush } from '../lib/pendingWrites';
 import { startStores } from '../stores';
 import { CommandPalette } from './overlays/CommandPalette';
@@ -197,17 +199,15 @@ function MainWindow() {
   // opens each.
   const {
     promptCard,
-    cardBinding,
     writingCard,
     openPromptCard,
     openWriting,
     openWritingFromEditor,
     charStatus,
     writeKinds,
-    cardBand,
-    setCardBand,
     promptCardHost,
     closePromptCard,
+    editPrompt,
     closeWriting,
   } = useCardRequests({
     termRef,
@@ -215,7 +215,9 @@ function MainWindow() {
     focusInput,
     shownPanes,
     panelLoaded: panelLayout !== null,
+    readsPrompt: promptShow?.capture ?? false,
   });
+  useTauriEvent(subscribePromptWindowDone, () => markDone('prompt'));
 
   // On quit the backend asks each window for the writes it holds back,
   // like a pane layout waiting out a splitter drag, before it writes
@@ -433,7 +435,6 @@ function MainWindow() {
     session: selected,
     blinkText,
     promptLifted,
-    cardBand,
     focusInput,
   });
 
@@ -675,14 +676,11 @@ function MainWindow() {
         {promptCard && (
           // A selection mounts the card again for the session it brings to
           // the front, and the card it leaves puts that session's live
-          // prompt back as it goes. Turning from your prompt to your vitals
-          // text mounts it again too.
+          // prompt back as it goes.
           <PromptCard
-            key={`${selected}:${cardBinding.kind}`}
+            key={selected}
             session={selected}
-            binding={cardBinding}
             opening={promptCard}
-            onBand={setCardBand}
             host={promptCardHost}
             show={promptShow}
             cell={cellSize}
@@ -690,7 +688,7 @@ function MainWindow() {
             themeTerminalColors={themeTerminalColors}
             brightBold={brightBold}
             renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
-            onPromptDone={() => markDone('prompt')}
+            onEdit={editPrompt}
             onClose={closePromptCard}
           />
         )}

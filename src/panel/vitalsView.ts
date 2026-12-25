@@ -118,7 +118,7 @@ export function vitalsFooterHeight(geometry: VitalsGeometry, rows: number): numb
   return 1 + geometry.padTop + rows * geometry.row + geometry.padBottom;
 }
 
-/** The vitals you left on under Edit the vitals, in your order. */
+/** The vitals you left on under What shows, in your order. */
 export function vitalsOn(order: readonly Vital[], off: readonly VitalOff[]): Vital[] {
   return order.filter((vital) => !off.includes(vital));
 }
@@ -172,7 +172,7 @@ export const VITALS_STYLE_FAMILIES: readonly (readonly VitalsStyle[])[] = [
   ['text'],
 ];
 
-/** Each Values form's name, as Edit the vitals and the vitals menu
+/** Each Values form's name, as What shows and the vitals menu
  *  write it. */
 export const VITALS_VALUES_LABELS: Readonly<Record<VitalsValues, string>> = {
   'current-max': 'Current and max',
@@ -304,7 +304,7 @@ export type VitalInks = Partial<Record<Vital, string>>;
 /** The ground the footer draws on, from the theme's chrome tokens. */
 export type VitalsGround = Pick<ChromeTokens, 'panel' | 'appearance'>;
 
-/** Each color you picked under Edit the vitals, the play palette's
+/** Each color you picked under What shows, the play palette's
  *  slot lifted to 3:1 on the panel at its own hue, lighter on a dark
  *  theme and darker on a light one. Numbers never take it, so every
  *  value keeps the text color. A slot or panel that does not parse as

@@ -18,11 +18,13 @@ use tauri::AppHandle;
 use tokio::time::Instant;
 use tracing::warn;
 use vosh_prompt::capture::Recognizer;
-use vosh_prompt::card::describe::{Described, FormView};
-use vosh_prompt::card::edit::EditOp;
+use vosh_prompt::card::blocks::{Blocks, BlocksRequest, Opened};
+use vosh_prompt::card::describe::Described;
 use vosh_prompt::card::report::{CompileReport, CompileRequest};
 use vosh_prompt::card::state::PromptState;
 use vosh_prompt::config::PREVIOUS_TEMPLATES;
+use vosh_prompt::engine::Design;
+use vosh_prompt::script::Problem;
 use vosh_prompt::values::overrides::{Overridden, Overrides, Preview, PromptPreview};
 use vosh_prompt::values::Samples;
 use vosh_prompt::{
@@ -52,7 +54,7 @@ pub(crate) fn set_config(
 ) -> Result<bool, String> {
     // Turning drawing on with no design follows the game, as Settings,
     // the card's switch and #prompt draw do.
-    if config.draw && !c.prompt.config().draw && config.template.is_empty() {
+    if config.draw && !c.prompt.config().draw && !config.has_design() {
         config.mirror = true;
     }
     set_config_as_is(p, c, config)
@@ -72,6 +74,7 @@ pub(crate) fn set_config_as_is(
         vosh_prompt::card::report::check_capture(&config.capture, c.prompt.who())?;
     }
     config.previous_templates.truncate(PREVIOUS_TEMPLATES);
+    config.previous_scripts.truncate(PREVIOUS_TEMPLATES);
     let before = c.prompt.revision();
     take_config(p, c, config);
     Ok(c.prompt.revision() != before)
@@ -119,7 +122,8 @@ pub(crate) fn keep_table(p: &mut Profile, c: &Connection, before: u64) {
 /// and where it shows. A line that changes any of them repaints it.
 pub(crate) fn prompt_look(c: &Connection) -> (bool, String, vosh_prompt::PromptShow) {
     let config = c.prompt.config();
-    (config.draw, config.template.clone(), config.show)
+    let design = config.script.as_ref().unwrap_or(&config.template);
+    (config.draw, design.clone(), config.show)
 }
 
 /// Hand what a `[prompt]` edit in `session` chose to the engine of every
@@ -229,6 +233,9 @@ pub(crate) struct PromptDesign {
     pub profile: String,
     pub display_name: String,
     pub template: String,
+    /// The design as a script, which draws in place of `template`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script: Option<String>,
 }
 
 /// The body of [`prompt_designs_list`]. Holds [`PERSIST_LOCK`] so a
@@ -256,14 +263,21 @@ pub(crate) async fn designs(state: &SharedState) -> Result<Vec<PromptDesign>, St
         let config = config.prompt_config();
         // A design that follows the game is that profile's codes, which
         // Same as the game offers for yours.
-        let template = config.template;
-        if config.mirror || template.is_empty() || template == vosh_prompt::DEFAULT_DESIGN {
+        let (template, script) = (config.template, config.script);
+        let yours = match &script {
+            Some(script) => !script.is_empty(),
+            None => {
+                !config.mirror && !template.is_empty() && template != vosh_prompt::DEFAULT_DESIGN
+            }
+        };
+        if !yours {
             continue;
         }
         out.push(PromptDesign {
             display_name: crate::profile::set::display_name(stored.name),
             profile: stored.name.to_string(),
             template,
+            script,
         });
     }
     Ok(out)
@@ -406,6 +420,9 @@ pub(crate) enum ValuesFrom {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub(crate) struct RenderRequest {
     pub template: String,
+    /// The design as a script, which draws in place of `template`.
+    #[serde(default)]
+    pub script: Option<String>,
     #[serde(default)]
     pub values: ValuesFrom,
     /// One of the card's previews, Now, Low health, Fight or Lament.
@@ -444,9 +461,8 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
             let options = RenderOptions {
                 placeholders: request.placeholders,
                 cols: request.cols,
-                every_condition: false,
             };
-            let template = Template::parse(&request.template);
+            let design = Design::read(request.script.as_deref(), &request.template);
             let overrides = PromptPreview {
                 preview: request.preview,
                 overrides: request.overrides.clone(),
@@ -454,114 +470,73 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
             }
             .overrides(base);
             if overrides.is_empty() {
-                vosh_prompt::render(&template, base, options)
+                design.render(base, options)
             } else {
-                vosh_prompt::render(&template, &Overridden::new(base, &overrides, now), options)
+                design.render(&Overridden::new(base, &overrides, now), options)
             }
         })
         .collect()
 }
 
-/// Draw with the live values, or a preview's on top of them, as the card
-/// shows them.
-fn with_values<T>(
-    p: &Profile,
-    c: &Connection,
-    preview: Option<Preview>,
-    overrides: Option<Overrides>,
-    then: impl FnOnce(&dyn Values, bool) -> T,
-) -> T {
-    let client = client_values(p, c, Instant::now());
-    let live = c.prompt.vars.resolver(&client);
-    let now = chrono::Local::now().naive_local();
-    let over = PromptPreview {
-        preview,
-        overrides,
-        ..PromptPreview::default()
-    }
-    .overrides(&live);
-    if over.is_empty() {
-        then(&live, false)
-    } else {
-        then(&Overridden::new(&live, &over, now), true)
-    }
-}
-
 /// The body of [`prompt_describe`].
 ///
 /// [`prompt_describe`]: crate::ipc::prompt::prompt_describe
-pub(crate) fn describe(
-    p: &Profile,
-    c: &Connection,
-    template: &str,
-    preview: Option<Preview>,
-    overrides: Option<Overrides>,
-) -> Described {
-    let template = Template::parse(template);
-    with_values(p, c, preview, overrides, |values, previewed| {
-        vosh_prompt::card::describe::describe(&template, values, previewed)
-    })
-}
-
-/// The body of [`prompt_forms`].
-///
-/// [`prompt_forms`]: crate::ipc::prompt::prompt_forms
-pub(crate) fn forms(
-    p: &Profile,
-    c: &Connection,
-    field: &str,
-    preview: Option<Preview>,
-) -> Vec<FormView> {
-    let field = match field.split_once(':') {
-        Some((name, param)) => FieldRef::with_param(name, param),
-        None => FieldRef::new(field),
-    };
-    with_values(p, c, preview, None, |values, _| {
-        vosh_prompt::card::describe::forms(&field, values)
-    })
-}
-
-/// A design after an edit, and how it draws with the live values and
-/// placeholders, as the open card shows it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct Edited {
-    pub template: String,
-    pub rendered: Rendered,
-    /// Where the piece the edit acted on sits now, so the card keeps it
-    /// picked: the piece it changed or moved, or the one it added. For
-    /// an edit on several pieces, the first of them, or a group's
-    /// condition.
-    pub piece: Option<usize>,
-    /// The last piece of an edit on several pieces, or a group's end.
-    /// The same as `piece` for an edit on one.
-    pub last: Option<usize>,
-}
-
-/// The body of [`prompt_edit`].
-///
-/// [`prompt_edit`]: crate::ipc::prompt::prompt_edit
-pub(crate) fn edit(
-    p: &Profile,
-    c: &Connection,
-    template: &str,
-    op: &EditOp,
-) -> Result<Edited, String> {
+pub(crate) fn describe(p: &Profile, c: &Connection, template: &str) -> Described {
     let client = client_values(p, c, Instant::now());
     let live = c.prompt.vars.resolver(&client);
-    let known = |field: &FieldRef| !matches!(live.resolve(field), Resolved::Unknown);
-    let (template, span) =
-        vosh_prompt::card::edit::apply_span(template, op, &known).map_err(|e| e.0)?;
-    let options = RenderOptions {
-        placeholders: true,
-        ..RenderOptions::default()
-    };
-    let rendered = vosh_prompt::render_str(&template, &live, options);
-    Ok(Edited {
-        template,
-        rendered,
-        piece: span.map(|(first, _)| first),
-        last: span.map(|(_, last)| last),
-    })
+    vosh_prompt::card::describe::describe(&Template::parse(template), &live)
+}
+
+/// A script the Blocks editor asked to read: the tree and its text, or
+/// the first thing in it that does not read.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub(crate) enum ScriptRead {
+    Opened(Opened),
+    Problem { problem: Problem },
+}
+
+/// The body of [`prompt_script_read`]. With `codes` the source is a design
+/// in the old codes, which always converts. With `strict` a name nothing
+/// supplies is a problem.
+///
+/// [`prompt_script_read`]: crate::ipc::prompt::prompt_script_read
+pub(crate) fn script_read(
+    p: &Profile,
+    c: &Connection,
+    source: &str,
+    codes: bool,
+    strict: bool,
+) -> ScriptRead {
+    if codes {
+        return ScriptRead::Opened(Opened::codes(source));
+    }
+    let client = client_values(p, c, Instant::now());
+    let live = c.prompt.vars.resolver(&client);
+    let known =
+        |name: &str| !strict || !matches!(live.resolve(&field_named(name)), Resolved::Unknown);
+    match Opened::script(source, &known) {
+        Ok(opened) => ScriptRead::Opened(opened),
+        Err(problem) => ScriptRead::Problem { problem },
+    }
+}
+
+/// The body of [`prompt_blocks`].
+///
+/// [`prompt_blocks`]: crate::ipc::prompt::prompt_blocks
+pub(crate) fn blocks(p: &Profile, c: &Connection, request: &BlocksRequest) -> Blocks {
+    let client = client_values(p, c, Instant::now());
+    let live = c.prompt.vars.resolver(&client);
+    let now = chrono::Local::now().naive_local();
+    vosh_prompt::card::blocks::draw(request, &live, now)
+}
+
+/// The field a design names, `hp` or `aff:sanctuary`.
+fn field_named(name: &str) -> FieldRef {
+    match name.split_once(':') {
+        Some((name, param)) => FieldRef::with_param(name, param),
+        None => FieldRef::new(name),
+    }
 }
 
 /// The body of [`prompt_state_get`], which `session://prompt-state`

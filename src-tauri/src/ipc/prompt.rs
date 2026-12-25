@@ -20,11 +20,12 @@
 
 use std::sync::atomic::Ordering;
 
+use serde::Serialize;
 use tauri::{AppHandle, State};
 use vosh_prompt::capture::Recognizer;
+use vosh_prompt::card::blocks::{Blocks, BlocksRequest, Opened};
 use vosh_prompt::card::candidates::{CandidateGroup, CaptureCheck};
-use vosh_prompt::card::describe::{Described, FormView};
-use vosh_prompt::card::edit::EditOp;
+use vosh_prompt::card::describe::Described;
 use vosh_prompt::card::report::{CompileReport, CompileRequest};
 use vosh_prompt::card::state::PromptState;
 use vosh_prompt::values::overrides::{Overrides, Preview, PromptPreview};
@@ -35,10 +36,10 @@ use crate::app::state::SharedState;
 use crate::disk::save::mark_profile_dirty;
 use crate::prompt::last_seen::{last_seen, LastSeen};
 use crate::prompt::{
-    capture_from_line, card_open, choose_in_other_sessions, compile, describe, designs, edit,
-    forms, line_triggers, prompt_show_state, prompt_state, render_all, reported_hidden,
-    request_prompt_repaint, set_config, set_config_as_is, Edited, LineTrigger, PromptDesign,
-    PromptShowState, RenderRequest, ValuesFrom,
+    blocks, capture_from_line, card_open, choose_in_other_sessions, compile, describe, designs,
+    line_triggers, prompt_show_state, prompt_state, render_all, reported_hidden,
+    request_prompt_repaint, script_read, set_config, set_config_as_is, LineTrigger, PromptDesign,
+    PromptShowState, RenderRequest, ScriptRead, ValuesFrom,
 };
 use crate::sessions::SessionId;
 
@@ -119,7 +120,7 @@ pub(crate) async fn prompt_card_open<R: tauri::Runtime>(
 }
 
 /// The designs every other profile holds, read from their files, each
-/// with a template that is not empty. These are designs you made, so a
+/// with a script or a template that is not empty. These are designs you made, so a
 /// design that follows the game is left out, and so is one equal to
 /// Vosh's default design, [`vosh_prompt::DEFAULT_DESIGN`], which the
 /// start list already offers. A file holding a default an earlier build
@@ -229,6 +230,7 @@ pub(crate) async fn prompt_render(
 ) -> Result<Rendered, String> {
     let session = state.session(session)?;
     let request = RenderRequest {
+        script: None,
         template,
         values: values.unwrap_or_default(),
         preview,
@@ -254,36 +256,70 @@ pub(crate) async fn prompt_render_many(
     Ok(render_all(&p, &c, &requests))
 }
 
-/// What each piece and token of a design is, as the card shows it, with
-/// what each value reads in the preview the card shows.
+/// Which value each piece of a design reads, and which names in it Vosh
+/// does not know, for the preview in Settings.
 #[tauri::command]
 pub(crate) async fn prompt_describe(
     state: State<'_, SharedState>,
     template: String,
-    preview: Option<Preview>,
-    overrides: Option<Overrides>,
     session: Option<SessionId>,
 ) -> Result<Described, String> {
     let session = state.session(session)?;
     let p = session.lock_profile().await;
     let c = session.connection.lock();
-    Ok(describe(&p, &c, &template, preview, overrides))
+    Ok(describe(&p, &c, &template))
 }
 
-/// The forms a field takes, each drawn as the card shows it, for the
-/// picker. `field` is written as a template names it, `hp` or
-/// `aff:sanctuary`.
+/// Read a design as the script tree the Blocks editor works on: a script,
+/// or with `codes` a design in the old codes, which converts. A script
+/// that does not read answers with the problem and where it is. With
+/// `strict` a name nothing supplies is one too.
 #[tauri::command]
-pub(crate) async fn prompt_forms(
+pub(crate) async fn prompt_script_read(
     state: State<'_, SharedState>,
-    field: String,
-    preview: Option<Preview>,
+    source: String,
+    codes: Option<bool>,
+    strict: Option<bool>,
     session: Option<SessionId>,
-) -> Result<Vec<FormView>, String> {
+) -> Result<ScriptRead, String> {
     let session = state.session(session)?;
     let p = session.lock_profile().await;
     let c = session.connection.lock();
-    Ok(forms(&p, &c, &field, preview))
+    let (codes, strict) = (codes.unwrap_or(false), strict.unwrap_or(false));
+    Ok(script_read(&p, &c, &source, codes, strict))
+}
+
+/// The script of a design in the old codes that you paste, or None for a
+/// script and for plain words, which paste as they are.
+#[tauri::command]
+pub(crate) async fn prompt_script_pasted(source: String) -> Option<Opened> {
+    Opened::pasted(&source)
+}
+
+/// What the Blocks editor gets back for the script it holds.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct EditorBlocks {
+    #[serde(flatten)]
+    blocks: Blocks,
+    /// The columns of the game window, so the editor says when your prompt
+    /// is too long for it.
+    game_cols: u16,
+}
+
+/// Draw the script the Blocks editor holds: its text, the prompt, each
+/// block on its own, and the other units `request` names.
+#[tauri::command]
+pub(crate) async fn prompt_blocks(
+    state: State<'_, SharedState>,
+    request: BlocksRequest,
+    session: Option<SessionId>,
+) -> Result<EditorBlocks, String> {
+    let session = state.session(session)?;
+    let p = session.lock_profile().await;
+    let game_cols = session.window_size.lock().map_or(80, |size| size.0);
+    let c = session.connection.lock();
+    let blocks = blocks(&p, &c, &request);
+    Ok(EditorBlocks { blocks, game_cols })
 }
 
 /// Show what the open card shows on your prompt in place of the live
@@ -321,21 +357,6 @@ pub(crate) async fn prompt_code_reader_set(
     let session = state.session(session)?;
     session.connection.lock().prompt.set_reader(on);
     Ok(())
-}
-
-/// Apply one edit to a design. It writes nothing to the profile, so the
-/// card saves the result with `prompt_config_set`.
-#[tauri::command]
-pub(crate) async fn prompt_edit(
-    state: State<'_, SharedState>,
-    template: String,
-    op: EditOp,
-    session: Option<SessionId>,
-) -> Result<Edited, String> {
-    let session = state.session(session)?;
-    let p = session.lock_profile().await;
-    let c = session.connection.lock();
-    edit(&p, &c, &template, &op)
 }
 
 /// The catalog with each field's live state and source, the status, the

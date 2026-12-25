@@ -280,6 +280,16 @@ async fn designs_list_every_other_profile_with_a_design() {
         eighth.prompt_config().template,
         same_as_the_game("<%hhp %mm> ")
     );
+    // Ninth holds a script, and Tenth an empty one.
+    for (name, script) in [("Ninth", "{hp} mine"), ("Tenth", "")] {
+        set.create(name).unwrap();
+        let mut file = ProfileConfig::default();
+        file.set_prompt(PromptConfig {
+            script: Some(script.into()),
+            ..PromptConfig::from_legacy(true, "%hp")
+        });
+        file.save(&set.profile_path(name)).unwrap();
+    }
     let mut active = ProfileConfig::default();
     active.set_prompt(PromptConfig::from_legacy(true, "%move"));
     active
@@ -304,8 +314,10 @@ async fn designs_list_every_other_profile_with_a_design() {
             ("Second", "Second", "[%hp]"),
             ("Third", "Third", "%mana"),
             ("Sixth", "Sixth", sixth_design),
+            ("Ninth", "Ninth", "%hp"),
         ]
     );
+    assert_eq!(list[3].script.as_deref(), Some("{hp} mine"));
     let json = serde_json::to_value(&list[0]).unwrap();
     assert_eq!(
         json,
@@ -491,83 +503,21 @@ fn renders_draw_live_or_sample_values_with_overrides() {
 }
 
 #[test]
-fn an_edit_writes_the_design_and_draws_it_with_placeholders() {
-    let p = Profile::default();
-    let c = Connection::default();
-    let op: EditOp = serde_json::from_value(json!({
-        "op": "insert_field",
-        "at": 1,
-        "field": "gold",
-    }))
-    .unwrap();
-    let edited = edit(&p, &c, "[", &op).unwrap();
-    assert_eq!(edited.template, "[%gold");
-    assert_eq!(edited.rendered.plain, "[Gold");
-    assert_eq!(edited.rendered.spans.len(), 2);
-    assert_eq!(edited.piece, Some(1));
-    let unknown: EditOp = serde_json::from_value(json!({
-        "op": "insert_field",
-        "at": 0,
-        "field": "nope",
-    }))
-    .unwrap();
-    assert_eq!(
-        edit(&p, &c, "[", &unknown),
-        Err("Vosh does not know that value.".into())
-    );
-    // Each op reads from the card in its own shape.
-    for op in [
-        json!({"op": "set_format", "piece": 0, "format": {"format": "bar", "width": 6}}),
-        json!({"op": "set_color", "piece": 0, "color": {"kind": "named", "index": 2}}),
-        json!({"op": "set_style", "piece": 0, "style": "italic", "on": true}),
-        json!({"op": "set_when", "piece": 0, "when": "not_fight"}),
-        json!({"op": "set_text", "piece": 0, "text": "x"}),
-        json!({"op": "remove", "piece": 0}),
-        json!({"op": "insert_text", "at": 0, "text": "x"}),
-        json!({"op": "insert_nl", "at": 0}),
-        json!({"op": "move", "piece": 0, "to": 1}),
-    ] {
-        serde_json::from_value::<EditOp>(op.clone()).unwrap_or_else(|e| panic!("{op}: {e}"));
-    }
-}
-
-#[test]
-fn a_design_is_described_with_the_values_the_card_shows() {
+fn a_design_is_described_with_the_names_the_session_knows() {
     let p = Profile::default();
     let mut c = Connection::default();
     c.prompt.connect(false);
-    c.prompt.observe(
-        "Char.Vitals",
-        json!({"hp": 850, "maxhp": 900}),
-        chrono::Local::now().fixed_offset(),
-    );
-    let live = describe(&p, &c, "[%hp]", None, None);
-    let hp = &live.pieces[1];
-    assert_eq!(hp.label, "Health");
-    assert_eq!(hp.meta.as_deref(), Some("850 of 900"));
-    let low = describe(&p, &c, "[%hp]", Some(Preview::LowHealth), None);
+    let described = |c: &Connection| {
+        serde_json::to_value(describe(&p, c, "[%hp%{gmcp:Char.Vitals.ep}")).unwrap()
+    };
     assert_eq!(
-        low.pieces[1].meta.as_deref(),
-        Some("180 of 900 in this preview")
+        described(&c)["pieces"][1],
+        json!({"piece": 1, "field": "hp", "shows": true})
     );
-    assert_eq!(low.tokens.len(), 3);
-    let json = serde_json::to_value(&live).unwrap();
-    assert_eq!(json["pieces"][1]["format"], "value");
-    assert_eq!(json["pieces"][1]["color"], json!({"kind": "default"}));
-    assert_eq!(json["pieces"][1]["when"], "always");
-    assert_eq!(json["tokens"][1]["kind"], "value");
-    // The picker's forms, a field with a parameter among them.
-    let hp_forms = forms(&p, &c, "hp", None);
-    assert_eq!(hp_forms[1].sample.plain, "850/900");
-    assert_eq!(hp_forms[1].label, "Current and max");
-    let json = serde_json::to_value(&hp_forms[0]).unwrap();
-    assert_eq!(json["format"], "value");
-    assert_eq!(json["segment"], "850");
-    let labels: Vec<&str> = forms(&p, &c, "aff:sanctuary", None)
-        .iter()
-        .map(|f| f.label)
-        .collect();
-    assert_eq!(labels, ["Time left", "Mark when on", "Mark when off"]);
+    assert_eq!(
+        described(&c)["tokens"][0],
+        json!({"piece": 0, "known": true})
+    );
 }
 
 fn line_trigger(
@@ -711,6 +661,57 @@ fn opening_the_card_keeps_the_design_it_found_first() {
         card_open(&mut p, &mut c).0.previous_templates,
         ["%move", "%hp"]
     );
+}
+
+#[test]
+fn opening_the_editor_keeps_the_script_it_found_first() {
+    let mut p = Profile::default();
+    let mut c = Connection::default();
+    let config = PromptConfig {
+        script: Some("{hp}".into()),
+        previous_scripts: vec!["a".into(), "b".into(), "c".into()],
+        ..PromptConfig::from_legacy(true, "%hp")
+    };
+    assert_eq!(set_config(&mut p, &mut c, config), Ok(true));
+    let (opened, changed) = card_open(&mut p, &mut c);
+    assert!(changed);
+    assert_eq!(opened.previous_scripts, ["{hp}", "a"]);
+    // The old copy beside a script is not a design of its own.
+    assert_eq!(opened.previous_templates, Vec::<String>::new());
+    assert!(!card_open(&mut p, &mut c).1);
+}
+
+#[test]
+fn a_design_reads_as_the_tree_the_editor_works_on() {
+    let p = Profile::default();
+    let c = Connection::default();
+    let read = |source: &str, codes, strict| {
+        serde_json::to_value(script_read(&p, &c, source, codes, strict)).unwrap()
+    };
+    let hp = json!({"t": "val", "e": {"k": "name", "n": "hp"}, "fns": [], "st": {}});
+    let opened = read("%hp", true, false);
+    assert_eq!(opened["text"], "{hp}");
+    assert_eq!(opened["script"], json!({ "l": [hp] }));
+    assert_eq!(read("{hp}", false, false), opened);
+    // A plugin can set a value later, so only a strict read minds one.
+    assert_eq!(read("{honor}", false, false)["text"], "{honor}");
+    assert_eq!(read("a {honor}", false, true)["problem"]["at"], json!(3));
+}
+
+#[test]
+fn the_blocks_draw_with_the_values_of_the_session() {
+    let p = Profile {
+        name: Some("tester".into()),
+        ..Profile::default()
+    };
+    let c = Connection::default();
+    let request = serde_json::from_value(json!({
+        "script": {"l": [{"t": "val", "e": {"k": "name", "n": "profile"}}]},
+    }))
+    .unwrap();
+    let drawn = blocks(&p, &c, &request);
+    assert_eq!(drawn.text, "{profile}");
+    assert_eq!(drawn.prompt.plain, "tester");
 }
 
 /// A live profile whose `[prompt]` table holds more than Settings

@@ -99,6 +99,7 @@ function forsakenState(newBuild: boolean): PromptState {
     forsaken: true,
     open_row: null,
     packages: [],
+    setting: null,
   };
 }
 

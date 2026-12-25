@@ -43,7 +43,7 @@ import { VitalSwatch } from './VitalSwatch';
 import { VitalsTextRows } from './VitalsTextRows';
 import { customDiffers, movedTo, movedWords, textDiffers } from './vitalsStyles';
 
-// Edit the vitals under Settings, Layout. One set of choices every
+// What shows under Settings, Layout. One set of choices every
 // drawn style shares: which vitals show and their order, a color for
 // each, where your opponent sits, Values, Meter and the warning. Each
 // pick saves alone, and Reset to default puts the set back and leaves
@@ -145,13 +145,11 @@ export function CustomizeVitalsSection({
   landsOn?: string | undefined;
 }) {
   const text = shownStyle(config) === 'text';
-  const differs = text
-    ? textDiffers(config.vitals_text, config.vitals_legacy_text)
-    : customDiffers(config);
+  const differs = text ? textDiffers(config) : customDiffers(config);
   const reset = () =>
     update(
       text
-        ? { vitals_text: '' }
+        ? { vitals_text: '', vitals_script: null }
         : { ...DEFAULT_VITALS_CUSTOM, vitals_order: [...DEFAULT_VITALS_CUSTOM.vitals_order] },
     );
   return (

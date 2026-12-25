@@ -1,0 +1,472 @@
+{
+  "aff": {
+    "kind": "ticks",
+    "label": "An affect",
+    "param": true
+  },
+  "afk": {
+    "kind": "flag",
+    "label": "Away",
+    "param": false
+  },
+  "area": {
+    "kind": "text",
+    "label": "Area",
+    "param": false
+  },
+  "area_num": {
+    "kind": "num",
+    "label": "Area number",
+    "param": false
+  },
+  "bank": {
+    "kind": "num",
+    "label": "Bank",
+    "param": false
+  },
+  "cabal": {
+    "kind": "text",
+    "label": "Cabal",
+    "param": false
+  },
+  "class": {
+    "kind": "text",
+    "label": "Class",
+    "param": false
+  },
+  "cp": {
+    "kind": "num",
+    "label": "Cabal points",
+    "param": false
+  },
+  "date": {
+    "kind": "date",
+    "label": "Date",
+    "param": false
+  },
+  "day": {
+    "kind": "num",
+    "label": "Day",
+    "param": false
+  },
+  "eclipse": {
+    "kind": "flag",
+    "label": "Eclipse",
+    "param": false
+  },
+  "exits": {
+    "kind": "exits",
+    "label": "Exits",
+    "param": false
+  },
+  "exp": {
+    "kind": "num",
+    "label": "Experience",
+    "param": false
+  },
+  "fight": {
+    "kind": "flag",
+    "label": "In a fight",
+    "param": false
+  },
+  "gmcp": {
+    "kind": "text",
+    "label": "More from the game",
+    "param": true
+  },
+  "gold": {
+    "kind": "num",
+    "label": "Gold",
+    "param": false
+  },
+  "group_low": {
+    "kind": "member",
+    "label": "Lowest health",
+    "param": false
+  },
+  "group_size": {
+    "kind": "count",
+    "label": "Group size",
+    "param": false
+  },
+  "hour": {
+    "kind": "hour",
+    "label": "Game hour",
+    "param": false
+  },
+  "hp": {
+    "kind": "gauge",
+    "label": "Health",
+    "param": false
+  },
+  "hp_change": {
+    "kind": "change",
+    "label": "Health change",
+    "param": false
+  },
+  "hp_tick": {
+    "kind": "change",
+    "label": "Health this tick",
+    "param": false
+  },
+  "incog": {
+    "kind": "level",
+    "label": "Incog",
+    "param": false
+  },
+  "lang": {
+    "kind": "lang",
+    "label": "Language",
+    "param": false
+  },
+  "leader": {
+    "kind": "text",
+    "label": "Leader",
+    "param": false
+  },
+  "level": {
+    "kind": "num",
+    "label": "Level",
+    "param": false
+  },
+  "mana": {
+    "kind": "gauge",
+    "label": "Mana",
+    "param": false
+  },
+  "mana_change": {
+    "kind": "change",
+    "label": "Mana change",
+    "param": false
+  },
+  "mana_tick": {
+    "kind": "change",
+    "label": "Mana this tick",
+    "param": false
+  },
+  "maxhp": {
+    "kind": "num",
+    "label": "Max health",
+    "param": false
+  },
+  "maxmana": {
+    "kind": "num",
+    "label": "Max mana",
+    "param": false
+  },
+  "maxmove": {
+    "kind": "num",
+    "label": "Max moves",
+    "param": false
+  },
+  "member_class": {
+    "kind": "text",
+    "label": "A member's class",
+    "param": true
+  },
+  "member_hp": {
+    "kind": "pct",
+    "label": "A member's health",
+    "param": true
+  },
+  "member_level": {
+    "kind": "num",
+    "label": "A member's level",
+    "param": true
+  },
+  "member_mana": {
+    "kind": "pct",
+    "label": "A member's mana",
+    "param": true
+  },
+  "member_move": {
+    "kind": "pct",
+    "label": "A member's moves",
+    "param": true
+  },
+  "member_tnl": {
+    "kind": "num",
+    "label": "A member's experience to level",
+    "param": true
+  },
+  "missing": {
+    "kind": "count",
+    "label": "Tracked affects missing",
+    "param": false
+  },
+  "month": {
+    "kind": "num",
+    "label": "Month",
+    "param": false
+  },
+  "moon1": {
+    "kind": "moon",
+    "label": "Lysenties",
+    "param": false
+  },
+  "moon2": {
+    "kind": "moon",
+    "label": "Nercuros",
+    "param": false
+  },
+  "moon3": {
+    "kind": "moon",
+    "label": "Dyphrities",
+    "param": false
+  },
+  "move": {
+    "kind": "gauge",
+    "label": "Moves",
+    "param": false
+  },
+  "move_change": {
+    "kind": "change",
+    "label": "Moves change",
+    "param": false
+  },
+  "move_tick": {
+    "kind": "change",
+    "label": "Moves this tick",
+    "param": false
+  },
+  "name": {
+    "kind": "text",
+    "label": "Name",
+    "param": false
+  },
+  "near": {
+    "kind": "flag",
+    "label": "Moons near alignment",
+    "param": false
+  },
+  "olc": {
+    "kind": "text",
+    "label": "OLC editor",
+    "param": false
+  },
+  "olc_vnum": {
+    "kind": "num",
+    "label": "Editing vnum",
+    "param": false
+  },
+  "opponent": {
+    "kind": "text",
+    "label": "Opponent",
+    "param": false
+  },
+  "opponent_cond": {
+    "kind": "text",
+    "label": "Opponent condition",
+    "param": false
+  },
+  "opponent_hp": {
+    "kind": "pct",
+    "label": "Opponent health",
+    "param": false
+  },
+  "pacify": {
+    "kind": "text",
+    "label": "Pacify",
+    "param": false
+  },
+  "people": {
+    "kind": "count",
+    "label": "People here",
+    "param": false
+  },
+  "pos": {
+    "kind": "position",
+    "label": "Position",
+    "param": false
+  },
+  "pracs": {
+    "kind": "num",
+    "label": "Practices",
+    "param": false
+  },
+  "profile": {
+    "kind": "text",
+    "label": "Profile",
+    "param": false
+  },
+  "queue": {
+    "kind": "num",
+    "label": "A queue",
+    "param": true
+  },
+  "race": {
+    "kind": "text",
+    "label": "Race",
+    "param": false
+  },
+  "raw": {
+    "kind": "raw",
+    "label": "The game's prompt",
+    "param": false
+  },
+  "region": {
+    "kind": "text",
+    "label": "Region",
+    "param": false
+  },
+  "region_num": {
+    "kind": "num",
+    "label": "Region number",
+    "param": false
+  },
+  "room": {
+    "kind": "text",
+    "label": "Room",
+    "param": false
+  },
+  "room_num": {
+    "kind": "num",
+    "label": "Room number",
+    "param": false
+  },
+  "rp": {
+    "kind": "num",
+    "label": "RP points",
+    "param": false
+  },
+  "sector": {
+    "kind": "num",
+    "label": "Sector",
+    "param": false
+  },
+  "sky": {
+    "kind": "text",
+    "label": "Sky",
+    "param": false
+  },
+  "slot1": {
+    "kind": "slot",
+    "label": "Affect slot 1",
+    "param": false
+  },
+  "slot10": {
+    "kind": "slot",
+    "label": "Affect slot 10",
+    "param": false
+  },
+  "slot2": {
+    "kind": "slot",
+    "label": "Affect slot 2",
+    "param": false
+  },
+  "slot3": {
+    "kind": "slot",
+    "label": "Affect slot 3",
+    "param": false
+  },
+  "slot4": {
+    "kind": "slot",
+    "label": "Affect slot 4",
+    "param": false
+  },
+  "slot5": {
+    "kind": "slot",
+    "label": "Affect slot 5",
+    "param": false
+  },
+  "slot6": {
+    "kind": "slot",
+    "label": "Affect slot 6",
+    "param": false
+  },
+  "slot7": {
+    "kind": "slot",
+    "label": "Affect slot 7",
+    "param": false
+  },
+  "slot8": {
+    "kind": "slot",
+    "label": "Affect slot 8",
+    "param": false
+  },
+  "slot9": {
+    "kind": "slot",
+    "label": "Affect slot 9",
+    "param": false
+  },
+  "stallion": {
+    "kind": "text",
+    "label": "Stallion",
+    "param": false
+  },
+  "sun": {
+    "kind": "text",
+    "label": "Sunlight",
+    "param": false
+  },
+  "tank": {
+    "kind": "text",
+    "label": "Tank",
+    "param": false
+  },
+  "tank_hp": {
+    "kind": "tank_pct",
+    "label": "Tank health",
+    "param": false
+  },
+  "target": {
+    "kind": "text",
+    "label": "Your target",
+    "param": false
+  },
+  "temp": {
+    "kind": "temp",
+    "label": "Temperature",
+    "param": false
+  },
+  "terrain": {
+    "kind": "text",
+    "label": "Terrain",
+    "param": false
+  },
+  "things": {
+    "kind": "count",
+    "label": "Things here",
+    "param": false
+  },
+  "tick": {
+    "kind": "seconds",
+    "label": "Tick",
+    "param": false
+  },
+  "time": {
+    "kind": "clock",
+    "label": "Clock",
+    "param": false
+  },
+  "tnl": {
+    "kind": "remaining",
+    "label": "To next level",
+    "param": false
+  },
+  "trains": {
+    "kind": "num",
+    "label": "Trains",
+    "param": false
+  },
+  "triad": {
+    "kind": "flag",
+    "label": "Triad",
+    "param": false
+  },
+  "weather": {
+    "kind": "text",
+    "label": "Weather",
+    "param": false
+  },
+  "wizi": {
+    "kind": "level",
+    "label": "Wizi",
+    "param": false
+  },
+  "year": {
+    "kind": "num",
+    "label": "Year",
+    "param": false
+  }
+}

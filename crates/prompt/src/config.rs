@@ -145,7 +145,8 @@ const AT_A_GLANCE_FIRST: &str = concat!(
 /// game when it loads ([`PromptConfig::counts_as_no_design`]).
 pub const RETIRED_DEFAULTS: [&str; 2] = [AT_A_GLANCE, AT_A_GLANCE_FIRST];
 
-/// How many earlier designs `previous_templates` keeps.
+/// How many earlier designs `previous_templates` and `previous_scripts`
+/// keep.
 pub const PREVIOUS_TEMPLATES: usize = 2;
 
 /// The `[prompt]` table: whether Vosh draws your prompt, the design it
@@ -156,13 +157,21 @@ pub struct PromptConfig {
     /// Draw the template in place of the game's prompt.
     #[serde(default)]
     pub draw: bool,
-    /// The design Vosh draws.
+    /// The design Vosh draws, in the old codes. With a script it is the
+    /// design the script came from, which an older build draws.
     #[serde(default)]
     pub template: String,
+    /// The design as a prompt script, which draws in place of `template`.
+    /// See [`crate::script`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub script: Option<String>,
     /// At most two designs the card opened with, newest first, so trying
     /// a preset never loses the one you had.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub previous_templates: Vec<String>,
+    /// The same for designs that were scripts, newest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub previous_scripts: Vec<String>,
     /// How Vosh reads the game's prompt. None reads nothing and hides
     /// nothing.
     #[serde(
@@ -283,11 +292,17 @@ impl PromptConfig {
             return false;
         }
         let design = game_design(&self.capture, who);
-        if design == self.template {
+        if design == self.template && self.script.is_none() {
             return false;
         }
         self.template = design;
+        self.script = None;
         true
+    }
+
+    /// The table holds a design: a script or one in the old codes.
+    pub fn has_design(&self) -> bool {
+        self.script.is_some() || !self.template.is_empty()
     }
 
     /// Follow the game from now on, as turning drawing on with no design
@@ -300,18 +315,20 @@ impl PromptConfig {
 
     /// The card opened on the saved design. When it differs from the
     /// newest earlier design, it goes first and the oldest beyond
-    /// [`PREVIOUS_TEMPLATES`] drops. An empty design is never kept, and
-    /// neither is one that follows the game, since Same as the game
-    /// brings it back. Returns whether the list changed.
+    /// [`PREVIOUS_TEMPLATES`] drops. A script goes among the earlier
+    /// scripts. An empty design is never kept, and neither is one that
+    /// follows the game, since Same as the game brings it back. Returns
+    /// whether a list changed.
     pub fn note_opened(&mut self) -> bool {
-        if self.mirror
-            || self.template.is_empty()
-            || self.previous_templates.first() == Some(&self.template)
-        {
+        let (list, design) = match &self.script {
+            Some(script) => (&mut self.previous_scripts, script),
+            None => (&mut self.previous_templates, &self.template),
+        };
+        if self.mirror || design.is_empty() || list.first() == Some(design) {
             return false;
         }
-        self.previous_templates.insert(0, self.template.clone());
-        self.previous_templates.truncate(PREVIOUS_TEMPLATES);
+        list.insert(0, design.clone());
+        list.truncate(PREVIOUS_TEMPLATES);
         true
     }
 
@@ -322,11 +339,12 @@ impl PromptConfig {
     /// stay. Returns false when the design already is the default you
     /// chose.
     pub fn use_default_design(&mut self) -> bool {
-        if self.template == DEFAULT_DESIGN && !self.mirror {
+        if self.template == DEFAULT_DESIGN && self.script.is_none() && !self.mirror {
             return false;
         }
         self.note_opened();
         self.template = DEFAULT_DESIGN.to_string();
+        self.script = None;
         self.mirror = false;
         true
     }
@@ -515,8 +533,12 @@ pub mod file_table {
     struct Written<'a> {
         draw: bool,
         template: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        script: Option<&'a str>,
         #[serde(skip_serializing_if = "<[String]>::is_empty")]
         previous_templates: &'a [String],
+        #[serde(skip_serializing_if = "<[String]>::is_empty")]
+        previous_scripts: &'a [String],
         #[serde(skip_serializing_if = "CaptureConfig::is_none")]
         capture: &'a CaptureConfig,
         #[serde(skip_serializing_if = "PromptShow::is_text")]
@@ -530,7 +552,9 @@ pub mod file_table {
             let PromptConfig {
                 draw,
                 template,
+                script,
                 previous_templates,
+                previous_scripts,
                 capture,
                 show,
                 mirror,
@@ -539,7 +563,9 @@ pub mod file_table {
             Self {
                 draw: *draw,
                 template,
+                script: script.as_deref(),
                 previous_templates,
+                previous_scripts,
                 capture,
                 show: *show,
                 mirror: (*mirror != said).then_some(*mirror),
@@ -559,7 +585,9 @@ pub mod file_table {
         let said = raw.get("mirror").and_then(serde_json::Value::as_bool);
         let mut config: PromptConfig =
             serde_json::from_value(raw).map_err(serde::de::Error::custom)?;
-        config.mirror = said.unwrap_or_else(|| follows_unsaid(&config.template, &config.capture));
+        config.mirror = said.unwrap_or_else(|| {
+            config.script.is_none() && follows_unsaid(&config.template, &config.capture)
+        });
         config.mirror_game(Who::default());
         Ok(Some(config))
     }
@@ -615,7 +643,7 @@ mod tests {
         };
         let calm = Overrides {
             values: [("fight".to_string(), false.into())].into(),
-            lament: false,
+            ..Overrides::default()
         };
         assert_eq!(draw(&calm), "1020/1020hp 800/800mn 930/930mv");
         assert_eq!(
@@ -649,8 +677,10 @@ mod tests {
     fn a_regex_capture_round_trips_with_its_kind() {
         let config = PromptConfig {
             draw: true,
+            script: None,
             template: JAMES.to_string(),
             previous_templates: vec!["%hp".into()],
+            previous_scripts: Vec::new(),
             capture: CaptureConfig::Regex(RegexCapture {
                 lines: vec![r"\[(?<hp>\d+)/(?<maxhp>\d+)hp\]".into()],
                 settle: false,
@@ -921,6 +951,55 @@ mod tests {
     }
 
     #[test]
+    fn a_script_round_trips_beside_the_design_it_came_from() {
+        #[derive(serde::Deserialize)]
+        struct File {
+            #[serde(with = "file_table")]
+            prompt: Option<PromptConfig>,
+        }
+
+        let yours = PromptConfig {
+            draw: true,
+            template: JAMES.into(),
+            script: Some("{hp of-max}\n{if fight}{opponent}{end}".into()),
+            ..PromptConfig::default()
+        };
+        let (written, back) = through_file(&yours);
+        assert_eq!(written["script"], "{hp of-max}\n{if fight}{opponent}{end}");
+        assert_eq!(written["template"], JAMES);
+        assert_eq!(back, yours);
+        // A script from Vosh's default is yours, in an older build too.
+        let from_default = PromptConfig {
+            template: DEFAULT_DESIGN.into(),
+            ..yours.clone()
+        };
+        let (written, back) = through_file(&from_default);
+        assert_eq!(written["mirror"], false);
+        assert_eq!(back, from_default);
+        // A file edited by hand can hold a script alone.
+        let raw = serde_json::json!({"prompt": {"draw": true, "script": "{hp}"}});
+        let file: File = serde_json::from_value(raw).expect("reads");
+        let table = file.prompt.expect("the table");
+        assert_eq!(table.script.as_deref(), Some("{hp}"));
+        assert!(!table.mirror && table.has_design());
+    }
+
+    #[test]
+    fn following_the_game_and_the_default_put_the_script_down() {
+        let mut table = PromptConfig {
+            template: DEFAULT_DESIGN.into(),
+            script: Some("{hp}".into()),
+            ..PromptConfig::default()
+        };
+        assert!(table.use_default_design());
+        assert_eq!(table.script, None);
+        assert!(!table.use_default_design());
+        table.script = Some("{hp}".into());
+        table.follow_game(Who::default());
+        assert_eq!(table.script, None);
+    }
+
+    #[test]
     fn a_file_writes_mirror_only_when_the_design_does_not_say_it() {
         let prompt = crate::testkit::mud::PROMPT;
         // Following the game, with the design in template for an older
@@ -990,8 +1069,10 @@ mod tests {
         // Every other key reads as it always has.
         let full = PromptConfig {
             draw: true,
+            script: None,
             template: JAMES.into(),
             previous_templates: vec!["%hp".into()],
+            previous_scripts: vec!["{hp} ".into()],
             capture: codes(prompt, "%h> "),
             show: PromptShow::Pinned,
             mirror: false,

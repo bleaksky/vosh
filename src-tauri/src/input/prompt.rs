@@ -158,7 +158,7 @@ fn slash_prompt_draw(profile: &mut Profile, c: &mut Connection, args: &str) -> I
     let mut config = c.prompt.config().clone();
     if config.draw != draw {
         config.draw = draw;
-        if draw && config.template.is_empty() {
+        if draw && !config.has_design() {
             config.mirror = true;
         }
         take_config(profile, c, config);
@@ -206,7 +206,7 @@ fn slash_prompt_default(profile: &mut Profile, c: &mut Connection, args: &str) -
         return InputResult::error("usage #prompt default");
     }
     let mut config = c.prompt.config().clone();
-    let had = !config.template.is_empty() && !config.mirror;
+    let had = config.has_design() && !config.mirror;
     let changed = config.use_default_design();
     let mut echo = vec![match (changed, had) {
         (false, _) => "Your design is already Vosh's default.",

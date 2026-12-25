@@ -45,11 +45,12 @@ import {
   VITALS_STYLE_FAMILIES,
   VITALS_STYLE_LABELS,
   type VitalInks,
+  type VitalsGround,
 } from '../../panel/vitalsView';
 import type { MeasureText } from '../../panel/vitalsLedgerFit';
 import type { VitalSample, Vitals } from '../../stores/gmcp/vitalsStore';
 import type { BandEnv } from '../../terminal/bandCells';
-import { playPalette, themeTokens } from '../../theme/themes';
+import { playPalette, themeTokens, type XtermPalette } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
 import { Segmented } from '../../ui';
 import {
@@ -67,7 +68,7 @@ import { measurable, useGalleryVitals, usePanelText } from './usePanelVitals';
 // two tiles a row, as the theme gallery lays its tiles. It opens on the
 // kind of the style you picked. Each tile draws the real
 // footer of its style at your panel's width, in your panel font and
-// size, with your Edit the vitals choices, and scales it to the tile,
+// size, with your What shows choices, and scales it to the tile,
 // down to three quarters. A panel too wide for that draws at the widest
 // width that allows. The tiles leave your opponent out and keep their
 // height, so the gallery never jumps in a fight.
@@ -86,7 +87,7 @@ import { measurable, useGalleryVitals, usePanelText } from './usePanelVitals';
 /** Your vitals text at `cols` cells with the gallery's numbers and no
  *  fight, or null until it renders. */
 function useGalleryText(
-  template: string,
+  { template, script }: ReturnType<typeof drawnVitalsText>,
   data: GalleryVitals,
   cols: number,
 ): PromptRendered | null {
@@ -98,6 +99,7 @@ function useGalleryText(
     promptRenderMany([
       {
         template,
+        script,
         values: data.live ? 'live' : 'sample',
         overrides: {
           values: {
@@ -118,7 +120,7 @@ function useGalleryText(
     return () => {
       open = false;
     };
-  }, [template, data, cols]);
+  }, [template, script, data, cols]);
   return rendered;
 }
 
@@ -136,6 +138,26 @@ function useTileWidth(): [(el: HTMLSpanElement | null) => void, number] {
     return () => observer.disconnect();
   }, [tile]);
   return [setTile, width];
+}
+
+/** The color of each vital in the tiles, the ones the panel draws with
+ *  (VitalsFooter): your hex color or slot, or its step while Color by
+ *  how full is on. */
+export function galleryInks(
+  config: UiConfig,
+  vitals: Vitals,
+  palette: XtermPalette,
+  ground: VitalsGround,
+): VitalInks {
+  const options = vitalsOptionsOf(config);
+  const rows = shownRows(vitals, vitalsOn(options.order, options.off), options);
+  return inksByFill(
+    vitalInks(options.colors, palette, ground),
+    rows,
+    options.by_fill,
+    palette,
+    ground,
+  );
 }
 
 export function VitalsGallery({
@@ -158,14 +180,10 @@ export function VitalsGallery({
     () => playPalette(theme, config.fit_game_colors, config.color_vision),
     [config.fit_game_colors, config.color_vision, theme],
   );
-  const inks = useMemo(() => {
-    const picked = vitalInks(config.vitals_colors, palette, themeTokens(theme));
-    const rows = shownRows(data.vitals, vitalsOn(config.vitals_order, config.vitals_off), {
-      values: config.vitals_values,
-      warn_thirds: config.vitals_warn_thirds,
-    });
-    return inksByFill(picked, rows, config.vitals_by_fill, palette, themeTokens(theme));
-  }, [config, data.vitals, palette, theme]);
+  const inks = useMemo(
+    () => galleryInks(config, data.vitals, palette, themeTokens(theme)),
+    [config, data.vitals, palette, theme],
+  );
   const flame = useMemo(() => vitalsFlame(palette, themeTokens(theme)), [palette, theme]);
   const { cols, env } = usePanelText(config, width);
   const text = useGalleryText(drawnVitalsText(config), data, cols);
@@ -277,7 +295,7 @@ export function VitalsTiles({
   } as CSSProperties;
 
   const lines: TextLine[] = text
-    ? textRows(text, []).map((row) => ({ left: row.cells, right: null }))
+    ? textRows(text, false).map((row) => ({ left: row.cells, right: null }))
     : [];
 
   return (
