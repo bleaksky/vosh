@@ -1227,6 +1227,12 @@
   letter-spacing: 0;
 }
 
+/* The colored lines draw over the field, so the mouse goes through them
+   to the field, which puts the caret where you click. */
+.pb .pb-code pre {
+  pointer-events: none;
+}
+
 .pb .pb-code textarea {
   resize: none;
   background: none;
