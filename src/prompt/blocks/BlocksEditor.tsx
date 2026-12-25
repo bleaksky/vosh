@@ -9,14 +9,17 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type { PromptMoment, PromptBlock, ScriptUnit } from '../../ipc/promptScript';
+import { useTauriEvent } from '../../ipc/useTauriEvent';
+import { subscribePromptWindowScript } from '../../ipc/windows';
 import { useEscape } from '../../lib/escapeStack';
 import { keepFocus, type FocusKeeper } from '../../lib/focusKeeper';
 import { scrollWithin } from '../../lib/scrollWithin';
 import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
-import type { CardRequest, StepView } from '../cardRules';
-import { dockGap, dockHeight, type CellSize } from '../pinnedDock';
-import { PinnedBand } from '../PromptDock';
+import type { StepView } from '../cardRules';
+import type { CellSize } from '../pinnedDock';
+import { PromptStrip } from '../PromptDock';
+import { keepEditorView, lastEditorView, type EditorView } from '../promptWindowLink';
 import { useBandEnv } from '../useBandEnv';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { KeysField } from './KeysField';
@@ -35,9 +38,10 @@ import { eachUnit, insert, listAt, move } from './tree';
 import { useBlockDrag, type Dragged } from './useBlockDrag';
 import { useBlocks } from './useBlocks';
 
-// Edit the prompt, over the terminal: the values on the left, your prompt
-// in blocks, the settings of the block you pick, and under them the prompt
-// as it draws. Every change saves as you make it.
+// The body of the Edit the prompt window (../PromptWindow.tsx): the
+// values on the left, your prompt in blocks, the settings of the block you
+// pick, and under them the prompt as it draws. Every change saves as you
+// make it.
 
 const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
   ['now', 'Now'],
@@ -51,47 +55,38 @@ const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
 /** The one color of a script with no slot on the terminal's palette. */
 const ORANGE = '#d7875f';
 
-type View = 'blocks' | 'script';
+/** The size of your prompt in the strip under the blocks, in px. */
+const STRIP_PX = 13;
 
-/** The view you left the editor in, which it opens in again. */
-let lastView: View = 'blocks';
-
-/** A card with less room than this stacks its columns. */
+/** A window with less room than this stacks the columns. */
 const NARROW_PX = 820;
 
-interface BlocksEditorProps {
+export interface BlocksEditorProps {
   session: number;
+  /** The cell of the strip, with the columns the window has room for. */
   cell: CellSize;
-  /** The terminal's face and size. */
+  /** The terminal's face. */
   monoFamily: string;
-  fontSize: number;
   themeTerminalColors: boolean;
   brightBold: boolean;
   blinkText: boolean;
   renderer: BandEnv['renderer'];
-  /** What the editor was asked to open on. Edit the prompt as text…
-   *  opens the script, while the editor is open too. */
-  opening: CardRequest;
   /** Hand over to the older card, for the step `view` or for the first
    *  one your prompt still needs. */
   onSteps: (view?: StepView) => void;
   onDone: () => void;
-  onClose: () => void;
 }
 
 export function BlocksEditor({
   session,
   cell,
   monoFamily,
-  fontSize,
   themeTerminalColors,
   brightBold,
   blinkText,
   renderer,
-  opening,
   onSteps,
   onDone,
-  onClose,
 }: BlocksEditorProps) {
   const env = useBandEnv(themeTerminalColors, brightBold, renderer);
   const blocks = useBlocks(session, cell.cols, onSteps);
@@ -104,7 +99,7 @@ export function BlocksEditor({
   const [narrow, setNarrow] = useState(false);
   const [naming, setNaming] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [view, setView] = useState<View>(opening.view === 'text' ? 'script' : lastView);
+  const [view, setView] = useState<EditorView>(lastEditorView);
   const inScript = view === 'script';
   const script = tree?.script ?? null;
   // The text stays for the moment before the backend writes the next one,
@@ -115,13 +110,11 @@ export function BlocksEditor({
   // The field of the view you are in: the script, or the hidden one that
   // takes your keys for the blocks.
   const focus = useCallback(() => field.current?.focus({ preventScroll: true }), []);
-  const { at: asked, view: askedFor } = opening;
-  useEffect(() => {
-    if (askedFor === 'text') setView('script');
-  }, [asked, askedFor]);
+  // Edit the prompt as text… asks for the script while the window is open.
+  useTauriEvent(subscribePromptWindowScript, () => setView('script'));
   const shown = tree !== null && (!inScript || text.current !== null);
   useEffect(() => {
-    lastView = view;
+    keepEditorView(view);
     if (shown) focus();
   }, [view, shown, focus]);
   const showPick = useRef(false);
@@ -155,10 +148,9 @@ export function BlocksEditor({
     onDrop: add,
   });
 
-  // Escape stops naming a part, then lets the block go, then closes. The
-  // search for a value has its own.
+  // Escape stops naming a part, then lets the block go. The search for a
+  // value has its own.
   const inFind = () => find.current;
-  useEscape(true, onClose, inFind);
   useEscape(
     !inScript && !!(tree?.sel ?? tree?.car),
     () => select({ sel: null, car: null }),
@@ -226,7 +218,6 @@ export function BlocksEditor({
     '--pb-mono': monoFamily,
     '--pb-fg': env.fg,
     '--pb-c-orange': ORANGE,
-    '--pb-dock-gap': `${dockGap(cell.height)}px`,
     ...inks,
   } as CSSProperties;
 
@@ -239,6 +230,12 @@ export function BlocksEditor({
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const at = e.target;
     if (at instanceof HTMLInputElement || at instanceof HTMLSelectElement) return;
+    // Find takes you to the search for a value, as in the other windows.
+    if (!inScript && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      find.current?.focus({ preventScroll: true });
+      return;
+    }
     if (inScript) {
       if (at === field.current || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
       e.preventDefault();
@@ -264,7 +261,7 @@ export function BlocksEditor({
       <div
         ref={root}
         className="pb"
-        role="dialog"
+        role="group"
         aria-label="Edit the prompt"
         tabIndex={-1}
         style={style}
@@ -272,135 +269,122 @@ export function BlocksEditor({
         onFocus={(e) => {
           if (e.target === e.currentTarget) focus();
         }}
-        onMouseUp={(e) => e.stopPropagation()}
         onContextMenu={(e) => {
-          e.stopPropagation();
-          if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+          const at = e.target;
+          if (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) return;
+          e.preventDefault();
         }}
       >
-        <div className="pb-term">
-          <div ref={card} className={cx('pb-card', narrow && 'is-narrow')}>
-            <div className="pb-head">
-              <b>Edit the prompt</b>
-              <div className="pb-seg" role="group" aria-label="Look at">
-                {MOMENTS.filter(([id]) => forsaken || id !== 'lament').map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={moment === id}
-                    onClick={() => blocks.setMoment(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <span className="pb-space" />
-              <button
-                type="button"
-                className="pb-btn is-quiet"
-                disabled={!blocks.canUndo}
-                onClick={blocks.undo}
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                className="pb-btn is-quiet"
-                disabled={!blocks.canRedo}
-                onClick={blocks.redo}
-              >
-                Redo
-              </button>
-              <MoreMenu
-                {...{ blocks, session, forsaken, env, monoFamily, onSteps }}
-                onRemove={() => setRemoving(true)}
-                onStart={focus}
-              />
-              <button
-                type="button"
-                className={cx('pb-btn', inScript && 'is-on')}
-                aria-pressed={inScript}
-                onClick={() => setView(inScript ? 'blocks' : 'script')}
-              >
-                Script
-              </button>
-              <button type="button" className="pb-btn is-primary" onClick={onDone}>
-                Done
-              </button>
+        <div ref={card} className={cx('pb-card', narrow && 'is-narrow')}>
+          <div className="pb-head">
+            <div className="pb-seg" role="group" aria-label="Look at">
+              {MOMENTS.filter(([id]) => forsaken || id !== 'lament').map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={moment === id}
+                  onClick={() => blocks.setMoment(id)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            {inScript && text.current !== null && (
-              <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
-            )}
-            {tree && !inScript && (
-              <div className="pb-body">
-                <Shelf
-                  script={tree.script}
-                  state={state}
-                  from={from}
-                  env={env}
-                  find={find}
-                  onAdd={(piece) => {
-                    if (!drag.justDropped()) add(piece);
-                  }}
-                  onDown={drag.onValueDown}
-                  onLeave={focus}
-                />
-                <Canvas
-                  canvas={canvas}
-                  script={tree.script}
-                  sel={tree.sel}
-                  drop={drag.drop}
-                  drawn={drawn}
-                  env={env}
-                  note={
-                    paused && (
-                      <div className="pb-paused">
-                        You see the game&apos;s own prompt. Vosh keeps your design.
-                        <button
-                          type="button"
-                          className="pb-btn"
-                          onClick={() => void blocks.change({ draw: true })}
-                        >
-                          Draw your prompt
-                        </button>
-                      </div>
-                    )
-                  }
-                  onPointerDown={drag.onCanvasDown}
-                />
-                <div className="pb-settings">
-                  {tree.sel ? (
-                    <BlockSettings
-                      key={blocks.pick}
-                      {...{ tree, drawn, state, from, env, naming, setNaming, edit }}
-                    />
-                  ) : (
-                    <p className="pb-void">
-                      Click a block to change it. Drag a value from the list to a line.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
+            <span className="pb-space" />
+            <button
+              type="button"
+              className="pb-btn is-quiet"
+              disabled={!blocks.canUndo}
+              onClick={blocks.undo}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className="pb-btn is-quiet"
+              disabled={!blocks.canRedo}
+              onClick={blocks.redo}
+            >
+              Redo
+            </button>
+            <MoreMenu
+              {...{ blocks, session, forsaken, env, monoFamily, onSteps }}
+              onRemove={() => setRemoving(true)}
+              onStart={focus}
+            />
+            <button
+              type="button"
+              className={cx('pb-btn', inScript && 'is-on')}
+              aria-pressed={inScript}
+              onClick={() => setView(inScript ? 'blocks' : 'script')}
+            >
+              Script
+            </button>
+            <button type="button" className="pb-btn is-primary" onClick={onDone}>
+              Done
+            </button>
           </div>
+          {inScript && text.current !== null && (
+            <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
+          )}
+          {tree && !inScript && (
+            <div className="pb-body">
+              <Shelf
+                script={tree.script}
+                state={state}
+                from={from}
+                env={env}
+                find={find}
+                onAdd={(piece) => {
+                  if (!drag.justDropped()) add(piece);
+                }}
+                onDown={drag.onValueDown}
+                onLeave={focus}
+              />
+              <Canvas
+                canvas={canvas}
+                script={tree.script}
+                sel={tree.sel}
+                drop={drag.drop}
+                drawn={drawn}
+                env={env}
+                note={
+                  paused && (
+                    <div className="pb-paused">
+                      You see the game&apos;s own prompt. Vosh keeps your design.
+                      <button
+                        type="button"
+                        className="pb-btn"
+                        onClick={() => void blocks.change({ draw: true })}
+                      >
+                        Draw your prompt
+                      </button>
+                    </div>
+                  )
+                }
+                onPointerDown={drag.onCanvasDown}
+              />
+              <div className="pb-settings">
+                {tree.sel ? (
+                  <BlockSettings
+                    key={blocks.pick}
+                    {...{ tree, drawn, state, from, env, naming, setNaming, edit }}
+                  />
+                ) : (
+                  <p className="pb-void">
+                    Click a block to change it. Drag a value from the list to a line.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
-        <div
-          className="pb-band"
-          style={{ minHeight: dockHeight(1, cell.height) - dockGap(cell.height) }}
-        >
-          <PinnedBand
-            state={{
-              show: 'pinned',
-              capture: true,
-              draw: true,
-              gameSent: true,
-              zone: Math.max(1, prompt?.rows ?? 1),
-              promptsOff: false,
-            }}
+        <div className="pb-band">
+          <PromptStrip
             pin={pin || null}
-            spans={paused || !prompt ? [] : prompt.spans}
+            {...(paused || !prompt ? {} : { spans: prompt.spans })}
+            zone={Math.max(1, prompt?.rows ?? 1)}
             cell={cell}
-            fontSize={fontSize}
+            fontSize={STRIP_PX}
             env={env}
             blinkText={blinkText}
           />

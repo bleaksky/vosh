@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TerminalHandle } from '../terminal/terminalHandle';
 import { nativeSurfaceEnabled } from '../terminal/terminalRenderer';
 import { Input, type InputHandle } from '../input/Input';
@@ -35,6 +35,8 @@ import { ArrangeCard } from '../panel/arrange/ArrangeCard';
 import { ArrangeGhost } from '../panel/arrange/ArrangeGhost';
 import { disconnectSession } from '../ipc/session';
 import { DEFAULT_WHEEL_LINES, TERMINAL_LINE_HEIGHTS } from '../ipc/uiConfig';
+import { useTauriEvent } from '../ipc/useTauriEvent';
+import { subscribePromptWindowDone } from '../ipc/windows';
 import { listenForQuitFlush } from '../lib/pendingWrites';
 import { startStores } from '../stores';
 import { CommandPalette } from './overlays/CommandPalette';
@@ -59,7 +61,6 @@ import { usePanelSide } from '../stores/config/panelSideStore';
 import { useScreenReader } from '../stores/config/screenReaderStore';
 import { useEscape } from '../lib/escapeStack';
 import { usePromptShow } from '../prompt/showState';
-import { BlocksEditor } from '../prompt/blocks/BlocksEditor';
 import { PromptCard } from '../prompt/PromptCard';
 import { usePinnedDockRows } from '../stores/session/pinnedPromptStore';
 import { lentRows, type CellSize } from '../prompt/pinnedDock';
@@ -198,12 +199,9 @@ function MainWindow() {
   // opens each.
   const {
     promptCard,
-    inBlocks,
-    setInBlocks,
     cardBinding,
     writingCard,
     openPromptCard,
-    openPromptSteps,
     openWriting,
     openWritingFromEditor,
     charStatus,
@@ -212,6 +210,7 @@ function MainWindow() {
     setCardBand,
     promptCardHost,
     closePromptCard,
+    cardRests,
     closeWriting,
   } = useCardRequests({
     termRef,
@@ -221,7 +220,7 @@ function MainWindow() {
     panelLoaded: panelLayout !== null,
     readsPrompt: promptShow?.capture ?? false,
   });
-  const openBlocks = useCallback(() => setInBlocks(true), [setInBlocks]);
+  useTauriEvent(subscribePromptWindowDone, () => markDone('prompt'));
 
   // On quit the backend asks each window for the writes it holds back,
   // like a pane layout waiting out a splitter drag, before it writes
@@ -479,7 +478,6 @@ function MainWindow() {
     />
   );
 
-  const blocksOpen = promptCard !== null && inBlocks && cellSize !== null;
   const terminalAreaElement = terminalArea({
     terminalAreaRef,
     splitOpen,
@@ -516,28 +514,6 @@ function MainWindow() {
     promptShow,
     cellSize,
     brightBold,
-    promptEditor: blocksOpen && (
-      // A selection mounts the editor again for the session it brings to
-      // the front.
-      <BlocksEditor
-        key={selected}
-        session={selected}
-        cell={cellSize}
-        monoFamily={renderFamily}
-        fontSize={fontSize}
-        themeTerminalColors={themeTerminalColors}
-        brightBold={brightBold}
-        blinkText={blinkText}
-        renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
-        opening={promptCard}
-        onSteps={openPromptSteps}
-        onDone={() => {
-          markDone('prompt');
-          closePromptCard();
-        }}
-        onClose={closePromptCard}
-      />
-    ),
   });
 
   // The sessions sidebar, in its column or over the terminal. Over the
@@ -701,7 +677,7 @@ function MainWindow() {
           />
         )}
         <CoachRing />
-        {promptCard && !blocksOpen && (
+        {promptCard && (
           // A selection mounts the card again for the session it brings to
           // the front, and the card it leaves puts that session's live
           // prompt back as it goes. Turning from your prompt to your vitals
@@ -720,7 +696,7 @@ function MainWindow() {
             brightBold={brightBold}
             renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
             onPromptDone={() => markDone('prompt')}
-            onRest={openBlocks}
+            onRest={cardRests}
             onClose={closePromptCard}
           />
         )}

@@ -1,13 +1,13 @@
-//! The Settings, Help and snoop windows, the ground and native
+//! The Settings, Help, prompt and snoop windows, the ground and native
 //! appearance a new window opens on, what the main window's close and
 //! blur do, and spellcheck in the macOS webview.
 //!
-//! Settings, Help and each snoop window open hidden and show themselves once their page has
+//! Settings, Help, the prompt window and each snoop window open hidden and show themselves once their page has
 //! painted the theme. A frame the page has not painted yet shows the
 //! window's own background, so every theme paint in any window reports
 //! the theme's ground to [`set_backdrop`], and [`open_aux_window`]
-//! builds the window on it. An open Settings, Help or snoop window takes
-//! each new ground as it arrives. The appearance pins the light or dark native
+//! builds the window on it. Each of them takes a new ground as it
+//! arrives while it is open. The appearance pins the light or dark native
 //! appearance while the theme is your pick, and is `None` while the
 //! theme follows the system, so the window follows the system too. A
 //! theme whose ground is not one solid color reports no ground, and the
@@ -137,15 +137,18 @@ impl Backdrop {
 }
 
 /// Whether the window `label` opened on the reported backdrop and takes
-/// each new ground while open: Settings, Help and each snoop window.
+/// each new ground while open: every window but the main one.
 fn is_dressed(label: &str) -> bool {
-    label == SETTINGS_WINDOW.label || label == HELP_WINDOW.label || snoop_session(label).is_some()
+    [&SETTINGS_WINDOW, &HELP_WINDOW, &PROMPT_WINDOW]
+        .iter()
+        .any(|window| window.label == label)
+        || snoop_session(label).is_some()
 }
 
 /// A theme paint in a window reported the ground and appearance a new
 /// window should open on. Keep them for the next window, and give the
-/// ground to each open Settings, Help or snoop window now, so a theme
-/// change while it is open leaves no old color under it.
+/// ground to each of them that is open now, so a theme change leaves no
+/// old color under it.
 pub(crate) fn set_backdrop(
     app: &AppHandle,
     background: Option<&str>,
@@ -163,8 +166,9 @@ pub(crate) fn set_backdrop(
 /// A window beside the main one that loads the same bundle with its own
 /// `?view=`, like Settings, Help and the snoop window. Each opens hidden
 /// on the theme's ground and shows itself once its page has painted your
-/// theme. The window state plugin keeps the size and place of Settings
-/// and Help under their labels, as it keeps the main window's. A snoop
+/// theme. The window state plugin keeps the size and place of Settings,
+/// Help and the prompt window under their labels, as it keeps the main
+/// window's. A snoop
 /// window keeps its own in the profile of its session, and opens at the
 /// `place` read from there.
 pub(crate) struct AuxWindow {
@@ -180,6 +184,10 @@ pub(crate) struct AuxWindow {
     /// Where it opens, when it keeps its own place. None opens it at
     /// `size` where the system puts it.
     place: Option<WindowPlace>,
+    /// It stays in front of the main window, over which it opens the
+    /// first time ([`over_main`]). The two go to the back and minimize
+    /// together, and on macOS a drag of the main window takes it along.
+    in_front: bool,
 }
 
 /// A window's outer left and top edges and its inner width and height,
@@ -250,6 +258,48 @@ fn place_on_screen(place: WindowPlace, monitors: &[WindowPlace]) -> Option<Windo
         .then_some(place)
 }
 
+/// What a window in front of the main one leaves free over the main
+/// window's bottom edge as it first opens, in logical pixels: the command
+/// line, the status line and a pinned prompt of two rows.
+const PROMPT_ROOM: f64 = 150.0;
+
+/// Where a window of `size` first opens over `main`: centered across it,
+/// with [`PROMPT_ROOM`] left under it, so you still see your prompt. In a
+/// main window too low for both, it keeps to the top of `screen`.
+fn over_main(size: (f64, f64), main: WindowPlace, screen: WindowPlace) -> WindowPlace {
+    let (width, height) = size;
+    let right = screen.left + screen.width - width;
+    WindowPlace {
+        left: (main.left + (main.width - width) / 2.0)
+            .min(right)
+            .max(screen.left),
+        top: (main.top + main.height - PROMPT_ROOM - height).max(screen.top),
+        width,
+        height,
+    }
+}
+
+/// [`over_main`] for the main window as it is now, or None with none.
+fn place_over_main(app: &AppHandle, size: (f64, f64)) -> Option<WindowPlace> {
+    let main = app.get_webview_window("main")?;
+    let scale = main.scale_factor().ok()?;
+    let outer = main.outer_position().ok()?.to_logical::<f64>(scale);
+    let inner = main.inner_size().ok()?.to_logical::<f64>(scale);
+    let place = WindowPlace {
+        left: outer.x,
+        top: outer.y,
+        width: inner.width,
+        height: inner.height,
+    };
+    let screens: Vec<WindowPlace> = app
+        .available_monitors()
+        .ok()?
+        .iter()
+        .map(work_area)
+        .collect();
+    Some(over_main(size, place, screen_under(place, &screens)?))
+}
+
 /// The logical bounds of every monitor on hand.
 fn monitor_bounds<R: Runtime>(app: &AppHandle<R>) -> Vec<WindowPlace> {
     app.available_monitors()
@@ -278,6 +328,7 @@ pub(crate) const SETTINGS_WINDOW: AuxWindow = AuxWindow {
     size: (880.0, 600.0),
     min_size: (820.0, 560.0),
     place: None,
+    in_front: false,
 };
 
 /// Help, at the 1040×700 its layout is drawn for. Under 860 wide the
@@ -289,6 +340,21 @@ pub(crate) const HELP_WINDOW: AuxWindow = AuxWindow {
     size: (1040.0, 700.0),
     min_size: (860.0, 560.0),
     place: None,
+    in_front: false,
+};
+
+/// Edit the prompt, at the 992 by 560 its mockup draws. It stays in front
+/// of the game, so you see your prompt change as you edit it. Its columns
+/// stack under 820 wide, and under 640 by 480 the menu no longer fits
+/// under its button.
+pub(crate) const PROMPT_WINDOW: AuxWindow = AuxWindow {
+    label: Cow::Borrowed("prompt"),
+    url: Cow::Borrowed("index.html?view=prompt"),
+    title: Cow::Borrowed("Edit the prompt"),
+    size: (992.0, 560.0),
+    min_size: (640.0, 480.0),
+    place: None,
+    in_front: true,
 };
 
 /// What each snoop window's label starts with, before its session's
@@ -317,6 +383,7 @@ pub(crate) fn snoop_window(
         size: (760.0, 480.0),
         min_size: (480.0, 240.0),
         place,
+        in_front: false,
     }
 }
 
@@ -356,6 +423,15 @@ fn snoop_window_closed<R: Runtime>(app: &AppHandle<R>, state: &SharedState, labe
     };
     if let Ok(session) = state.session(Some(id)) {
         crate::session::snoop::set_windowed(app, &session, false);
+    }
+}
+
+/// The prompt window closed, so no session reports each prompt it reads.
+fn prompt_window_closed(state: &SharedState) {
+    for session in state.all_sessions() {
+        session
+            .prompt_watch
+            .store(false, std::sync::atomic::Ordering::Release);
     }
 }
 
@@ -686,9 +762,12 @@ pub(crate) fn open_aux_window(app: &AppHandle, spec: &AuxWindow) -> Result<(), S
         return Ok(());
     }
     let url = WebviewUrl::App(spec.url.as_ref().into());
-    let place = spec
-        .place
-        .and_then(|place| place_on_screen(place, &monitor_bounds(app)));
+    let place = if spec.in_front {
+        place_over_main(app, spec.size)
+    } else {
+        spec.place
+            .and_then(|place| place_on_screen(place, &monitor_bounds(app)))
+    };
     let (width, height) = place.map_or(spec.size, |p| (p.width, p.height));
     let builder = WebviewWindowBuilder::new(app, spec.label.as_ref(), url)
         .title(spec.title.as_ref())
@@ -707,6 +786,13 @@ pub(crate) fn open_aux_window(app: &AppHandle, spec: &AuxWindow) -> Result<(), S
     let builder = match place {
         Some(place) => builder.position(place.left, place.top),
         None => builder,
+    };
+    // On macOS the window is tied to the main one once it shows
+    // (`tie_to_main`).
+    #[cfg(not(target_os = "macos"))]
+    let builder = match app.get_webview_window("main") {
+        Some(main) if spec.in_front => builder.parent(&main).map_err(|e| e.to_string())?,
+        _ => builder,
     };
     // Open on the theme's appearance, which the last theme paint
     // reported, and on macOS on its ground as well, so even a frame the
@@ -729,9 +815,68 @@ pub(crate) fn open_aux_window(app: &AppHandle, spec: &AuxWindow) -> Result<(), S
     #[cfg(not(target_os = "macos"))]
     let builder = builder.decorations(false);
     let window = builder.build().map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    if spec.in_front {
+        let shown_beside = window.clone();
+        let _ = window.run_on_main_thread(move || share_full_screen(&shown_beside));
+    }
     show_backstop(window.clone());
     fit_restored(&window, spec.size, spec.min_size);
     Ok(())
+}
+
+/// Tie the prompt window to the main window, which keeps it in front and
+/// takes it along. macOS shows a window the moment it is tied, painted or
+/// not, and unties one that hides, so this runs each time the window
+/// comes forward, once its page has shown it. Main thread only.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn tie_to_main(window: &Window) {
+    use objc2::runtime::AnyObject;
+    /// `NSWindowAbove`.
+    const ABOVE: isize = 1;
+
+    let Some(main) = window.app_handle().get_webview_window("main") else {
+        return;
+    };
+    // A main window in the Dock would take this one there too.
+    if !main.is_visible().unwrap_or(false) {
+        return;
+    }
+    let (Ok(child), Ok(parent)) = (window.ns_window(), main.ns_window()) else {
+        return;
+    };
+    let (child, parent) = (child.cast::<AnyObject>(), parent.cast::<AnyObject>());
+    // SAFETY: both are live NSWindows that Tauri holds, on the main
+    // thread, and the selectors and types are AppKit's own.
+    unsafe {
+        let tied: *mut AnyObject = objc2::msg_send![child, parentWindow];
+        if tied.is_null() {
+            let _: () = objc2::msg_send![parent, addChildWindow: child, ordered: ABOVE];
+        }
+    }
+}
+
+/// Let `window` show over the main window in full screen, in place of a
+/// full screen of its own. Main thread only.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn share_full_screen(window: &tauri::WebviewWindow) {
+    use objc2::runtime::AnyObject;
+    /// `NSWindowCollectionBehaviorFullScreenPrimary` and `Auxiliary`.
+    const PRIMARY: usize = 1 << 7;
+    const AUXILIARY: usize = 1 << 8;
+
+    let Ok(raw) = window.ns_window() else {
+        return;
+    };
+    let raw = raw.cast::<AnyObject>();
+    // SAFETY: a live NSWindow that Tauri holds, on the main thread, and
+    // the selectors and types are AppKit's own.
+    unsafe {
+        let now: usize = objc2::msg_send![raw, collectionBehavior];
+        let _: () = objc2::msg_send![raw, setCollectionBehavior: (now & !PRIMARY) | AUXILIARY];
+    }
 }
 
 /// Closing the main window should take every auxiliary window
@@ -763,6 +908,11 @@ pub(crate) fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
                         crate::ipc::profiles::hold_edits(&state, None).await;
                     });
                 }
+                // Nothing watches your prompt with its editor gone. The
+                // page closes before it can say so itself.
+                if window.label() == PROMPT_WINDOW.label {
+                    prompt_window_closed(state.inner());
+                }
                 snoop_window_closed(window.app_handle(), state.inner(), window.label());
             }
             tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
@@ -770,6 +920,10 @@ pub(crate) fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
             }
             _ => {}
         }
+    }
+    #[cfg(target_os = "macos")]
+    if window.label() == PROMPT_WINDOW.label && matches!(event, tauri::WindowEvent::Focused(true)) {
+        tie_to_main(window);
     }
     if window.label() != "main" {
         return;
@@ -886,10 +1040,10 @@ fn saved_continuous_spellcheck() -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        first_open, fit_on_screen, is_dressed, keeps_place, parse_saved_window, place_on_screen,
-        record_snoop_place, screen_under, shows_on_reopen, snoop_label, snoop_session,
-        snoop_window, snoop_window_closed, window_fit, Backdrop, WindowPlace, HELP_WINDOW,
-        PAINTS_WINDOW, SETTINGS_WINDOW,
+        first_open, fit_on_screen, is_dressed, keeps_place, over_main, parse_saved_window,
+        place_on_screen, prompt_window_closed, record_snoop_place, screen_under, shows_on_reopen,
+        snoop_label, snoop_session, snoop_window, snoop_window_closed, window_fit, Backdrop,
+        WindowPlace, HELP_WINDOW, PAINTS_WINDOW, PROMPT_WINDOW, SETTINGS_WINDOW,
     };
     use crate::sessions::SessionId;
     use tauri::{window::Color, Theme};
@@ -1357,8 +1511,48 @@ mod tests {
         }
         assert!(is_dressed("settings"));
         assert!(is_dressed("help"));
+        assert!(is_dressed("prompt"));
         assert!(is_dressed("snoop-1"));
         assert!(!is_dressed("main"));
+    }
+
+    #[test]
+    fn the_prompt_window_first_opens_over_the_game_and_leaves_your_prompt_in_view() {
+        let main = WindowPlace {
+            left: 200.0,
+            top: 40.0,
+            width: 1200.0,
+            height: 820.0,
+        };
+        let at = over_main(PROMPT_WINDOW.size, main, LAPTOP);
+        assert_eq!((at.width, at.height), PROMPT_WINDOW.size);
+        assert_eq!((at.left, at.top), (304.0, 150.0));
+        // A low main window has no room over its prompt, and one past the
+        // right edge of the screen would take the editor with it.
+        let low = WindowPlace {
+            left: 1100.0,
+            height: 500.0,
+            ..main
+        };
+        let at = over_main(PROMPT_WINDOW.size, low, LAPTOP);
+        assert_eq!(at.top, LAPTOP.top);
+        assert_eq!(at.left + at.width, LAPTOP.left + LAPTOP.width);
+    }
+
+    #[test]
+    fn nothing_watches_your_prompt_once_its_window_closes() {
+        use std::sync::atomic::Ordering;
+        use std::sync::Arc;
+
+        use crate::app::state::{AppState, SharedState};
+        use crate::profile::live::Profile;
+
+        let state: SharedState = Arc::new(AppState::default());
+        let open = state.add_open_profile("Orla", Profile::default());
+        let session = state.open_session(open);
+        session.prompt_watch.store(true, Ordering::Release);
+        prompt_window_closed(&state);
+        assert!(!session.prompt_watch.load(Ordering::Acquire));
     }
 
     #[test]

@@ -158,3 +158,8 @@ export const HELP_GOTO = 'vosh://help-goto';
 export const CONNECTION_TARGET_CHANGED = 'vosh://connection-target-changed';
 /** Asks the main window to open the prompt card, from openPromptCard. */
 export const PROMPT_CARD_OPEN = 'vosh://prompt-card-open';
+/** Shows the script in an open Edit the prompt window, from
+ *  openPromptWindow. */
+export const PROMPT_WINDOW_SCRIPT = 'vosh://prompt-window-script';
+/** Says you pressed Done in the Edit the prompt window. */
+export const PROMPT_WINDOW_DONE = 'vosh://prompt-window-done';

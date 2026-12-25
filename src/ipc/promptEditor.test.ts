@@ -305,11 +305,16 @@ describe('opening the prompt card', () => {
     // A view this build does not know opens the card where it would open.
     send({ view: 'telepathy' });
     send(null);
+    // A step, from the window of your prompt.
+    send({ view: null, steps: 'use-codes' });
+    send({ view: null, steps: 'telepathy' });
     expect(heard).toEqual([
       { view: 'text' },
       { view: 'point' },
       { view: null },
       { view: null },
+      { view: null },
+      { view: null, steps: 'use-codes' },
       { view: null },
     ]);
   });

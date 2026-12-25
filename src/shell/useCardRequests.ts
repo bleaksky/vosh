@@ -10,6 +10,8 @@ import type { PromptCardHost } from '../prompt/PromptCard';
 import { nextCardRequest, type CardRequest, type CardRequestView } from '../prompt/cardRules';
 import { useWritingCardPrefs } from '../stores/config/writingCardStore';
 import { useCharStatus } from '../stores/gmcp/charStatusStore';
+import { clearUnfinished } from '../prompt/blocks/unfinished';
+import { openPromptWindow } from '../prompt/promptWindowLink';
 import type { TerminalHandle } from '../terminal/terminalHandle';
 import { keepWritingPane } from '../writing/pinnedPane';
 import type { WritingRequest } from '../writing/WritingCard';
@@ -21,7 +23,8 @@ interface CardRequestsArgs {
   focusInput: () => void;
   shownPanes: string[];
   panelLoaded: boolean;
-  /** Vosh reads a prompt in the selected session's profile. */
+  /** Vosh reads a prompt in the selected session's profile, so it opens
+   *  in its window. */
   readsPrompt: boolean;
 }
 
@@ -38,10 +41,9 @@ export function useCardRequests({
   // The prompt card (Edit the prompt…), open over your prompt, and the
   // view it opens on, or `point` to open on pointing at your game's line.
   const [promptCard, setPromptCard] = useState<CardRequest | null>(null);
-  // Your prompt opens in the editor once Vosh reads it. The older card
+  // Your prompt opens in a window of its own once Vosh reads it. The card
   // takes you through the steps before that and edits your vitals text,
   // and hands over when it comes to rest on your prompt.
-  const [inBlocks, setInBlocks] = useState(false);
   const readsPromptRef = useRef(readsPrompt);
   readsPromptRef.current = readsPrompt;
   // What the card edits: your prompt, or your vitals text.
@@ -51,25 +53,29 @@ export function useCardRequests({
   // place over your prompt, so one opening closes the other.
   const [writingCard, setWritingCard] = useState<WritingRequest | null>(null);
   // Every request counts, so the open card hears a repeat of one.
-  const openPromptCard = useCallback(
-    (view: CardRequestView, binding: CardBinding = PROMPT_BINDING) => {
-      setWritingCard(null);
-      setCardBinding(binding);
-      setInBlocks(
-        (view === 'design' || view === 'text') &&
-          binding.kind === 'prompt' &&
-          readsPromptRef.current,
-      );
-      setPromptCard((prev) => nextCardRequest(prev, view));
-    },
-    [],
-  );
-  // The editor hands over to the older card for a step, or for the first
-  // one your prompt still needs.
-  const openPromptSteps = useCallback((view: CardRequestView = 'design') => {
-    setInBlocks(false);
+  const showCard = useCallback((view: CardRequestView, binding: CardBinding) => {
+    setWritingCard(null);
+    setCardBinding(binding);
     setPromptCard((prev) => nextCardRequest(prev, view));
   }, []);
+  /** Open your prompt, in its window or in the card, and say whether the
+   *  card took it. */
+  const openPromptCard = useCallback(
+    (view: CardRequestView, binding: CardBinding = PROMPT_BINDING): boolean => {
+      const inWindow =
+        (view === 'design' || view === 'text') &&
+        binding.kind === 'prompt' &&
+        readsPromptRef.current;
+      if (!inWindow) {
+        showCard(view, binding);
+        return true;
+      }
+      setPromptCard(null);
+      openPromptWindow(view === 'text' ? 'script' : undefined);
+      return false;
+    },
+    [showCard],
+  );
   const openWriting = useCallback((kind: WritingKind, offer?: number) => {
     setPromptCard(null);
     setWritingCard((prev) => ({
@@ -102,6 +108,7 @@ export function useCardRequests({
     promptCodeReaderSet(false).catch((e: unknown) =>
       console.error('[main] clearing the code reader failed', e),
     );
+    clearUnfinished();
   }, []);
 
   // The prompt card reaches the terminal it sits over through these. The
@@ -119,6 +126,13 @@ export function useCardRequests({
     setCardBand(false);
     focusInput();
   };
+  // The card came to rest on your prompt, which its window takes from
+  // there.
+  const cardRests = useCallback(() => {
+    setPromptCard(null);
+    setCardBand(false);
+    openPromptWindow();
+  }, []);
   const closeWriting = () => {
     setWritingCard(null);
     focusInput();
@@ -138,9 +152,12 @@ export function useCardRequests({
   // Customize… in Settings, and anything else in another window, opens
   // the card here and brings this window forward. Edit… under Customize
   // vitals and Edit your text… on the vitals menu open it on your
-  // vitals text.
+  // vitals text. The window of your prompt asks for a step of the card.
   useTauriEvent(subscribePromptCardOpen, (request) => {
-    openPromptCard(request.view ?? 'design', request.vitals ? VITALS_TEXT_BINDING : PROMPT_BINDING);
+    const { steps } = request;
+    const binding = request.vitals ? VITALS_TEXT_BINDING : PROMPT_BINDING;
+    if (steps) showCard(steps === 'first' ? 'design' : steps, PROMPT_BINDING);
+    else if (!openPromptCard(request.view ?? 'design', binding)) return;
     void getCurrentWindow()
       .setFocus()
       .catch(() => {});
@@ -148,12 +165,9 @@ export function useCardRequests({
 
   return {
     promptCard,
-    inBlocks,
-    setInBlocks,
     cardBinding,
     writingCard,
     openPromptCard,
-    openPromptSteps,
     openWriting,
     openWritingFromEditor,
     charStatus,
@@ -162,6 +176,7 @@ export function useCardRequests({
     setCardBand,
     promptCardHost,
     closePromptCard,
+    cardRests,
     closeWriting,
   };
 }

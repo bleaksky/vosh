@@ -23,9 +23,10 @@ export function useMenu() {
     if (!open || !el || !from) return;
     const { offsetWidth: w, offsetHeight: h } = el;
     const under = from.bottom + 6;
-    const fits = under + h + 6 <= window.innerHeight || from.top - h - 6 <= 8;
+    const lowest = Math.max(8, window.innerHeight - h - 6);
+    const over = from.top - h - 6;
     el.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, from.right - w))}px`;
-    el.style.top = `${fits ? under : from.top - h - 6}px`;
+    el.style.top = `${under <= lowest || over <= 8 ? Math.min(under, lowest) : over}px`;
   });
   useLayoutEffect(() => {
     if (!open) return;

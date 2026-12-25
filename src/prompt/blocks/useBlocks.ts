@@ -18,6 +18,7 @@ import {
   type ScriptProblem,
   type ScriptUnit,
 } from '../../ipc/promptScript';
+import { pendingWrites } from '../../lib/pendingWrites';
 import { pushToast } from '../../stores/toasts';
 import { openingStep, savedForName } from '../cardRules';
 import { followCardProfile } from '../promptCardSync';
@@ -25,6 +26,7 @@ import { sessionPlayer } from '../useCardOpen';
 import { drawingOf, type Drawing } from './drawing';
 import { Saver } from './saver';
 import type { Tree } from './tree';
+import { keepUnfinished, takeUnfinished } from './unfinished';
 
 const UNDO_DEPTH = 100;
 /** Text you type with no longer rest than this is one step for Undo. */
@@ -48,10 +50,6 @@ export type StartingDoc = Pick<Doc, 'script' | 'typed' | 'follows'>;
 
 /** What a save writes: the script, or the game's prompt to follow. */
 type Design = string | { follows: string };
-
-/** Text that did not read as the editor closed, by session, with the
- *  script saved then. It comes back with the editor. */
-const unfinished = new Map<number, { saved: string | null; draft: string }>();
 
 /** The prompt the game sent, drawn while drawing is off. */
 const GAME_PROMPT: ScriptUnit = {
@@ -187,8 +185,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
       merging.current = null;
       countSteps();
       show(read.doc);
-      const left = unfinished.get(session);
-      unfinished.delete(session);
+      const left = takeUnfinished(session);
       if (left && left.saved === saved.current) {
         show({ ...read.doc, draft: left.draft });
         const { problem: still } = await readText(left.draft, session);
@@ -218,6 +215,12 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     setOwner(savedForName(who, profile).replace(/^Saved for /, ''));
     await load(opened, at);
   }, [session, load]);
+
+  /** Keep text that does not read for the next time the editor opens. */
+  const leave = useCallback(() => {
+    const draft = latest.current?.draft;
+    if (draft !== undefined) keepUnfinished(session, { saved: saved.current, draft });
+  }, [session]);
 
   useEffect(() => {
     let alive = true;
@@ -258,10 +261,21 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
       alive = false;
       for (const stop of stops) stop();
       void promptWatch(false, session).catch(() => {});
-      const draft = latest.current?.draft;
-      if (draft !== undefined) unfinished.set(session, { saved: saved.current, draft });
+      leave();
     };
-  }, [session, open, load, take]);
+  }, [session, open, load, take, leave]);
+
+  // The window closes, or Vosh quits, once the last change has saved.
+  useEffect(
+    () =>
+      pendingWrites.register(async () => {
+        const saving = () =>
+          reading.current || unsaved.current !== null || saver.current?.idle === false;
+        while (saving()) await new Promise((next) => setTimeout(next, 10));
+        leave();
+      }),
+    [leave],
+  );
 
   // Draw the prompt after each change, each prompt of the game, and at
   // the moment you pick. The drawing brings the script as text, which

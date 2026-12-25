@@ -1,9 +1,20 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Script, ScriptUnit } from '../../ipc/promptScript';
+import { sendPendingWrites } from '../../lib/pendingWrites';
 import { FakeDocument } from '../../test/fakeDom';
 import { remove, type } from './tree';
+import { takeUnfinished } from './unfinished';
 import type { BlocksState } from './useBlocks';
+
+/** A localStorage of its own for a test. */
+function memoryStorage() {
+  const held = new Map<string, string>();
+  return {
+    getItem: (key: string) => held.get(key) ?? null,
+    setItem: (key: string, value: string) => void held.set(key, value),
+  };
+}
 
 // The script the editor holds: it opens what your profile saves, saves
 // each change as text, takes back changes, and reads the prompt again
@@ -270,6 +281,7 @@ describe('the script the editor holds', () => {
   });
 
   it('brings text that did not read back as it opens again', async () => {
+    vi.stubGlobal('localStorage', memoryStorage());
     const first = await mount({ script: '{hp}' });
     await first.run((b) => b.write('{hp}{!'));
     await cleanups.pop()?.();
@@ -280,6 +292,22 @@ describe('the script the editor holds', () => {
     // Not over a script that changed while the editor was closed.
     const other = await mount({ script: '{move}' });
     expect(other.blocks().text).toBe('{move}');
+  });
+
+  it('saves the last change, and keeps text that does not read, before its window closes', async () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    const m = await mount({ script: '{hp}' });
+    let sent = false;
+    await m.run((b) => {
+      b.edit((t) => type(t, 'x'));
+      void sendPendingWrites().then((all) => (sent = all));
+    });
+    await vi.waitFor(() => expect(sent).toBe(true));
+    expect(h.config.script).toBe('{hp}x');
+    await m.run((b) => b.write('x{!'));
+    await sendPendingWrites();
+    expect(takeUnfinished(1)).toEqual({ saved: '{hp}x', draft: 'x{!' });
+    expect(takeUnfinished(1)).toBeUndefined();
   });
 
   it('starts from another design, which it draws, and takes that back', async () => {

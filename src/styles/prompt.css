@@ -67,6 +67,17 @@
   font-variant-ligatures: none;
 }
 
+/* Your prompt with no band of its own, at the foot of its window. */
+.prompt-strip {
+  position: relative;
+  overflow: hidden;
+}
+
+.prompt-strip-rows {
+  position: absolute;
+  right: 0;
+}
+
 /* One tick of a `ticks` bar (PromptDock.tsx), drawn as the panel's
    Ticks stand: in its cell's color at its own strength, the tallest at
    your value with a glow. */

@@ -156,6 +156,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         profiles::profile_set_scope,
         windows::open_settings_window,
         windows::open_help_window,
+        windows::open_prompt_window,
         get_started::get_started_get,
         get_started::get_started_set,
         get_started::open_get_started,

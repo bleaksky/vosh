@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client';
 import MainWindow from './shell/MainWindow';
 import { SettingsWindow } from './settings/SettingsWindow';
 import { HelpWindow } from './help/HelpWindow';
+import { PromptWindow } from './prompt/PromptWindow';
 import { SnoopWindow } from './shell/SnoopWindow';
 import { crashNotice } from './shell/crashNotice';
 import './styles/index.css';
@@ -58,6 +59,8 @@ try {
       <SettingsWindow />
     ) : view === 'help' ? (
       <HelpWindow />
+    ) : view === 'prompt' ? (
+      <PromptWindow />
     ) : view === 'snoop' ? (
       <SnoopWindow session={Number(params.get('session'))} />
     ) : (

@@ -1,20 +1,60 @@
-/* The Blocks editor of your prompt (src/prompt/blocks), over the
-   terminal: the values on the left, your prompt in blocks, and the
-   settings of the block you pick. The measures are the ones of the
-   mockup James picked on December 24, 2026, so a change of look starts
-   with a new mockup. The editor sets --pb-mono, --pb-fg and --pb-c-* on
-   its root from the terminal. */
+/* Edit the prompt, in its own window (src/prompt/PromptWindow.tsx and
+   src/prompt/blocks): the title band, the values on the left, your prompt
+   in blocks, the settings of the block you pick, and your prompt as it
+   draws at the foot. The measures are the ones of the mockup James picked
+   on December 24, 2026, so a change of look starts with a new mockup. The
+   editor sets --pb-mono, --pb-fg and --pb-c-* on its root from the
+   terminal. */
+
+.prompt-window {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-float);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+.prompt-window-band {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--band);
+  padding-right: 10px;
+  border-bottom: 1px solid var(--sep);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Centered on the window, whatever the system draws at its sides. */
+.prompt-window-band h1 {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.prompt-window-band > .st-window-controls {
+  position: relative;
+}
 
 .pb {
   --pb-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --pb-line: color-mix(in srgb, var(--text) 14%, transparent);
-  position: absolute;
-  inset: 0;
-  /* Over the pinned band and the scan lines. */
-  z-index: var(--z-in-pane);
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--xterm-bg);
   color: var(--text);
   font: 13px/18px var(--font-ui);
 }
@@ -45,35 +85,20 @@
   outline-offset: 2px;
 }
 
-.pb-term {
-  position: relative;
+.pb-card {
   flex: 1;
   min-height: 0;
-}
-
-.pb-card {
-  position: absolute;
-  inset: 12px 14px 10px;
   display: flex;
   flex-direction: column;
   background: var(--raised);
-  border-radius: 16px;
-  box-shadow:
-    0 0 0 1px var(--pb-line),
-    0 18px 50px rgb(0 0 0 / 0.45);
 }
 
-/* Your prompt under the card, at the place of the pinned one. The blank
-   line the dock keeps over the band goes, since the card is there and
-   not the text of the game. */
+/* Your prompt at the foot, on the fill of its band. */
 .pb-band {
   flex: none;
-  padding: 0 16px 6px;
-}
-
-.pb-band > .prompt-dock {
-  margin-top: calc(-1 * var(--pb-dock-gap, 0px)) !important;
-  pointer-events: none;
+  padding: 7px 14px;
+  border-top: 1px solid var(--sep);
+  background: linear-gradient(var(--prompt-band), var(--prompt-band)), var(--xterm-bg);
 }
 
 /* The controls. */
@@ -210,11 +235,6 @@
   border-bottom: 1px solid var(--sep);
 }
 
-.pb-head b {
-  font-weight: 600;
-  font-size: 13.5px;
-}
-
 .pb-space {
   flex: 1;
 }
@@ -224,7 +244,6 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr) 312px;
-  border-radius: 0 0 16px 16px;
 }
 
 .pb-body > * {
@@ -238,7 +257,6 @@
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--sep);
-  border-bottom-left-radius: 16px;
 }
 
 .pb-shelf .pb-find {
@@ -675,10 +693,13 @@
 
 /* The menu of more styles. */
 
+/* A window too low for the whole menu scrolls it. */
 .pb-menu {
   position: fixed;
   z-index: var(--z-menu);
   width: 206px;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
   padding: 5px;
   border-radius: 11px;
   background: var(--raised);
@@ -734,8 +755,7 @@
 .pb-menu.is-starts {
   width: 470px;
   max-width: 86vw;
-  max-height: 520px;
-  overflow: auto;
+  max-height: min(520px, calc(100vh - 16px));
 }
 
 .pb-item.is-danger {
@@ -780,7 +800,6 @@
   flex-direction: column;
   min-height: 0;
   position: relative;
-  border-bottom-left-radius: 16px;
 }
 
 .pb-code {
