@@ -2954,7 +2954,7 @@ You asked if the editor could have a window of its own, so you see the game whil
 - The window saves your last change before it closes and before Vosh quits. Glass does not reach it, so the rule that kept the card solid is gone.
 - On a Mac the editor moves with the game window when you drag the game window. macOS ties a window to the one it stays in front of.
 
-In that look you asked for a better preview and for a color wheel, since you could not put in a hex of your own without the window of macOS. You approved the mockup of both that day. They were built that day on feat/prompt-window, and your check of them in the app waits.
+In that look you asked for a better preview and for a color wheel, since you could not put in a hex of your own without the window of macOS. You approved the mockup of both that day. They were built that day on feat/prompt-window, and passed your look in the dev window with one fix.
 
 - Your prompt shows at the top, over the blocks and over the script. `Preview.tsx` draws it with the rows of the pinned band. Its text is 14 px, and gets smaller down to 11 px for a long prompt, which scrolls after that. Nothing is cut.
 - Each part of the preview belongs to a block. Click a part and Vosh picks its block. Point at one and the other lights up. The engine already names the block that drew each part.
