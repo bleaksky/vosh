@@ -1,6 +1,6 @@
 import type { ScriptPaint } from '../../ipc/promptScript';
 import type { StyleFlag } from './edits';
-import { Swatches } from './Swatches';
+import { Swatches, type InkTools } from './Swatches';
 import { useMenu } from './useMenu';
 import { cx } from '../../ui';
 
@@ -27,10 +27,11 @@ interface StylesMenuProps {
   st: ScriptPaint;
   onFlag: (flag: StyleFlag) => void;
   onLine: (kind: LineKind) => void;
-  onLineInk: (ink: string, more: boolean) => void;
+  inks: InkTools;
+  onLineInk: (ink: string, run?: string) => void;
 }
 
-export function StylesMenu({ st, onFlag, onLine, onLineInk }: StylesMenuProps) {
+export function StylesMenu({ st, onFlag, onLine, inks, onLineInk }: StylesMenuProps) {
   const { open, setOpen, button, menu, onKeyDown } = useMenu();
   const some = st.dim || st.reverse || st.blink || st.underline?.kind;
   const item = (
@@ -68,7 +69,7 @@ export function StylesMenu({ st, onFlag, onLine, onLineInk }: StylesMenuProps) {
       {open && (
         <div
           ref={menu}
-          className="pb-menu"
+          className={cx('pb-menu', st.underline && 'has-inks')}
           role="menu"
           aria-label="More styles"
           onKeyDown={onKeyDown}
@@ -89,8 +90,13 @@ export function StylesMenu({ st, onFlag, onLine, onLineInk }: StylesMenuProps) {
           {st.underline && (
             <>
               <hr />
-              <p>Underline color</p>
-              <Swatches side="line" ink={st.underline.ink ?? ''} onInk={onLineInk} />
+              <Swatches
+                label="Underline color"
+                side="line"
+                ink={st.underline.ink ?? ''}
+                tools={inks}
+                onInk={onLineInk}
+              />
             </>
           )}
         </div>

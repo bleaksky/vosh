@@ -30,6 +30,7 @@ import { Canvas } from './Canvas';
 import { Drawn } from './Drawn';
 import type { UnitsFrom } from './drawing';
 import { pieceUnit, type Piece } from './edits';
+import { ORANGE, usedInks, type InkSide } from './inks';
 import { sayUnit } from './say';
 import { ScriptView } from './ScriptView';
 import { PALETTE } from './scriptWords';
@@ -51,9 +52,6 @@ const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
   ['after_login', 'After login'],
   ['lament', 'Lament'],
 ];
-
-/** The one color of a script with no slot on the terminal's palette. */
-const ORANGE = '#d7875f';
 
 /** The size of your prompt in the strip under the blocks, in px. */
 const STRIP_PX = 13;
@@ -99,6 +97,7 @@ export function BlocksEditor({
   const [narrow, setNarrow] = useState(false);
   const [naming, setNaming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [wheel, setWheel] = useState<InkSide | null>(null);
   const [view, setView] = useState<EditorView>(lastEditorView);
   const inScript = view === 'script';
   const script = tree?.script ?? null;
@@ -221,6 +220,7 @@ export function BlocksEditor({
     ...inks,
   } as CSSProperties;
 
+  const used = useMemo(() => (script ? usedInks(script) : []), [script]);
   const paused = config !== null && !config.draw;
   const prompt = drawing?.prompt;
   const pin = paused ? blocks.gamePrompt : (prompt?.ansi ?? '');
@@ -368,6 +368,7 @@ export function BlocksEditor({
                   <BlockSettings
                     key={blocks.pick}
                     {...{ tree, drawn, state, from, env, naming, setNaming, edit }}
+                    inks={{ env, used, wheel, setWheel }}
                   />
                 ) : (
                   <p className="pb-void">

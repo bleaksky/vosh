@@ -53,7 +53,7 @@ import {
 } from './edits';
 import { codeExpr, nameOf, sayWhen } from './say';
 import { StylesMenu } from './StylesMenu';
-import { Swatches } from './Swatches';
+import { Swatches, type InkTools } from './Swatches';
 import { TestFields } from './TestFields';
 import { nudge, remove, Work, type Tree } from './tree';
 import { answerReads, askedName, valueInfo, withAsked } from './values';
@@ -95,6 +95,7 @@ interface BlockSettingsProps {
   state: PromptState | null;
   from: UnitsFrom;
   env: BandEnv;
+  inks: InkTools;
   naming: boolean;
   setNaming: (on: boolean) => void;
   /** Change the prompt. Changes with one `merge` name in a row are one
@@ -185,7 +186,7 @@ export function BlockSettings(props: BlockSettingsProps) {
         </div>
         {!layout && (
           <>
-            <LookFields units={units} val={val} edit={edit} />
+            <LookFields units={units} val={val} inks={props.inks} edit={edit} />
             <WhenFields tree={tree} view={view} val={val} state={state} edit={edit} />
           </>
         )}
@@ -500,26 +501,29 @@ function SavePart({ naming, setNaming, edit }: BlockSettingsProps) {
 function LookFields({
   units,
   val,
+  inks,
   edit,
 }: {
   units: ScriptUnit[];
   val: ScriptValue | null;
+  inks: InkTools;
   edit: Edit;
 }) {
   const { st, fg, bg } = sharedLook(units);
   const info = val?.e.k === 'name' ? valueInfo(val.e.n) : undefined;
   const byGame = val?.fns.some((f) => f.n === 'game-color') ?? false;
-  const ink = (side: 'fg' | 'bg') => (color: string, more: boolean) =>
-    edit((t) => setInk(t, side, color), more ? side : undefined);
+  const ink = (side: 'fg' | 'bg') => (color: string, run?: string) =>
+    edit((t) => setInk(t, side, color), run);
   return (
     <div>
-      <Field label="Color">
-        <Swatches
-          side="fg"
-          ink={fg}
-          full={info?.type === 'gauge' || info?.type === 'share'}
-          onInk={ink('fg')}
-        />
+      <Swatches
+        label="Color"
+        side="fg"
+        ink={fg}
+        full={info?.type === 'gauge' || info?.type === 'share'}
+        tools={inks}
+        onInk={ink('fg')}
+      >
         {info?.game && (
           <small>
             {byGame
@@ -534,10 +538,8 @@ function LookFields({
             </button>
           </small>
         )}
-      </Field>
-      <Field label="Background">
-        <Swatches side="bg" ink={bg} onInk={ink('bg')} />
-      </Field>
+      </Swatches>
+      <Swatches label="Background" side="bg" ink={bg} tools={inks} onInk={ink('bg')} />
       <Field label="Style">
         <div className="pb-row">
           {STYLES.map(([flag, letter]) => (
@@ -556,9 +558,8 @@ function LookFields({
             st={st}
             onFlag={(flag) => edit((t) => toggleFlag(t, flag))}
             onLine={(kind) => edit((t) => toggleUnderline(t, kind))}
-            onLineInk={(color, more) =>
-              edit((t) => setUnderlineInk(t, color), more ? 'line' : undefined)
-            }
+            inks={inks}
+            onLineInk={(color, run) => edit((t) => setUnderlineInk(t, color), run)}
           />
         </div>
       </Field>
