@@ -90,6 +90,15 @@ describe('the shade drawn where xterm draws the terminal', () => {
   });
 });
 
+describe('glass.css over the prompt editor', () => {
+  it('keeps the card, the menus and the words it offers solid', () => {
+    const rule = /:root\[data-glass\] \.pb \{([^}]*)\}/.exec(glassCss)?.[1] ?? '';
+    for (const name of ['bg', 'inputband', 'raised']) {
+      expect(rule).toContain(`--${name}: var(--glass-${name});`);
+    }
+  });
+});
+
 describe('glass.css where xterm draws the terminal', () => {
   const flat = glassCss.replace(/\s+/g, ' ');
 

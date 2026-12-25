@@ -40,6 +40,15 @@
   );
 }
 
+/* The prompt editor lies over the terminal in that column and keeps the
+   theme's own color, so its card, its menus and the words it offers stay
+   solid over what they cover. */
+:root[data-glass] .pb {
+  --bg: var(--glass-bg);
+  --inputband: var(--glass-inputband);
+  --raised: var(--glass-raised);
+}
+
 /* The panel and the sessions keep theirs. */
 :root[data-glass] :is(.shell-slot-panel, .shell-slot-sessions) {
   --panel: color-mix(in srgb, var(--glass-panel) calc(var(--glass-panel-a) * 100%), transparent);
