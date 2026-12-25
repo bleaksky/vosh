@@ -102,7 +102,7 @@ describe('the word at the cursor', () => {
 
 describe('what does not read', () => {
   it('waits while you still write it', () => {
-    const open = { msg: 'This { never closes. For a plain { type {{.', at: 4, len: 3 };
+    const open = { msg: 'This { has no }. To show a {, type {{.', at: 4, len: 3 };
     expect(stillWriting(open, 7)).toBe(true);
     expect(stillWriting(open, 2)).toBe(false);
     expect(stillWriting(open, null)).toBe(false);

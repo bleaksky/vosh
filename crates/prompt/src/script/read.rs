@@ -378,16 +378,13 @@ impl<'a> Reader<'a> {
                 self.deeper()?;
                 let e = self.math()?;
                 if self.take_sign(&[")"]).is_none() {
-                    return oops("This bracket never closes.", token.at);
+                    return oops("This ( has no ).", token.at);
                 }
                 self.nest -= 1;
                 Ok(e)
             }
             Tok::Word(word) => self.name(&word, token.at),
-            _ => oops(
-                format!("Vosh expected a value here, not {shown}."),
-                token.at,
-            ),
+            _ => oops(format!("Write a value here, not {shown}."), token.at),
         }
     }
 
@@ -407,9 +404,14 @@ impl<'a> Reader<'a> {
                 "aff" => "aff:armor",
                 "queue" => "queue:bugs",
                 "gmcp" => "gmcp:Char.Vitals.hp",
-                _ => return oops(format!("Name the member after {n}, as in {n}:1."), at),
+                _ => {
+                    return oops(
+                        format!("Write the number of the member after {n}, such as {n}:1."),
+                        at,
+                    )
+                }
             };
-            return oops(format!("{n} needs a name after it, as in {sample}."), at);
+            return oops(format!("Write a name after {n}, such as {sample}."), at);
         }
         if !self.scope.has(&n) {
             // `hp-5` is one word, so say what the sign needs.
@@ -551,7 +553,7 @@ impl<'a> Reader<'a> {
         if self.peek().is_some() {
             return oops(
                 format!(
-                    "Vosh can't use {} here. Join two tests with and, or, xor.",
+                    "Vosh can't use {} here. Join two tests with and, or or xor.",
                     self.shown()
                 ),
                 self.here(),
@@ -620,7 +622,7 @@ impl<'a> Reader<'a> {
                 self.i += 1;
                 match self.name(&word, at.clone())? {
                     Expr::Name { n, pct: false } => Some(n),
-                    _ => return oops("Name the value alone here, with no %.", at),
+                    _ => return oops("Write the value with no % here.", at),
                 }
             }
             _ => None,
@@ -642,7 +644,7 @@ impl<'a> Reader<'a> {
             "on" => {
                 self.i += 1;
                 let Some(ink) = self.ink()? else {
-                    return oops("Name a color after on.", at);
+                    return oops("Write a color after on.", at);
                 };
                 st.bg = Some(ink);
                 return Ok(true);
@@ -724,7 +726,7 @@ impl<'a> Reader<'a> {
             },
             "numbers" => match self.ink()? {
                 Some(ink) => Fun::Numbers { ink },
-                None => return oops("Name a color after numbers.", at),
+                None => return oops("Write a color after numbers.", at),
             },
             "trunc" | "pad" => {
                 let Some(v) = self.number(&word, 500)? else {
@@ -738,7 +740,7 @@ impl<'a> Reader<'a> {
             }
             "or" => match self.next().map(|t| t.tok) {
                 Some(Tok::Str(s)) => Fun::Or { s },
-                _ => return oops("Put the words to draw in quotes after or.", at),
+                _ => return oops("Write the words to show in quotes after or.", at),
             },
             _ => return self.own_block(word, at),
         })
@@ -847,7 +849,7 @@ impl Body<'_> {
         let text = inner.text();
         let text = text.trim();
         if text.is_empty() {
-            return oops("Name a value inside the braces.", at);
+            return oops("Write a value between the braces.", at);
         }
         if let Some(note) = text.strip_prefix('#') {
             self.push(Unit::Note {
@@ -888,7 +890,7 @@ impl Body<'_> {
                     return oops("This else has no if before it.", at);
                 };
                 if open.other.is_some() {
-                    return oops("This else comes after the last else of its if.", at);
+                    return oops("This if already has an else.", at);
                 }
                 match test {
                     Some(test) => open.arms.push(Arm {
@@ -962,7 +964,7 @@ impl Body<'_> {
             }
             if close >= line.len() {
                 return oops(
-                    "This { never closes. For a plain { type {{.",
+                    "This { has no }. To show a {, type {{.",
                     line.range(i..line.len()),
                 );
             }

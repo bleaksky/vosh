@@ -210,7 +210,7 @@ export function sayWord(word: string): string | null {
 export function stillWriting(problem: ScriptProblem, caret: number | null): boolean {
   return (
     caret !== null &&
-    /never closes|has no [})]|Something is missing/.test(problem.msg) &&
+    /has no [})]|Something is missing/.test(problem.msg) &&
     caret >= problem.at &&
     caret <= problem.at + problem.len + 1
   );
