@@ -43,6 +43,7 @@ let unmount: (() => Promise<void>) | null = null;
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('document', doc);
+  vi.stubGlobal('navigator', { userAgent: 'node', platform: '' });
   vi.stubGlobal('window', {
     document: doc,
     addEventListener() {},
