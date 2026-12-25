@@ -134,7 +134,7 @@ export type ScriptRead = { script: Script; text: string } | { problem: ScriptPro
  *  codes. With `strict` a name nothing supplies is a problem. */
 export async function promptScriptRead(
   source: string,
-  options: { codes?: boolean; strict?: boolean; session?: number } = {},
+  options: { codes?: boolean; strict?: boolean; session?: number | undefined } = {},
 ): Promise<ScriptRead> {
   const { codes = false, strict = false, session } = options;
   return invoke('prompt_script_read', { source, codes, strict, session });

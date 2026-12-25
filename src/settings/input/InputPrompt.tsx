@@ -320,6 +320,7 @@ export function PromptSection({
       {reads && (
         <PreviewBlock
           template={config.template}
+          script={config.script}
           catalog={data.state?.catalog ?? NO_FIELDS}
           live={connected}
           preview={shown}

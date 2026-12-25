@@ -3,6 +3,7 @@ import type { BandEnv } from '../../terminal/bandCells';
 import { previewHeight, previewRows } from '../../prompt/promptSettings';
 import type { PromptFieldState } from '../../ipc/prompt';
 import { promptDescribe, promptRender, type PromptPreviewName } from '../../ipc/promptDesign';
+import { promptBlocks, promptScriptRead } from '../../ipc/promptScript';
 import { shownColumns, type Cell } from '../../terminal/sgrCells';
 import { warnBoxes, warnedPieces } from '../../prompt/promptWarn';
 import { CARD_ROW_PX } from '../../lib/useCellWidth';
@@ -24,6 +25,8 @@ const BAND_Y = 2;
 
 interface PreviewBlockProps {
   template: string;
+  /** The design as a script, which draws in place of `template`. */
+  script: string | undefined;
   /** What each value reads now, to ring a part no value fills. */
   catalog: readonly PromptFieldState[];
   /** Draw live values, or samples while you are offline. */
@@ -50,6 +53,7 @@ interface PreviewBlockProps {
  *  on screen. */
 export function PreviewBlock({
   template,
+  script,
   catalog,
   live,
   preview,
@@ -68,34 +72,41 @@ export function PreviewBlock({
   useEffect(() => {
     let alive = true;
     const shown = preview === 'now' ? null : preview;
-    // A part no value fills draws its label in the ring, as the card
-    // draws it, so you see which part stays blank. Only live values
-    // leave a part blank.
-    const ringed = live
-      ? promptDescribe(template, shown, null, session)
-          .then((d) => warnedPieces(d.pieces, d.tokens, catalog))
-          .catch(() => new Set<number>())
-      : Promise.resolve(new Set<number>());
-    void ringed
-      .then((warn) =>
-        promptRender(
-          {
-            template,
-            values: live ? 'live' : 'sample',
-            preview: shown,
-            placeholders: warn.size > 0,
-          },
-          session,
-        ).then((rendered) => ({
-          ansi: rendered.ansi,
-          rings: warnBoxes(rendered.spans, warn, {
-            x: OUT_X,
-            y: (28 - CARD_ROW_PX) / 2,
-            cellW,
-            rowH: CARD_ROW_PX,
-          }),
-        })),
-      )
+    const drawScript = async (source: string) => {
+      const read = await promptScriptRead(source, { session });
+      if ('problem' in read) return null;
+      const { prompt } = await promptBlocks({ script: read.script, preview }, session);
+      return { ansi: prompt.ansi, rings: [] };
+    };
+    const drawTemplate = async () => {
+      // A part no value fills draws its label in the ring, as the card
+      // draws it, so you see which part stays blank. Only live values
+      // leave a part blank.
+      const warn = live
+        ? await promptDescribe(template, shown, null, session)
+            .then((d) => warnedPieces(d.pieces, d.tokens, catalog))
+            .catch(() => new Set<number>())
+        : new Set<number>();
+      const rendered = await promptRender(
+        {
+          template,
+          values: live ? 'live' : 'sample',
+          preview: shown,
+          placeholders: warn.size > 0,
+        },
+        session,
+      );
+      return {
+        ansi: rendered.ansi,
+        rings: warnBoxes(rendered.spans, warn, {
+          x: OUT_X,
+          y: (28 - CARD_ROW_PX) / 2,
+          cellW,
+          rowH: CARD_ROW_PX,
+        }),
+      };
+    };
+    void (script === undefined ? drawTemplate() : drawScript(script))
       .then((next) => {
         if (alive) setDrawn(next);
       })
@@ -105,7 +116,7 @@ export function PreviewBlock({
     return () => {
       alive = false;
     };
-  }, [template, catalog, live, preview, cellW, tick, session]);
+  }, [template, script, catalog, live, preview, cellW, tick, session]);
   const rows = useMemo(() => previewRows(drawn?.ansi ?? null), [drawn]);
   return (
     <PreviewView
