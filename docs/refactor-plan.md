@@ -2999,6 +2999,7 @@ You asked for the Help pages on December 25. PE5 was built that day on feat/prom
 - A test reads every example that Help shows, and one more holds Help to the lists of values and words in the engine. They found that `new-line` was left out.
 - The examples also showed two faults, both fixed. A script could not read a group member such as `member_hp:1`. The engine knew a member only by name, where the editor offers a number. Now a number is the place of the member in the group, and a name works as before.
 - The word list no longer offers `name` for the vitals of a member, where it did nothing.
+- On your look that day, 9.3 was hard to read, since it used words such as rule before it said what they are. Blocks, tests with a name, math and notes now have a section each, which says what the thing is, shows a script and tells what you see. Each script in the tables has a row of its own. A test draws the block examples and compares them with what Help says.
 
 ## Part 5. Decisions for you
 
