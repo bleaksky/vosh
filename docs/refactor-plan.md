@@ -2971,7 +2971,7 @@ You asked that day what a part is, since the label did not say. A block you save
 - `Save this block` keeps the blocks you pick under a name, to use again for other values. `Your blocks` lists them, and `Show as` offers them. The script writes `block meter(x) = {x bar 10}`.
 - No release has had the older word, so the reader does not take it.
 
-You approved a mockup of the editor for your vitals text that day, and asked for a label that is right for several blocks. Both were built that day on feat/prompt-window.
+You approved a mockup of the editor for your vitals text that day, and asked for a label that is right for several blocks. Both were built that day on feat/prompt-window, and passed your look on December 25.
 
 - `Edit…` in Settings and `Edit vitals…` on the vitals menu open `Edit your vitals text`, in a window of its own. The menu has the item with every style, as you asked on December 25, and the item that opens Settings is `Vitals settings…`, there and in the `⋯` menu of both editors. It has the blocks, the script and the color wheel of the prompt editor. Both windows can be open at once, and a block you copy in one pastes in the other.
 - The preview is as wide as your panel, so a line ends there where it ends in the panel. It follows the panel as you change its width. With the panel off it shows the one row of the status line.
