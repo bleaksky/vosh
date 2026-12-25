@@ -2986,6 +2986,9 @@ You approved a mockup of the editor for your vitals text that day, and asked for
 - A design in the old codes, such as one from the forum, becomes script when you paste it, in the Script view and in the blocks. `Opened::pasted` decides, and a script or plain words paste as they are.
 - On December 25 you approved the list of files of the older editor to delete, and a mockup of the two changes that come before it. The step after setup offers the designs and opens the one you pick in the editor, with `Not now` in place of the buttons of the older card. A value the game does not send says so in the list, on its block and in its settings, with the command to type in the game.
 - Both were built that day, and then the older editor went away with its tests, its styles and the commands `prompt_edit` and `prompt_forms`. `prompt_describe` stays for the preview in Settings and says only what that preview reads. A click on your prompt in the game no longer picks a part of it. Your check waits.
+- In the dev window that day you found four faults, each fixed the same day. A click in the Script view did not move the cursor. A change to `Color by how full` waited for another setting before the panel took it. The style previews left out your own colors. The preview of your vitals text put the room for a hidden line above the text, and now centers the text in it.
+- You approved a mockup of the Script view for a value the game does not send, and it was built that day. The value has the yellow dot of its block, and with the cursor on it the line under the script gives the command to type in the game, with `Copy`.
+- You asked for STE100 in the prompts and tooltips of both editors. The words of the list, the messages and the notes were read one by one and written again where they needed it, with one verb for one thing, such as shows in place of draws and writes. A script measured the word list, and no text in it is cut off.
 
 ## Part 5. Decisions for you
 
