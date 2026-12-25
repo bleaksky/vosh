@@ -65,10 +65,10 @@ export function sayWhen(c: ScriptTest): string {
   return /^(in|out of) a fight/.test(said) ? said : `when ${said}`;
 }
 
-/** The label of a value's block: your part, the value, or the sum. */
+/** The label of a value's block: your block, the value, or the sum. */
 export function nameOf(val: ScriptValue): string {
-  const part = val.fns.find((f) => f.n === 'part');
-  if (part) return part.name;
+  const own = val.fns.find((f) => f.n === 'block');
+  if (own) return own.name;
   if (val.e.k !== 'name') return sayExpr(val.e);
   const info = valueInfo(val.e.n);
   return info?.ask ? `${info.label} ${askedName(val.e.n)}` : label(val.e.n);

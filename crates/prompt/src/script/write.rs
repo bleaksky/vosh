@@ -2,6 +2,7 @@
 
 use std::fmt::Write as _;
 
+use super::read::names_something;
 use super::{words, Cmp, Def, Expr, Fun, Ink, Look, Op, Paint, Script, Test, Unit, Val};
 
 /// A line longer than this wraps with a `\` before the first piece that
@@ -14,7 +15,7 @@ pub fn write(script: &Script) -> String {
     let mut out = String::new();
     for def in &script.defs {
         match def {
-            Def::Part {
+            Def::Block {
                 name,
                 inputs,
                 units,
@@ -26,7 +27,7 @@ pub fn write(script: &Script) -> String {
                 };
                 let mut body = flat(units);
                 keep_line(&mut body);
-                let _ = writeln!(out, "part {name}{inputs} = {body}");
+                let _ = writeln!(out, "block {name}{inputs} = {body}");
             }
             Def::Rule { name, test } => {
                 let _ = writeln!(out, "rule {name} = {}", write_test(test, false));
@@ -60,9 +61,9 @@ pub fn write(script: &Script) -> String {
     if named && !first.is_empty() && first.trim().is_empty() {
         let _ = write!(out, "{{\"{first}\"}}");
         out.push_str(&body[first.len()..]);
-    } else if (body.starts_with("part ") || body.starts_with("rule ")) && !body.starts_with('{') {
-        let _ = write!(out, "{{\"{}\"}}", &body[..4]);
-        out.push_str(&body[4..]);
+    } else if let Some(word) = names_something(&body) {
+        let _ = write!(out, "{{\"{word}\"}}");
+        out.push_str(&body[word.len()..]);
     } else {
         out.push_str(&body);
     }
@@ -247,7 +248,7 @@ fn write_fun(words: &mut Vec<String>, f: &Fun) {
         Fun::Trunc { v } => words.push(format!("trunc {v}")),
         Fun::Pad { v } => words.push(format!("pad {v}")),
         Fun::Or { s } => words.push(format!("or {}", quoted(s))),
-        Fun::Part { name, args } => {
+        Fun::Block { name, args } => {
             words.push(name.clone());
             words.extend(args.iter().map(write_expr));
         }

@@ -3,7 +3,7 @@
 //!
 //! Each unit sets its whole look and leaves nothing to the next one. A
 //! span's piece is the unit's place in the script, counted from the first
-//! with the units inside each `if` counted too. What a part of yours draws
+//! with the units inside each `if` counted too. What a block of yours draws
 //! belongs to the unit that uses it.
 
 use super::{
@@ -64,7 +64,7 @@ fn draw(
 #[derive(Clone, Copy)]
 struct At {
     node: usize,
-    /// The units here have places of their own. Those of a part do not.
+    /// The units here have places of their own. Those inside a block of yours do not.
     counts: bool,
     depth: usize,
 }
@@ -283,17 +283,17 @@ impl Pen<'_> {
         self.mark_paint(&paint, scope);
 
         let script = self.eval.script;
-        let part = val.fns.iter().find_map(|f| match f {
-            Fun::Part { name, args } => Some((name.as_str(), args.as_slice())),
+        let own = val.fns.iter().find_map(|f| match f {
+            Fun::Block { name, args } => Some((name.as_str(), args.as_slice())),
             _ => None,
         });
         let itself = match &e {
-            Expr::Name { n, .. } if part.is_none() => Some((n.as_str(), &[][..])),
+            Expr::Name { n, .. } if own.is_none() => Some((n.as_str(), &[][..])),
             _ => None,
         };
-        if let Some(((inputs, units), args)) = part
+        if let Some(((inputs, units), args)) = own
             .or(itself)
-            .and_then(|(name, args)| Some((script.part(name)?, args)))
+            .and_then(|(name, args)| Some((script.block(name)?, args)))
         {
             if at.depth < MAX_DEPTH {
                 let with = std::iter::once(e.clone())

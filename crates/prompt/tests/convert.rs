@@ -39,7 +39,7 @@ const ODD: &[&str] = &[
     "100% of %{hp:nonsense} %{ %} {braces} \"quotes\" \\ %{gmcp:Char.Vitals.hp}",
     "line one %hp\nline two%nl%nl%{right}%mana",
     "%{if:hp}%{right}%{bg:red} x%{end}\n",
-    "part x = y\nrule z\n",
+    "block x = y\nrule z\n",
     "%{aff:sanctuary} %{aff:armor} %{if:aff:bless}blessed%{end}",
     "%{end}%hp%{if:mana}%mana",
 ];

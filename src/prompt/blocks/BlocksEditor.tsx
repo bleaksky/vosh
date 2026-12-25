@@ -167,7 +167,7 @@ export function BlocksEditor({
     focus();
   };
 
-  // Escape stops naming a part, then lets the block go. The search for a
+  // Escape stops naming a block, then lets the block go. The search for a
   // value has its own.
   const inFind = () => find.current;
   useEscape(

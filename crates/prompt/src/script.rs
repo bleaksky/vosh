@@ -13,8 +13,8 @@
 //! {target or "nobody"}     text for when there is no value
 //! {if hp% < 30}…{else if fight}…{else}…{end}
 //!                          tests, with and, or, xor, not, is, has
-//! part vital(v, mark) = {mark orange} {v bar 10}
-//! {hp vital "H"}           your own function and its use
+//! block vital(v, mark) = {mark orange} {v bar 10}
+//! {hp vital "H"}           your own block and its use
 //! rule hurt = hp% < 30 or tank_hp < 25
 //! {right}                  what follows goes to the right edge
 //! {# a note}               draws nothing
@@ -62,7 +62,7 @@ pub(crate) use write::{write_head, write_val};
 /// A prompt as its script says it.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Script {
-    /// Your parts and rules, in the order you wrote them. Each reads only
+    /// Your blocks and rules, in the order you wrote them. Each reads only
     /// the ones before it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub defs: Vec<Def>,
@@ -74,9 +74,9 @@ pub struct Script {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "d", rename_all = "lowercase")]
 pub enum Def {
-    /// `part name(inputs) = …`, a function of your own. The value it is
-    /// used on fills the first input.
-    Part {
+    /// `block name(inputs) = …`, a block you saved to use again. The value
+    /// it is used on fills the first input.
+    Block {
         name: String,
         #[serde(default)]
         inputs: Vec<String>,
@@ -153,7 +153,7 @@ pub enum Expr {
     Num {
         v: f64,
     },
-    /// A value, an input, a part with no inputs or a rule. `pct` is its
+    /// A value, an input, a block of yours with no inputs or a rule. `pct` is its
     /// percent, `hp%`.
     Name {
         n: String,
@@ -318,8 +318,8 @@ pub enum Fun {
     Or {
         s: String,
     },
-    /// A part of yours, with what fills its inputs after the first.
-    Part {
+    /// A block of yours, with what fills its inputs after the first.
+    Block {
         name: String,
         #[serde(default)]
         args: Vec<Expr>,
@@ -558,15 +558,16 @@ pub(crate) fn field_of(name: &str) -> Option<FieldRef> {
     crate::design::parse_field(&segs).map(|(field, _)| field)
 }
 
-/// How deep parts and rules can sit in each other, and how much one prompt
+/// How deep blocks and rules can sit in each other, and how much one prompt
 /// can draw, so a script never holds the terminal up.
 pub(crate) const MAX_DEPTH: usize = 32;
 pub(crate) const MAX_STEPS: usize = 20_000;
 
 impl Script {
-    pub(crate) fn part(&self, name: &str) -> Option<(&[String], &[Unit])> {
+    /// The inputs and the units of the block of yours by this name.
+    pub(crate) fn block(&self, name: &str) -> Option<(&[String], &[Unit])> {
         self.defs.iter().find_map(|def| match def {
-            Def::Part {
+            Def::Block {
                 name: n,
                 inputs,
                 units,
@@ -587,7 +588,7 @@ impl Script {
         self.units.iter().all(|u| matches!(u, Unit::Note { .. }))
     }
 
-    /// Every field the prompt reads, through the parts and rules it uses.
+    /// Every field the prompt reads, through the blocks and rules it uses.
     pub(crate) fn reads(&self) -> BTreeSet<FieldRef> {
         let mut walk = Reads {
             script: self,
@@ -622,24 +623,24 @@ impl Script {
                     .max()
                     .unwrap_or(0),
                 Unit::Val(val) if depth < MAX_DEPTH => self
-                    .part_of(val)
-                    .and_then(|name| self.part(name))
+                    .block_of(val)
+                    .and_then(|name| self.block(name))
                     .map_or(0, |(_, units)| self.most(units, depth + 1, is)),
                 unit => usize::from(is(unit)),
             })
             .fold(0, usize::saturating_add)
     }
 
-    /// The part a value draws through: one after it, or itself.
-    pub(crate) fn part_of<'a>(&self, val: &'a Val) -> Option<&'a str> {
+    /// The block of yours a value draws through: one after it, or itself.
+    pub(crate) fn block_of<'a>(&self, val: &'a Val) -> Option<&'a str> {
         val.fns
             .iter()
             .find_map(|f| match f {
-                Fun::Part { name, .. } => Some(name.as_str()),
+                Fun::Block { name, .. } => Some(name.as_str()),
                 _ => None,
             })
             .or_else(|| match &val.e {
-                Expr::Name { n, .. } => self.part(n).map(|_| n.as_str()),
+                Expr::Name { n, .. } => self.block(n).map(|_| n.as_str()),
                 _ => None,
             })
     }
@@ -697,7 +698,7 @@ impl<'a> Reads<'a> {
                     }
                 }
                 Fun::Numbers { ink } => self.ink(ink, inputs),
-                Fun::Part { name, args } => {
+                Fun::Block { name, args } => {
                     for arg in args {
                         self.expr(arg, inputs);
                     }
@@ -708,10 +709,10 @@ impl<'a> Reads<'a> {
         }
     }
 
-    /// Follow a part or a rule once.
+    /// Follow a block or a rule once.
     fn name(&mut self, name: &'a str) -> bool {
         let script = self.script;
-        if let Some((inputs, units)) = script.part(name) {
+        if let Some((inputs, units)) = script.block(name) {
             if self.seen.insert(name) {
                 self.units(units, inputs);
             }

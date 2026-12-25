@@ -195,7 +195,7 @@ pub fn draw(request: &BlocksRequest, live: &dyn Values, now: NaiveDateTime) -> B
 }
 
 struct Brush<'a> {
-    /// The parts and rules, with the unit being drawn.
+    /// Your blocks and rules, with the unit being drawn.
     script: Script,
     /// The moment the editor shows, then the ones a value with nothing to
     /// show falls back on.

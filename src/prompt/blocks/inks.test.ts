@@ -48,9 +48,9 @@ describe('the hex of a color', () => {
 });
 
 describe('the colors in your prompt', () => {
-  it('are the hex ones, the most used first, from groups and parts too', () => {
+  it('are the hex ones, the most used first, from groups and saved blocks too', () => {
     const script: Script = {
-      defs: [{ d: 'part', name: 'tag', inputs: ['x'], l: [words({ fg: '#222222' })] }],
+      defs: [{ d: 'block', name: 'tag', inputs: ['x'], l: [words({ fg: '#222222' })] }],
       l: [
         words({ fg: '#111111', bg: 'red' }),
         {

@@ -241,17 +241,17 @@ fn math_takes_both_sides_or_shows_nothing() {
 }
 
 #[test]
-fn a_part_of_yours_draws_with_what_you_give_it() {
-    let source = "part tag(x, word) = {if x}[{x} {word}] {end}\n\
-                  part vital(v) = {v} {v bar 5}\n\
+fn a_block_of_yours_draws_with_what_you_give_it() {
+    let source = "block tag(x, word) = {if x}[{x} {word}] {end}\n\
+                  block vital(v) = {v} {v bar 5}\n\
                   {gold tag \"gold\"}{target tag \"T\"}{hp vital}|{hp% vital}";
     assert_eq!(plain(source, &calm()), "[12345 gold] 850 █████|94% █████");
     round_trip(source);
 }
 
 #[test]
-fn a_part_takes_the_look_it_is_used_with() {
-    let source = "part tag(x) = [{x bold}{\"!\" blue}]\n{gold tag red}";
+fn a_block_takes_the_look_it_is_used_with() {
+    let source = "block tag(x) = [{x bold}{\"!\" blue}]\n{gold tag red}";
     assert_eq!(
         ansi(source, &calm()),
         "\x1b[31m[\x1b[1m12345\x1b[22;34m!\x1b[31m]\x1b[0m"
@@ -270,10 +270,10 @@ fn a_rule_of_yours_stands_for_its_test() {
 }
 
 #[test]
-fn a_part_sees_only_the_names_above_it() {
-    let p = problem("part a = {b}\npart b = x\n{a}");
-    assert_eq!((p.at, p.len), (10, 1), "{p:?}");
-    let p = problem("part a(x) = {x a}\n{hp a}");
+fn a_block_sees_only_the_names_above_it() {
+    let p = problem("block a = {b}\nblock b = x\n{a}");
+    assert_eq!((p.at, p.len), (11, 1), "{p:?}");
+    let p = problem("block a(x) = {x a}\n{hp a}");
     assert!(p.msg.contains("know the word a"), "{p:?}");
 }
 
@@ -343,7 +343,7 @@ fn a_right_edge_and_a_line_break_have_words() {
     let script = ok("a{right}b\nc");
     assert!(script.pushes_right());
     assert_eq!(script.breaks(), 1);
-    let script = ok("part two = a{new-line}b\n{if hp}{two}{two}{else}{two}{end}");
+    let script = ok("block two = a{new-line}b\n{if hp}{two}{two}{else}{two}{end}");
     assert_eq!(script.breaks(), 2);
     assert_eq!(plain("a{if hp}{new-line}b{end}", &calm()), "a\nb");
     round_trip("a{if hp}{new-line}b{end}c");
@@ -379,9 +379,9 @@ fn a_problem_says_where_it_is_and_what_to_do() {
         ("{}", "Name a value", 0, 2),
         ("{aff}", "as in aff:armor", 1, 3),
         ("{hp-5}", "space on each side of the minus", 1, 4),
-        ("part hp = x\n", "already in use", 5, 2),
-        ("part red = x\n", "already in use", 5, 3),
-        ("part a(if) = x\n", "input can't be named if", 5, 1),
+        ("block hp = x\n", "already in use", 6, 2),
+        ("block red = x\n", "already in use", 6, 3),
+        ("block a(if) = x\n", "input can't be named if", 6, 1),
         // The page counts a character outside the first plane as two.
         ("\u{1f409} {nope}", "no value named nope", 4, 4),
     ] {
@@ -403,14 +403,14 @@ fn what_it_writes_reads_back_the_same() {
         "ends with \\{\"\"}\nnext",
         "{\"quote \\\" and \\\\ in\" red}",
         "{\"\" red}",
-        "part x = y",
-        "{\"part\"} x = y",
+        "block x = y",
+        "{\"block\"} x = y",
         "rule a = hp\n\n{new-line}x",
         "rule a = hp\n\n{new-line}{if a}x{new-line}{end}y",
         "rule a = hp\n\n{new-line}\ny",
         "rule a = hp\n\n{\"  \"}",
-        "part a = x\n\n{\" \"}\n{a}",
-        "rule a = hp\n{# about b}\npart b = x{\"\\\\\"}\n{# mine}\n{b}",
+        "block a = x\n\n{\" \"}\n{a}",
+        "rule a = hp\n{# about b}\nblock b = x{\"\\\\\"}\n{# mine}\n{b}",
         "{# one}\n{# two}\nx",
         "x {# in a line} y",
         "{# only}{\"\"}\nx",
@@ -437,7 +437,7 @@ fn a_long_line_wraps_and_reads_back() {
 
 #[test]
 fn a_script_as_json_reads_back_the_same() {
-    let source = "rule low = hp% < 30\npart v(x) = {x bar 10 slats}\n{# hi}\n\
+    let source = "rule low = hp% < 30\nblock v(x) = {x bar 10 slats}\n{# hi}\n\
                   {if low}{hp v red underline curly #112233}{else}{\"ok\" dim}{end}{right}\n{time}";
     let script = ok(source);
     let json = serde_json::to_string(&script).expect("json");
@@ -454,9 +454,9 @@ fn a_script_never_goes_deeper_than_the_stack_holds() {
     problem(&format!("{{if {}hp}}x{{end}}", "not ".repeat(5000)));
     problem(&format!("{{{}hp}}", "hp + ".repeat(5000)));
     // Parts that double each other stop at a bound.
-    let mut source = String::from("part a0 = xxxxxxxx{hp}\n");
+    let mut source = String::from("block a0 = xxxxxxxx{hp}\n");
     for i in 1..31 {
-        source.extend([format!("part a{i} = {{a{0}}}{{a{0}}}\n", i - 1)]);
+        source.extend([format!("block a{i} = {{a{0}}}{{a{0}}}\n", i - 1)]);
     }
     source.push_str("{a30}");
     assert!(plain(&source, &calm()).len() < 1_000_000);
@@ -469,14 +469,14 @@ fn each_row_says_whether_it_reads_what_you_ask_for() {
         let fight = |field: &FieldRef| matches!(field.name.as_str(), "fight" | "opponent");
         render_script_reading(&ok(source), values, options, &fight).1
     };
-    let source = "part foe = {opponent}\n{if fight}\n  {foe}\n{end}\n{hp}\n{if fight or hp}x{end}";
+    let source = "block foe = {opponent}\n{if fight}\n  {foe}\n{end}\n{hp}\n{if fight or hp}x{end}";
     assert_eq!(rows(source, &fight()), [true, false, true]);
     assert_eq!(rows(source, &calm()), [false, true]);
 }
 
 #[test]
 fn a_piece_on_screen_names_the_unit_that_drew_it() {
-    let source = "part two(x) = {x}{x}\na{if fight}b{hp}{else}{hp two}c{end}{mana}";
+    let source = "block two(x) = {x}{x}\na{if fight}b{hp}{else}{hp two}c{end}{mana}";
     let spans = |values: &Given| -> Vec<usize> {
         render_script(&ok(source), values, RenderOptions::default())
             .spans
@@ -491,7 +491,7 @@ fn a_piece_on_screen_names_the_unit_that_drew_it() {
 
 #[test]
 fn it_names_every_field_it_reads() {
-    let source = "rule low = hp% < 30 and tank_hp\npart v(x) = {x} {mana by-fullness move}\n\
+    let source = "rule low = hp% < 30 and tank_hp\nblock v(x) = {x} {mana by-fullness move}\n\
                   {if low}{gold v}{end}{aff:armor or \"none\"}";
     let reads: Vec<String> = ok(source).reads().iter().map(FieldRef::to_string).collect();
     assert_eq!(
@@ -530,7 +530,7 @@ fn any_text_reads_or_gives_a_problem() {
         " on ",
         " by-fullness",
         " or \"x\"",
-        "part p(x) = ",
+        "block p(x) = ",
         "rule r = ",
         "{x p}",
         "{r}",

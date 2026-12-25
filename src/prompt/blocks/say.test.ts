@@ -48,12 +48,12 @@ describe('a test as the script writes it', () => {
 });
 
 describe('the name of a block', () => {
-  it('is your part, the value, what it asks for, or the sum', () => {
+  it('is your block, the value, what it asks for, or the sum', () => {
     const val = (e: ScriptExpr): ScriptValue => ({ t: 'val', e, fns: [], st: {} });
     expect(nameOf(val(name('opponent_hp')))).toBe('Opponent health');
     expect(nameOf(val(name('aff:haste')))).toBe('Affect haste');
     expect(nameOf(val(name('coins')))).toBe('coins');
-    expect(nameOf({ ...val(name('hp')), fns: [{ n: 'part', name: 'vital', args: [] }] })).toBe(
+    expect(nameOf({ ...val(name('hp')), fns: [{ n: 'block', name: 'vital', args: [] }] })).toBe(
       'vital',
     );
     expect(nameOf(val({ k: 'math', o: '-', a: name('maxhp'), b: name('hp') }))).toBe(

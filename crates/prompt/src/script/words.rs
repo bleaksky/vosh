@@ -5,10 +5,10 @@ use crate::design::UnderlineStyle;
 
 use super::{Fun, Ink, Look};
 
-/// The words that are part of the language itself, which no part, rule or
+/// The words that are part of the language itself, which no block, rule or
 /// input can take.
 pub(super) const KEYWORDS: [&str; 14] = [
-    "if", "else", "end", "right", "new-line", "part", "rule", "and", "or", "xor", "not", "is",
+    "if", "else", "end", "right", "new-line", "block", "rule", "and", "or", "xor", "not", "is",
     "has", "on",
 ];
 

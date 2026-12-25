@@ -2966,6 +2966,11 @@ In that look you asked for a better preview and for a color wheel, since you cou
 - In a narrow window the columns scroll under your prompt, so you see it as you change it.
 - In the dev window you saw the settings jump as you moved the wheel. Each new color took the pictures off the `Show as` buttons until Vosh drew them again. Each button now keeps its picture until the next one comes, through `Undo` too, and the preview follows a fast drag.
 
+You asked that day what a part is, since the label did not say. A block you save is now a block everywhere, and the word part is gone from the editor and the script.
+
+- `Save this block` keeps the blocks you pick under a name, to use again for other values. `Your blocks` lists them, and `Show as` offers them. The script writes `block meter(x) = {x bar 10}`.
+- No release has had the older word, so the reader does not take it.
+
 - Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 
 ## Part 5. Decisions for you

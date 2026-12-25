@@ -48,7 +48,7 @@ export type ScriptFun =
   | { n: 'numbers'; ink: string }
   | { n: 'trunc' | 'pad'; v: number }
   | { n: 'or'; s: string }
-  | { n: 'part'; name: string; args: ScriptExpr[] }
+  | { n: 'block'; name: string; args: ScriptExpr[] }
   | {
       n:
         | 'of-max'
@@ -110,9 +110,9 @@ export type ScriptUnit =
   | { t: 'right'; st: ScriptPaint }
   | { t: 'note'; s: string; own?: boolean };
 
-/** A name above the prompt: a part of your own, a rule, or a note. */
+/** A name above the prompt: a block of your own, a rule, or a note. */
 export type ScriptDef =
-  | { d: 'part'; name: string; inputs: string[]; l: ScriptUnit[] }
+  | { d: 'block'; name: string; inputs: string[]; l: ScriptUnit[] }
   | { d: 'rule'; name: string; c: ScriptTest }
   | { d: 'note'; s: string };
 

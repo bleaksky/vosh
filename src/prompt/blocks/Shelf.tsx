@@ -14,7 +14,7 @@ import { cx } from '../../ui';
 import type { BandEnv } from '../../terminal/bandCells';
 import { Drawn } from './Drawn';
 import { useUnitsDrawn, type UnitsFrom } from './drawing';
-import { partsOf, sampleUnit, valueUnit, type Piece } from './edits';
+import { ownBlocks, sampleUnit, valueUnit, type Piece } from './edits';
 import { firstName, grouped, valueList, type ValueInfo } from './values';
 
 // The values on the left, each with what it draws now. A click adds one
@@ -43,18 +43,18 @@ export function Shelf({ script, state, from, env, find, onAdd, onDown, onLeave }
   const [on, setOn] = useState(0);
   const list = useRef<HTMLDivElement | null>(null);
   const values = useMemo(() => valueList(state), [state]);
-  const own = partsOf(script).filter((part) => part.inputs.length === 0);
-  const units = [...values.map(sampleUnit), ...own.map((part) => valueUnit(part.name))];
+  const own = ownBlocks(script).filter(({ inputs }) => inputs.length === 0);
+  const units = [...values.map(sampleUnit), ...own.map(({ name }) => valueUnit(name))];
   const drawn = useUnitsDrawn(units, from);
 
   const query = typed.toLowerCase().trim();
   const hits = (info: ValueInfo) =>
     `${info.label} ${info.name} ${info.group}`.toLowerCase().includes(query);
-  const parts = own.filter((part) => part.name.includes(query));
+  const mine = own.filter(({ name }) => name.includes(query));
   const groups = grouped(values.filter(hits));
   const layout = LAYOUT.filter(({ label }) => label.toLowerCase().includes(query));
   const pieces: Piece[] = [
-    ...parts.map((part) => ({ value: part.name })),
+    ...mine.map(({ name }) => ({ value: name })),
     ...groups.flatMap(([, members]) => members.map((info) => ({ value: firstName(info) }))),
     ...layout.map(({ piece }) => piece),
   ];
@@ -122,13 +122,9 @@ export function Shelf({ script, state, from, env, find, onAdd, onDown, onLeave }
         }}
       />
       <div ref={list} className="pb-values">
-        {parts.length > 0 && <h4>Your parts</h4>}
-        {parts.map((part) =>
-          row(
-            part.name,
-            { value: part.name },
-            <Drawn ansi={drawn(valueUnit(part.name)).ansi} env={env} />,
-          ),
+        {mine.length > 0 && <h4>Your blocks</h4>}
+        {mine.map(({ name }) =>
+          row(name, { value: name }, <Drawn ansi={drawn(valueUnit(name)).ansi} env={env} />),
         )}
         {groups.map(([group, members]) => (
           <div key={group}>

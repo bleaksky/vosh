@@ -9,10 +9,10 @@ import {
   newGroup,
   newTest,
   ownerOf,
-  partName,
+  blockName,
   paste,
   pickedScript,
-  saveAsPart,
+  saveAsBlock,
   setAround,
   setElse,
   setInk,
@@ -22,13 +22,13 @@ import {
   setWidth,
   setLook,
   setWords,
-  splitPart,
-  throughPart,
+  splitBlock,
+  throughBlock,
   toggleFlag,
   toggleGameColor,
   toggleUnderline,
   withForm,
-  partsOf,
+  ownBlocks,
   valueUnit,
 } from './edits';
 import { one, picked, text, Work, type Tree } from './tree';
@@ -203,36 +203,36 @@ describe('the text before and after a value', () => {
   });
 });
 
-describe('parts of your own', () => {
+describe('blocks of your own', () => {
   const tagged = () => setAround(setAround(at([val('tank')]), 'before', '['), 'after', ']');
 
-  it('keeps a value and its text as a part that works on others', () => {
-    const tree = saveAsPart(tagged(), 'tag');
+  it('keeps a value and its text as a block that works on others', () => {
+    const tree = saveAsBlock(tagged(), 'tag');
     expect(tree.script.l).toEqual([
-      { ...val('tank'), fns: [{ n: 'part', name: 'tag', args: [] }] },
+      { ...val('tank'), fns: [{ n: 'block', name: 'tag', args: [] }] },
     ]);
-    const [part] = partsOf(tree.script);
-    expect(part.inputs).toEqual(['x']);
-    expect(part.l[0]).toMatchObject({ arms: [{ c: hasValue('x'), l: [{}, val('x'), {}] }] });
+    const [own] = ownBlocks(tree.script);
+    expect(own.inputs).toEqual(['x']);
+    expect(own.l[0]).toMatchObject({ arms: [{ c: hasValue('x'), l: [{}, val('x'), {}] }] });
     // On another value, and in blocks again.
-    const other = { ...tree, script: { ...tree.script, l: [throughPart(val('hp'), part)] } };
-    expect(splitPart(other).script.l[0]).toMatchObject({
+    const other = { ...tree, script: { ...tree.script, l: [throughBlock(val('hp'), own)] } };
+    expect(splitBlock(other).script.l[0]).toMatchObject({
       arms: [{ c: hasValue('hp'), l: [{ s: '[' }, val('hp'), { s: ']' }] }],
     });
-    expect(splitPart(tree).script.l).toEqual(tagged().script.l);
+    expect(splitBlock(tree).script.l).toEqual(tagged().script.l);
   });
 
   it('keeps blocks with two values as they are', () => {
-    const tree = saveAsPart(at([val('hp'), text('/'), val('maxhp')], 0, 3), 'health');
+    const tree = saveAsBlock(at([val('hp'), text('/'), val('maxhp')], 0, 3), 'health');
     expect(tree.script.l).toEqual([val('health')]);
-    expect(partsOf(tree.script)[0]).toMatchObject({ inputs: [], l: [{}, {}, {}] });
-    expect(splitPart(tree).script.l).toHaveLength(3);
+    expect(ownBlocks(tree.script)[0]).toMatchObject({ inputs: [], l: [{}, {}, {}] });
+    expect(splitBlock(tree).script.l).toHaveLength(3);
   });
 
-  it('turns the words a part was given into text', () => {
+  it('turns the words a block was given into text', () => {
     const vital: Script['defs'] = [
       {
-        d: 'part',
+        d: 'block',
         name: 'vital',
         inputs: ['v', 'mark'],
         l: [{ ...val('mark'), st: { fg: 'orange' } }, val('v')],
@@ -240,26 +240,26 @@ describe('parts of your own', () => {
     ];
     const call: ScriptValue = {
       ...val('hp'),
-      fns: [{ n: 'part', name: 'vital', args: [{ k: 'str', s: 'H' }] }],
+      fns: [{ n: 'block', name: 'vital', args: [{ k: 'str', s: 'H' }] }],
     };
-    expect(splitPart(at([call], 0, 1, vital)).script.l).toEqual([
+    expect(splitBlock(at([call], 0, 1, vital)).script.l).toEqual([
       text('H', { fg: 'orange' }),
       val('hp'),
     ]);
   });
 
   it('makes a name a script can use, and one that is free', () => {
-    expect(partName('  My Tag! ')).toBe('my-tag-');
-    expect(partName('2nd')).toBe('nd');
-    const script = saveAsPart(tagged(), 'tag').script;
+    expect(blockName('  My Tag! ')).toBe('my-tag-');
+    expect(blockName('2nd')).toBe('nd');
+    const script = saveAsBlock(tagged(), 'tag').script;
     expect(freeName(script, 'tag')).toBe('tag2');
     expect(freeName(script, 'bar-of-hp')).toBe('bar-of-hp');
   });
 });
 
 describe('copy and paste', () => {
-  it('takes the parts the blocks use, and pastes them once', () => {
-    const tree = saveAsPart(setAround(at([val('tank')]), 'before', '['), 'tag');
+  it('takes the saved blocks a selection uses, and pastes them once', () => {
+    const tree = saveAsBlock(setAround(at([val('tank')]), 'before', '['), 'tag');
     const copy = pickedScript(tree);
     expect(copy.defs).toHaveLength(1);
     const twice = paste({ ...tree, car: { path: [], i: 1 } }, copy);
@@ -267,12 +267,12 @@ describe('copy and paste', () => {
     expect(twice.script.l).toHaveLength(2);
   });
 
-  it('gives a part of theirs with a name of yours a new name', () => {
-    const tree = saveAsPart(setAround(at([val('tank')]), 'before', '['), 'tag');
-    const theirs = saveAsPart(setAround(at([val('hp')]), 'before', '<'), 'tag').script;
+  it('gives a block of theirs with a name of yours a new name', () => {
+    const tree = saveAsBlock(setAround(at([val('tank')]), 'before', '['), 'tag');
+    const theirs = saveAsBlock(setAround(at([val('hp')]), 'before', '<'), 'tag').script;
     const next = paste({ ...tree, sel: null }, theirs);
-    expect(partsOf(next.script).map((part) => part.name)).toEqual(['tag', 'tag2']);
-    expect(next.script.l[1]).toMatchObject({ fns: [{ n: 'part', name: 'tag2' }] });
+    expect(ownBlocks(next.script).map(({ name }) => name)).toEqual(['tag', 'tag2']);
+    expect(next.script.l[1]).toMatchObject({ fns: [{ n: 'block', name: 'tag2' }] });
   });
 
   it('puts what you paste in the place of the selection', () => {

@@ -298,7 +298,7 @@ function Says({
     );
   }
   const def = blocks.tree?.script.defs?.find((d) => 'name' in d && d.name === at.word);
-  if (def?.d === 'part') return said('is a part of yours');
+  if (def?.d === 'block') return said('is one of your blocks');
   if (def?.d === 'rule') return said(`is true ${sayWhen(def.c)}`);
   return HINT;
 }

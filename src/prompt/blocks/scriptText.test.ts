@@ -11,9 +11,9 @@ import {
 } from './scriptText';
 import { valueList } from './values';
 
-const NONE: Names = { parts: new Map(), rules: new Set() };
+const NONE: Names = { blocks: new Map(), rules: new Set() };
 const MINE: Names = {
-  parts: new Map([
+  blocks: new Map([
     ['vital', 1],
     ['badge', 0],
   ]),
@@ -54,11 +54,11 @@ describe('the colors of the script', () => {
     );
   });
 
-  it('know your parts and rules, above the prompt and in it', () => {
+  it('know your blocks and rules, above the prompt and in it', () => {
     const source =
-      'part vital(v) = {v bar 5}\n{# mine}\n\nrule hurt = hp% < 30 \\\n  or fight\n{hp vital}{if hurt}!{end}\nrule no = hp';
+      'block vital(v) = {v bar 5}\n{# mine}\n\nrule hurt = hp% < 30 \\\n  or fight\n{hp vital}{if hurt}!{end}\nrule no = hp';
     expect(tones(source, MINE)).toEqual([
-      'key:part own:vital name:v fun:bar number:5',
+      'key:block own:vital name:v fun:bar number:5',
       'note:# mine',
       '',
       'key:rule own:hurt name:hp% number:30',
@@ -112,7 +112,7 @@ describe('what does not read', () => {
 });
 
 describe('the words that finish what you type', () => {
-  it('start with the language, your parts and the values', () => {
+  it('start with the language, your blocks and the values', () => {
     expect(words('{|', MINE).slice(0, 6)).toEqual(['if', 'else', 'end', 'right', 'badge', 'hp']);
     expect(words('{man|')).toContain('mana');
     // A label finds its value too.
@@ -148,11 +148,11 @@ describe('the words that finish what you type', () => {
 });
 
 describe('the names of a script', () => {
-  it('are its parts and its rules', () => {
+  it('are its blocks and its rules', () => {
     const script: Script = {
       defs: [
-        { d: 'part', name: 'vital', inputs: ['v'], l: [] },
-        { d: 'part', name: 'badge', inputs: [], l: [] },
+        { d: 'block', name: 'vital', inputs: ['v'], l: [] },
+        { d: 'block', name: 'badge', inputs: [], l: [] },
         { d: 'note', s: 'x' },
         { d: 'rule', name: 'hurt', c: { k: 'has', e: { k: 'name', n: 'hp' } } },
       ],

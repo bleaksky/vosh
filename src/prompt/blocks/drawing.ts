@@ -74,7 +74,7 @@ export function unitDrawn(drawn: UnitsDrawn, unit: ScriptUnit, i: number): Promp
 }
 
 /** Draw units that are not in the prompt, such as the ways a value can
- *  show, with the parts and rules of the script. Each stays until its
+ *  show, with the saved blocks and rules of the script. Each stays until its
  *  next drawing comes. */
 export function useUnitsDrawn(
   units: readonly ScriptUnit[],

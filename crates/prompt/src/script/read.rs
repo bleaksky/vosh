@@ -63,7 +63,7 @@ struct Scope<'a> {
 impl Scope<'_> {
     fn has(&self, name: &str) -> bool {
         self.inputs.iter().any(|input| input == name)
-            || self.script.part(name).is_some()
+            || self.script.block(name).is_some()
             || self.script.rule(name).is_some()
             || field_of(name)
                 .is_some_and(|field| values::entry_for(&field).is_some() || (self.known)(name))
@@ -76,7 +76,7 @@ impl Scope<'_> {
             .map(|e| e.name)
             .chain(self.inputs.iter().map(String::as_str))
             .chain(self.script.defs.iter().filter_map(|def| match def {
-                Def::Part { name, .. } | Def::Rule { name, .. } => Some(name.as_str()),
+                Def::Block { name, .. } | Def::Rule { name, .. } => Some(name.as_str()),
                 Def::Note { .. } => None,
             }))
     }
@@ -614,7 +614,7 @@ impl<'a> Reader<'a> {
         };
         self.i += 1;
         let of = match self.word() {
-            Some(word) if !words::reserved(word) && self.scope.script.part(word).is_none() => {
+            Some(word) if !words::reserved(word) && self.scope.script.block(word).is_none() => {
                 let word = word.to_string();
                 let at = self.here();
                 self.i += 1;
@@ -740,20 +740,20 @@ impl<'a> Reader<'a> {
                 Some(Tok::Str(s)) => Fun::Or { s },
                 _ => return oops("Put the words to draw in quotes after or.", at),
             },
-            _ => return self.part(word, at),
+            _ => return self.own_block(word, at),
         })
     }
 
-    /// A part of yours after a value, with a value for each input after
+    /// A block of yours after a value, with a value for each input after
     /// the first.
-    fn part(&mut self, word: String, at: Range<usize>) -> Read<Fun> {
+    fn own_block(&mut self, word: String, at: Range<usize>) -> Read<Fun> {
         let scope = self.scope;
-        let Some((inputs, _)) = scope.script.part(&word) else {
-            let parts = scope.script.defs.iter().filter_map(|def| match def {
-                Def::Part { name, .. } => Some(name.as_str()),
+        let Some((inputs, _)) = scope.script.block(&word) else {
+            let blocks = scope.script.defs.iter().filter_map(|def| match def {
+                Def::Block { name, .. } => Some(name.as_str()),
                 _ => None,
             });
-            let mut all: Vec<&str> = parts.collect();
+            let mut all: Vec<&str> = blocks.collect();
             for word in words::after_a_value() {
                 all.push(word);
             }
@@ -768,7 +768,7 @@ impl<'a> Reader<'a> {
             }
             args.push(self.atom()?);
         }
-        Ok(Fun::Part { name: word, args })
+        Ok(Fun::Block { name: word, args })
     }
 }
 
@@ -1065,9 +1065,9 @@ fn line_end(source: &str, at: usize) -> usize {
     }
 }
 
-/// `part name(inputs) = ` or `rule name = ` at the start of a line.
+/// `block name(inputs) = ` or `rule name = ` at the start of a line.
 struct Head<'a> {
-    part: bool,
+    block: bool,
     name: &'a str,
     name_at: Range<usize>,
     inputs: Vec<String>,
@@ -1075,13 +1075,19 @@ struct Head<'a> {
     then: usize,
 }
 
+/// The word a line that names something starts with.
+pub(super) fn names_something(line: &str) -> Option<&'static str> {
+    ["block", "rule"].into_iter().find(|word| {
+        line.strip_prefix(word)
+            .is_some_and(|rest| rest.starts_with(' '))
+    })
+}
+
 fn def_head(source: &str, at: usize, end: usize) -> Option<Head<'_>> {
     let line = &source[at..end];
-    let part = line.starts_with("part ");
-    if !part && !line.starts_with("rule ") {
-        return None;
-    }
-    let rest = line[5..].trim_start();
+    let word = names_something(line)?;
+    let block = word == "block";
+    let rest = line[word.len()..].trim_start();
     let name_at = at + (line.len() - rest.len());
     let len = rest.find(|c| !word_char(c)).unwrap_or(rest.len());
     let name = &rest[..len];
@@ -1090,7 +1096,7 @@ fn def_head(source: &str, at: usize, end: usize) -> Option<Head<'_>> {
     }
     let mut after = &rest[len..];
     let mut inputs = Vec::new();
-    if part {
+    if block {
         if let Some(open) = after.strip_prefix('(') {
             let close = open.find(')')?;
             inputs = open[..close]
@@ -1104,7 +1110,7 @@ fn def_head(source: &str, at: usize, end: usize) -> Option<Head<'_>> {
     let then = after.trim_start().strip_prefix('=')?;
     let then = then.strip_prefix(' ').unwrap_or(then);
     Some(Head {
-        part,
+        block,
         name,
         name_at: name_at..name_at + len,
         inputs,
@@ -1167,7 +1173,7 @@ fn define(
     let name = head.name.to_ascii_lowercase();
     if words::reserved(&name)
         || values::entry(&name).is_some()
-        || script.part(&name).is_some()
+        || script.block(&name).is_some()
         || script.rule(&name).is_some()
     {
         return oops(
@@ -1193,8 +1199,8 @@ fn define(
         inputs: &head.inputs,
         known,
     };
-    Ok(if head.part {
-        Def::Part {
+    Ok(if head.block {
+        Def::Block {
             name,
             inputs: head.inputs.clone(),
             units: body(source, head.then..end, &scope)?,

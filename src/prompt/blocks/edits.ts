@@ -1,5 +1,5 @@
 // What the settings of a block change: how a value shows, its look, when
-// it shows, the text before and after it, and parts of your own.
+// it shows, the text before and after it, and blocks of your own.
 
 import type {
   Script,
@@ -17,15 +17,15 @@ import type {
 import { arms, change, eachDrawn, text, Work, type Tree } from './tree';
 import { firstName, valueInfo, type ValueInfo } from './values';
 
-export type PartDef = Extract<ScriptDef, { d: 'part' }>;
+export type BlockDef = Extract<ScriptDef, { d: 'block' }>;
 export type RuleDef = Extract<ScriptDef, { d: 'rule' }>;
-export type PartCall = Extract<ScriptFun, { n: 'part' }>;
+export type BlockCall = Extract<ScriptFun, { n: 'block' }>;
 
 /** A function that draws a value a number of characters wide. */
 export type WideFun = Extract<ScriptFun, { n: 'bar' | 'spark' | 'inset' | 'classic' }>;
 
-export function partsOf(script: Script): PartDef[] {
-  return (script.defs ?? []).filter((def): def is PartDef => def.d === 'part');
+export function ownBlocks(script: Script): BlockDef[] {
+  return (script.defs ?? []).filter((def): def is BlockDef => def.d === 'block');
 }
 
 export function rulesOf(script: Script): RuleDef[] {
@@ -45,7 +45,7 @@ export function valueUnit(name: string): ScriptValue {
   return { t: 'val', e: named(name), fns: [], st: {} };
 }
 
-/** What the list can put in: a value, one of your parts, or a thing of
+/** What the list can put in: a value, one of your blocks, or a thing of
  *  the layout. */
 export type Piece = { value: string } | 'line' | 'right' | 'group';
 
@@ -150,13 +150,13 @@ export function formsOf(val: ScriptValue): Form[] {
   return forms;
 }
 
-/** The part of yours a value goes through. */
-export function partCall(val: ScriptValue): PartCall | undefined {
-  return val.fns.find((f): f is PartCall => f.n === 'part');
+/** The block of yours a value goes through. */
+export function blockCall(val: ScriptValue): BlockCall | undefined {
+  return val.fns.find((f): f is BlockCall => f.n === 'block');
 }
 
 export function formIsOn(val: ScriptValue, to: Form): boolean {
-  if (partCall(val) || (val.e.k === 'name' && !!val.e.pct) !== !!to.pct) return false;
+  if (blockCall(val) || (val.e.k === 'name' && !!val.e.pct) !== !!to.pct) return false;
   const shown = val.fns.filter((f) => !KEPT.includes(f.n)).map((f) => f.n);
   return shown.join() === to.fns.join();
 }
@@ -183,13 +183,13 @@ export function withForm(val: ScriptValue, to: Form): ScriptValue {
   };
 }
 
-/** The value through a part of yours, each other input its own name
+/** The value through a block of yours, each other input its own name
  *  until you say. */
-export function throughPart(val: ScriptValue, part: PartDef): ScriptValue {
-  const now = partCall(val);
-  if (now?.name === part.name) return val;
-  const args = part.inputs.slice(1).map((s): ScriptExpr => ({ k: 'str', s }));
-  return { ...val, e: withPct(val.e, false), fns: [{ n: 'part', name: part.name, args }] };
+export function throughBlock(val: ScriptValue, own: BlockDef): ScriptValue {
+  const now = blockCall(val);
+  if (now?.name === own.name) return val;
+  const args = own.inputs.slice(1).map((s): ScriptExpr => ({ k: 'str', s }));
+  return { ...val, e: withPct(val.e, false), fns: [{ n: 'block', name: own.name, args }] };
 }
 
 export function wideFun(val: ScriptValue): WideFun | undefined {
@@ -550,10 +550,10 @@ export function selectGroup(tree: Tree): Tree {
   return { ...tree, sel: { path: tree.sel.path.slice(0, -1), a: up[0], b: up[0] + 1 }, car: null };
 }
 
-// Parts of your own.
+// Blocks of your own.
 
-/** The name a part can take from what you typed. */
-export function partName(typed: string): string {
+/** The name a block can take from what you typed. */
+export function blockName(typed: string): string {
   return typed
     .trim()
     .toLowerCase()
@@ -561,9 +561,9 @@ export function partName(typed: string): string {
     .replace(/^[^a-z]+/, '');
 }
 
-/** A name no part or rule of the script has: `tag`, then `tag2`. */
+/** A name no block or rule of the script has: `tag`, then `tag2`. */
 export function freeName(script: Script, name: string): string {
-  const taken = new Set([...partsOf(script), ...rulesOf(script)].map((def) => def.name));
+  const taken = new Set([...ownBlocks(script), ...rulesOf(script)].map((def) => def.name));
   if (!taken.has(name)) return name;
   let n = 2;
   while (taken.has(`${name}${n}`)) n += 1;
@@ -589,10 +589,10 @@ function namesIn(units: readonly ScriptUnit[]): Set<string> {
   return names;
 }
 
-/** Keep the selection as a part of your own named `name`, and put the
- *  part in its place. With one value in it the part takes a value, so it
+/** Keep the selection as a block of your own named `name`, and put it in
+ *  the place of the selection. With one value in it the block takes a value, so it
  *  works on others too. */
-export function saveAsPart(tree: Tree, name: string): Tree {
+export function saveAsBlock(tree: Tree, name: string): Tree {
   return change(tree, (w) => {
     if (!w.sel) return;
     const owner = ownerOf(w);
@@ -608,18 +608,18 @@ export function saveAsPart(tree: Tree, name: string): Tree {
     const names = namesIn(body);
     const of =
       only?.t === 'val' && only.e.k === 'name' ? only.e.n : names.size === 1 ? [...names][0] : null;
-    const def: PartDef = of
+    const def: BlockDef = of
       ? {
-          d: 'part',
+          d: 'block',
           name,
           inputs: ['x'],
           l: mapped(body, (node) =>
             node.k === 'name' && node.n === of ? { ...node, n: 'x' } : undefined,
           ),
         }
-      : { d: 'part', name, inputs: [], l: structuredClone(body) };
+      : { d: 'block', name, inputs: [], l: structuredClone(body) };
     const call = of
-      ? { ...valueUnit(of), fns: [{ n: 'part', name, args: [] } satisfies PartCall] }
+      ? { ...valueUnit(of), fns: [{ n: 'block', name, args: [] } satisfies BlockCall] }
       : valueUnit(name);
     w.script.defs = [...(w.script.defs ?? []), def];
     l.splice(a, b - a, call);
@@ -628,14 +628,14 @@ export function saveAsPart(tree: Tree, name: string): Tree {
   });
 }
 
-/** The part the selected value is or goes through. */
-export function partOf(script: Script, val: ScriptValue): PartDef | null {
-  const call = partCall(val);
+/** The block of yours the selected value is or goes through. */
+export function ownBlockOf(script: Script, val: ScriptValue): BlockDef | null {
+  const call = blockCall(val);
   const name = call?.name ?? (val.e.k === 'name' ? val.e.n : null);
-  return partsOf(script).find((part) => part.name === name) ?? null;
+  return ownBlocks(script).find((own) => own.name === name) ?? null;
 }
 
-/** Words a part was given draw as text once they are out of it. */
+/** Words a block was given draw as text once they are out of it. */
 function wordsAsText(units: ScriptUnit[]): ScriptUnit[] {
   return units.map((unit) => {
     if (unit.t === 'val' && unit.e.k === 'str' && unit.fns.length === 0) {
@@ -648,26 +648,26 @@ function wordsAsText(units: ScriptUnit[]): ScriptUnit[] {
   });
 }
 
-/** Put the blocks of the part in the place of the selected value. */
-export function splitPart(tree: Tree): Tree {
+/** Put what a block of yours holds in the place of the selected value. */
+export function splitBlock(tree: Tree): Tree {
   return change(tree, (w) => {
     const val = w.one;
     if (!w.sel || val?.t !== 'val') return;
-    const part = partOf(w.script, val);
-    if (!part) return;
-    const args = partCall(val)?.args ?? [];
+    const own = ownBlockOf(w.script, val);
+    if (!own) return;
+    const args = blockCall(val)?.args ?? [];
     const inputs = new Map(
-      part.inputs.map((input, i): [string, ScriptExpr | undefined] => [
+      own.inputs.map((input, i): [string, ScriptExpr | undefined] => [
         input,
         i === 0 ? val.e : args[i - 1],
       ]),
     );
-    const body = mapped(part.l, (node) => {
+    const body = mapped(own.l, (node) => {
       const e = node.k === 'name' ? inputs.get(String(node.n)) : undefined;
       if (!e) return undefined;
       return node.pct ? withPct(structuredClone(e), true) : structuredClone(e);
     });
-    // The look the part had around it stays on its blocks.
+    // The look it had around it stays on what it holds.
     eachDrawn(body, (unit) => {
       unit.st = { ...val.st, ...unit.st };
     });
@@ -678,11 +678,11 @@ export function splitPart(tree: Tree): Tree {
   });
 }
 
-/** Put another script in at the caret, its parts and rules too. One with
+/** Put another script in at the caret, its blocks and rules too. One with
  *  a name yours has already takes a new name, unless they are the same. */
 export function paste(tree: Tree, from: Script): Tree {
   const mine = new Map(
-    [...partsOf(tree.script), ...rulesOf(tree.script)].map((def) => [def.name, def]),
+    [...ownBlocks(tree.script), ...rulesOf(tree.script)].map((def) => [def.name, def]),
   );
   const names = new Map<string, string>();
   const all: Script = { defs: [...(tree.script.defs ?? [])], l: [] };
@@ -696,7 +696,7 @@ export function paste(tree: Tree, from: Script): Tree {
   }
   const renamed = <T>(node: T): T =>
     mapped(node, (inner) => {
-      if (inner.n === 'part' && names.has(String(inner.name))) {
+      if (inner.n === 'block' && names.has(String(inner.name))) {
         return { ...inner, name: names.get(String(inner.name)), args: renamed(inner.args) };
       }
       if (inner.k === 'name' && names.has(String(inner.n))) {
@@ -721,7 +721,7 @@ export function paste(tree: Tree, from: Script): Tree {
   });
 }
 
-/** The selection as a script of its own, with the parts and rules it can
+/** The selection as a script of its own, with the saved blocks and rules it can
  *  use. */
 export function pickedScript(tree: Tree): Script {
   const l = new Work(tree, false).picked;
@@ -729,7 +729,7 @@ export function pickedScript(tree: Tree): Script {
   const used = new Set<string>();
   const look = (node: unknown) =>
     mapped(node, (inner) => {
-      const name = inner.n === 'part' ? inner.name : inner.k === 'name' ? inner.n : null;
+      const name = inner.n === 'block' ? inner.name : inner.k === 'name' ? inner.n : null;
       if (typeof name === 'string' && !used.has(name)) {
         used.add(name);
         for (const def of defs) if (def.d !== 'note' && def.name === name) look(def);

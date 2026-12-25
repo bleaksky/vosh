@@ -20,18 +20,18 @@ export interface Run {
   bad?: boolean;
 }
 
-/** The parts and rules a script names. */
+/** The blocks and rules a script names. */
 export interface Names {
   /** Each with how many inputs it takes. */
-  parts: ReadonlyMap<string, number>;
+  blocks: ReadonlyMap<string, number>;
   rules: ReadonlySet<string>;
 }
 
 export function namesOf(script: Script | null): Names {
   const defs = script?.defs ?? [];
   return {
-    parts: new Map(
-      defs.flatMap((def) => (def.d === 'part' ? [[def.name, def.inputs.length]] : [])),
+    blocks: new Map(
+      defs.flatMap((def) => (def.d === 'block' ? [[def.name, def.inputs.length]] : [])),
     ),
     rules: new Set(defs.flatMap((def) => (def.d === 'rule' ? def.name : []))),
   };
@@ -41,8 +41,8 @@ export function namesOf(script: Script | null): Names {
  *  A line can join the next one with a backslash. */
 const TAG = /\{\{|\}\}|\{((?:\\\n|"(?:[^"\\\n]|\\.)*"|[^{}"\n])*)(\}?)/g;
 const WORD = /"(?:[^"\\]|\\.)*"?|#[0-9a-z]*|\d+(?:\.\d+)?|[a-z_][\w-]*(?::[\w.[\]]+)?%?/gi;
-/** The head of a line that names a part or a rule. */
-const DEF = /^(part|rule)( +)([A-Za-z][\w-]*)(\([^)\n]*\))?( *=)/;
+/** The head of a line that names a block or a rule. */
+const DEF = /^(block|rule)( +)([A-Za-z][\w-]*)(\([^)\n]*\))?( *=)/;
 
 const words = new Set<string>([...KEYWORDS]);
 /** The words that shape a value. The look of a bar keeps the color of a
@@ -56,7 +56,7 @@ const looks = new Set<string>([
   'by-game',
 ]);
 /** The words that mean something only where a tag starts. */
-const heads = new Set(['if', 'else', 'end', 'right', 'new-line', 'part', 'rule']);
+const heads = new Set(['if', 'else', 'end', 'right', 'new-line', 'block', 'rule']);
 
 /** The tone of each character of `source`, line by line, as runs of one
  *  tone. `bad` marks what does not read. */
@@ -87,7 +87,7 @@ export function scriptRuns(source: string, names: Names, bad: ScriptProblem | nu
     paint(at, at + tag[0].length, 'brace');
     if (tag[1] !== undefined) code(at + 1, tag[1], false);
   }
-  // The parts and rules come first, with notes and empty lines after the
+  // The blocks and rules come first, with notes and empty lines after the
   // first of them.
   for (let start = 0; start < source.length; ) {
     let end = start;
@@ -141,7 +141,7 @@ function lineEnd(source: string, from: number): number {
   return end < 0 ? source.length : end;
 }
 
-function toneOf(word: string, first: boolean, test: boolean, { parts, rules }: Names): Tone {
+function toneOf(word: string, first: boolean, test: boolean, { blocks, rules }: Names): Tone {
   if (word.startsWith('"')) return 'string';
   if (word.startsWith('#')) return 'fun';
   if (/^\d/.test(word)) return 'number';
@@ -149,7 +149,7 @@ function toneOf(word: string, first: boolean, test: boolean, { parts, rules }: N
   if (test && words.has(word)) return 'key';
   if (!first && word === 'on') return 'key';
   if (!first && !test && (looks.has(word) || isColor(word))) return 'fun';
-  return parts.has(word) || rules.has(word) ? 'own' : 'name';
+  return blocks.has(word) || rules.has(word) ? 'own' : 'name';
 }
 
 // ---------------------------------------------------------------------
@@ -255,10 +255,10 @@ export function offersAt(
 }
 
 function offers(lead: string, names: Names, values: readonly ValueInfo[]): Offer[] {
-  // A part with no inputs stands alone. Any other takes the value before it.
+  // A block of yours with no inputs stands alone. Any other takes the value before it.
   const own = (inputs: boolean): Offer[] =>
-    [...names.parts].flatMap(([word, count]) =>
-      count > 0 === inputs ? { word, says: 'your part' } : [],
+    [...names.blocks].flatMap(([word, count]) =>
+      count > 0 === inputs ? { word, says: 'your block' } : [],
     );
   const named = values.map(
     ({ name, label, ask }): Offer => ({

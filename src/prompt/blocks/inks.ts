@@ -43,7 +43,7 @@ export function inkHex(ink: string | null, side: InkSide, env: BandEnv): string 
   return normalizeHexColor(named ?? (side === 'bg' ? env.bg : env.fg)) ?? '#000000';
 }
 
-/** The hex colors a prompt and its parts use, the most used first. */
+/** The hex colors a prompt and its saved blocks use, the most used first. */
 export function usedInks(script: Script): string[] {
   const times = new Map<string, number>();
   const count = (units: readonly ScriptUnit[]) =>
@@ -53,7 +53,7 @@ export function usedInks(script: Script): string[] {
       }
     });
   count(script.l);
-  for (const def of script.defs ?? []) if (def.d === 'part') count(def.l);
+  for (const def of script.defs ?? []) if (def.d === 'block') count(def.l);
   return [...times]
     .sort(([, p], [, q]) => q - p)
     .slice(0, USED_MAX)

@@ -134,11 +134,11 @@ fn before_the_game_sends_anything_the_samples_draw() {
 }
 
 #[test]
-fn more_units_draw_with_the_parts_of_the_script() {
+fn more_units_draw_with_the_blocks_of_the_script() {
     let request: BlocksRequest = serde_json::from_value(json!({
-        "script": Opened::script("part tag(x) = <{x}>\n\n{hp}", &|_| true).unwrap().script,
+        "script": Opened::script("block tag(x) = <{x}>\n\n{hp}", &|_| true).unwrap().script,
         "draw": [
-            {"t": "val", "e": {"k": "name", "n": "mana"}, "fns": [{"n": "part", "name": "tag"}]},
+            {"t": "val", "e": {"k": "name", "n": "mana"}, "fns": [{"n": "block", "name": "tag"}]},
             {"t": "val", "e": {"k": "name", "n": "hp", "pct": true}},
             {"t": "val", "e": {"k": "name", "n": "hp"}, "fns": [{"n": "bar", "width": 4}]},
         ],

@@ -22,12 +22,12 @@ import {
   kindOf,
   newTest,
   ownerOf,
-  partCall,
-  partName,
-  partOf,
-  partsOf,
+  blockCall,
+  blockName,
+  ownBlockOf,
+  ownBlocks,
   rulesOf,
-  saveAsPart,
+  saveAsBlock,
   selectGroup,
   setAround,
   setElse,
@@ -41,8 +41,8 @@ import {
   setWidth,
   setWords,
   sharedLook,
-  splitPart,
-  throughPart,
+  splitBlock,
+  throughBlock,
   toggleFlag,
   toggleGameColor,
   toggleUnderline,
@@ -123,7 +123,7 @@ export function BlockSettings(props: BlockSettingsProps) {
   const layout = only?.t === 'nl' || only?.t === 'right';
   const words = units.every((unit) => unit.t === 'text');
 
-  let title = `${units.length} parts`;
+  let title = `${units.length} blocks`;
   if (val) title = nameOf(val);
   else if (group) title = `Shown ${sayWhen(group.arms[0].c)}`;
   else if (words) title = 'Text';
@@ -182,7 +182,7 @@ export function BlockSettings(props: BlockSettingsProps) {
               </div>
             </Field>
           )}
-          {!layout && <SavePart {...props} />}
+          {!layout && <SaveBlock {...props} />}
         </div>
         {!layout && (
           <>
@@ -227,14 +227,14 @@ function ValueFields({
 }: BlockSettingsProps & { val: ScriptValue; view: Work }) {
   const { script } = tree;
   const info = val.e.k === 'name' ? valueInfo(val.e.n) : undefined;
-  const call = partCall(val);
-  const part = partOf(script, val);
+  const call = blockCall(val);
+  const saved = ownBlockOf(script, val);
   const forms = formsOf(val).map((form) => ({ form, unit: withForm(val, form) }));
   const mine =
     forms.length > 0 || call
-      ? partsOf(script)
+      ? ownBlocks(script)
           .filter(({ inputs }) => inputs.length > 0)
-          .map((own) => ({ own, unit: throughPart(val, own) }))
+          .map((own) => ({ own, unit: throughBlock(val, own) }))
       : [];
   const drawn = useUnitsDrawn(
     [...forms, ...mine].map(({ unit }) => unit),
@@ -261,7 +261,7 @@ function ValueFields({
     <button
       type="button"
       className={cx('pb-btn', quiet && 'is-quiet')}
-      onClick={() => edit(splitPart)}
+      onClick={() => edit(splitBlock)}
     >
       Split into blocks
     </button>
@@ -306,11 +306,11 @@ function ValueFields({
             ))}
             {mine.map(({ own, unit }) => (
               <button
-                key={`part ${own.name}`}
+                key={`block ${own.name}`}
                 type="button"
-                title={`Your part ${own.name}`}
+                title={`Your block ${own.name}`}
                 aria-pressed={call?.name === own.name}
-                onClick={() => edit((t) => setValue(t, (now) => throughPart(now, own)))}
+                onClick={() => edit((t) => setValue(t, (now) => throughBlock(now, own)))}
               >
                 {shows(unit, own.name)}
               </button>
@@ -318,10 +318,10 @@ function ValueFields({
           </div>
         </Field>
       )}
-      {call && part && (
+      {call && saved && (
         <Field label={call.name}>
           <div className="pb-row">
-            {part.inputs.slice(1).map((input, i) => {
+            {saved.inputs.slice(1).map((input, i) => {
               const arg = call.args[i];
               return (
                 <label key={input} className="pb-row">
@@ -336,7 +336,7 @@ function ValueFields({
                           setValue(t, (now) => ({
                             ...now,
                             fns: now.fns.map((f) => {
-                              if (f.n !== 'part') return f;
+                              if (f.n !== 'block') return f;
                               const args = [...f.args];
                               args[i] = { k: 'str', s: typed };
                               return { ...f, args };
@@ -353,7 +353,7 @@ function ValueFields({
           </div>
         </Field>
       )}
-      {!call && part && <Field label="One of your parts">{split(false)}</Field>}
+      {!call && saved && <Field label="One of your blocks">{split(false)}</Field>}
       {wide && (
         <Field label="Width">
           <div className="pb-row">
@@ -431,7 +431,7 @@ function ValueFields({
   );
 }
 
-function SavePart({ naming, setNaming, edit }: BlockSettingsProps) {
+function SaveBlock({ naming, setNaming, edit }: BlockSettingsProps) {
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const asked = useRef(0);
@@ -447,28 +447,28 @@ function SavePart({ naming, setNaming, edit }: BlockSettingsProps) {
             setNaming(true);
           }}
         >
-          Save as a part
+          Save this block
         </button>
-        <small>You can use a part again on other values.</small>
+        <small>Use it again for other values.</small>
       </Field>
     );
   }
   const save = async () => {
-    const next = partName(name);
+    const next = blockName(name);
     if (!next) return;
-    // The script reader knows which names are free for a part.
+    // The script reader knows which names are free for a block.
     const at = ++asked.current;
-    const read = await promptScriptRead(`part ${next} = x\n`).catch(() => null);
+    const read = await promptScriptRead(`block ${next} = x\n`).catch(() => null);
     if (at !== asked.current || !read) return;
     if (!('script' in read)) {
       setProblem(read.problem.msg);
       return;
     }
     setNaming(false);
-    edit((t) => saveAsPart(t, freeName(t.script, next)));
+    edit((t) => saveAsBlock(t, freeName(t.script, next)));
   };
   return (
-    <Field label="Name of your part">
+    <Field label="Name of your block">
       <div className="pb-row">
         <input
           className="pb-input pb-mono"
@@ -478,7 +478,7 @@ function SavePart({ naming, setNaming, edit }: BlockSettingsProps) {
           autoComplete="off"
           spellCheck={false}
           placeholder="tag"
-          aria-label="Name of your part"
+          aria-label="Name of your block"
           value={name}
           onChange={(e) => {
             asked.current += 1;
