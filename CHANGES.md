@@ -2,6 +2,34 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.11, December 25, 2026
+
+A new editor for your prompt and your vitals text, where each value is a block you can move.
+
+### New
+
+- `Edit the prompt` opens in a window of its own, so you still see the game and can play while you edit. Drag a value from the list to a line, or click it. Your prompt in the game changes as you edit.
+- Your prompt shows at the top of the editor. Click something in it to pick its block. `In a fight`, `Low health` and the other buttons show your prompt at a different moment.
+- Click a block to change it. `Show as` offers a number, a percent, a bar and more, each with your own value in it. `Color wheel` picks any color, and you can also type a hex color.
+- `Show when` shows a block only when you need it, such as in a fight, or while it has a value. `Your own test` compares values, as in Health under 30 percent. You can join tests with `and`, `or` and `xor`.
+- `Save this block` keeps a block under a name, so you can use it again with other values.
+- `Script` shows your prompt as text that is easy to read and write, as in `{hp bar 10 ticks red}`. A list offers the words as you type, and a line under your text tells you what to correct.
+- `Edit vitals…` in the vitals menu opens the same editor for your vitals text.
+- When your game does not send a value, the editor says so and gives you the command to type in the game.
+- One member of your group can show in your prompt, by number as in `{member_hp:1}` or by name.
+- Help has two new topics, `Edit the prompt` under Layout and `Prompt script` under Reference.
+
+### Changed
+
+- The prompt designs you saved keep working and open in the new editor as blocks. When you paste a design in the older `%` codes, Vosh changes it to script.
+- A click on your prompt in the game no longer picks a part of it to edit. Click it in the editor in place of that.
+- In the vitals menu, the item that opens Settings is now `Vitals settings…`.
+
+### Fixed
+
+- `Color by how full`, `Show each hit` and other choices for your vitals now change the panel at once. They waited until you changed another setting.
+- The style previews for your vitals show the colors you picked.
+
 ## 0.99.10, December 22, 2026
 
 Glass and the shade on Windows and Linux.
