@@ -21,6 +21,8 @@ interface CanvasProps {
   /** What each block draws at the moment you look at. */
   drawn: ReadonlyMap<ScriptUnit, PromptBlock>;
   env: BandEnv;
+  /** The game does not send the value of this block. */
+  notSent: (unit: ScriptUnit) => boolean;
   /** What stands over the blocks while drawing is off. */
   note: ReactNode;
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
@@ -33,6 +35,7 @@ export function Canvas({
   drop,
   drawn,
   env,
+  notSent,
   note,
   onPointerDown,
 }: CanvasProps) {
@@ -45,7 +48,7 @@ export function Canvas({
       onPointerDown={onPointerDown}
     >
       {note}
-      <Lines list={script.l} path={[]} {...{ sel, drop, drawn, env }} />
+      <Lines list={script.l} path={[]} {...{ sel, drop, drawn, env, notSent }} />
     </div>
   );
 }
@@ -57,10 +60,11 @@ interface LinesProps {
   drop: Place | null;
   drawn: ReadonlyMap<ScriptUnit, PromptBlock>;
   env: BandEnv;
+  notSent: (unit: ScriptUnit) => boolean;
 }
 
 function Lines({ list, path, ...rest }: LinesProps) {
-  const { sel, drop, drawn, env } = rest;
+  const { sel, drop, drawn, env, notSent } = rest;
   const mine = sel && samePath(sel.path, path) ? sel : null;
   const lands = drop && samePath(drop.path, path) ? drop.i : -1;
   const isPicked = (i: number) => mine !== null && i >= mine.a && i < mine.b;
@@ -95,7 +99,10 @@ function Lines({ list, path, ...rest }: LinesProps) {
         const block = drawn.get(unit);
         line.push(
           <span key={i} className={cx('pb-block', picked)} {...at}>
-            <small>{nameOf(unit)}</small>
+            <small>
+              {nameOf(unit)}
+              {notSent(unit) && <NotSentDot />}
+            </small>
             <span className={block?.off ? 'pb-off' : undefined}>
               {block?.ansi ? <Drawn ansi={block.ansi} env={env} /> : '–'}
             </span>
@@ -153,6 +160,11 @@ function Lines({ list, path, ...rest }: LinesProps) {
   }
   if (line.length > 0) end();
   return <>{lines}</>;
+}
+
+/** The yellow dot of a value the game does not send. */
+function NotSentDot() {
+  return <i className="pb-warn dot is-warn" role="img" aria-label="Not sent" />;
 }
 
 /** Spaces as faint dots, so you see each one. */

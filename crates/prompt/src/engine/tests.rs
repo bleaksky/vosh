@@ -114,6 +114,7 @@ fn the_state_reports_the_fields_the_status_and_the_packages() {
     assert_eq!(state.status, engine.status_report());
     assert_eq!(state.packages, ["Char.Prompt", "Char.Vitals"]);
     assert_eq!(state.open_row, None);
+    assert_eq!(state.setting.as_deref(), Some("<%hhp %mm> "));
     let hp = state.catalog.iter().find(|f| f.name == "hp").expect("hp");
     assert!(hp.in_prompt);
     let mood = state.catalog.iter().find(|f| f.name == "mood");

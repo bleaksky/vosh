@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PromptState } from '../../ipc/prompt';
 import {
   promptScriptRead,
@@ -52,6 +52,7 @@ import {
   type WhenKind,
 } from './edits';
 import { useEditorWords } from './editorKind';
+import { commandOf } from './notSent';
 import { codeExpr, nameOf, sayWhen } from './say';
 import { StylesMenu } from './StylesMenu';
 import { Swatches, type InkTools } from './Swatches';
@@ -61,6 +62,9 @@ import { answerReads, askedName, valueInfo, withAsked } from './values';
 
 // The settings of the blocks you pick, on the right: how a value shows
 // and the text beside it, its look, and when it shows.
+
+/** How long Copy says Copied. */
+const COPIED_MS = 1400;
 
 /** The looks a bar can have, each as six cells of it. */
 const BAR_LOOKS: readonly (readonly [name: string, sample: string])[] = [
@@ -130,6 +134,7 @@ export function BlockSettings(props: BlockSettingsProps) {
   else if (words) title = 'Text';
   else if (only) title = only.t === 'nl' ? 'New line' : 'Right edge';
   const code = val || group ? (drawn.get(units[0])?.code ?? '') : '';
+  const command = val && commandOf(val, state);
 
   return (
     <>
@@ -161,6 +166,7 @@ export function BlockSettings(props: BlockSettingsProps) {
           Remove
         </button>
       </div>
+      {command && <NotSent key={command} command={command} />}
       <div className="pb-fields">
         <div>
           {val && <ValueFields {...props} val={val} view={view} />}
@@ -193,6 +199,42 @@ export function BlockSettings(props: BlockSettingsProps) {
         )}
       </div>
     </>
+  );
+}
+
+/** Why a value stays empty, with the command that makes the game send it. */
+function NotSent({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <div className="pb-missing">
+      <p>
+        <i className="pb-warn dot is-warn" aria-hidden="true" />
+        <span>
+          Your game does not send this value, so it stays empty. Type this command in the game, and
+          it shows here.
+        </span>
+      </p>
+      <div className="pb-command">
+        <code>{command}</code>
+        <button
+          type="button"
+          className="pb-btn"
+          onClick={() => {
+            void navigator.clipboard
+              .writeText(command)
+              .then(() => setCopied(true))
+              .catch((e: unknown) => console.error('[prompt blocks] copying failed', e));
+          }}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+    </div>
   );
 }
 

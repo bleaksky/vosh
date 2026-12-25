@@ -15,6 +15,7 @@ import type { BandEnv } from '../../terminal/bandCells';
 import { Drawn } from './Drawn';
 import { useUnitsDrawn, type UnitsFrom } from './drawing';
 import { ownBlocks, sampleUnit, valueUnit, type Piece } from './edits';
+import { commandToSend } from './notSent';
 import { firstName, grouped, valueList, type ValueInfo } from './values';
 
 // The values on the left, each with what it draws now. A click adds one
@@ -82,6 +83,7 @@ export function Shelf({ script, state, from, env, find, onAdd, onDown, onLeave }
     );
   };
   const sampled = (info: ValueInfo) => {
+    if (commandToSend(info.name, state)) return <span className="pb-dim">not sent</span>;
     const { ansi } = drawn(sampleUnit(info));
     return ansi ? <Drawn ansi={ansi} env={env} /> : <span className="pb-dim">no value</span>;
   };

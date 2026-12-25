@@ -144,6 +144,7 @@ function field(name: string, label: string): PromptFieldState {
 const STATE = {
   catalog: [field('tick', 'Tick'), field('time', 'Time of day')],
   packages: [],
+  setting: null,
 } as unknown as PromptState;
 
 async function mount() {

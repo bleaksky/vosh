@@ -23,6 +23,7 @@ import { useBandEnv } from '../useBandEnv';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { KeysField } from './KeysField';
 import { MoreMenu } from './MoreMenu';
+import { commandOf } from './notSent';
 import { useBlockKeys } from './useBlockKeys';
 import { BlockSettings } from './BlockSettings';
 import { Canvas } from './Canvas';
@@ -409,6 +410,7 @@ function Editor({
                 drop={drag.drop}
                 drawn={drawn}
                 env={env}
+                notSent={(unit) => commandOf(unit, state) !== null}
                 note={
                   <>
                     {paused && (

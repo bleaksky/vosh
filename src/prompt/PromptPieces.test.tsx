@@ -569,6 +569,7 @@ describe('the picker', () => {
       forsaken: true,
       open_row: null,
       packages: ['Char.Vitals', 'Char.State'],
+      setting: null,
     };
     const html = renderToStaticMarkup(
       <PromptPicker

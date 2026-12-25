@@ -623,6 +623,8 @@ export interface PromptState {
   open_row: PromptOpenRow | null;
   /** The GMCP packages that came this session. */
   packages: string[];
+  /** Your PROMPT setting in the game, while Vosh reads its codes. */
+  setting: string | null;
 }
 
 /** The catalog with live states and sources, the status, the new build

@@ -685,6 +685,58 @@
   flex-basis: 100%;
 }
 
+/* A value the game does not send. */
+.pb-warn.dot {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.pb-block small .pb-warn {
+  margin-left: 5px;
+  vertical-align: 1.5px;
+}
+
+.pb-missing {
+  margin: 10px 14px 4px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.pb-missing p {
+  display: flex;
+  gap: 9px;
+  margin: 0;
+}
+
+.pb-missing p .pb-warn {
+  margin-top: 7px;
+}
+
+.pb-command {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 9px;
+}
+
+.pb-command code {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--xterm-bg);
+  box-shadow: inset 0 0 0 1px var(--sep);
+  font: 12.5px/19px var(--pb-mono);
+  color: var(--pb-fg);
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .pb-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
