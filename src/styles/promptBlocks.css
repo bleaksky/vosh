@@ -553,7 +553,7 @@
 .pb-block.is-wide {
   flex: 1;
   align-items: center;
-  min-width: 90px;
+  min-width: max-content;
   color: var(--tertiary);
 }
 
