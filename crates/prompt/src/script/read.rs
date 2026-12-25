@@ -399,14 +399,14 @@ impl<'a> Reader<'a> {
             Some((head, param)) => format!("{}:{param}", head.to_ascii_lowercase()),
             None => name.to_ascii_lowercase(),
         };
-        if takes_param(&n) {
+        if !n.contains(':') && takes_param(&n) {
             let sample = match n.as_str() {
                 "aff" => "aff:armor",
                 "queue" => "queue:bugs",
                 "gmcp" => "gmcp:Char.Vitals.hp",
                 _ => {
                     return oops(
-                        format!("Write the number of the member after {n}, such as {n}:1."),
+                        format!("Write a number or a name after {n}, such as {n}:1."),
                         at,
                     )
                 }

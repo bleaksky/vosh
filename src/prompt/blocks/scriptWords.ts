@@ -137,11 +137,11 @@ export const FUNS: Readonly<Record<string, FunInfo>> = {
   full: { says: 'shows the full date, 2026-12-24', fits: names('date') },
   unit: { says: 'adds the unit, 14s', fits: names('tick', 'temp') },
   since: { says: 'shows the time since the last tick', fits: names('tick') },
-  word: { says: 'shows it as a word', fits: names('hour', 'moon1', 'moon2', 'moon3') },
+  word: { says: 'shows it in words', fits: names('hour', 'moon1', 'moon2', 'moon3') },
   ampm: { says: 'shows the hour as 3PM', fits: names('hour') },
   name: {
     says: 'shows the name',
-    fits: names('group_low', 'moon1', 'moon2', 'moon3', 'member_hp', 'member_mana', 'member_move'),
+    fits: names('group_low', 'moon1', 'moon2', 'moon3'),
   },
   icon: { says: 'shows the moon as a picture', fits: names('moon1', 'moon2', 'moon3') },
   label: { says: 'shows its label while it is on', fits: names('aff') },

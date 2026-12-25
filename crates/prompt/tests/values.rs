@@ -909,6 +909,17 @@ fn members_are_found_by_name_or_id() {
     assert_eq!(resolve(&vars, "member_tnl:tester"), num(1250));
     assert_eq!(resolve(&vars, "member_level:id=1769388810"), num(50));
     assert_eq!(resolve(&vars, "member_hp:nobody"), Resolved::Absent);
+    // A number is the place of the member in the group, from 1.
+    assert_eq!(
+        resolve(&vars, "member_hp:1"),
+        resolve(&vars, "member_hp:Tester")
+    );
+    assert_eq!(
+        resolve(&vars, "member_hp:2"),
+        resolve(&vars, "member_hp:a_loyal_wolf")
+    );
+    assert_eq!(resolve(&vars, "member_hp:0"), Resolved::Absent);
+    assert_eq!(resolve(&vars, "member_hp:99"), Resolved::Absent);
     assert_eq!(resolve(&vars, "member_hp:id=5"), Resolved::Absent);
     assert_eq!(
         draw(&vars, "%leader %group_size %{group_size:names}"),
