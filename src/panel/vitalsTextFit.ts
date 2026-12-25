@@ -24,8 +24,8 @@ export interface TextLine {
   right: Cell[] | null;
 }
 
-/** A cell with the piece of your text that drew it, for the rings the
- *  vitals text card draws on the footer. */
+/** A cell with the piece of your text that drew it, which the preview of
+ *  the vitals editor picks a block by. */
 export interface PieceCell extends Cell {
   piece?: number;
 }
@@ -124,16 +124,9 @@ export function fitText(
 
 /** The lines the footer draws of `text` at `cols` cells. `fightOnly`
  *  keeps only the rows that read your fight, for Hide vitals while your
- *  prompt is pinned, with everything else you wrote on them. With
- *  `pieces` each cell carries the piece that drew it. */
-export function vitalsTextLines(
-  text: VitalsText,
-  cols: number,
-  fightOnly: boolean,
-  pieces = false,
-): TextLine[] {
-  const rows = textRows(text.live);
-  const live = pieces ? withPieces(rows, text.live.spans) : rows;
+ *  prompt is pinned, with everything else you wrote on them. */
+export function vitalsTextLines(text: VitalsText, cols: number, fightOnly: boolean): TextLine[] {
+  const live = textRows(text.live);
   const full = textRows(text.full);
   return fitText(live, full, cols).flatMap((lines, r) =>
     !fightOnly || text.fight[r] ? lines : [],

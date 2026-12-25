@@ -8,36 +8,32 @@ import { profilesList } from '../ipc/profiles';
 import {
   onPromptState,
   onPromptStatus,
+  promptCardOpen,
+  promptConfigGet,
   promptStateGet,
   promptWatch,
+  subscribePromptConfigChanged,
   type PromptConfig,
   type PromptState,
 } from '../ipc/prompt';
 import { promptPreviewSet } from '../ipc/promptDesign';
 import { knownWorld } from '../lib/knownWorlds';
 import { getSessions } from '../stores/session/sessionsStore';
-import type { CardBinding } from './cardBinding';
 import { codeReaderStep, openingStep, type CardRequest, type CardStep } from './cardRules';
-import type { CardView } from './PromptCard';
 import { followCardProfile } from './promptCardSync';
-import { NOWHERE, type Pointing } from './promptPieces';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
-/** What the card hands its open steps: who it opens for, the edits it
+/** What the card hands its open steps: who it opens for, the table it
  *  forgets and the steps it resets, and the card state it sets. */
 interface CardOpen {
   session: number;
-  binding: CardBinding;
-  vitals: boolean;
   opening: CardRequest;
   opens: { current: number };
   take: (config: PromptConfig) => void;
-  forgetEdits: () => void;
+  forget: () => void;
   resetSteps: () => void;
   setStep: Setter<CardStep | null>;
-  setPointing: Setter<Pointing>;
-  setView: Setter<CardView>;
   setMoreAt: Setter<HTMLElement | null>;
   setConfirmForget: Setter<boolean>;
   setState: Setter<PromptState | null>;
@@ -69,16 +65,12 @@ export async function sessionPlayer(
  *  another profile becomes active. */
 export function useCardOpen({
   session,
-  binding,
-  vitals,
   opening,
   opens,
   take,
-  forgetEdits,
+  forget,
   resetSteps,
   setStep,
-  setPointing,
-  setView,
   setMoreAt,
   setConfirmForget,
   setState,
@@ -92,22 +84,20 @@ export function useCardOpen({
 
   // Open: keep the design among the earlier ones, read the state, and
   // name who the card saves for. When another profile becomes active the
-  // card opens again for it, from its first step, with nothing to take
-  // back, and saves nothing until it has read that profile's table.
+  // card opens again for it, from its first step, and saves nothing until
+  // it has read that profile's table.
   useEffect(() => {
     let alive = true;
     const open = (first: boolean) => {
       const at = ++opens.current;
       if (!first) {
-        forgetEdits();
+        forget();
         setStep(null);
-        setPointing(NOWHERE);
-        setView('design');
         resetSteps();
         setMoreAt(null);
         setConfirmForget(false);
       }
-      void Promise.all([binding.open(session), promptStateGet(session), sessionPlayer(session)])
+      void Promise.all([promptCardOpen(session), promptStateGet(session), sessionPlayer(session)])
         .then(([opened, now, { who, profile, known }]) => {
           if (!alive || at !== opens.current) return;
           take(opened);
@@ -115,10 +105,8 @@ export function useCardOpen({
           setIdentity(who);
           setActive(profile);
           setKnownHost(known);
-          // A vitals text reads no prompt, so it rests at once.
           const asked = first ? opensOn.current : 'design';
-          if (vitals) setStep('rest');
-          else if (asked === 'point') setStep('point');
+          if (asked === 'point') setStep('point');
           else if (asked === 'codes' || asked === 'use-codes') {
             setStep(codeReaderStep(now.new_build));
           } else {
@@ -159,8 +147,13 @@ export function useCardOpen({
       }),
     );
     keep(
-      binding.follow(session, (next) => {
-        if (alive) take(next);
+      subscribePromptConfigChanged(() => {
+        const at = opens.current;
+        void promptConfigGet(session)
+          .then((next) => {
+            if (alive && at === opens.current) take(next);
+          })
+          .catch(() => {});
       }),
     );
     return () => {
@@ -174,15 +167,11 @@ export function useCardOpen({
     // identity, so the effect still runs only as the card mounts.
   }, [
     session,
-    binding,
-    vitals,
-    forgetEdits,
+    forget,
     opens,
     resetSteps,
     take,
     setStep,
-    setPointing,
-    setView,
     setMoreAt,
     setConfirmForget,
     setState,

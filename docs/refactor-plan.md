@@ -2985,6 +2985,7 @@ You approved a mockup of the editor for your vitals text that day, and asked for
 
 - A design in the old codes, such as one from the forum, becomes script when you paste it, in the Script view and in the blocks. `Opened::pasted` decides, and a script or plain words paste as they are.
 - On December 25 you approved the list of files of the older editor to delete, and a mockup of the two changes that come before it. The step after setup offers the designs and opens the one you pick in the editor, with `Not now` in place of the buttons of the older card. A value the game does not send says so in the list, on its block and in its settings, with the command to type in the game.
+- Both were built that day, and then the older editor went away with its tests, its styles and the commands `prompt_edit` and `prompt_forms`. `prompt_describe` stays for the preview in Settings and says only what that preview reads. A click on your prompt in the game no longer picks a part of it. Your check waits.
 
 ## Part 5. Decisions for you
 

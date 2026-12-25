@@ -61,7 +61,6 @@ import { usePanelSide } from '../stores/config/panelSideStore';
 import { useScreenReader } from '../stores/config/screenReaderStore';
 import { useEscape } from '../lib/escapeStack';
 import { usePromptShow } from '../prompt/showState';
-import { PROMPT_BINDING } from '../prompt/cardBinding';
 import { PromptCard } from '../prompt/PromptCard';
 import { usePinnedDockRows } from '../stores/session/pinnedPromptStore';
 import { lentRows, type CellSize } from '../prompt/pinnedDock';
@@ -206,11 +205,9 @@ function MainWindow() {
     openWritingFromEditor,
     charStatus,
     writeKinds,
-    cardBand,
-    setCardBand,
     promptCardHost,
     closePromptCard,
-    cardRests,
+    editPrompt,
     closeWriting,
   } = useCardRequests({
     termRef,
@@ -438,7 +435,6 @@ function MainWindow() {
     session: selected,
     blinkText,
     promptLifted,
-    cardBand,
     focusInput,
   });
 
@@ -680,14 +676,11 @@ function MainWindow() {
         {promptCard && (
           // A selection mounts the card again for the session it brings to
           // the front, and the card it leaves puts that session's live
-          // prompt back as it goes. Turning from your prompt to your vitals
-          // text mounts it again too.
+          // prompt back as it goes.
           <PromptCard
             key={selected}
             session={selected}
-            binding={PROMPT_BINDING}
             opening={promptCard}
-            onBand={setCardBand}
             host={promptCardHost}
             show={promptShow}
             cell={cellSize}
@@ -695,8 +688,7 @@ function MainWindow() {
             themeTerminalColors={themeTerminalColors}
             brightBold={brightBold}
             renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
-            onPromptDone={() => markDone('prompt')}
-            onRest={cardRests}
+            onEdit={editPrompt}
             onClose={closePromptCard}
           />
         )}

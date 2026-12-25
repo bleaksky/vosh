@@ -5,8 +5,7 @@ import { FakeDocument, FakeElement } from '../test/fakeDom';
 import type { useCardRequests } from './useCardRequests';
 
 // Which of the two opens for your prompt: the window of its own, once
-// Vosh reads it, or the card over the terminal, for the steps before that
-// and for your vitals text.
+// Vosh reads it, or the card over the terminal, for the steps before that.
 
 const h = vi.hoisted(() => ({
   windows: [] as (string | undefined)[],
@@ -96,12 +95,12 @@ describe('what opens for your prompt', () => {
     expect(h.raised).toBe(0);
   });
 
-  it('is the card before that, which hands over once it rests', async () => {
+  it('is the card before that, which hands over once you pick a design', async () => {
     await mount(false);
     await act(async () => void card.openPromptCard('design'));
     expect(card.promptCard?.view).toBe('design');
     expect(h.windows).toEqual([]);
-    await act(async () => card.cardRests());
+    await act(async () => card.editPrompt());
     expect(card.promptCard).toBeNull();
     expect(h.windows).toEqual([undefined]);
   });

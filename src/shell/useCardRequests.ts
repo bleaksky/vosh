@@ -41,8 +41,8 @@ export function useCardRequests({
   // view it opens on, or `point` to open on pointing at your game's line.
   const [promptCard, setPromptCard] = useState<CardRequest | null>(null);
   // Your prompt opens in a window of its own once Vosh reads it. The card
-  // takes you through the steps before that and hands over when it comes
-  // to rest on your prompt.
+  // takes you through the steps before that and hands over once you pick
+  // a design.
   const readsPromptRef = useRef(readsPrompt);
   readsPromptRef.current = readsPrompt;
   // The writing card, open over the terminal on a kind of text, or on
@@ -87,8 +87,6 @@ export function useCardRequests({
   // werebeast's beast.
   const charStatus = useCharStatus();
   const writeKinds = writable(charStatus.level);
-  // The card draws your design over the band of Lifted in the text.
-  const [cardBand, setCardBand] = useState(false);
 
   // A preview the prompt card left on before this window loaded again
   // would go on drawing on your prompt, so the window clears it as it
@@ -116,14 +114,12 @@ export function useCardRequests({
   );
   const closePromptCard = () => {
     setPromptCard(null);
-    setCardBand(false);
     focusInput();
   };
-  // The card came to rest on your prompt, which its window takes from
-  // there.
-  const cardRests = useCallback(() => {
+  // The card has your prompt and your design, and the window takes it
+  // from there.
+  const editPrompt = useCallback(() => {
     setPromptCard(null);
-    setCardBand(false);
     openPromptWindow();
   }, []);
   const closeWriting = () => {
@@ -162,11 +158,9 @@ export function useCardRequests({
     openWritingFromEditor,
     charStatus,
     writeKinds,
-    cardBand,
-    setCardBand,
     promptCardHost,
     closePromptCard,
-    cardRests,
+    editPrompt,
     closeWriting,
   };
 }

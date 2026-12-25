@@ -20,7 +20,7 @@ import { profileDisplayName } from '../../lib/characterProfiles';
 import type { StartingDoc } from './useBlocks';
 
 /** A design as something holds it. */
-interface Source {
+export interface Source {
   id: string;
   label: string;
   text: string;

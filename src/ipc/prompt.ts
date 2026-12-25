@@ -120,8 +120,8 @@ export async function hiddenGet(session: number): Promise<HiddenPayload> {
 //
 // The prompt editor's commands and events. The backend owns every byte
 // decision: the card reads the [prompt] table, asks what a capture
-// compiles to, draws designs through prompt_render, and writes template
-// text only through prompt_edit.
+// compiles to and draws designs through prompt_render, and the editor
+// writes a script through the commands in promptScript.ts.
 
 /** Where a capture came from. */
 export type PromptCaptureSource = 'gmcp' | 'session' | 'log' | 'typed' | 'migrated';

@@ -4,18 +4,14 @@ import {
   cardAnchor,
   clockTime,
   codeReaderStep,
-  cardShowState,
   codesSourceLine,
-  editedTable,
   entryCopy,
-  headerButtons,
   lastSeenLine,
   legendColumns,
   matchLines,
   matchSentences,
   matchTone,
   migratedNote,
-  movedBackTable,
   nextCardRequest,
   sampleCut,
   moreItems,
@@ -31,18 +27,9 @@ import {
   savedCapture,
   savedForName,
   withCapture,
-  withDesign,
-  withMoveTakenBack,
-  withShow,
   withStart,
   startRows,
-  takeBackOnto,
-  undoEntry,
-  type CardStep,
-  withoutOldScript,
 } from './cardRules';
-import { moveBack, type MoveMade } from './promptPieces';
-import { promptShowLock } from './showState';
 import type {
   PromptCapture,
   PromptCaptureCheck,
@@ -50,7 +37,6 @@ import type {
   PromptConfig,
   PromptLineNumber,
   PromptPreset,
-  PromptShowState,
 } from '../ipc/prompt';
 
 const none: PromptCapture = { kind: 'none' };
@@ -100,23 +86,6 @@ describe('where the card opens', () => {
 });
 
 describe('the header', () => {
-  const steps: CardStep[] = ['codes-entry', 'codes', 'point', 'name', 'start', 'rest'];
-
-  it('shows Close alone on the capture steps and Edit as text once a design is there', () => {
-    const shown = steps.map((step) => [
-      step,
-      headerButtons(step, moreItems({ step, forsaken: true, gameSent: true, capture: none })),
-    ]);
-    expect(shown).toEqual([
-      ['codes-entry', { editAsText: false, more: false }],
-      ['codes', { editAsText: false, more: false }],
-      ['point', { editAsText: false, more: false }],
-      ['name', { editAsText: false, more: false }],
-      ['start', { editAsText: true, more: true }],
-      ['rest', { editAsText: true, more: true }],
-    ]);
-  });
-
   it('names the logged in character when it owns the profile, else the profile', () => {
     const identity = {
       host: 'play.theforsakenlands.com',
@@ -465,75 +434,56 @@ describe('the start list', () => {
     mirror,
   });
 
-  it('lists the default, yours, the presets and Start empty, yours checked', () => {
+  const labels = (list: ReturnType<typeof startRows>) => list.rows.map((r) => r.label);
+
+  it('lists the default, yours, the presets and Start empty', () => {
     const list = startRows(presets, config('MINE', ['MINE']), []);
-    expect(list.rows.map((r) => [r.label, r.checked])).toEqual([
-      ["Vosh's default", false],
-      ['Yours', true],
-      ['Same as the game', false],
-      ['Minimal', false],
-      ['Detailed', false],
+    expect(labels(list)).toEqual([
+      "Vosh's default",
+      'Yours',
+      'Same as the game',
+      'Minimal',
+      'Detailed',
     ]);
-    expect(list.empty).toEqual({
-      id: 'empty',
-      label: 'Start empty',
-      template: '',
-      checked: false,
-    });
+    expect(list.empty).toEqual({ id: 'empty', label: 'Start empty', text: '', codes: true });
     expect(list.others).toEqual([]);
   });
 
   it('adds your design before that under yours once there is one', () => {
     const list = startRows(presets, config('MIN ', ['MIN ', 'MINE']), []);
-    expect(list.rows.map((r) => r.label).slice(0, 3)).toEqual([
+    expect(labels(list).slice(0, 3)).toEqual([
       "Vosh's default",
       'Yours',
       'Your design before that',
     ]);
-    // Minimal is yours now, so the first row that holds it takes the check.
-    expect(list.rows.filter((r) => r.checked).map((r) => r.label)).toEqual(['Yours']);
   });
 
-  it('leaves out an earlier design that is the default or the same as yours', () => {
-    const list = startRows(presets, config('DEFAULT ', ['DEFAULT ', 'DEFAULT ']), []);
-    expect(list.rows.map((r) => r.label)).toEqual([
-      "Vosh's default",
-      'Same as the game',
-      'Minimal',
-      'Detailed',
+  it('puts a script of yours before an older design', () => {
+    const list = startRows(presets, { ...config('', ['MINE']), previous_scripts: ['{hp}'] }, []);
+    expect(list.rows.slice(1, 3)).toEqual([
+      { id: 'yours', label: 'Yours', text: '{hp}', codes: false },
+      { id: 'before', label: 'Your design before that', text: 'MINE', codes: true },
     ]);
-    expect(list.rows[0].checked).toBe(true);
   });
 
-  it('offers the designs other profiles hold', () => {
+  it('leaves out an earlier design that is the default', () => {
+    const list = startRows(presets, config('DEFAULT ', ['DEFAULT ', 'DEFAULT ']), []);
+    expect(labels(list)).toEqual(["Vosh's default", 'Same as the game', 'Minimal', 'Detailed']);
+  });
+
+  it('offers the designs other profiles hold, in the codes or as a script', () => {
     const list = startRows(presets, config('MINE', ['MINE']), [
       { profile: 'Healer', display_name: 'Healer', template: '[%hp]' },
+      { profile: 'Ranger', display_name: 'Ranger', template: '', script: '{hp}' },
     ]);
     expect(list.others).toEqual([
-      { id: 'profile:Healer', label: "Healer's prompt", template: '[%hp]', checked: false },
+      { id: 'profile:Healer', label: "Healer's prompt", text: '[%hp]', codes: true },
+      { id: 'profile:Ranger', label: "Ranger's prompt", text: '{hp}', codes: false },
     ]);
-  });
-
-  it('checks Start empty while the design is empty', () => {
-    expect(startRows(presets, config('', []), []).empty?.checked).toBe(true);
-  });
-
-  it('checks Same as the game while your design follows the game', () => {
-    const list = startRows(presets, config('GAME ', ['MINE'], true), []);
-    expect(list.rows.filter((r) => r.checked).map((r) => r.label)).toEqual(['Same as the game']);
-    // With no codes to follow the design is empty, and no row is
-    // checked, Start empty included.
-    const none = startRows(presets, config('', [], true), []);
-    expect(none.rows.some((r) => r.checked)).toBe(false);
-    expect(none.empty?.checked).toBe(false);
-    // A design of yours that reads as the game does is yours, so Same as
-    // the game stays unchecked.
-    const yours = startRows(presets, config('GAME ', []), []);
-    expect(yours.rows.some((r) => r.checked)).toBe(false);
   });
 });
 
-describe('what a start and an edit save', () => {
+describe('what a start saves', () => {
   const table: PromptConfig = {
     draw: false,
     template: '[%hp] ',
@@ -544,135 +494,36 @@ describe('what a start and an edit save', () => {
   };
 
   it('turns drawing on, and only Same as the game follows the game', () => {
-    expect(withStart(table, { id: 'game', template: '[%hp] ' })).toEqual({
+    expect(withStart(table, { id: 'game', text: '[%hp] ', codes: true })).toEqual({
       ...table,
       draw: true,
       mirror: true,
     });
-    for (const [id, template] of [
+    for (const [id, text] of [
       ['default', 'DEFAULT '],
       ['minimal', 'MIN '],
       ['yours', 'MINE'],
       ['profile:Healer', '[%mana]'],
       ['empty', ''],
     ]) {
-      expect(withStart(table, { id, template }), id).toEqual({
+      expect(withStart(table, { id, text, codes: true }), id).toEqual({
         ...table,
-        template,
+        template: text,
         draw: true,
         mirror: false,
       });
     }
   });
 
-  it('makes the design yours with any edit, starting from the text it edited', () => {
-    expect(withDesign(table, '[%s_bold%hp] ')).toEqual({
+  it('saves a script as the script, and a design in the codes over one', () => {
+    const scripted = withStart(table, { id: 'yours', text: '{hp}', codes: false });
+    expect(scripted).toEqual({ ...table, script: '{hp}', draw: true, mirror: false });
+    expect(withStart(scripted, { id: 'minimal', text: 'MIN ', codes: true })).toEqual({
       ...table,
-      template: '[%s_bold%hp] ',
+      template: 'MIN ',
+      draw: true,
       mirror: false,
     });
-  });
-
-  it('takes an edit back to following the game', () => {
-    const edited = withDesign(table, '[%s_bold%hp] ');
-    const entry = undoEntry(table, edited);
-    expect(entry).toEqual({ template: '[%hp] ', mirror: true });
-    expect(takeBackOnto(edited, entry!)).toEqual(table);
-  });
-
-  it('changes only where your prompt shows, and Command Z keeps the place', () => {
-    for (const show of ['text', 'lifted'] as const) {
-      const placed = withShow(table, show);
-      expect(placed, show).toEqual({ ...table, show });
-      // The card moves with your prompt, so taking a change back never
-      // moves it again.
-      expect(undoEntry(table, placed), show).toBeNull();
-    }
-    // A design change after it takes back the design alone.
-    const lifted = withShow(table, 'lifted');
-    const edited = withDesign(lifted, '[%s_bold%hp] ');
-    expect(takeBackOnto(edited, undoEntry(lifted, edited)!)).toEqual(lifted);
-  });
-
-  it('takes a move back with the other Option key to following the game', () => {
-    // Option with Right moves a part of a design that follows the game,
-    // which makes the design yours. The move keeps what the design was.
-    const after = '[ %hp]';
-    const moved = withDesign(table, after);
-    expect(moved.mirror).toBe(false);
-    const right: MoveMade = {
-      before: table.template,
-      after,
-      from: 1,
-      landed: 2,
-      dir: 1,
-      mirror: table.mirror,
-    };
-    // Option with Left takes it back, and the design follows the game
-    // again, as Command Z does.
-    const back = moveBack([right], moved.template, 2, -1);
-    expect(back).toEqual(right);
-    expect(withMoveTakenBack(moved, back!)).toEqual(table);
-    expect(withMoveTakenBack(moved, back!)).toEqual(takeBackOnto(moved, undoEntry(table, moved)!));
-    // A move of a design of yours comes back yours.
-    const yours = { ...table, mirror: false };
-    expect(withMoveTakenBack(withDesign(yours, after), { ...right, mirror: false })).toEqual(yours);
-  });
-
-  it('lands an edit on the table as it stands, so a place picked meanwhile stays', () => {
-    // The edit began on the table, and while it waited on its round
-    // trips you picked Lifted at the foot and turned drawing on.
-    const now = { ...withShow(table, 'lifted'), draw: true };
-    const edited = editedTable(table, now, '[%s_bold%hp] ');
-    expect(edited).toEqual({ ...now, template: '[%s_bold%hp] ', mirror: false });
-    // Command Z takes back the design alone.
-    expect(takeBackOnto(edited!, undoEntry(now, edited!)!)).toEqual(now);
-    // An edit that left the design as it was saves nothing.
-    expect(editedTable(table, now, table.template)).toBeNull();
-    // With no table to land on, it lands on the one it began on.
-    expect(editedTable(table, null, '[%s_bold%hp] ')).toEqual(withDesign(table, '[%s_bold%hp] '));
-  });
-
-  it('lands a move taken back on the table as it stands too', () => {
-    const after = '[ %hp]';
-    const moved = withDesign(table, after);
-    const right: MoveMade = {
-      before: table.template,
-      after,
-      from: 1,
-      landed: 2,
-      dir: 1,
-      mirror: table.mirror,
-    };
-    // You picked In the text while the move went back.
-    const now = withShow(moved, 'text');
-    expect(movedBackTable(moved, now, right)).toEqual({ ...table, show: 'text' });
-    expect(movedBackTable(moved, null, right)).toEqual(table);
-  });
-});
-
-describe('the button at the foot that says where your prompt shows', () => {
-  const reads: PromptShowState = {
-    show: 'pinned',
-    capture: true,
-    draw: true,
-    gameSent: true,
-    zone: 1,
-    promptsOff: false,
-  };
-
-  it('waits quietly while the card holds a capture the state has yet to read', () => {
-    // Right after your first capture the card's table holds it, and the
-    // state reads it a round trip later. The button is off meanwhile and
-    // never asks you to customize the prompt you are customizing.
-    const behind = { ...reads, capture: false };
-    expect(cardShowState(behind, codes)).toBeNull();
-    expect(promptShowLock(cardShowState(behind, codes))).toEqual({ locked: true, why: null });
-    // Once the state reads the capture, the button follows it.
-    expect(cardShowState(reads, codes)).toBe(reads);
-    expect(cardShowState(null, codes)).toBeNull();
-    // With no capture in the card either, it keeps the reason.
-    expect(cardShowState(behind, none)).toBe(behind);
   });
 });
 
@@ -840,56 +691,6 @@ describe('the legend and the box lines', () => {
       [{ from: 6, to: 8, warn: false }],
       [{ from: 3, to: 4, warn: false }],
     ]);
-  });
-});
-
-describe('Command Z', () => {
-  const table: PromptConfig = {
-    draw: true,
-    template: '[%hp]',
-    previous_templates: [],
-    capture: { kind: 'aabahran', prompt: '<%hhp> ', fprompt: '', follow_game: true },
-    show: 'text',
-    mirror: false,
-  };
-
-  it('takes back only what your change made, onto the table as it stands now', () => {
-    const bold: PromptConfig = { ...table, template: '[%s_bold%hp]' };
-    const entry = undoEntry(table, bold);
-    expect(entry).toEqual({ template: '[%hp]' });
-    // The game sent new codes and you chose Pinned in Settings since.
-    const now: PromptConfig = {
-      ...bold,
-      capture: { kind: 'aabahran', prompt: '<%hhp %mm> ', fprompt: '', follow_game: true },
-      show: 'pinned',
-    };
-    expect(takeBackOnto(now, entry!)).toEqual({ ...now, template: '[%hp]' });
-  });
-
-  it('takes back the switch, and a preset with the switch it turned on', () => {
-    expect(undoEntry(table, { ...table, draw: false })).toEqual({ draw: true });
-    const off = { ...table, draw: false };
-    const preset = { ...off, template: '%hp ', draw: true };
-    expect(undoEntry(off, preset)).toEqual({ template: '[%hp]', draw: false });
-  });
-
-  it('keeps nothing for a change that changed nothing', () => {
-    expect(undoEntry(table, { ...table })).toBeNull();
-  });
-
-  // The script beside a design in the older codes.
-  const now: PromptConfig = { ...table, template: '%hp', script: '{hp}' };
-
-  it('drops the script once the design in the older codes changes, and only then', () => {
-    const changed = withoutOldScript(now, { ...now, template: '%hp %mana' });
-    expect('script' in changed).toBe(false);
-    expect(changed.template).toBe('%hp %mana');
-    expect(withoutOldScript(now, { ...now, draw: false })).toEqual({ ...now, draw: false });
-  });
-
-  it('brings the script back when you take that change back', () => {
-    const changed = withoutOldScript(now, { ...now, template: '%hp %mana' });
-    expect(withoutOldScript(changed, now)).toBe(now);
   });
 });
 

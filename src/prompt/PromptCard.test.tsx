@@ -3,11 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { BandEnv } from '../terminal/bandCells';
 import { menuPosition } from './cardRules';
-import { MORE_STYLES_HEIGHT, MORE_STYLES_PLACE } from './PromptPiece';
 import type { PromptCheckRead } from '../ipc/prompt';
 import { CandidateBox, MatchRow } from './PromptCandidate';
 import { CodesEntry } from './PromptCodes';
-import { DrawOff } from './PromptStarts';
 import { NameGroup } from './PromptPoint';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));
@@ -211,25 +209,6 @@ describe('telling Vosh your prompt (P2)', () => {
   });
 });
 
-describe('drawing off (P11)', () => {
-  it('says the game prompt shows and offers to forget it', () => {
-    const html = renderToStaticMarkup(
-      <DrawOff name="Tester" other={false} confirming={false} onForget={() => {}} />,
-    );
-    expect(html).toContain('You see the game&#x27;s own prompt.');
-    expect(html).toContain('Vosh keeps your design for Tester.');
-    expect(html).toContain('btn is-danger');
-    expect(html).toContain('Remove your game&#x27;s prompt');
-    const other = renderToStaticMarkup(
-      <DrawOff name="Tester" other confirming onForget={() => {}} />,
-    );
-    expect(other).toContain(
-      'Vosh keeps your design for Tester and still reads the values in your prompt.',
-    );
-    expect(other).toContain('aria-expanded="true"');
-  });
-});
-
 describe('where a card menu opens', () => {
   const viewport = { width: 1280, height: 800 };
   const button = { left: 492, top: 11, right: 520, bottom: 35 };
@@ -265,23 +244,6 @@ describe('where a card menu opens', () => {
     });
   });
 
-  it('opens More styles above its button, clear of the Underline row below', () => {
-    // Its four styles and four underline kinds at 30 px a row, the rule
-    // between them, and the menu's padding.
-    expect(MORE_STYLES_HEIGHT).toBe(8 * 30 + 13 + 12);
-    // The Style row's More styles button, with the Underline row 36 px
-    // under it while an underline is on.
-    const more = { left: 360, top: 520, right: 452, bottom: 548 };
-    const underlineRowTop = more.bottom + 8;
-    const size = { width: 184, height: MORE_STYLES_HEIGHT };
-    const menu = menuPosition(more, size, MORE_STYLES_PLACE, viewport);
-    expect(menu.left).toBe(more.left);
-    // Whole on screen, and all of it above the button.
-    expect(menu.top).toBeGreaterThanOrEqual(8);
-    expect(menu.top + MORE_STYLES_HEIGHT).toBeLessThanOrEqual(more.top);
-    expect(menu.top + MORE_STYLES_HEIGHT).toBeLessThan(underlineRowTop);
-  });
-
   it('opens on the other side of its button when its own has no room', () => {
     // At the window's foot, a menu meant to open below opens above, and
     // stays inside the window's right edge.
@@ -292,21 +254,12 @@ describe('where a card menu opens', () => {
     });
   });
 
-  it('opens More styles below its button in a window too short for it above', () => {
-    // A 560 px window with the card scrolled, so the button sits 200 px
-    // down. Above it the menu would cover the button, so it opens below.
-    const short = { width: 1000, height: 560 };
-    const more = { left: 360, top: 200, right: 452, bottom: 228 };
-    const size = { width: 184, height: MORE_STYLES_HEIGHT };
-    expect(menuPosition(more, size, MORE_STYLES_PLACE, short)).toEqual({ left: 360, top: 232 });
-  });
-
   it('scrolls a menu with room on neither side, on the side with more', () => {
     // The window's least height, 360 px, with the button in the middle.
     const least = { width: 1000, height: 360 };
     const more = { left: 360, top: 140, right: 452, bottom: 168 };
-    const size = { width: 184, height: MORE_STYLES_HEIGHT };
-    const menu = menuPosition(more, size, MORE_STYLES_PLACE, least);
+    const size = { width: 184, height: 265 };
+    const menu = menuPosition(more, size, 'above-start', least);
     // 180 px below against 128 above.
     expect(menu).toEqual({ left: 360, top: 172, maxHeight: 180 });
     // It never covers its button and ends 8 px from the window's foot.
@@ -314,7 +267,7 @@ describe('where a card menu opens', () => {
     expect(menu.top + (menu.maxHeight ?? 0)).toBe(least.height - 8);
     // With more room above, it scrolls above and starts 8 px from the top.
     const low = { ...more, top: 220, bottom: 248 };
-    expect(menuPosition(low, size, MORE_STYLES_PLACE, least)).toEqual({
+    expect(menuPosition(low, size, 'above-start', least)).toEqual({
       left: 360,
       top: 8,
       maxHeight: 208,

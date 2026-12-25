@@ -53,8 +53,6 @@ interface BridgeInputs {
   blinkText: boolean;
   /** Your prompt shows lifted. */
   promptLifted: boolean;
-  /** The prompt card draws your design in the text. */
-  cardBand: boolean;
   /** Puts the caret on the command line. The hook keeps the one it gets
    *  at mount. */
   focusInput: () => void;
@@ -64,7 +62,6 @@ export function useNativeSurfaceBridge({
   session,
   blinkText,
   promptLifted,
-  cardBand,
   focusInput,
 }: BridgeInputs): void {
   // The native grid blinks while Blinking text is on and draws steady
@@ -115,13 +112,8 @@ export function useNativeSurfaceBridge({
   }, []);
 
   // The native grid draws a band under each lifted prompt while your
-  // prompt shows lifted, and under your design while the prompt card
-  // draws it in the text. xterm keeps its own ground while the card is
-  // open, so In the text stays as it is there and the card's marks
-  // still show. Each session's grid keeps its own, and the grid a
-  // selection brings to the front hears it. The card goes with the
-  // selection, so the grid of the session left keeps only the bands of
-  // its lifted prompts.
+  // prompt shows lifted. Each session's grid keeps its own, and the grid
+  // a selection brings to the front hears it.
   const bandsTold = useRef<number | null>(null);
   useEffect(() => {
     if (!nativeSurfaceEnabled()) return;
@@ -130,8 +122,8 @@ export function useNativeSurfaceBridge({
       void nativeSurfaceSetPromptBands(promptLifted === true, left).catch(() => {});
     }
     bandsTold.current = session;
-    void nativeSurfaceSetPromptBands(promptLifted === true || cardBand, session).catch(() => {});
-  }, [promptLifted, cardBand, session]);
+    void nativeSurfaceSetPromptBands(promptLifted === true, session).catch(() => {});
+  }, [promptLifted, session]);
 
   // The band under the open row reaches past its last glyph for the
   // prompt card's line break mark and caret.
