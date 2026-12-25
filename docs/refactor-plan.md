@@ -2944,15 +2944,27 @@ You asked for the script and the menu that day, with a check of the whole once b
 - A page that loads again while you play asks the backend for the codes the game sent. It had forgotten them, and the step that shows them was empty.
 - The card, its menus and the words it offers stay solid while Glass shows your desktop through the terminal. Glass had thinned them with the rest of the terminal column.
 
-You asked if the editor could have a window of its own, so you see the game while you edit, and approved the mockup of it that day. It was built that day on feat/prompt-window, and your check of it in the app waits.
+You asked if the editor could have a window of its own, so you see the game while you edit, and approved the mockup of it that day. It was built that day on feat/prompt-window, and passed your look in the dev window that day.
 
 - `Edit the prompt` opens in its own window in front of the game. Your real prompt changes as you edit, and you can type in the game while the window is open. Vosh keeps the place and size you give it.
-- `src/prompt/PromptWindow.tsx` is the window. It follows the session the main window shows. The values, blocks, settings, script and menu are the ones of the card. The strip at its foot shows the moment you pick.
+- `src/prompt/PromptWindow.tsx` is the window. It follows the session the main window shows. The values, blocks, settings, script and menu are the ones of the card.
 - Its title band is 32 px high, as in Settings and Help. The mockup drew 38.
 - The window needs 640 by 480 or more. A menu too long for a low window scrolls.
 - The steps for the codes of the game and your vitals text stay in the older card over the terminal. The window closes for a step, and the card opens it again when it is done.
 - The window saves your last change before it closes and before Vosh quits. Glass does not reach it, so the rule that kept the card solid is gone.
 - On a Mac the editor moves with the game window when you drag the game window. macOS ties a window to the one it stays in front of.
+
+In that look you asked for a better preview and for a color wheel, since you could not put in a hex of your own without the window of macOS. You approved the mockup of both that day. They were built that day on feat/prompt-window, and your check of them in the app waits.
+
+- Your prompt shows at the top, over the blocks and over the script. `Preview.tsx` draws it with the rows of the pinned band. Its text is 14 px, and gets smaller down to 11 px for a long prompt, which scrolls after that. Nothing is cut.
+- Each part of the preview belongs to a block. Click a part and Vosh picks its block. Point at one and the other lights up. The engine already names the block that drew each part.
+- The box keeps the height of the moment with the most rows, so the blocks stay in place as you look at each moment. `prompt_blocks` gives that count, and the columns of your game window.
+- A line under the box says when your prompt is too long for your game window, and by how many characters. It follows the window as you change its size.
+- `{right}` reaches the edge of the box at any width. The page lays the row out itself, so a new width asks Rust for nothing.
+- `ColorWheel.tsx` is the wheel, open in the editor under its button. A hex color applies once you type or paste the whole of it. The wheel also offers the hex colors your prompt has already. The background and the underline have the same.
+- One drag in the wheel, one key you hold and one stay in the hex field are each one step to undo.
+- In a narrow window the columns scroll under your prompt, so you see it as you change it.
+
 - Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 
 ## Part 5. Decisions for you
