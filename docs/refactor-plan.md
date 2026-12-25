@@ -2971,7 +2971,18 @@ You asked that day what a part is, since the label did not say. A block you save
 - `Save this block` keeps the blocks you pick under a name, to use again for other values. `Your blocks` lists them, and `Show as` offers them. The script writes `block meter(x) = {x bar 10}`.
 - No release has had the older word, so the reader does not take it.
 
-- Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
+You approved a mockup of the editor for your vitals text that day, and asked for a label that is right for several blocks. Both were built that day on feat/prompt-window.
+
+- `Edit…` in Settings and `Edit your text…` on the vitals menu open `Edit your vitals text`, in a window of its own. It has the blocks, the script and the color wheel of the prompt editor. Both windows can be open at once, and a block you copy in one pastes in the other.
+- The preview is as wide as your panel, so a line ends there where it ends in the panel. It follows the panel as you change its width. With the panel off it shows the one row of the status line.
+- Your vitals in the game change as you edit. While they show in another style, the editor says so, and `Show this text` brings the text back.
+- `Start from a design` has Bars, Ticks, Percent and Start empty beside the texts you have had.
+- `[ui] vitals_script` holds the script beside `vitals_text`, which older builds draw. `desks.ts` is the one place that knows which of the two an editor works on.
+- With several blocks selected the button reads `Save as one block`, in both editors.
+- A script compared each design with the mockup in and out of a fight. They agree but for the numbers, since the editor keeps your own vitals in a fight and the mockup had made up ones.
+- The older card no longer opens on your vitals text, so the rings on the footer that went with it do not show.
+
+- Still to come in PE4 are the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 
 ## Part 5. Decisions for you
 
