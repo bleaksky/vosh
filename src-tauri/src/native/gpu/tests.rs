@@ -3,8 +3,8 @@ use super::atlas::{
     rendered_families, repo_font, slot_rect, BUNDLED_FILES,
 };
 use super::bands::{
-    band_instances, band_rects, band_viewport, ground_tint, lift_boxes, widen_newest, BandRect,
-    LiftBox, BAND_RADIUS, BAND_X, BAND_Y, BAND_Y_ADJACENT, LIGHT_RING, MAX_LIFT_ROWS,
+    band_instances, band_rects, band_viewport, ground_tint, lift_boxes, BandRect, LiftBox,
+    BAND_RADIUS, BAND_X, BAND_Y, BAND_Y_ADJACENT, LIGHT_RING, MAX_LIFT_ROWS,
 };
 use super::decor::{curl_coverage, line_instances, underline_rects, Decor};
 use super::frame::{build_frame, build_instances, FrameInputs, FrameQuads};
@@ -899,31 +899,8 @@ fn lifts_on_adjacent_rows_keep_two_pixels_of_ground_between_them() {
     assert_eq!(rects[0].y + rects[0].h, 5.0 * 20.0 + 2.0);
 }
 
-#[test]
-fn the_newest_band_reaches_past_its_glyphs_for_the_card() {
-    let lift = |id, row| LiftBox {
-        id,
-        top: row,
-        bottom: row,
-        left: 0,
-        right: 10,
-        notch: None,
-    };
-    let boxes = [lift(1, 4), lift(2, 6)];
-    let mut rects = band_rects(&boxes, 0.0, 10.0, 20.0, 1.0);
-    let widths: Vec<f32> = rects.iter().map(|r| r.w).collect();
-    widen_newest(&mut rects, &boxes, Some(2), 12.0);
-    assert_eq!(rects[0].w, widths[0]);
-    assert_eq!(rects[1].w, widths[1] + 12.0);
-    // Nothing to widen with no reach, or a newest lift out of view.
-    let mut same = band_rects(&boxes, 0.0, 10.0, 20.0, 1.0);
-    widen_newest(&mut same, &boxes, Some(9), 12.0);
-    widen_newest(&mut same, &boxes, Some(2), 0.0);
-    assert_eq!(same.iter().map(|r| r.w).collect::<Vec<_>>(), widths);
-}
-
-/// fixtures/prompt-bands/cases.json, which layoutBands and widenNewest
-/// in src/terminal/xterm/liftBands.ts run too.
+/// fixtures/prompt-bands/cases.json, which layoutBands in
+/// src/terminal/xterm/liftBands.ts runs too.
 #[derive(serde::Deserialize)]
 struct BandCases {
     constants: BandConstants,
@@ -944,8 +921,6 @@ struct BandCase {
     name: String,
     cell: CaseCell,
     viewport_y: i32,
-    #[serde(default)]
-    reach: f32,
     lifts: Vec<CaseLift>,
     bands: Vec<CaseBand>,
 }
@@ -1027,13 +1002,11 @@ fn bands_match_the_cases_xterm_draws() {
         // viewport does, and shows every row a case uses.
         let spans: Vec<LiftSpan> = case.lifts.iter().flat_map(spans_of).collect();
         let boxes = lift_boxes(&spans, case.viewport_y, 1000);
-        let newest = boxes.iter().map(|b| b.id).max();
         // The cases are CSS px. At 2x every length doubles, and a
         // region lower on the surface moves every band down with it.
         for (scale, y0) in [(1.0_f32, 0.0_f32), (2.0, 10.0)] {
             let (cell_w, cell_h) = (case.cell.w * scale, case.cell.h * scale);
-            let mut rects = band_rects(&boxes, y0, cell_w, cell_h, scale);
-            widen_newest(&mut rects, &boxes, newest, case.reach * scale);
+            let rects = band_rects(&boxes, y0, cell_w, cell_h, scale);
             let ids: Vec<u64> = boxes.iter().map(|b| b.id).collect();
             let want_ids: Vec<u64> = case.bands.iter().map(|b| b.id).collect();
             assert_eq!(ids, want_ids, "{name}");
@@ -1783,7 +1756,6 @@ fn frame_inputs(grid: &TermGrid) -> FrameInputs {
         mark_hover: 0,
         echo_band: None,
         bands: false,
-        reach: 0.0,
         clear_ground: false,
         band_alpha: 1.0,
     }

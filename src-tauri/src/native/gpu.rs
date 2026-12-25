@@ -31,7 +31,7 @@ mod marks;
 pub(crate) mod style;
 
 use atlas::{AtlasFonts, GlyphAtlas};
-use bands::{draw_bands, prompt_reach, set_stage};
+use bands::{draw_bands, set_stage};
 use decor::decor;
 use frame::{build_frame, split_regions, CellInstance, FrameInputs};
 use style::{ansi16, chrome_paint, drawn_char, echo_band, theme_bg, wants_bold_font, Glass};
@@ -547,7 +547,6 @@ impl CellRenderer {
             echo_band: echo_band(),
             mark_hover: crate::native::surface::pointer::hover_mark(),
             bands,
-            reach: prompt_reach(),
             clear_ground: glass.clears_ground(),
             band_alpha: glass.band,
         };

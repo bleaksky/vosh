@@ -118,8 +118,7 @@ those commands do nothing, so the page calls them on every platform.
   `native_surface_set_font` the font list and size.
 - Look. `native_surface_set_theme`, `native_surface_set_tokens`,
   `native_surface_set_divider_color`, `native_surface_set_bright_bold`,
-  `native_surface_set_blink_text`, `native_surface_set_prompt_bands` and
-  `native_surface_set_prompt_reach`.
+  `native_surface_set_blink_text` and `native_surface_set_prompt_bands`.
 - Input. `native_surface_pointer`, `native_surface_wheel`,
   `native_surface_scroll`, `native_surface_copy` and
   `native_surface_select_all`.

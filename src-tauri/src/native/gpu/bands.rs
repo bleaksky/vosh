@@ -3,8 +3,6 @@
 //! Its twin is `layoutBands` in src/terminal/xterm/liftBands.ts, and both run
 //! fixtures/prompt-bands/cases.json.
 
-use std::sync::atomic::{AtomicU32, Ordering};
-
 use super::frame::CellInstance;
 use super::style::{paint_to_rgba, srgb_to_linear, Rgba};
 use crate::color::Paint;
@@ -148,24 +146,6 @@ pub(super) fn band_rects(
             }
         })
         .collect()
-}
-
-/// Widen the band of the lift `newest` among `boxes` by `reach` device px.
-/// A band that steps in around your echo keeps its width.
-pub(super) fn widen_newest(
-    rects: &mut [BandRect],
-    boxes: &[LiftBox],
-    newest: Option<u64>,
-    reach: f32,
-) {
-    if reach <= 0.0 {
-        return;
-    }
-    for (rect, b) in rects.iter_mut().zip(boxes) {
-        if Some(b.id) == newest && rect.notch.is_none() {
-            rect.w += reach;
-        }
-    }
 }
 
 /// The quads that draw `rects` through the band shader, moved by `shift`
@@ -447,19 +427,4 @@ pub(super) fn ground_tint(tints: &[Paint]) -> Rgba {
         srgb_to_linear(acc[2] / alpha),
         alpha,
     ]
-}
-
-// How far past its last glyph the newest lift's band reaches, in CSS px,
-// as f32 bits: the prompt card's ↵ and caret on the open row.
-static PROMPT_REACH: AtomicU32 = AtomicU32::new(0);
-
-/// Widen the newest lift's band by `px` CSS px, reported by the page while
-/// the prompt card draws a ↵ or its caret past the open row's last glyph,
-/// so the band runs under them. 0 while the card is closed.
-pub(crate) fn set_prompt_reach(px: f32) {
-    PROMPT_REACH.store(px.max(0.0).to_bits(), Ordering::Release);
-}
-
-pub(super) fn prompt_reach() -> f32 {
-    f32::from_bits(PROMPT_REACH.load(Ordering::Acquire))
 }
