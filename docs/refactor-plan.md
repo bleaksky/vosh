@@ -2943,6 +2943,16 @@ You asked for the script and the menu that day, with a check of the whole once b
 - The steps for the codes of the game stay in the older card, and it hands over to the editor when it is done.
 - A page that loads again while you play asks the backend for the codes the game sent. It had forgotten them, and the step that shows them was empty.
 - The card, its menus and the words it offers stay solid while Glass shows your desktop through the terminal. Glass had thinned them with the rest of the terminal column.
+
+You asked if the editor could have a window of its own, so you see the game while you edit, and approved the mockup of it that day. It was built that day on feat/prompt-window, and your check of it in the app waits.
+
+- `Edit the prompt` opens in its own window in front of the game. Your real prompt changes as you edit, and you can type in the game while the window is open. Vosh keeps the place and size you give it.
+- `src/prompt/PromptWindow.tsx` is the window. It follows the session the main window shows. The values, blocks, settings, script and menu are the ones of the card. The strip at its foot shows the moment you pick.
+- Its title band is 32 px high, as in Settings and Help. The mockup drew 38.
+- The window needs 640 by 480 or more. A menu too long for a low window scrolls.
+- The steps for the codes of the game and your vitals text stay in the older card over the terminal. The window closes for a step, and the card opens it again when it is done.
+- The window saves your last change before it closes and before Vosh quits. Glass does not reach it, so the rule that kept the card solid is gone.
+- On a Mac the editor moves with the game window when you drag the game window. macOS ties a window to the one it stays in front of.
 - Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 
 ## Part 5. Decisions for you
