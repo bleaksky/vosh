@@ -162,3 +162,13 @@ fn a_design_opens_as_a_script() {
     assert_eq!((problem.at, problem.len), (1, 6));
     assert!(Opened::script("{nobody}", &|_| true).is_ok());
 }
+
+#[test]
+fn the_tallest_moment_says_how_many_rows_to_keep() {
+    let source = "{if fight}\n  {tank}\n{end}\n{hp}";
+    for moment in Preview::ALL {
+        assert_eq!(blocks(&live(), source, moment).most_rows, 2, "{moment:?}");
+    }
+    let blank_end = "{hp}{new-line}{new-line}";
+    assert_eq!(blocks(&live(), blank_end, Preview::Now).most_rows, 1);
+}

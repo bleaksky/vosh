@@ -11,6 +11,7 @@ import {
   type ScriptDef,
   type ScriptUnit,
 } from '../../ipc/promptScript';
+import { unitKey } from './places';
 import { eachUnit } from './tree';
 
 /** What a block has before its first drawing comes. */
@@ -18,7 +19,14 @@ export const NOTHING: PromptBlock = { ansi: '', off: true };
 
 /** The drawings of a script, by block. */
 export interface Drawing {
+  /** The script it drew. */
+  script: Script;
   prompt: PromptBlocks['prompt'];
+  mostRows: number;
+  gameCols: number;
+  /** The place of each unit (places.ts), by its count, which a piece of
+   *  the prompt names. */
+  keys: readonly string[];
   /** The drawing of a block that did not change, else the one that was
    *  at its place. */
   of: (unit: ScriptUnit, count: number) => PromptBlock;
@@ -26,11 +34,17 @@ export interface Drawing {
 
 export function drawingOf(script: Script, drawn: PromptBlocks): Drawing {
   const known = new Map<string, PromptBlock>();
-  eachUnit(script, (unit, _path, _i, count) => {
+  const keys: string[] = [];
+  eachUnit(script, (unit, path, i, count) => {
+    keys.push(unitKey(path, i));
     if (drawn.blocks[count]) known.set(JSON.stringify(unit), drawn.blocks[count]);
   });
   return {
+    script,
     prompt: drawn.prompt,
+    mostRows: drawn.most_rows,
+    gameCols: drawn.game_cols,
+    keys,
     of: (unit, count) => known.get(JSON.stringify(unit)) ?? drawn.blocks[count] ?? NOTHING,
   };
 }

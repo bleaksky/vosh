@@ -131,7 +131,7 @@ async function mount(config: Args) {
   };
   const seen: { now: BlocksState | null; steps: number } = { now: null, steps: 0 };
   function Harness() {
-    seen.now = useBlocks(1, 80, () => (seen.steps += 1));
+    seen.now = useBlocks(1, () => (seen.steps += 1));
     return null;
   }
   const container = doc.createElement('div');

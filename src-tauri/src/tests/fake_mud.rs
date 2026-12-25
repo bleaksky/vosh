@@ -246,6 +246,34 @@ async fn a_new_width_tells_the_card_where_the_push_draws_now() {
     h.finish(grid).await;
 }
 
+// The prompt editor says when your prompt is too long for the game
+// window, so a new width sends the state whatever the design.
+// The guard keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_width_reaches_the_editor_with_no_push_in_the_design() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    h.set_prompt(vosh_prompt::PromptConfig {
+        template: "<%hp>".into(),
+        ..codes(PROMPT)
+    })
+    .await;
+    crate::ipc::prompt::prompt_watch(h.app.state(), true, None).expect("the editor watches");
+    h.connect().await;
+    h.until("a prompt state", |h| state_at(h, 6).is_some())
+        .await;
+
+    let states = |h: &Harness| h.events("session://prompt-state").len();
+    let before = states(&h);
+    if let Some(handle) = h.state.selected_session().slot.lock().await.as_ref() {
+        assert!(handle.set_window_size(80, 40));
+    }
+    h.until("the state at the new width", |h| states(h) > before)
+        .await;
+    h.finish(grid).await;
+}
+
 // The webview echoes your line and sends it with two calls nothing
 // orders, so the session can hear of the echo only after the game
 // answered. The echo came before the answer on screen, so the prompt

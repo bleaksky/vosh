@@ -26,7 +26,8 @@ pub struct BlocksRequest {
     /// More units to draw on their own, such as the forms a value takes.
     #[serde(default)]
     pub draw: Vec<Unit>,
-    /// The columns the prompt has, which `{right}` pushes against.
+    /// The columns `{right}` pushes against. With none it draws as one
+    /// space, for a page that fits the prompt to its own width.
     #[serde(default)]
     pub cols: Option<usize>,
 }
@@ -52,6 +53,10 @@ pub struct Block {
 pub struct Blocks {
     pub text: String,
     pub prompt: Rendered,
+    /// The most rows the prompt takes at any moment the editor offers,
+    /// less the empty ones it ends on, so the preview keeps one height as
+    /// you look at each.
+    pub most_rows: usize,
     /// Every unit of the script, each before the units inside it.
     pub blocks: Vec<Block>,
     /// What `draw` asked for, in its order.
@@ -170,9 +175,20 @@ pub fn draw(request: &BlocksRequest, live: &dyn Values, now: NaiveDateTime) -> B
         cols: request.cols,
         ..RenderOptions::default()
     };
+    let most_rows = Preview::ALL
+        .into_iter()
+        .map(|preview| {
+            let scene = preview.scene(base);
+            let values = Overridden::new(base, &scene, now);
+            let drawn = render_script(&request.script, &values, options).plain;
+            drawn.trim_end().lines().count()
+        })
+        .max()
+        .unwrap_or_default();
     Blocks {
         text: script::write(&request.script),
         prompt: render_script(&request.script, brush.moments[0], options),
+        most_rows,
         blocks,
         drawn: request.draw.iter().map(|unit| brush.one(unit)).collect(),
     }

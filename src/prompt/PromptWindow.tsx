@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { openPromptSteps } from '../ipc/prompt';
 import { emitPromptWindowDone } from '../ipc/windows';
@@ -19,28 +19,12 @@ import { applyPromptBandLook } from './promptBandLook';
 // Vosh your game's prompt stay in the older card over the terminal, so
 // the window closes for them, and the card opens it again.
 
-/** The row under your prompt in the editor, 13 px text on 20 px rows with
- *  14 px at each side, as the mockup draws it. */
-const ROW_PX = 20;
-const SIDE_PX = 14;
-
-function useWindowWidth(): number {
-  const [width, setWidth] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const read = () => setWidth(window.innerWidth);
-    window.addEventListener('resize', read);
-    return () => window.removeEventListener('resize', read);
-  }, []);
-  return width;
-}
-
 export function PromptWindow() {
   const session = useSelected();
   // Undefined until the first list of sessions comes.
   const profile = useProfileOf(session);
   const { fontFamily, themeTerminalColors, brightBold, blinkText, band } = useSessionLook(session);
   const cellWidth = useCellWidth(fontFamily);
-  const cols = Math.max(1, Math.floor((useWindowWidth() - 2 * SIDE_PX) / cellWidth));
   const close = () => void getCurrentWindow().close();
 
   useWindowClose();
@@ -63,7 +47,7 @@ export function PromptWindow() {
         <BlocksEditor
           key={session}
           session={session}
-          cell={{ width: cellWidth, height: ROW_PX, cols }}
+          cellWidth={cellWidth}
           monoFamily={fontFamily}
           themeTerminalColors={themeTerminalColors}
           brightBold={brightBold}

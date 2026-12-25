@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
+import type { PromptSpan } from '../../ipc/promptDesign';
 import type { PromptMoment, PromptBlock, ScriptUnit } from '../../ipc/promptScript';
 import { useTauriEvent } from '../../ipc/useTauriEvent';
 import { subscribePromptWindowScript } from '../../ipc/windows';
@@ -17,8 +18,6 @@ import { scrollWithin } from '../../lib/scrollWithin';
 import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
 import type { StepView } from '../cardRules';
-import type { CellSize } from '../pinnedDock';
-import { PromptStrip } from '../PromptDock';
 import { keepEditorView, lastEditorView, type EditorView } from '../promptWindowLink';
 import { useBandEnv } from '../useBandEnv';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -31,6 +30,9 @@ import { Drawn } from './Drawn';
 import type { UnitsFrom } from './drawing';
 import { pieceUnit, type Piece } from './edits';
 import { ORANGE, usedInks, type InkSide } from './inks';
+import { unitOf } from './places';
+import { Preview } from './Preview';
+import { piecesOf } from './previewText';
 import { sayUnit } from './say';
 import { ScriptView } from './ScriptView';
 import { PALETTE } from './scriptWords';
@@ -38,11 +40,12 @@ import { Shelf } from './Shelf';
 import { eachUnit, insert, listAt, move } from './tree';
 import { useBlockDrag, type Dragged } from './useBlockDrag';
 import { useBlocks } from './useBlocks';
+import { useNear } from './useNear';
 
 // The body of the Edit the prompt window (../PromptWindow.tsx): the
-// values on the left, your prompt in blocks, the settings of the block you
-// pick, and under them the prompt as it draws. Every change saves as you
-// make it.
+// prompt as it draws at the top, and under it the values, your prompt in
+// blocks and the settings of the block you pick. Every change saves as
+// you make it.
 
 const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
   ['now', 'Now'],
@@ -53,16 +56,15 @@ const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
   ['lament', 'Lament'],
 ];
 
-/** The size of your prompt in the strip under the blocks, in px. */
-const STRIP_PX = 13;
+const NO_SPANS: readonly PromptSpan[] = [];
 
 /** A window with less room than this stacks the columns. */
 const NARROW_PX = 820;
 
 export interface BlocksEditorProps {
   session: number;
-  /** The cell of the strip, with the columns the window has room for. */
-  cell: CellSize;
+  /** The width of a character at the card's size. */
+  cellWidth: number;
   /** The terminal's face. */
   monoFamily: string;
   themeTerminalColors: boolean;
@@ -77,7 +79,7 @@ export interface BlocksEditorProps {
 
 export function BlocksEditor({
   session,
-  cell,
+  cellWidth,
   monoFamily,
   themeTerminalColors,
   brightBold,
@@ -87,7 +89,7 @@ export function BlocksEditor({
   onDone,
 }: BlocksEditorProps) {
   const env = useBandEnv(themeTerminalColors, brightBold, renderer);
-  const blocks = useBlocks(session, cell.cols, onSteps);
+  const blocks = useBlocks(session, onSteps);
   const { tree, drawing, state, config, moment, select, edit, repick } = blocks;
   const root = useRef<HTMLDivElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
@@ -146,6 +148,24 @@ export function BlocksEditor({
     onMove: (from, to) => edit((t) => move(t, from, to)),
     onDrop: add,
   });
+
+  useNear(root, drag.dragged !== null);
+  // The parts of the prompt you picked. A change marks them once its
+  // drawing comes, since a piece names a unit of the script it drew.
+  const marked = useRef<ReadonlySet<number>>(new Set());
+  marked.current = useMemo(
+    () =>
+      tree && drawing?.script === tree.script ? piecesOf(tree.script, tree.sel) : marked.current,
+    [tree, drawing],
+  );
+  const pickPiece = (piece: number) => {
+    if (!drawing || drawing.script !== script) return;
+    const { path, i } = unitOf(drawing.keys[piece]);
+    pickOther({ sel: { path, a: i, b: i + 1 }, car: null });
+    setView('blocks');
+    reveal();
+    focus();
+  };
 
   // Escape stops naming a part, then lets the block go. The search for a
   // value has its own.
@@ -220,10 +240,8 @@ export function BlocksEditor({
     ...inks,
   } as CSSProperties;
 
-  const used = useMemo(() => (script ? usedInks(script) : []), [script]);
   const paused = config !== null && !config.draw;
-  const prompt = drawing?.prompt;
-  const pin = paused ? blocks.gamePrompt : (prompt?.ansi ?? '');
+  const used = useMemo(() => (script ? usedInks(script) : []), [script]);
 
   /** The keys of the blocks from a button too, which keeps Space and
    *  Return, and from the search and the fields none. */
@@ -323,6 +341,17 @@ export function BlocksEditor({
               Done
             </button>
           </div>
+          <Preview
+            ansi={paused ? blocks.gamePrompt || null : (drawing?.prompt.ansi ?? null)}
+            spans={paused || !drawing ? NO_SPANS : drawing.prompt.spans}
+            mostRows={drawing?.mostRows ?? 1}
+            gameCols={paused || !drawing ? null : drawing.gameCols}
+            onBand={config?.show !== 'text'}
+            keys={drawing?.keys ?? []}
+            picked={marked.current}
+            onPick={pickPiece}
+            {...{ cellWidth, env, blinkText }}
+          />
           {inScript && text.current !== null && (
             <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
           )}
@@ -378,17 +407,6 @@ export function BlocksEditor({
               </div>
             </div>
           )}
-        </div>
-        <div className="pb-band">
-          <PromptStrip
-            pin={pin || null}
-            {...(paused || !prompt ? {} : { spans: prompt.spans })}
-            zone={Math.max(1, prompt?.rows ?? 1)}
-            cell={cell}
-            fontSize={STRIP_PX}
-            env={env}
-            blinkText={blinkText}
-          />
         </div>
         {!inScript && <KeysField field={field} keys={keys} />}
         {drag.dragged && (

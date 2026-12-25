@@ -92,6 +92,15 @@ pub enum Preview {
 const LOW_HEALTH: i64 = 180;
 
 impl Preview {
+    pub const ALL: [Self; 6] = [
+        Self::Now,
+        Self::LowHealth,
+        Self::Fight,
+        Self::Lament,
+        Self::Building,
+        Self::AfterLogin,
+    ];
+
     /// The values the preview draws in place of `live`'s. Fight makes you
     /// the tank: your name, and your health as the game counts a tank's,
     /// from `live`, or the catalog's samples when it has neither.

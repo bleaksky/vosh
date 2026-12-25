@@ -20,6 +20,7 @@
 
 use std::sync::atomic::Ordering;
 
+use serde::Serialize;
 use tauri::{AppHandle, State};
 use vosh_prompt::capture::Recognizer;
 use vosh_prompt::card::blocks::{Blocks, BlocksRequest};
@@ -306,6 +307,16 @@ pub(crate) async fn prompt_script_read(
     Ok(script_read(&p, &c, &source, codes, strict))
 }
 
+/// What the Blocks editor gets back for the script it holds.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct EditorBlocks {
+    #[serde(flatten)]
+    blocks: Blocks,
+    /// The columns of the game window, so the editor says when your prompt
+    /// is too long for it.
+    game_cols: u16,
+}
+
 /// Draw the script the Blocks editor holds: its text, the prompt, each
 /// block on its own, and the other units `request` names.
 #[tauri::command]
@@ -313,11 +324,13 @@ pub(crate) async fn prompt_blocks(
     state: State<'_, SharedState>,
     request: BlocksRequest,
     session: Option<SessionId>,
-) -> Result<Blocks, String> {
+) -> Result<EditorBlocks, String> {
     let session = state.session(session)?;
     let p = session.lock_profile().await;
+    let game_cols = session.window_size.lock().map_or(80, |size| size.0);
     let c = session.connection.lock();
-    Ok(blocks(&p, &c, &request))
+    let blocks = blocks(&p, &c, &request);
+    Ok(EditorBlocks { blocks, game_cols })
 }
 
 /// Show what the open card shows on your prompt in place of the live

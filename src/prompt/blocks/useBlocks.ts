@@ -101,7 +101,7 @@ async function readDesign(
 /** The script the editor works on, saved as you change it, what the
  *  backend draws of it, and Undo and Redo. `onSteps` runs when the
  *  profile has no prompt to read yet, which the older card asks for. */
-export function useBlocks(session: number, cols: number, onSteps: () => void) {
+export function useBlocks(session: number, onSteps: () => void) {
   const [tree, setTree] = useState<Doc | null>(null);
   const latest = useRef<Doc | null>(null);
   const [config, setConfig] = useState<PromptConfig | null>(null);
@@ -287,7 +287,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     if (!script) return;
     const at = ++drawn.current;
     const opened = opens.current;
-    promptBlocks({ script, preview: moment, cols, draw: draw ? [] : [GAME_PROMPT] }, session)
+    promptBlocks({ script, preview: moment, draw: draw ? [] : [GAME_PROMPT] }, session)
       .then((now) => {
         if (opened !== opens.current) return;
         written.current.set(script, now.text);
@@ -300,7 +300,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
         if (now.drawn[0]) setGamePrompt(now.drawn[0].off ? '' : now.drawn[0].ansi);
       })
       .catch((e: unknown) => console.error('[prompt blocks] drawing failed', e));
-  }, [script, moment, refresh, cols, draw, session]);
+  }, [script, moment, refresh, draw, session]);
 
   /** Save a prompt as you typed it, or as the backend writes it once it
    *  has drawn it. */

@@ -67,13 +67,8 @@
   font-variant-ligatures: none;
 }
 
-/* Your prompt with no band of its own, at the foot of its window. */
-.prompt-strip {
-  position: relative;
-  overflow: hidden;
-}
-
-.prompt-strip-rows {
+/* Your prompt with no band of its own, in the preview of its window. */
+.prompt-lines {
   position: absolute;
   right: 0;
 }

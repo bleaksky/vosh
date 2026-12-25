@@ -160,7 +160,8 @@ export interface PromptBlocksRequest {
   preview: PromptMoment;
   /** More units to draw, such as the forms a value takes. */
   draw?: ScriptUnit[];
-  /** The columns `{right}` pushes against. */
+  /** The columns `{right}` pushes against. With none it draws as one
+   *  space. */
   cols?: number;
 }
 
@@ -168,6 +169,10 @@ export interface PromptBlocks {
   /** The script as text, which the profile saves. */
   text: string;
   prompt: PromptRendered;
+  /** The most rows the prompt takes at any moment. */
+  most_rows: number;
+  /** The columns of the game window. */
+  game_cols: number;
   /** Every unit, each before the units inside it. */
   blocks: PromptBlock[];
   /** What `draw` asked for, in its order. */

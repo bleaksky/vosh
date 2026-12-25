@@ -92,8 +92,7 @@ describe('the window of your prompt', () => {
     expect(fake.editor).toBeNull();
     fake.profile = null;
     await win.draw();
-    // 14 px at each side, and 8 px to a character.
-    expect(fake.editor).toMatchObject({ session: 1, cell: { width: 8, cols: 120 } });
+    expect(fake.editor).toMatchObject({ session: 1, cellWidth: 8 });
     fake.selected = 2;
     await win.draw();
     expect(fake.editor?.session).toBe(2);

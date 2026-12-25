@@ -312,9 +312,14 @@ export function between(p: Place, q: Place): Range | null {
 
 /** A place is inside one of the units of a range. */
 export function within(place: Place, range: Range): boolean {
-  if (place.path.length <= range.path.length) return false;
-  if (!samePath(place.path.slice(0, range.path.length), range.path)) return false;
-  const [at] = place.path[range.path.length];
+  return place.path.length > range.path.length && holds(range, place.path, place.i);
+}
+
+/** The unit at `i` of `path` is one of a range, or inside one. */
+export function holds(range: Range, path: Path, i: number): boolean {
+  if (path.length < range.path.length) return false;
+  if (!samePath(path.slice(0, range.path.length), range.path)) return false;
+  const at = path[range.path.length]?.[0] ?? i;
   return at >= range.a && at < range.b;
 }
 

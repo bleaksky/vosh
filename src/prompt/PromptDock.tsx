@@ -11,7 +11,7 @@ import {
   lentRows,
   type CellSize,
 } from './pinnedDock';
-import { fitBand, lineColumns, type BandSpan } from './bandFit';
+import { fitBand, lineColumns, type BandLine, type BandSpan } from './bandFit';
 import { usePinnedBand } from '../stores/session/pinnedPromptStore';
 import { usePromptReach } from '../stores/session/promptReachStore';
 import { useBandEnv } from './useBandEnv';
@@ -183,41 +183,28 @@ export function PinnedBand({
   );
 }
 
-interface StripProps {
-  pin: string | null;
-  spans?: readonly BandSpan[];
-  /** The rows it draws at most, the last ones of the prompt. */
-  zone: number;
-  cell: CellSize;
-  fontSize: number;
-  env: BandEnv;
-  blinkText: boolean;
-}
+/** The size of a cell. */
+type CellShape = Omit<CellSize, 'cols'>;
 
-/** Your prompt on the rows of the band with no band of its own, for the
- *  strip at the foot of Edit the prompt. */
-export function PromptStrip({
-  pin,
-  spans = NO_SPANS,
-  zone,
+/** Lines of your prompt with no band of their own, for the preview in
+ *  Edit the prompt. */
+export function PromptLines({
+  lines,
   cell,
   fontSize,
   env,
   blinkText,
-}: StripProps) {
-  const limit = Math.max(1, cell.cols);
-  const { rows, blinkHidden } = useBandRows(pin, spans, zone, limit, blinkText);
+}: {
+  lines: readonly BandLine[];
+  cell: CellShape;
+  fontSize: number;
+  env: BandEnv;
+  blinkText: boolean;
+}) {
+  const blinkHidden = useBlinkHidden(lines, blinkText);
   return (
-    <div
-      className="prompt-strip"
-      style={{ height: Math.max(1, rows.length) * cell.height }}
-      role="status"
-      aria-live="off"
-      aria-label="Your prompt"
-    >
-      <div className="prompt-strip-rows" style={{ left: -BAND_OUTSET_X, top: -BAND_OUTSET_Y }}>
-        <BandRows {...{ rows, cell, fontSize, env, limit, blinkHidden }} />
-      </div>
+    <div className="prompt-lines" style={{ left: -BAND_OUTSET_X, top: -BAND_OUTSET_Y }}>
+      <BandRows {...{ rows: lines, cell, fontSize, env, blinkHidden }} limit={Infinity} />
     </div>
   );
 }
@@ -235,8 +222,12 @@ function useBandRows(
     () => (pin ? fitBand(pin, spans, zone, limit).lines : []),
     [pin, spans, zone, limit],
   );
+  return { rows, blinkHidden: useBlinkHidden(rows, blinkText) };
+}
+
+function useBlinkHidden(rows: readonly BandLine[], blinkText: boolean): boolean {
   const blinking = useMemo(() => rows.some((row) => row.cells.some(blinks)), [rows]);
-  return { rows, blinkHidden: !useBlinkShown(blinkText && blinking) };
+  return !useBlinkShown(blinkText && blinking);
 }
 
 /** Each row of a band, its characters on the cell grid. */
@@ -248,8 +239,8 @@ function BandRows({
   limit,
   blinkHidden,
 }: {
-  rows: ReturnType<typeof fitBand>['lines'];
-  cell: CellSize;
+  rows: readonly BandLine[];
+  cell: CellShape;
   fontSize: number;
   env: BandEnv;
   limit: number;
@@ -373,7 +364,7 @@ function BandTicks({
 }: {
   ticks: readonly [BandTick, BandTick];
   left: number;
-  cell: CellSize;
+  cell: CellShape;
   fontSize: number;
   color: string;
   fill: string | undefined;
@@ -415,7 +406,7 @@ function Run({
   blinkHidden,
 }: {
   run: BandRun;
-  cell: CellSize;
+  cell: CellShape;
   text: CSSProperties;
   fontSize: number;
   /** The fill color of each tick cell, by column (tickFills). */
