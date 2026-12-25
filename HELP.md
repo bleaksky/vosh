@@ -1418,7 +1418,7 @@ Click a block to see its settings. `Cmd+B`, `Cmd+I`, and `Cmd+U` on macOS make i
 - `Color` and `Background` take a color of your theme. For a color of your own, click `Color wheel`, or type a hex color such as `#d75f5f`.
 - `By how full` changes the color as the value goes down. It shows for a value with a maximum, such as your Health. `5 steps` goes from green to red in five colors, and `10 steps` has a color for each tenth.
 - `Style` has bold, italic, underlined, and struck through text. `More` has the other styles, such as dim text and a curly underline.
-- `Use the game color` gives a value the color that the game gives it. Without it, Vosh uses only your color. The button shows for the few values that have a color in the game, such as Exits.
+- `Use the game color` shows a value in its color from the game. The button is there only for the few values that have one, such as Exits.
 
 #### Show a block only when you need it
 
@@ -1427,8 +1427,8 @@ A block shows at all times until you change `Show when`.
 - `Has a value` shows the block only while its value is not empty.
 - `In a fight` and `Out of a fight` show the block only at that time.
 - `Your own test` compares a value. For example, show a block when `Health %` `is under` `30`.
-- To add another test, click `+ and`, `+ or`, or `+ xor`. With `and`, all of the tests must be true. With `or`, one or more must be true. With `xor`, only one must be true.
-- `If not, show` holds the text that shows while the test is not true.
+- To add another test, click `+ and`, `+ or`, or `+ xor`. With `and`, all of the tests must be true. With `or`, one is enough. With `xor`, one must be true and the others must not.
+- In `If not, show`, type text to show while the test is not true.
 - To use one test for more than one block, pick the blocks first. They become a group. To pick the group again, click one of its blocks, and then `Select the group`.
 
 #### Save a block of your own
@@ -1448,10 +1448,10 @@ A yellow dot marks a value that The Forsaken Lands does not send you now, such a
 #### Use the ⋯ menu
 
 - `Draw your prompt` turns your design on or off. With it off, you see the prompt of the game. Vosh keeps your design.
-- `Show it` sets where your prompt shows, as Choose where your prompt shows at 4.7 tells.
+- `Show it` sets where your prompt shows. Choose where your prompt shows at 4.7 tells you about each place.
 - `Start from a design` has the designs of Vosh, your earlier designs, and the designs of your other profiles. `Undo` brings your own design back.
 - `Change codes…` and `Point at the line instead…` tell Vosh again how to read the prompt of your game.
-- `Remove your game's prompt` makes Vosh stop. The prompt of the game then shows again, and Vosh keeps your design.
+- `Remove your game's prompt` shows the prompt of the game again. Vosh keeps your design, and stops reading the prompt.
 
 #### Write your prompt as text
 
@@ -2055,6 +2055,8 @@ The prompt script is your prompt as text. The `Edit the prompt` window shows it 
 {end}
 ```
 
+This prompt shows your Health, Mana, and Moves with their maximums, and then the exits. In a fight, a second line shows the name of your opponent and a red bar of its health.
+
 - Text shows as you type it.
 - A value goes in braces. `{hp}` shows your Health.
 - The words after a value change how it shows. `{hp bar 10 ticks red}` shows your Health as a red bar of ticks, 10 characters wide.
@@ -2109,77 +2111,128 @@ A plugin can add values of its own. They show at the end of the list.
 
 #### Words that change a value
 
-| Script                                             | What it does                                                                                                                                                |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{hp bar 10}`                                      | Shows a bar 10 characters wide.                                                                                                                             |
-| `{hp bar 10 ticks}`                                | Shows the bar in a different look. The looks are `blocks`, `smooth`, `ticks`, `dashes`, `slats`, `line`, `shade`, `medium`, `braille`, and `braille-thick`. |
-| `{hp inset 12}` `{hp classic 10}`                  | Shows the numbers in the bar, or the percent, a thin line, and the numbers.                                                                                 |
-| `{hp inset 12 numbers gold}`                       | Sets the color of the numbers in an inset bar.                                                                                                              |
-| `{hp spark 14}`                                    | Shows the last minute as a small chart. It works with `hp`, `mana`, and `move`.                                                                             |
-| `{hp of-max}` `{hp max}`                           | Shows 850/900, or only the 900.                                                                                                                             |
-| `{hp% rounded}` `{hp% no-sign}`                    | Rounds the percent to the nearest number, or removes the % sign.                                                                                            |
-| `{gold short}` `{gold thousands}` `{gold grouped}` | Shows 75k, 75.2K, or 75,210.                                                                                                                                |
-| `{room trunc 20}` `{hp pad 5}`                     | Sets the maximum length, or gives the value a fixed width.                                                                                                  |
-| `{pos upper}` `{pos cap}`                          | Shows all capital letters, or only the first one.                                                                                                           |
-| `{target or "nobody"}`                             | Shows your text when the value is empty.                                                                                                                    |
-| `{hp_change zero}` `{hp_change plus-minus}`        | Shows 0 or ±0 when nothing changed.                                                                                                                         |
-| `{people names}`                                   | Shows the names and not the count.                                                                                                                          |
-| `{aff:haste label}` `{aff:haste off}`              | Shows the name while you have the affect, or while you don't have it.                                                                                       |
-| `{tick unit}` `{temp unit}`                        | Adds the unit, as in 14s or 61°F.                                                                                                                           |
-| `{tick since}`                                     | Shows the seconds since the last tick.                                                                                                                      |
-| `{time seconds}` `{date full}`                     | Adds the seconds, or shows the full date.                                                                                                                   |
-| `{hour word}` `{hour ampm}`                        | Shows the hour as 3 pm, or as 3PM.                                                                                                                          |
-| `{moon1 icon}` `{moon1 word}` `{moon1 name}`       | Shows the phase as a picture, in short words, or in the words of the game.                                                                                  |
-| `{group_low name}`                                 | Shows only the name.                                                                                                                                        |
-| `{exits game}`                                     | Uses the words of the game. Add `game-color` to use its color too.                                                                                          |
+| Script                       | What it does                                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{hp bar 10}`                | Shows a bar 10 characters wide.                                                                                                                             |
+| `{hp bar 10 ticks}`          | Shows the bar in a different look. The looks are `blocks`, `smooth`, `ticks`, `dashes`, `slats`, `line`, `shade`, `medium`, `braille`, and `braille-thick`. |
+| `{hp inset 12}`              | Shows a bar with the numbers in it.                                                                                                                         |
+| `{hp classic 10}`            | Shows the percent, a thin line, and then the numbers.                                                                                                       |
+| `{hp inset 12 numbers gold}` | Sets the color of the numbers in an inset bar.                                                                                                              |
+| `{hp spark 14}`              | Shows the last minute as a small chart. It works with `hp`, `mana`, and `move`.                                                                             |
+| `{hp of-max}`                | Shows your Health and its maximum, as in 850/900.                                                                                                           |
+| `{hp max}`                   | Shows only the maximum, as in 900.                                                                                                                          |
+| `{hp% rounded}`              | Rounds the percent to the nearest number.                                                                                                                   |
+| `{hp% no-sign}`              | Shows the percent without the % sign.                                                                                                                       |
+| `{gold short}`               | Shows 75210 as 75k.                                                                                                                                         |
+| `{gold thousands}`           | Shows 75210 as 75.2K.                                                                                                                                       |
+| `{gold grouped}`             | Shows 75210 as 75,210.                                                                                                                                      |
+| `{room trunc 20}`            | Shows 20 characters at most.                                                                                                                                |
+| `{hp pad 5}`                 | Adds spaces before a short value to make it 5 characters wide.                                                                                              |
+| `{pos upper}`                | Shows all letters as capitals.                                                                                                                              |
+| `{pos cap}`                  | Shows the first letter as a capital.                                                                                                                        |
+| `{target or "nobody"}`       | Shows nobody when you have no target. You can use any text.                                                                                                 |
+| `{hp_change zero}`           | Shows 0 when nothing changed.                                                                                                                               |
+| `{hp_change plus-minus}`     | Shows ±0 when nothing changed.                                                                                                                              |
+| `{people names}`             | Shows the names of the people in place of how many there are.                                                                                               |
+| `{aff:haste label}`          | Shows haste while you have the affect.                                                                                                                      |
+| `{aff:haste off}`            | Shows haste while you do not have the affect.                                                                                                               |
+| `{tick unit}` `{temp unit}`  | Adds the unit, as in 14s or 61°F.                                                                                                                           |
+| `{tick since}`               | Shows the seconds since the last tick.                                                                                                                      |
+| `{time seconds}`             | Shows the time with its seconds, as in 15:04:05.                                                                                                            |
+| `{date full}`                | Shows the full date, as in 2026-12-24.                                                                                                                      |
+| `{hour word}`                | Shows the hour as 3 pm.                                                                                                                                     |
+| `{hour ampm}`                | Shows the hour as 3PM.                                                                                                                                      |
+| `{moon1 icon}`               | Shows the phase of the moon as a picture.                                                                                                                   |
+| `{moon1 word}`               | Shows the phase in a short word, such as full.                                                                                                              |
+| `{moon1 name}`               | Shows the phase in the words of the game.                                                                                                                   |
+| `{group_low name}`           | Shows the name of the member without the percent.                                                                                                           |
+| `{exits game}`               | Shows the exits as the game writes them, as in [Exits: S]. Add `game-color` to use the color of the game too.                                               |
 
 #### Colors and styles
 
-| Script                                      | What it does                                                                                                                                       |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{hp red}`                                  | Uses a color of your theme. The colors are `red`, `orange`, `gold`, `green`, `cyan`, `blue`, `purple`, `gray`, `light-gray`, `white`, and `black`. |
-| `{hp bright-red}`                           | Uses the bright color. It works with red, gold, green, cyan, blue, and purple.                                                                     |
-| `{hp plain}`                                | Uses the text color of your terminal.                                                                                                              |
-| `{hp #d75f5f}`                              | Uses a hex color.                                                                                                                                  |
-| `{hp on blue}`                              | Sets the background.                                                                                                                               |
-| `{hp by-fullness}` `{hp by-tenths}`         | Changes the color as the value goes down, in five steps or in ten.                                                                                 |
-| `{"hp" by-fullness hp}`                     | Gives text the color of a value.                                                                                                                   |
-| `{hp by-game}`                              | Changes the color where the game changes it.                                                                                                       |
-| `{hp bold}` `{hp italic}` `{hp strike}`     | Makes the value bold or italic, or puts a line through it.                                                                                         |
-| `{hp dim}` `{hp blink}` `{hp reverse}`      | Makes the value dim, makes it blink, or changes its color and background with each other.                                                          |
-| `{hp underline}` `{hp underline curly red}` | Puts a line under the value. The line can be `double`, `curly`, `dotted`, or `dashed`, with a color of its own.                                    |
+| Script                     | What it does                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{hp red}`                 | Uses a color of your theme. The colors are `red`, `orange`, `gold`, `green`, `cyan`, `blue`, `purple`, `gray`, `light-gray`, `white`, and `black`. |
+| `{hp bright-red}`          | Uses the bright color. It works with red, gold, green, cyan, blue, and purple.                                                                     |
+| `{hp plain}`               | Uses the text color of your terminal.                                                                                                              |
+| `{hp #d75f5f}`             | Uses a hex color.                                                                                                                                  |
+| `{hp on blue}`             | Puts a blue background behind the value.                                                                                                           |
+| `{hp by-fullness}`         | Goes from green to red in five steps as your Health goes down.                                                                                     |
+| `{hp by-tenths}`           | Does the same in ten steps.                                                                                                                        |
+| `{"hp" by-fullness hp}`    | Gives the text the same color as your Health.                                                                                                      |
+| `{hp by-game}`             | Changes the color where the game changes it.                                                                                                       |
+| `{hp bold}`                | Makes the value bold.                                                                                                                              |
+| `{hp italic}`              | Makes the value italic.                                                                                                                            |
+| `{hp strike}`              | Puts a line through the value.                                                                                                                     |
+| `{hp dim}`                 | Makes the value darker.                                                                                                                            |
+| `{hp blink}`               | Makes the value blink.                                                                                                                             |
+| `{hp reverse}`             | Puts the color of the value behind it.                                                                                                             |
+| `{hp underline}`           | Puts a line under the value.                                                                                                                       |
+| `{hp underline curly red}` | Puts a curly red line under it. The line can also be `double`, `dotted`, or `dashed`.                                                              |
 
 A color applies only to its own value or text. A gain or a loss is green or red until you give it a color.
 
 #### Tests
 
-| Script                                                  | What it does                                                                                     |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `{if tank}Tank {tank}{end}`                             | Shows what is between `if` and `end` only while the value is not empty.                          |
-| `{if hp% < 30}low{else if hp% < 60}hurt{else}fine{end}` | Shows the first one that is true.                                                                |
-| `{if fight and hp% < 30}run{end}`                       | Both tests must be true. With `or`, one or more must be true. With `xor`, only one must be true. |
-| `{if not fight}rest{end}`                               | Is true when the test is not true.                                                               |
-| `{if pos is "resting"}zz{end}`                          | Compares two values. You can also use `is not`, `<`, `>`, `<=`, and `>=`.                        |
-| `{if room has "Bank"}bank{end}`                         | Finds words in a value.                                                                          |
+With a test, a piece of your prompt shows only at the right time. Start it with `if` and stop it with `end`.
 
-#### Blocks, rules, math, and notes
+| Script                                                  | What it does                                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `{if tank}Tank {tank}{end}`                             | Shows the tank only while there is one. A value that is empty counts as false.                                    |
+| `{if hp% < 30}low{else if hp% < 60}hurt{else}fine{end}` | Shows low when your Health is less than 30%, and hurt when it is less than 60%. At all other times it shows fine. |
+| `{if fight and hp% < 30}run{end}`                       | Shows run when you are in a fight and your Health is less than 30%. Both must be true.                            |
+| `{if hp% < 30 or mana% < 20}rest{end}`                  | Shows rest when one of the two is true, or when both are true.                                                    |
+| `{if fight xor target}look{end}`                        | Shows look when only one of the two is true.                                                                      |
+| `{if not fight}rest{end}`                               | Shows rest while you are not in a fight.                                                                          |
+| `{if pos is "resting"}zz{end}`                          | Shows zz while you rest. In place of `is`, you can use `is not`, `<`, `>`, `<=`, or `>=`.                         |
+| `{if room has "Bank"}bank{end}`                         | Shows bank when the name of the room has the word Bank in it.                                                     |
 
-Put your own blocks and rules on lines at the top of the script. A block or a rule can use only the ones above it.
+#### Make a block of your own
+
+A block is a piece of your prompt with a name. You write the piece one time, and then you use its name.
 
 ```text
-block meter(x) = {x bar 10 by-fullness} {x%}
-rule hurt = hp% < 30 or mana% < 20
-{hp meter} {mana meter}{if hurt} {"REST" red bold}{end}
+block meter(x) = {x bar 10} {x%}
+{hp meter} {mana meter}
 ```
 
-- `block` gives a name to a part of a prompt. The value before the name fills the first input. More inputs come after the name, as in `{hp tag "H"}`.
-- `rule` gives a name to a test.
-- Math works with `+`, `-`, `*`, and `/`. Put a space on each side of the sign, as in `{maxhp - hp}`.
-- `{right}` moves the rest of the line to the right edge.
-- `{new-line}` starts a new line in a block, because a block is only one line of the script.
-- `{# a note}` is a note for you. It does not show in your prompt.
-- To write one line of your prompt on two lines of the script, end the first one with `\`.
+The first line makes a block with the name `meter`. The `x` keeps a place for a value. The second line uses the block two times. For `{hp meter}`, Vosh puts your Health in the place of `x`. For `{mana meter}`, it puts your Mana there.
 
-#### Values that count
+With your Health at 94% and your Mana at 50%, your prompt shows this.
 
-Your tick, the time, and the date continue to count while your prompt waits. Vosh waits to draw them while you select text or scroll back. A pinned prompt counts at all times.
+```text
+█████████░ 94% █████░░░░░ 50%
+```
+
+- Start each block with the word `block`. Write it on a line of its own, at the top of the script.
+- If a block uses another block, write that other block first.
+- If a block always shows the same values, it needs no `x`. Write `block line = {hp}hp {mana}m`, and then use it as `{line}`.
+- To give text to a block, add a second name. Write `block tag(x, word) = {word} {x}`, and then `{hp tag "Health"}` shows Health 850.
+- A block is one line of the script. To start a new line of your prompt in it, write `{new-line}`.
+
+#### Give a name to a test
+
+You can give a name to a test, and then use the name in place of the test. In the script this is a rule.
+
+```text
+rule hurt = hp% < 30 or mana% < 20
+{if hurt}{"REST" red bold}{end}
+```
+
+The first line makes a rule with the name `hurt`. The rule is true when your Health is less than 30% or your Mana is less than 20%. The second line shows REST in red while the rule is true.
+
+Start each rule with the word `rule`. Write it on a line of its own, at the top of the script with your blocks.
+
+#### Do math with values
+
+You can use `+`, `-`, `*`, and `/` with values and numbers. For example, `{maxhp - hp}` shows how much Health you have lost. Put a space before and after the sign.
+
+#### Move text, write notes, and split long lines
+
+- To move the rest of a line to the right edge, write `{right}`.
+- To write a note to yourself, start it with `#`, as in `{# a note}`. It does not show in your prompt.
+- To continue a long line of the script on the next line, put `\` at its end. Your prompt still shows it as one line.
+
+#### When the tick and the time change
+
+Your tick, the time, and the date change in your prompt even when the game sends nothing. They stop while you select text or scroll back. In a pinned prompt, they do not stop.

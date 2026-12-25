@@ -653,7 +653,7 @@ fn every_script_the_help_shows_reads() {
         .step_by(2)
         .map(|block| block.strip_prefix("text\n").expect("a text block"))
         .collect();
-    assert_eq!(samples.len(), 2);
+    assert_eq!(samples.len(), 4);
     let rows = topic.lines().filter(|line| line.starts_with("| `{"));
     for row in rows {
         samples.extend(in_backticks(row.split('|').nth(1).expect("a script cell")));
@@ -670,6 +670,35 @@ fn every_script_the_help_shows_reads() {
         let script = known(source).unwrap_or_else(|p| panic!("{source}: {p:?}"));
         assert!(!script.units.is_empty(), "{source}");
     }
+}
+
+#[test]
+fn the_help_shows_what_its_blocks_draw() {
+    let topic = help_topic();
+    let shown: Vec<&str> = topic
+        .split("```")
+        .skip(1)
+        .step_by(2)
+        .map(|block| block.strip_prefix("text\n").expect("a text block").trim())
+        .collect();
+    let at = shown
+        .iter()
+        .position(|text| text.starts_with("block meter"))
+        .expect("the block sample");
+    assert_eq!(plain(shown[at], &calm()), shown[at + 1]);
+
+    let spans = in_backticks(&topic);
+    let with = |start: &str| {
+        *spans
+            .iter()
+            .find(|span| span.starts_with(start))
+            .expect(start)
+    };
+    let line = format!("{}\n{{line}}", with("block line"));
+    assert_eq!(plain(&line, &calm()), "850hp 400m");
+    let tag = format!("{}\n{}", with("block tag"), with("{hp tag"));
+    assert_eq!(plain(&tag, &calm()), "Health 850");
+    assert!(topic.contains("shows Health 850."));
 }
 
 #[test]
