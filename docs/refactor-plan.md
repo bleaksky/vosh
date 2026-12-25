@@ -2989,6 +2989,16 @@ You approved a mockup of the editor for your vitals text that day, and asked for
 - In the dev window that day you found four faults, each fixed the same day. A click in the Script view did not move the cursor. A change to `Color by how full` waited for another setting before the panel took it. The style previews left out your own colors. The preview of your vitals text put the room for a hidden line above the text, and now centers the text in it.
 - You approved a mockup of the Script view for a value the game does not send, and it was built that day. The value has the yellow dot of its block, and with the cursor on it the line under the script gives the command to type in the game, with `Copy`.
 - You asked for STE100 in the prompts and tooltips of both editors. The words of the list, the messages and the notes were read one by one and written again where they needed it, with one verb for one thing, such as shows in place of draws and writes. A script measured the word list, and no text in it is cut off.
+- The messages of the script reader took the same words, and the code that widened the prompt band for the older card is gone from Rust.
+
+You asked for the Help pages on December 25. PE5 was built that day on feat/prompt-window.
+
+- `Edit the prompt` at 4.11 is new. It tells how to open the window, add and move blocks, change a block, show one only in a fight or on a test of your own, save a block and use the `⋯` menu. It stands last in Layout, so no topic changes its number.
+- 9.3 is `Prompt script` in place of `Prompt design codes`. It has every value and every word of the script in tables, with an example for each. The older codes are gone from Help, but for the line that says a design with them becomes script when you paste it. The topic id stays, so no link moves.
+- 2.8, 4.4 and 4.7 name the windows in place of the older card, and so do two texts in Settings under Vitals.
+- A test reads every example that Help shows, and one more holds Help to the lists of values and words in the engine. They found that `new-line` was left out.
+- The examples also showed two faults, both fixed. A script could not read a group member such as `member_hp:1`. The engine knew a member only by name, where the editor offers a number. Now a number is the place of the member in the group, and a name works as before.
+- The word list no longer offers `name` for the vitals of a member, where it did nothing.
 
 ## Part 5. Decisions for you
 
