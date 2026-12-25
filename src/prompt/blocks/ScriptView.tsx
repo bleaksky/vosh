@@ -6,13 +6,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent,
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
 import type { PromptState } from '../../ipc/prompt';
-import type { ScriptUnit } from '../../ipc/promptScript';
+import { mayHoldCodes, promptScriptPasted, type ScriptUnit } from '../../ipc/promptScript';
 import { useEscape } from '../../lib/escapeStack';
 import { scrollWithin } from '../../lib/scrollWithin';
 import type { BandEnv } from '../../terminal/bandCells';
@@ -116,6 +117,29 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
     setPicked(0);
   };
 
+  /** A design in the old codes pastes as its script. Anything else pastes
+   *  as in any field. */
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const words = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+    if (!mayHoldCodes(words)) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const place = (puts: string) => {
+      const { value, selectionStart, selectionEnd } = el;
+      const at = selectionStart + puts.length;
+      const next = value.slice(0, selectionStart) + puts + value.slice(selectionEnd);
+      if (next === value) el.setSelectionRange(at, at);
+      else {
+        caretTo.current = at;
+        put(next, at);
+      }
+      setOpen(null);
+    };
+    promptScriptPasted(words)
+      .then((old) => place(old?.text ?? words))
+      .catch(() => place(words));
+  };
+
   const accept = (index: number) => {
     const offer = open?.list[index];
     if (!open || !offer) return;
@@ -184,6 +208,7 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
           spellCheck={false}
           onChange={(e) => onType(e.currentTarget)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           onPointerDown={() => setOpen(null)}
         />
       </div>

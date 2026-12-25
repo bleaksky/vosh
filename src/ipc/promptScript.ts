@@ -140,6 +140,18 @@ export async function promptScriptRead(
   return invoke('prompt_script_read', { source, codes, strict, session });
 }
 
+/** Text that can hold the old codes, which each start with a percent sign. */
+export const mayHoldCodes = (text: string) => /%[a-z{]/i.test(text);
+
+/** The text you paste as a script, where it is a design in the old codes.
+ *  Null for a script and for plain words, which paste as they are. */
+export async function promptScriptPasted(
+  source: string,
+): Promise<{ script: Script; text: string } | null> {
+  if (!mayHoldCodes(source)) return null;
+  return invoke('prompt_script_pasted', { source });
+}
+
 /** The moments the editor draws. */
 export type PromptMoment = PromptPreviewName | 'building' | 'after_login';
 

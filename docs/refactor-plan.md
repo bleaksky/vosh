@@ -2983,7 +2983,8 @@ You approved a mockup of the editor for your vitals text that day, and asked for
 - A script compared each design with the mockup in and out of a fight. They agree but for the numbers, since the editor keeps your own vitals in a fight and the mockup had made up ones.
 - The older card no longer opens on your vitals text, so the rings on the footer that went with it do not show.
 
-- Still to come in PE4 are the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
+- A design in the old codes, such as one from the forum, becomes script when you paste it, in the Script view and in the blocks. `Opened::pasted` decides, and a script or plain words paste as they are.
+- On December 25 you approved the list of files of the older editor to delete, and a mockup of the two changes that come before it. The step after setup offers the designs and opens the one you pick in the editor, with `Not now` in place of the buttons of the older card. A value the game does not send says so in the list, on its block and in its settings, with the command to type in the game.
 
 ## Part 5. Decisions for you
 

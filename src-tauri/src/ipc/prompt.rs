@@ -23,7 +23,7 @@ use std::sync::atomic::Ordering;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use vosh_prompt::capture::Recognizer;
-use vosh_prompt::card::blocks::{Blocks, BlocksRequest};
+use vosh_prompt::card::blocks::{Blocks, BlocksRequest, Opened};
 use vosh_prompt::card::candidates::{CandidateGroup, CaptureCheck};
 use vosh_prompt::card::describe::{Described, FormView};
 use vosh_prompt::card::edit::EditOp;
@@ -306,6 +306,13 @@ pub(crate) async fn prompt_script_read(
     let c = session.connection.lock();
     let (codes, strict) = (codes.unwrap_or(false), strict.unwrap_or(false));
     Ok(script_read(&p, &c, &source, codes, strict))
+}
+
+/// The script of a design in the old codes that you paste, or None for a
+/// script and for plain words, which paste as they are.
+#[tauri::command]
+pub(crate) async fn prompt_script_pasted(source: String) -> Option<Opened> {
+    Opened::pasted(&source)
 }
 
 /// What the Blocks editor gets back for the script it holds.

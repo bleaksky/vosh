@@ -207,6 +207,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         prompt::prompt_blocks,
         prompt::prompt_forms,
         prompt::prompt_script_read,
+        prompt::prompt_script_pasted,
         prompt::prompt_line_triggers,
         prompt::prompt_state_get,
         prompt::prompt_watch,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
   promptBlocks,
+  promptScriptPasted,
   promptScriptRead,
   type Script,
   type ScriptUnit,
@@ -129,7 +130,8 @@ export function useBlockKeys({ blocks, session, onFind, reveal }: KeysArgs) {
   const put = (from: string) => {
     const words = from.replace(/\r\n?/g, '\n');
     if (!words) return;
-    promptScriptRead(words, { session })
+    promptScriptPasted(words)
+      .then((old) => old ?? promptScriptRead(words, { session }))
       .then((read) => {
         const script = 'script' in read ? read.script : plainScript(words);
         blocks.edit((t) => paste(t, script));

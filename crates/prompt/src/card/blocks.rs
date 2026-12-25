@@ -8,12 +8,12 @@
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
-use crate::design::FieldRef;
+use crate::design::{FieldRef, TokenKind};
 use crate::render::{render_script, RenderOptions, Rendered};
 use crate::script::{self, write_head, Eval, Problem, Scope, Script, Unit};
 use crate::values::format::Resolved;
 use crate::values::overrides::{Overridden, Overrides, Preview};
-use crate::values::{Pair, Samples, Values};
+use crate::values::{entry_for, Pair, Samples, Values};
 use crate::vitals::at_full;
 use crate::Template;
 
@@ -102,6 +102,27 @@ impl Opened {
     /// Convert a design in the old codes.
     pub fn codes(template: &str) -> Self {
         Self::of(script::convert(&Template::parse(template)))
+    }
+
+    /// Convert text you paste when it is a design in the old codes, such
+    /// as one a friend sends. None for a script and for plain words.
+    pub fn pasted(source: &str) -> Option<Self> {
+        let coded = Template::parse(source)
+            .tokens()
+            .iter()
+            .any(|token| match &token.kind {
+                TokenKind::Text(_) | TokenKind::Percent | TokenKind::Unknown => false,
+                // The codes of the game, such as `%hhp`, name no value.
+                TokenKind::Value(value) => entry_for(&value.field).is_some(),
+                _ => true,
+            });
+        // A brace of the old codes always has a percent sign before it. An
+        // old design can still hold one as text, which no script reads.
+        let braces = source
+            .match_indices('{')
+            .any(|(at, _)| !source[..at].ends_with('%'));
+        let is_script = braces && script::read(source, &|_| true).is_ok();
+        (coded && !is_script).then(|| Self::codes(source))
     }
 }
 

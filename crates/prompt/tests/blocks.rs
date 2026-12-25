@@ -164,6 +164,37 @@ fn a_design_opens_as_a_script() {
 }
 
 #[test]
+fn a_pasted_design_in_the_old_codes_becomes_a_script() {
+    let pasted = |source: &str| Opened::pasted(source).map(|opened| opened.text);
+    assert_eq!(
+        pasted("<%hp/%maxhp> %c_red%mana%nl").as_deref(),
+        Some("<{hp of-max}> {mana red}\n")
+    );
+    assert_eq!(
+        pasted("%{hp:bar:10:ticks}"),
+        Some("{hp bar 10 ticks}".into())
+    );
+    for code in ["%pct_hp", "%hp_bar:10:auto", "%{aff:sanctuary}", "%c_red"] {
+        assert!(pasted(code).is_some(), "{code}");
+    }
+    // A brace of its own around a value, as some prompts have.
+    let braced = pasted("{%hp}").expect("the old codes");
+    assert!(braced.contains("{hp}"), "{braced}");
+    // A script stays as it is, with a percent sign beside a value too, and
+    // so do words and the codes of the game.
+    for own in [
+        "{hp}/{maxhp}",
+        "{hp}%{mana}",
+        "{if fight}{tank}{end}",
+        "100% ready",
+        "<%hhp %mm>",
+        "",
+    ] {
+        assert_eq!(pasted(own), None, "{own}");
+    }
+}
+
+#[test]
 fn the_tallest_moment_says_how_many_rows_to_keep() {
     let source = "{if fight}\n  {tank}\n{end}\n{hp}";
     for moment in Preview::ALL {
