@@ -3001,6 +3001,8 @@ You asked for the Help pages on December 25. PE5 was built that day on feat/prom
 - The word list no longer offers `name` for the vitals of a member, where it did nothing.
 - On your look that day, 9.3 was hard to read, since it used words such as rule before it said what they are. Blocks, tests with a name, math and notes now have a section each, which says what the thing is, shows a script and tells what you see. Each script in the tables has a row of its own. A test draws the block examples and compares them with what Help says.
 
+On your word on December 25, PE1 to PE5 went into main.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
