@@ -45,11 +45,12 @@ import {
   VITALS_STYLE_FAMILIES,
   VITALS_STYLE_LABELS,
   type VitalInks,
+  type VitalsGround,
 } from '../../panel/vitalsView';
 import type { MeasureText } from '../../panel/vitalsLedgerFit';
 import type { VitalSample, Vitals } from '../../stores/gmcp/vitalsStore';
 import type { BandEnv } from '../../terminal/bandCells';
-import { playPalette, themeTokens } from '../../theme/themes';
+import { playPalette, themeTokens, type XtermPalette } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
 import { Segmented } from '../../ui';
 import {
@@ -139,6 +140,26 @@ function useTileWidth(): [(el: HTMLSpanElement | null) => void, number] {
   return [setTile, width];
 }
 
+/** The color of each vital in the tiles, the ones the panel draws with
+ *  (VitalsFooter): your hex color or slot, or its step while Color by
+ *  how full is on. */
+export function galleryInks(
+  config: UiConfig,
+  vitals: Vitals,
+  palette: XtermPalette,
+  ground: VitalsGround,
+): VitalInks {
+  const options = vitalsOptionsOf(config);
+  const rows = shownRows(vitals, vitalsOn(options.order, options.off), options);
+  return inksByFill(
+    vitalInks(options.colors, palette, ground),
+    rows,
+    options.by_fill,
+    palette,
+    ground,
+  );
+}
+
 export function VitalsGallery({
   config,
   onPick,
@@ -159,14 +180,10 @@ export function VitalsGallery({
     () => playPalette(theme, config.fit_game_colors, config.color_vision),
     [config.fit_game_colors, config.color_vision, theme],
   );
-  const inks = useMemo(() => {
-    const picked = vitalInks(config.vitals_colors, palette, themeTokens(theme));
-    const rows = shownRows(data.vitals, vitalsOn(config.vitals_order, config.vitals_off), {
-      values: config.vitals_values,
-      warn_thirds: config.vitals_warn_thirds,
-    });
-    return inksByFill(picked, rows, config.vitals_by_fill, palette, themeTokens(theme));
-  }, [config, data.vitals, palette, theme]);
+  const inks = useMemo(
+    () => galleryInks(config, data.vitals, palette, themeTokens(theme)),
+    [config, data.vitals, palette, theme],
+  );
   const flame = useMemo(() => vitalsFlame(palette, themeTokens(theme)), [palette, theme]);
   const { cols, env } = usePanelText(config, width);
   const text = useGalleryText(drawnVitalsText(config), data, cols);
