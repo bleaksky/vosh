@@ -157,6 +157,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + '
         windows::open_settings_window,
         windows::open_help_window,
         windows::open_prompt_window,
+        windows::open_vitals_text_window,
         get_started::get_started_get,
         get_started::get_started_set,
         get_started::open_get_started,

@@ -461,6 +461,8 @@ fn full_ui() -> UiConfig {
         vitals_theme_only: false,
         vitals_text: String::new(),
         vitals_text_previous: Vec::new(),
+        vitals_script: None,
+        vitals_script_previous: Vec::new(),
         vitals_hit: false,
         vitals_by_fill: false,
         vitals_glyphs: "blocks".into(),

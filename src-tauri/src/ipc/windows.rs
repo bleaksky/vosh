@@ -11,7 +11,7 @@ use crate::app::menu::MenuState;
 use crate::app::state::{LaunchNotice, SharedState};
 use crate::app::windows::{
     open_aux_window, set_backdrop, snoop_window, WindowPlace, HELP_WINDOW, PROMPT_WINDOW,
-    SETTINGS_WINDOW,
+    SETTINGS_WINDOW, VITALS_TEXT_WINDOW,
 };
 use crate::sessions::SessionId;
 
@@ -44,6 +44,13 @@ pub(crate) async fn open_help_window(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub(crate) async fn open_prompt_window(app: AppHandle) -> Result<(), String> {
     open_aux_window(&app, &PROMPT_WINDOW)
+}
+
+/// Open (or focus, if already open) Edit your vitals text in its own
+/// window, where the React entry renders `VitalsTextWindow`.
+#[tauri::command]
+pub(crate) async fn open_vitals_text_window(app: AppHandle) -> Result<(), String> {
+    open_aux_window(&app, &VITALS_TEXT_WINDOW)
 }
 
 /// Open in a window, from the snoop split's menu. Every tab

@@ -11,9 +11,9 @@ use chrono::NaiveDateTime;
 use serde::Serialize;
 use serde_json::Value as Json;
 
-use crate::design::{FieldRef, PieceKind, Template};
-use crate::engine::Clock;
-use crate::render::{render, render_reading, RenderOptions, Rendered};
+use crate::design::FieldRef;
+use crate::engine::{Clock, Design};
+use crate::render::{RenderOptions, Rendered};
 use crate::values::format::{Resolved, Value};
 use crate::values::overrides::{Overridden, Overrides};
 use crate::values::{entry, Pair, Values};
@@ -39,14 +39,11 @@ pub struct VitalsText {
     pub full: Rendered,
     /// For each live row, whether it reads one of [`FIGHT_FIELDS`].
     pub fight: Vec<bool>,
-    /// The pieces that are a `%{right}`, so the footer finds in the spans
-    /// where a row pushes and keeps what follows whole.
-    pub right: Vec<usize>,
 }
 
-/// Draw `template` with `live` for a place `cols` cells wide.
+/// Draw `text` with `live` for a place `cols` cells wide.
 pub fn draw(
-    template: &Template,
+    text: &Design,
     live: &dyn Values,
     cols: Option<usize>,
     now: NaiveDateTime,
@@ -56,19 +53,12 @@ pub fn draw(
         cols,
         every_condition: false,
     };
-    let (rendered, fight) = render_reading(template, live, options, &reads_fight);
+    let (rendered, fight) = text.render_reading(live, options, &reads_fight);
     let full = at_full(live);
     VitalsText {
         live: rendered,
-        full: render(template, &Overridden::new(live, &full, now), options),
+        full: text.render(&Overridden::new(live, &full, now), options),
         fight,
-        right: template
-            .pieces()
-            .iter()
-            .enumerate()
-            .filter(|(_, piece)| piece.kind == PieceKind::Right)
-            .map(|(index, _)| index)
-            .collect(),
     }
 }
 
@@ -80,7 +70,7 @@ fn reads_fight(field: &FieldRef) -> bool {
 /// Each vital at its max, where `live` knows the max, and your
 /// opponent's health at 100, while `live` has it. A value `live` lacks
 /// stays absent, so every condition holds as it does live.
-fn at_full(live: &dyn Values) -> Overrides {
+pub(crate) fn at_full(live: &dyn Values) -> Overrides {
     let mut values = BTreeMap::new();
     for pair in Pair::ALL {
         if let Resolved::Value(Value::Gauge { max: Some(max), .. }) =
@@ -98,10 +88,10 @@ fn at_full(live: &dyn Values) -> Overrides {
     }
 }
 
-/// The clock pieces `template` reads, which draw it again each second
+/// The clock pieces `text` reads, which draw it again each second
 /// for the tick and each minute for the time or the date.
-pub fn clock(template: &Template) -> Clock {
-    Clock::of(&template.reads())
+pub fn clock(text: &Design) -> Clock {
+    Clock::of(&text.reads())
 }
 
 #[cfg(test)]
@@ -126,7 +116,7 @@ mod tests {
             .extend(values.iter().map(|(k, v)| ((*k).to_string(), v.clone())));
         let live = Overridden::new(&samples, &over, now());
         draw(
-            &Template::parse(DEFAULT_VITALS_TEXT),
+            &Design::read(None, DEFAULT_VITALS_TEXT),
             &live,
             Some(40),
             now(),
@@ -149,7 +139,7 @@ mod tests {
     #[test]
     fn a_condition_names_a_fight_on_its_row_only_while_it_holds() {
         let samples = Samples { now: now() };
-        let text = Template::parse("%{ifnot:fight}calm%{end} %hp%nl%c_tank_hp%mana");
+        let text = Design::read(None, "%{ifnot:fight}calm%{end} %hp%nl%c_tank_hp%mana");
         let drawn = draw(&text, &samples, None, now());
         assert_eq!(drawn.fight, [false, true]);
     }
@@ -180,7 +170,7 @@ mod tests {
             .live
             .spans
             .iter()
-            .find(|span| drawn.right.contains(&span.piece))
+            .find(|span| span.push)
             .expect("the opponent row pushes");
         assert_eq!(push.row, 0);
         assert_eq!(push.col, "Blackwatch Guard".len());
@@ -189,11 +179,32 @@ mod tests {
 
     #[test]
     fn the_clock_follows_the_tick_and_the_time() {
-        assert_eq!(
-            clock(&Template::parse(DEFAULT_VITALS_TEXT)),
-            Clock::default()
+        let codes = |text| clock(&Design::read(None, text));
+        assert_eq!(codes(DEFAULT_VITALS_TEXT), Clock::default());
+        assert!(codes("%hp (%tick)").tick);
+        assert!(codes("%{hp} %time").wall);
+        assert!(clock(&Design::read(Some("{hp} {tick}"), "")).tick);
+    }
+
+    #[test]
+    fn a_script_draws_as_the_codes_it_came_from() {
+        let samples = Samples { now: now() };
+        let over = Preview::Fight.overrides(&samples);
+        let live = Overridden::new(&samples, &over, now());
+        let script = crate::card::blocks::Opened::codes(DEFAULT_VITALS_TEXT).text;
+        let codes = draw(
+            &Design::read(None, DEFAULT_VITALS_TEXT),
+            &live,
+            Some(40),
+            now(),
         );
-        assert!(clock(&Template::parse("%hp (%tick)")).tick);
-        assert!(clock(&Template::parse("%{hp} %time")).wall);
+        let drawn = draw(&Design::read(Some(&script), ""), &live, Some(40), now());
+        assert_eq!(drawn.live.plain, codes.live.plain);
+        assert_eq!(drawn.full.plain, codes.full.plain);
+        assert_eq!(drawn.fight, codes.fight);
+        assert_eq!(drawn.live.spans.iter().filter(|span| span.push).count(), 1);
+        // A script that does not read gives way to the codes beside it.
+        let broken = draw(&Design::read(Some("{hp"), "%hp"), &live, None, now());
+        assert_eq!(broken.live.plain, "1020");
     }
 }

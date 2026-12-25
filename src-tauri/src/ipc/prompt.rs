@@ -231,6 +231,7 @@ pub(crate) async fn prompt_render(
 ) -> Result<Rendered, String> {
     let session = state.session(session)?;
     let request = RenderRequest {
+        script: None,
         template,
         values: values.unwrap_or_default(),
         preview,

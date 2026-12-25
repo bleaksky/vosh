@@ -14,6 +14,7 @@ use crate::script::{self, write_head, Eval, Problem, Scope, Script, Unit};
 use crate::values::format::Resolved;
 use crate::values::overrides::{Overridden, Overrides, Preview};
 use crate::values::{Pair, Samples, Values};
+use crate::vitals::at_full;
 use crate::Template;
 
 /// What the editor asks to draw.
@@ -30,6 +31,9 @@ pub struct BlocksRequest {
     /// space, for a page that fits the prompt to its own width.
     #[serde(default)]
     pub cols: Option<usize>,
+    /// The script is your vitals text, which a panel wraps.
+    #[serde(default)]
+    pub vitals: bool,
 }
 
 /// One unit drawn on its own.
@@ -61,6 +65,20 @@ pub struct Blocks {
     pub blocks: Vec<Block>,
     /// What `draw` asked for, in its order.
     pub drawn: Vec<Block>,
+    /// What the page wraps your vitals text from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vitals: Option<VitalsRoom>,
+}
+
+/// Your vitals text with each vital at its max. The panel wraps each row
+/// of it where the row wraps at full, so a fight never moves a line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VitalsRoom {
+    /// At the moment the editor shows.
+    pub full: Rendered,
+    /// At every moment the editor offers, so the preview keeps one height
+    /// as you look at each.
+    pub moments: Vec<Rendered>,
 }
 
 /// A design as the tree the editor works on, with its text.
@@ -191,6 +209,23 @@ pub fn draw(request: &BlocksRequest, live: &dyn Values, now: NaiveDateTime) -> B
         most_rows,
         blocks,
         drawn: request.draw.iter().map(|unit| brush.one(unit)).collect(),
+        vitals: request.vitals.then(|| {
+            let at_full = |values: &dyn Values| {
+                let full = at_full(values);
+                let values = Overridden::new(values, &full, now);
+                render_script(&request.script, &values, options)
+            };
+            VitalsRoom {
+                full: at_full(brush.moments[0]),
+                moments: Preview::ALL
+                    .into_iter()
+                    .map(|preview| {
+                        let scene = preview.scene(base);
+                        at_full(&Overridden::new(base, &scene, now))
+                    })
+                    .collect(),
+            }
+        }),
     }
 }
 

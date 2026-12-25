@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capability set for the main, Settings, Help, and snoop windows.",
-  "windows": ["main", "settings", "help", "prompt", "snoop-*"],
+  "windows": ["main", "settings", "help", "prompt", "vitals-text", "snoop-*"],
   "permissions": [
     "core:default",
     "core:window:allow-show",

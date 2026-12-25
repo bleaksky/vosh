@@ -51,6 +51,9 @@ export type PromptPreviewName = 'now' | 'low_health' | 'fight' | 'lament';
  *  of the card's previews, and `overrides` go on top of it. */
 export interface PromptRenderRequest {
   template: string;
+  /** The design as a script, which draws in place of `template`. Only
+   *  promptRenderMany sends it. */
+  script?: string | null;
   values?: 'live' | 'sample';
   preview?: PromptPreviewName | null;
   overrides?: PromptOverrides | null;

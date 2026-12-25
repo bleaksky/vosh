@@ -229,9 +229,6 @@ export type PromptCardView = 'text' | 'point' | null;
 
 export interface PromptCardRequest {
   view: PromptCardView;
-  /** The card for your vitals text, Your vitals text, in place of your
-   *  prompt's. */
-  vitals?: true;
   /** A step of the card from the Edit the prompt window, or the first
    *  one your prompt still needs. It opens the card and never the window,
    *  which closes for it. */
@@ -247,12 +244,6 @@ export async function openPromptCard(view: PromptCardView = null): Promise<void>
   await emit(PROMPT_CARD_OPEN, { view });
 }
 
-/** Ask the main window to open the card for your vitals text, from Edit…
- *  in Settings or Edit your text… on the vitals menu. */
-export async function openVitalsTextCard(): Promise<void> {
-  await emit(PROMPT_CARD_OPEN, { view: null, vitals: true });
-}
-
 /** Ask the main window to open the card on a step, from the Edit the
  *  prompt window. */
 export async function openPromptSteps(steps: PromptCardStep): Promise<void> {
@@ -264,13 +255,12 @@ export async function subscribePromptCardOpen(
   cb: (request: PromptCardRequest) => void,
 ): Promise<UnlistenFn> {
   return listen<unknown>(PROMPT_CARD_OPEN, (event) => {
-    const raw = event.payload as { view?: unknown; vitals?: unknown; steps?: unknown } | null;
+    const raw = event.payload as { view?: unknown; steps?: unknown } | null;
     const view = raw?.view;
     const known = view === 'text' || view === 'point' ? view : null;
     const steps = CARD_STEPS.find((step) => step === raw?.steps);
     cb({
       view: known,
-      ...(raw?.vitals === true ? { vitals: true } : {}),
       ...(steps ? { steps } : {}),
     });
   });

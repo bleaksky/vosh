@@ -33,13 +33,18 @@ export function startVitalsText(legacy: string | null): string {
   return legacy ?? VOSH_VITALS_TEXT;
 }
 
-/** The text the Text style draws, yours or the one it starts from.
- *  Mirrors UiConfig::vitals_text_drawn in src-tauri/src/profile/ui.rs. */
+/** The text the Text style draws, yours or the one it starts from, as a
+ *  render request takes it. Mirrors UiConfig::vitals_text_drawn in
+ *  src-tauri/src/profile/ui.rs. */
 export function drawnVitalsText(config: {
   vitals_text: string;
+  vitals_script: string | null;
   vitals_legacy_text: string | null;
-}): string {
-  return config.vitals_text || startVitalsText(config.vitals_legacy_text);
+}): { template: string; script: string | null } {
+  return {
+    template: config.vitals_text || startVitalsText(config.vitals_legacy_text),
+    script: config.vitals_script,
+  };
 }
 
 /** Read the last vitals and fight of a session, the selected one when it
@@ -69,9 +74,6 @@ export interface VitalsText {
   full: PromptRendered;
   /** For each live row, whether it reads your fight. */
   fight: boolean[];
-  /** The pieces that are a `%{right}`, so the footer finds in the spans
-   *  where a row pushes and keeps what follows whole. */
-  right: number[];
 }
 
 /** Hear each render of your vitals text, with the session that drew it. */

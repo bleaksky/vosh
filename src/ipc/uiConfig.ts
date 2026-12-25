@@ -341,6 +341,11 @@ export interface UiConfig {
   /** At most two earlier texts, newest first. Saving vitals_text puts
    *  the one it replaces here. */
   vitals_text_previous: string[];
+  /** The text as a prompt script, which draws in place of vitals_text,
+   *  or null while it is in the older codes. */
+  vitals_script: string | null;
+  /** The same for texts that were scripts, newest first. */
+  vitals_script_previous: string[];
   /** Show each hit, on every style with a fill. */
   vitals_hit: boolean;
   /** Color by how full, in place of the colors picked for each vital. */
@@ -715,6 +720,8 @@ export interface RawUiConfig {
   vitals_theme_only?: boolean;
   vitals_text?: string;
   vitals_text_previous?: unknown;
+  vitals_script?: unknown;
+  vitals_script_previous?: unknown;
   vitals_hit?: boolean;
   vitals_by_fill?: boolean;
   vitals_glyphs?: string;
@@ -909,6 +916,8 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_theme_only: cfg.vitals_theme_only === true,
     vitals_text: typeof cfg.vitals_text === 'string' ? cfg.vitals_text : '',
     vitals_text_previous: normalizeVitalsTextPrevious(cfg.vitals_text_previous),
+    vitals_script: typeof cfg.vitals_script === 'string' ? cfg.vitals_script : null,
+    vitals_script_previous: normalizeVitalsTextPrevious(cfg.vitals_script_previous),
     vitals_hit: cfg.vitals_hit === true,
     vitals_by_fill: cfg.vitals_by_fill === true,
     vitals_glyphs: normalizeVitalsGlyphs(cfg.vitals_glyphs),

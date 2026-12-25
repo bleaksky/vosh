@@ -139,9 +139,14 @@ impl Backdrop {
 /// Whether the window `label` opened on the reported backdrop and takes
 /// each new ground while open: every window but the main one.
 fn is_dressed(label: &str) -> bool {
-    [&SETTINGS_WINDOW, &HELP_WINDOW, &PROMPT_WINDOW]
-        .iter()
-        .any(|window| window.label == label)
+    [
+        &SETTINGS_WINDOW,
+        &HELP_WINDOW,
+        &PROMPT_WINDOW,
+        &VITALS_TEXT_WINDOW,
+    ]
+    .iter()
+    .any(|window| window.label == label)
         || snoop_session(label).is_some()
 }
 
@@ -263,17 +268,22 @@ fn place_on_screen(place: WindowPlace, monitors: &[WindowPlace]) -> Option<Windo
 /// line, the status line and a pinned prompt of two rows.
 const PROMPT_ROOM: f64 = 150.0;
 
+/// How far up and left of the other editor window the second one opens,
+/// so you see both.
+const EDITOR_STEP: f64 = 28.0;
+
 /// Where a window of `size` first opens over `main`: centered across it,
 /// with [`PROMPT_ROOM`] left under it, so you still see your prompt. In a
-/// main window too low for both, it keeps to the top of `screen`.
-fn over_main(size: (f64, f64), main: WindowPlace, screen: WindowPlace) -> WindowPlace {
+/// main window too low for both, it keeps to the top of `screen`. `step`
+/// moves it up and left.
+fn over_main(size: (f64, f64), main: WindowPlace, screen: WindowPlace, step: f64) -> WindowPlace {
     let (width, height) = size;
     let right = screen.left + screen.width - width;
     WindowPlace {
-        left: (main.left + (main.width - width) / 2.0)
+        left: (main.left + (main.width - width) / 2.0 - step)
             .min(right)
             .max(screen.left),
-        top: (main.top + main.height - PROMPT_ROOM - height).max(screen.top),
+        top: (main.top + main.height - PROMPT_ROOM - height - step).max(screen.top),
         width,
         height,
     }
@@ -297,7 +307,11 @@ fn place_over_main(app: &AppHandle, size: (f64, f64)) -> Option<WindowPlace> {
         .iter()
         .map(work_area)
         .collect();
-    Some(over_main(size, place, screen_under(place, &screens)?))
+    let beside = EDITORS
+        .iter()
+        .any(|editor| app.get_webview_window(&editor.label).is_some());
+    let step = if beside { EDITOR_STEP } else { 0.0 };
+    Some(over_main(size, place, screen_under(place, &screens)?, step))
 }
 
 /// The logical bounds of every monitor on hand.
@@ -356,6 +370,21 @@ pub(crate) const PROMPT_WINDOW: AuxWindow = AuxWindow {
     place: None,
     in_front: true,
 };
+
+/// Edit your vitals text, the same editor on the text of your panel. You
+/// can have both open.
+pub(crate) const VITALS_TEXT_WINDOW: AuxWindow = AuxWindow {
+    label: Cow::Borrowed("vitals-text"),
+    url: Cow::Borrowed("index.html?view=vitals-text"),
+    title: Cow::Borrowed("Edit your vitals text"),
+    size: PROMPT_WINDOW.size,
+    min_size: PROMPT_WINDOW.min_size,
+    place: None,
+    in_front: true,
+};
+
+/// The windows that stay in front of the main one.
+const EDITORS: [&AuxWindow; 2] = [&PROMPT_WINDOW, &VITALS_TEXT_WINDOW];
 
 /// What each snoop window's label starts with, before its session's
 /// number.
@@ -825,7 +854,7 @@ pub(crate) fn open_aux_window(app: &AppHandle, spec: &AuxWindow) -> Result<(), S
     Ok(())
 }
 
-/// Tie the prompt window to the main window, which keeps it in front and
+/// Tie an editor window to the main window, which keeps it in front and
 /// takes it along. macOS shows a window the moment it is tied, painted or
 /// not, and unties one that hides, so this runs each time the window
 /// comes forward, once its page has shown it. Main thread only.
@@ -922,7 +951,9 @@ pub(crate) fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
         }
     }
     #[cfg(target_os = "macos")]
-    if window.label() == PROMPT_WINDOW.label && matches!(event, tauri::WindowEvent::Focused(true)) {
+    if EDITORS.iter().any(|editor| editor.label == window.label())
+        && matches!(event, tauri::WindowEvent::Focused(true))
+    {
         tie_to_main(window);
     }
     if window.label() != "main" {
@@ -1043,7 +1074,8 @@ mod tests {
         first_open, fit_on_screen, is_dressed, keeps_place, over_main, parse_saved_window,
         place_on_screen, prompt_window_closed, record_snoop_place, screen_under, shows_on_reopen,
         snoop_label, snoop_session, snoop_window, snoop_window_closed, window_fit, Backdrop,
-        WindowPlace, HELP_WINDOW, PAINTS_WINDOW, PROMPT_WINDOW, SETTINGS_WINDOW,
+        WindowPlace, EDITOR_STEP, HELP_WINDOW, PAINTS_WINDOW, PROMPT_WINDOW, SETTINGS_WINDOW,
+        VITALS_TEXT_WINDOW,
     };
     use crate::sessions::SessionId;
     use tauri::{window::Color, Theme};
@@ -1512,6 +1544,7 @@ mod tests {
         assert!(is_dressed("settings"));
         assert!(is_dressed("help"));
         assert!(is_dressed("prompt"));
+        assert!(is_dressed("vitals-text"));
         assert!(is_dressed("snoop-1"));
         assert!(!is_dressed("main"));
     }
@@ -1524,9 +1557,12 @@ mod tests {
             width: 1200.0,
             height: 820.0,
         };
-        let at = over_main(PROMPT_WINDOW.size, main, LAPTOP);
+        let at = over_main(PROMPT_WINDOW.size, main, LAPTOP, 0.0);
         assert_eq!((at.width, at.height), PROMPT_WINDOW.size);
         assert_eq!((at.left, at.top), (304.0, 150.0));
+        // With the other editor open, you see both.
+        let at = over_main(VITALS_TEXT_WINDOW.size, main, LAPTOP, EDITOR_STEP);
+        assert_eq!((at.left, at.top), (276.0, 122.0));
         // A low main window has no room over its prompt, and one past the
         // right edge of the screen would take the editor with it.
         let low = WindowPlace {
@@ -1534,7 +1570,7 @@ mod tests {
             height: 500.0,
             ..main
         };
-        let at = over_main(PROMPT_WINDOW.size, low, LAPTOP);
+        let at = over_main(PROMPT_WINDOW.size, low, LAPTOP, 0.0);
         assert_eq!(at.top, LAPTOP.top);
         assert_eq!(at.left + at.width, LAPTOP.left + LAPTOP.width);
     }

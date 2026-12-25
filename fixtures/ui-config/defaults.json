@@ -79,6 +79,8 @@
     "vitals_theme_only": false,
     "vitals_text": "",
     "vitals_text_previous": [],
+    "vitals_script": null,
+    "vitals_script_previous": [],
     "vitals_hit": false,
     "vitals_by_fill": false,
     "vitals_glyphs": "blocks",

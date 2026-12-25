@@ -24,6 +24,7 @@ use vosh_prompt::card::edit::EditOp;
 use vosh_prompt::card::report::{CompileReport, CompileRequest};
 use vosh_prompt::card::state::PromptState;
 use vosh_prompt::config::PREVIOUS_TEMPLATES;
+use vosh_prompt::engine::Design;
 use vosh_prompt::script::Problem;
 use vosh_prompt::values::overrides::{Overridden, Overrides, Preview, PromptPreview};
 use vosh_prompt::values::Samples;
@@ -420,6 +421,9 @@ pub(crate) enum ValuesFrom {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub(crate) struct RenderRequest {
     pub template: String,
+    /// The design as a script, which draws in place of `template`.
+    #[serde(default)]
+    pub script: Option<String>,
     #[serde(default)]
     pub values: ValuesFrom,
     /// One of the card's previews, Now, Low health, Fight or Lament.
@@ -460,7 +464,7 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
                 cols: request.cols,
                 every_condition: false,
             };
-            let template = Template::parse(&request.template);
+            let design = Design::read(request.script.as_deref(), &request.template);
             let overrides = PromptPreview {
                 preview: request.preview,
                 overrides: request.overrides.clone(),
@@ -468,9 +472,9 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
             }
             .overrides(base);
             if overrides.is_empty() {
-                vosh_prompt::render(&template, base, options)
+                design.render(base, options)
             } else {
-                vosh_prompt::render(&template, &Overridden::new(base, &overrides, now), options)
+                design.render(&Overridden::new(base, &overrides, now), options)
             }
         })
         .collect()

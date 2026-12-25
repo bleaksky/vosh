@@ -163,6 +163,17 @@ export interface PromptBlocksRequest {
   /** The columns `{right}` pushes against. With none it draws as one
    *  space. */
   cols?: number;
+  /** The script is your vitals text, which a panel wraps. */
+  vitals?: boolean;
+}
+
+/** Your vitals text with each vital at its max, which the panel wraps it
+ *  from. Mirrors VitalsRoom in crates/prompt/src/card/blocks.rs. */
+export interface VitalsRoom {
+  /** At the moment the editor shows. */
+  full: PromptRendered;
+  /** At every moment the editor offers. */
+  moments: PromptRendered[];
 }
 
 export interface PromptBlocks {
@@ -177,6 +188,8 @@ export interface PromptBlocks {
   blocks: PromptBlock[];
   /** What `draw` asked for, in its order. */
   drawn: PromptBlock[];
+  /** For your vitals text. */
+  vitals?: VitalsRoom | undefined;
 }
 
 /** Draw the script the editor holds. */

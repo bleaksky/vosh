@@ -407,10 +407,18 @@ export async function subscribeVitalsOptionsChanged(
 }
 
 /** Your vitals text and the earlier ones, as one event payload. */
-export type VitalsTextChange = Pick<UiConfig, 'vitals_text' | 'vitals_text_previous'>;
+export type VitalsTextChange = Pick<
+  UiConfig,
+  'vitals_text' | 'vitals_text_previous' | 'vitals_script' | 'vitals_script_previous'
+>;
 
 export function vitalsTextOf(config: VitalsTextChange): VitalsTextChange {
-  return { vitals_text: config.vitals_text, vitals_text_previous: config.vitals_text_previous };
+  return {
+    vitals_text: config.vitals_text,
+    vitals_text_previous: config.vitals_text_previous,
+    vitals_script: config.vitals_script,
+    vitals_script_previous: config.vitals_script_previous,
+  };
 }
 
 /** Hear a new vitals text, saved from Settings or the vitals text card,
@@ -419,10 +427,12 @@ export async function subscribeVitalsTextChanged(
   cb: (value: VitalsTextChange) => void,
 ): Promise<UnlistenFn> {
   return listen<unknown>(VITALS_TEXT_CHANGED, (event) => {
-    const raw = event.payload as { vitals_text?: unknown; vitals_text_previous?: unknown } | null;
+    const raw = event.payload as Partial<Record<keyof VitalsTextChange, unknown>> | null;
     cb({
       vitals_text: typeof raw?.vitals_text === 'string' ? raw.vitals_text : '',
       vitals_text_previous: normalizeVitalsTextPrevious(raw?.vitals_text_previous),
+      vitals_script: typeof raw?.vitals_script === 'string' ? raw.vitals_script : null,
+      vitals_script_previous: normalizeVitalsTextPrevious(raw?.vitals_script_previous),
     });
   });
 }

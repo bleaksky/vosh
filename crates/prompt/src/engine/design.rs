@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 
 use crate::config::PromptConfig;
 use crate::design::{FieldRef, Template, TokenKind};
-use crate::render::{render, render_script, RenderOptions, Rendered};
+use crate::render::{
+    render, render_reading, render_script, render_script_reading, RenderOptions, Rendered,
+};
 use crate::script::{self, Script};
 use crate::values::Values;
 
@@ -23,20 +25,20 @@ impl Default for Design {
 }
 
 impl Design {
-    /// The design of a table. A script that does not read, as after a hand
-    /// edit of the file, gives way to the old codes the table keeps.
+    /// The design of a table.
     pub(super) fn of(config: &PromptConfig) -> Self {
+        Self::read(config.script.as_deref(), &config.template)
+    }
+
+    /// Read a design. A script that does not read, as after a hand edit of
+    /// the file, gives way to `template`, the old codes kept beside it.
+    pub fn read(script: Option<&str>, template: &str) -> Self {
         // A plugin that sets a value can load after the profile, so the
         // engine takes a name it does not know. It draws as written until
         // the value comes.
-        config
-            .script
-            .as_deref()
+        script
             .and_then(|source| script::read(source, &|_| true).ok())
-            .map_or_else(
-                || Self::Codes(Template::parse(&config.template)),
-                Self::Script,
-            )
+            .map_or_else(|| Self::Codes(Template::parse(template)), Self::Script)
     }
 
     /// It draws nothing, whatever the values.
@@ -79,6 +81,20 @@ impl Design {
         match self {
             Self::Codes(template) => render(template, values, options),
             Self::Script(script) => render_script(script, values, options),
+        }
+    }
+
+    /// Draw it, and say for each row whether it reads a field `asks` holds
+    /// true for.
+    pub(crate) fn render_reading(
+        &self,
+        values: &dyn Values,
+        options: RenderOptions,
+        asks: &dyn Fn(&FieldRef) -> bool,
+    ) -> (Rendered, Vec<bool>) {
+        match self {
+            Self::Codes(template) => render_reading(template, values, options, asks),
+            Self::Script(script) => render_script_reading(script, values, options, asks),
         }
     }
 }

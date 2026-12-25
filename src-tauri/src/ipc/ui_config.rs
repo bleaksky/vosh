@@ -125,6 +125,9 @@ pub(crate) struct UiConfigPayload {
     pub vitals_text: String,
     /// At most two earlier texts, newest first.
     pub vitals_text_previous: Vec<String>,
+    /// The text as a prompt script, which draws in place of `vitals_text`.
+    pub vitals_script: Option<String>,
+    pub vitals_script_previous: Vec<String>,
     /// Show each hit.
     pub vitals_hit: bool,
     pub vitals_by_fill: bool,
@@ -260,6 +263,8 @@ impl UiConfigPayload {
             vitals_theme_only: ui.vitals_theme_only,
             vitals_text: ui.vitals_text.clone(),
             vitals_text_previous: ui.vitals_text_previous.clone(),
+            vitals_script: ui.vitals_script.clone(),
+            vitals_script_previous: ui.vitals_script_previous.clone(),
             vitals_hit: ui.vitals_hit,
             vitals_by_fill: ui.vitals_by_fill,
             vitals_glyphs: ui.vitals_glyphs.clone(),
@@ -409,6 +414,8 @@ pub(crate) enum UiField {
     /// The text it replaces goes first among the earlier texts.
     VitalsText(String),
     VitalsTextPrevious(Vec<String>),
+    VitalsScript(Option<String>),
+    VitalsScriptPrevious(Vec<String>),
     VitalsHit(bool),
     VitalsByFill(bool),
     VitalsGlyphs(String),
@@ -486,7 +493,7 @@ async fn set_fields(
     let sessions = state.all_sessions();
     let (open, drawn, resized, marked) = {
         let mut p = state.lock_named(profile).await?;
-        let text = p.ui.vitals_text.clone();
+        let text = (p.ui.vitals_text.clone(), p.ui.vitals_script.clone());
         let lines = p.ui.scrollback_lines;
         let mark = crate::input::echo_mark(&p.ui);
         let pace = crate::session::pace::pace_of(&p.ui);
@@ -516,7 +523,7 @@ async fn set_fields(
             None => Vec::new(),
         };
         let mut drawn = Vec::new();
-        if p.ui.vitals_text != text {
+        if (&p.ui.vitals_text, &p.ui.vitals_script) != (&text.0, &text.1) {
             let now = tokio::time::Instant::now();
             for session in p.players(&sessions) {
                 let c = session.connection.lock();
@@ -664,6 +671,10 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::VitalsText(v) => cfg::replace_vitals_text(ui, v),
             UiField::VitalsTextPrevious(v) => {
                 ui.vitals_text_previous = cfg::normalize_vitals_text_previous(v);
+            }
+            UiField::VitalsScript(v) => cfg::replace_vitals_script(ui, v),
+            UiField::VitalsScriptPrevious(v) => {
+                ui.vitals_script_previous = cfg::normalize_vitals_text_previous(v);
             }
             UiField::VitalsHit(v) => ui.vitals_hit = v,
             UiField::VitalsByFill(v) => ui.vitals_by_fill = v,
@@ -1587,6 +1598,8 @@ mod tests {
             vitals_colors: BTreeMap::from([("move".into(), 10)]),
             vitals_text: "%hp/%maxhp %mn/%maxmn %mv/%maxmv".into(),
             vitals_text_previous: vec!["%hp(%pct_hp)h".into(), "%mv(%pct_mv)v".into()],
+            vitals_script: Some("{hp of-max}".into()),
+            vitals_script_previous: vec!["{hp}".into()],
             vitals_hit: true,
             ..UiConfig::default()
         };
@@ -1600,6 +1613,8 @@ mod tests {
         assert_eq!(back.vitals_colors, ui.vitals_colors);
         assert_eq!(back.vitals_text, ui.vitals_text);
         assert_eq!(back.vitals_text_previous, ui.vitals_text_previous);
+        assert_eq!(back.vitals_script, ui.vitals_script);
+        assert_eq!(back.vitals_script_previous, ui.vitals_script_previous);
     }
 
     #[test]
@@ -1646,6 +1661,18 @@ mod tests {
         super::apply_fields(&mut ui, text("%mv/%maxmv"));
         assert_eq!(ui.vitals_text, "%mv/%maxmv");
         assert_eq!(ui.vitals_text_previous, ["%mn/%maxmn", "%hp/%maxhp"]);
+
+        let script = |t: serde_json::Value| vec![setter("vitals_script", &t)];
+        super::apply_fields(&mut ui, script("{hp}".into()));
+        super::apply_fields(&mut ui, script("{mana}".into()));
+        super::apply_fields(&mut ui, script("{mana}".into()));
+        assert_eq!(ui.vitals_script.as_deref(), Some("{mana}"));
+        assert_eq!(ui.vitals_script_previous, ["{hp}"]);
+        // The text beside it stays, for an older build.
+        assert_eq!(ui.vitals_text, "%mv/%maxmv");
+        super::apply_fields(&mut ui, script(serde_json::Value::Null));
+        assert_eq!(ui.vitals_script, None);
+        assert_eq!(ui.vitals_script_previous, ["{mana}", "{hp}"]);
     }
 
     #[test]
