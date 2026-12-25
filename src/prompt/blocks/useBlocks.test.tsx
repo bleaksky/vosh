@@ -53,6 +53,10 @@ vi.mock('@tauri-apps/api/core', () => ({
         const source = String(args.source);
         if (args.codes) return { script: read(source.replace(/%(\w+)/g, '{$1}')), text: '' };
         if (source.includes('{!')) return { problem: { msg: 'Close the brace.', at: 0, len: 1 } };
+        // Nothing supplies `zz`, so only a loose read takes it.
+        if (args.strict && source.includes('{zz}')) {
+          return { problem: { msg: 'No zz.', at: source.indexOf('zz'), len: 2 } };
+        }
         return { script: read(source), text: source };
       }
       case 'prompt_blocks': {
@@ -184,6 +188,8 @@ describe('the script the editor holds', () => {
     const m = await mount({ template: '%mana', script: '{!' });
     expect(m.text()).toBe('{mana}');
     expect(h.toasts).toEqual(['Vosh cannot read your prompt script. Close the brace.']);
+    // Its text waits in the Script view, to put right.
+    expect(m.blocks().text).toBe('{!');
     expect(h.sets).toEqual([]);
   });
 
@@ -211,6 +217,69 @@ describe('the script the editor holds', () => {
     await changedElsewhere({ script: '{move}' });
     expect(m.text()).toBe('{move}');
     expect(m.blocks().canUndo).toBe(false);
+  });
+
+  it('keeps the text as you typed it, with the prompt it reads as', async () => {
+    const m = await mount({ script: '{hp}' });
+    expect(m.blocks().text).toBe('{hp}');
+    await m.run((b) => b.write('{hp} {mana}'));
+    expect(m.blocks().text).toBe('{hp} {mana}');
+    expect(m.text()).toBe('{hp} {mana}');
+    expect(h.config).toMatchObject({ script: '{hp} {mana}', mirror: false });
+  });
+
+  it('keeps your prompt while the text does not read, and says why', async () => {
+    const m = await mount({ script: '{hp}' });
+    await m.run((b) => b.write('{hp}{!'));
+    expect(m.blocks().text).toBe('{hp}{!');
+    expect(m.blocks().problem?.msg).toBe('Close the brace.');
+    expect(m.text()).toBe('{hp}');
+    expect(h.sets).toEqual([]);
+    await m.run((b) => b.write('{hp}{mana}'));
+    expect(m.blocks().problem).toBeNull();
+    expect(h.config.script).toBe('{hp}{mana}');
+  });
+
+  it('saves a name nothing supplies, and points at it', async () => {
+    const m = await mount({ script: '{hp}' });
+    await m.run((b) => b.write('{hp}{zz}'));
+    expect(m.blocks().problem).toMatchObject({ msg: 'No zz.', at: 5 });
+    expect(h.config.script).toBe('{hp}{zz}');
+  });
+
+  it('takes back what you typed in one step, back to text it can read', async () => {
+    const m = await mount({ script: '{hp}' });
+    await m.run((b) => b.write('{hp}{'));
+    await m.run((b) => b.write('{hp}{!'));
+    await m.run((b) => b.undo());
+    expect(m.blocks().text).toBe('{hp}');
+    expect(m.blocks().problem).toBeNull();
+    await m.run((b) => b.redo());
+    expect(m.blocks().text).toBe('{hp}{!');
+    expect(m.blocks().problem?.msg).toBe('Close the brace.');
+  });
+
+  it('writes the text again after a change in the blocks', async () => {
+    const m = await mount({ script: '{hp}' });
+    await m.run((b) => b.write('{hp}{!'));
+    await m.run(typeAtEnd(' hp'));
+    expect(m.blocks().text).toBe('{hp} hp');
+    expect(m.blocks().problem).toBeNull();
+    await m.run((b) => b.undo());
+    expect(m.blocks().text).toBe('{hp}{!');
+  });
+
+  it('brings text that did not read back as it opens again', async () => {
+    const first = await mount({ script: '{hp}' });
+    await first.run((b) => b.write('{hp}{!'));
+    await cleanups.pop()?.();
+    const again = await mount({ script: '{hp}' });
+    expect(again.blocks().text).toBe('{hp}{!');
+    expect(again.blocks().problem?.msg).toBe('Close the brace.');
+    await cleanups.pop()?.();
+    // Not over a script that changed while the editor was closed.
+    const other = await mount({ script: '{move}' });
+    expect(other.blocks().text).toBe('{move}');
   });
 
   it('hands over to the older card when there is no prompt to read yet', async () => {

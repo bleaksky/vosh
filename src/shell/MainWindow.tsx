@@ -528,6 +528,7 @@ function MainWindow() {
         brightBold={brightBold}
         blinkText={blinkText}
         renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
+        opening={promptCard}
         onSteps={() => setInBlocks(false)}
         onDone={() => {
           markDone('prompt');

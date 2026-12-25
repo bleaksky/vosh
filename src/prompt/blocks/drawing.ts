@@ -13,7 +13,8 @@ import {
 } from '../../ipc/promptScript';
 import { eachUnit } from './tree';
 
-const NOTHING: PromptBlock = { ansi: '', off: true };
+/** What a block has before its first drawing comes. */
+export const NOTHING: PromptBlock = { ansi: '', off: true };
 
 /** The drawings of a script, by block. */
 export interface Drawing {

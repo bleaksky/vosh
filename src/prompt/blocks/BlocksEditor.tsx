@@ -14,6 +14,7 @@ import { keepFocus, type FocusKeeper } from '../../lib/focusKeeper';
 import { scrollWithin } from '../../lib/scrollWithin';
 import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
+import type { CardRequest } from '../cardRules';
 import { dockGap, dockHeight, type CellSize } from '../pinnedDock';
 import { PinnedBand } from '../PromptDock';
 import { useBandEnv } from '../useBandEnv';
@@ -25,6 +26,8 @@ import { Drawn } from './Drawn';
 import type { UnitsFrom } from './drawing';
 import { pieceUnit, type Piece } from './edits';
 import { sayUnit } from './say';
+import { ScriptView } from './ScriptView';
+import { PALETTE } from './scriptWords';
 import { Shelf } from './Shelf';
 import { eachUnit, insert, listAt, move } from './tree';
 import { useBlockDrag, type Dragged } from './useBlockDrag';
@@ -43,19 +46,13 @@ const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
   ['lament', 'Lament'],
 ];
 
-/** The color names of a script on the terminal's palette. Orange is the
- *  one with no slot of its own. */
-const INKS = {
-  red: 1,
-  gold: 3,
-  green: 2,
-  cyan: 6,
-  blue: 4,
-  purple: 5,
-  gray: 8,
-  white: 15,
-} as const;
+/** The one color of a script with no slot on the terminal's palette. */
 const ORANGE = '#d7875f';
+
+type View = 'blocks' | 'script';
+
+/** The view you left the editor in, which it opens in again. */
+let lastView: View = 'blocks';
 
 /** A card with less room than this stacks its columns. */
 const NARROW_PX = 820;
@@ -70,6 +67,9 @@ interface BlocksEditorProps {
   brightBold: boolean;
   blinkText: boolean;
   renderer: BandEnv['renderer'];
+  /** What the editor was asked to open on. Edit the prompt as text…
+   *  opens the script, while the editor is open too. */
+  opening: CardRequest;
   /** Your profile has no prompt to read yet, which the older card asks
    *  for. */
   onSteps: () => void;
@@ -86,6 +86,7 @@ export function BlocksEditor({
   brightBold,
   blinkText,
   renderer,
+  opening,
   onSteps,
   onDone,
   onClose,
@@ -100,9 +101,26 @@ export function BlocksEditor({
   const find = useRef<HTMLInputElement | null>(null);
   const [narrow, setNarrow] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [view, setView] = useState<View>(opening.view === 'text' ? 'script' : lastView);
+  const inScript = view === 'script';
   const script = tree?.script ?? null;
+  // The text stays for the moment before the backend writes the next one,
+  // so the field keeps its focus.
+  const text = useRef<string | null>(null);
+  text.current = blocks.text ?? text.current;
 
+  // The field of the view you are in: the script, or the hidden one that
+  // takes your keys for the blocks.
   const focus = useCallback(() => field.current?.focus({ preventScroll: true }), []);
+  const { at: asked, view: askedFor } = opening;
+  useEffect(() => {
+    if (askedFor === 'text') setView('script');
+  }, [asked, askedFor]);
+  const shown = tree !== null && (!inScript || text.current !== null);
+  useEffect(() => {
+    lastView = view;
+    if (shown) focus();
+  }, [view, shown, focus]);
   const showPick = useRef(false);
   const reveal = () => {
     showPick.current = true;
@@ -138,8 +156,12 @@ export function BlocksEditor({
   // search for a value has its own.
   const inFind = () => find.current;
   useEscape(true, onClose, inFind);
-  useEscape(!!(tree?.sel ?? tree?.car), () => select({ sel: null, car: null }), inFind);
-  useEscape(naming, () => setNaming(false), inFind);
+  useEscape(
+    !inScript && !!(tree?.sel ?? tree?.car),
+    () => select({ sel: null, car: null }),
+    inFind,
+  );
+  useEscape(!inScript && naming, () => setNaming(false), inFind);
 
   const drawn = useMemo(() => {
     const all = new Map<ScriptUnit, PromptBlock>();
@@ -195,7 +217,7 @@ export function BlocksEditor({
     refresh: blocks.refresh,
   };
   const inks = Object.fromEntries(
-    Object.entries(INKS).map(([name, slot]) => [`--pb-c-${name}`, env.palette[slot]]),
+    Object.entries(PALETTE).map(([name, slot]) => [`--pb-c-${name}`, env.palette[slot]]),
   );
   const style = {
     '--pb-mono': monoFamily,
@@ -214,6 +236,13 @@ export function BlocksEditor({
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const at = e.target;
     if (at instanceof HTMLInputElement || at instanceof HTMLSelectElement) return;
+    if (inScript) {
+      if (at === field.current || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault();
+      if (e.shiftKey) blocks.redo();
+      else blocks.undo();
+      return;
+    }
     const onButton = at instanceof HTMLButtonElement;
     if (onButton && (e.key === 'Enter' || e.key === ' ')) return;
     if (keys.press(e)) {
@@ -278,18 +307,25 @@ export function BlocksEditor({
             >
               Redo
             </button>
-            {/* The menu comes with PE4, and the script with PE3. */}
             <button type="button" className="pb-btn" aria-label="More" disabled>
               ⋯
             </button>
-            <button type="button" className="pb-btn" disabled>
+            <button
+              type="button"
+              className={cx('pb-btn', inScript && 'is-on')}
+              aria-pressed={inScript}
+              onClick={() => setView(inScript ? 'blocks' : 'script')}
+            >
               Script
             </button>
             <button type="button" className="pb-btn is-primary" onClick={onDone}>
               Done
             </button>
           </div>
-          {tree && (
+          {inScript && text.current !== null && (
+            <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
+          )}
+          {tree && !inScript && (
             <div className="pb-body">
               <Shelf
                 script={tree.script}
@@ -359,7 +395,7 @@ export function BlocksEditor({
           blinkText={blinkText}
         />
       </div>
-      <KeysField field={field} keys={keys} />
+      {!inScript && <KeysField field={field} keys={keys} />}
       {drag.dragged && (
         <div ref={drag.putGhost} className="pb-lift">
           <Ghost dragged={drag.dragged} list={ghostUnits()} drawn={drawn} env={env} />

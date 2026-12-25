@@ -15,6 +15,7 @@ import {
   promptScriptRead,
   type PromptMoment,
   type Script,
+  type ScriptProblem,
   type ScriptUnit,
 } from '../../ipc/promptScript';
 import { pushToast } from '../../stores/toasts';
@@ -26,6 +27,22 @@ import { Saver } from './saver';
 import type { Tree } from './tree';
 
 const UNDO_DEPTH = 100;
+/** Text you type with no longer rest than this is one step for Undo. */
+const WRITING_RUN_MS = 1000;
+
+/** What the editor holds. The text you typed in the Script view stays
+ *  with the script it reads as, so your own layout of it stays too. */
+interface Doc extends Tree {
+  /** The script as you typed it, or as your profile had it. */
+  typed?: string;
+  /** Text on top of it that does not read yet. The prompt stays as the
+   *  last text that did. */
+  draft?: string;
+}
+
+/** Text that did not read as the editor closed, by session, with the
+ *  script saved then. It comes back with the editor. */
+const unfinished = new Map<number, { saved: string | null; draft: string }>();
 
 /** The prompt the game sent, drawn while drawing is off. */
 const GAME_PROMPT: ScriptUnit = {
@@ -35,27 +52,48 @@ const GAME_PROMPT: ScriptUnit = {
   st: {},
 };
 
-/** The design of a table as a script. One that does not read opens as
- *  the design it came from, and stays among the earlier scripts. */
-async function readDesign(config: PromptConfig, session: number): Promise<Script> {
-  if (config.script !== undefined) {
-    const read = await promptScriptRead(config.script, { session });
-    if ('script' in read) return read.script;
-    pushToast({
-      kind: 'error',
-      message: `Vosh cannot read your prompt script. ${read.problem.msg}`,
-    });
-  }
-  const read = await promptScriptRead(config.template, { codes: true, session });
-  return 'script' in read ? read.script : { l: [] };
+const same = (a: Script, b: Script) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Read text as a script. A name nothing supplies is a problem to show,
+ *  and draws nothing, since the plugin that sets it can load later. */
+async function readText(
+  text: string,
+  session: number,
+): Promise<{ script: Script | null; problem: ScriptProblem | null }> {
+  const strict = await promptScriptRead(text, { strict: true, session });
+  if ('script' in strict) return { script: strict.script, problem: null };
+  const loose = await promptScriptRead(text, { session });
+  return { script: 'script' in loose ? loose.script : null, problem: strict.problem };
+}
+
+/** The design of a table. A script that does not read opens as the
+ *  design it came from, with its text in the Script view. */
+async function readDesign(
+  config: PromptConfig,
+  session: number,
+): Promise<{ doc: Doc; problem: ScriptProblem | null }> {
+  const at = { sel: null, car: null };
+  const old = async () => {
+    const read = await promptScriptRead(config.template, { codes: true, session });
+    return 'script' in read ? read.script : { l: [] };
+  };
+  const text = config.script;
+  if (text === undefined) return { doc: { script: await old(), ...at }, problem: null };
+  const { script, problem } = await readText(text, session);
+  if (script) return { doc: { script, ...at, typed: text }, problem };
+  pushToast({
+    kind: 'error',
+    message: `Vosh cannot read your prompt script. ${problem?.msg ?? ''}`,
+  });
+  return { doc: { script: await old(), ...at, draft: text }, problem };
 }
 
 /** The script the editor works on, saved as you change it, what the
  *  backend draws of it, and Undo and Redo. `onSteps` runs when the
  *  profile has no prompt to read yet, which the older card asks for. */
 export function useBlocks(session: number, cols: number, onSteps: () => void) {
-  const [tree, setTree] = useState<Tree | null>(null);
-  const latest = useRef<Tree | null>(null);
+  const [tree, setTree] = useState<Doc | null>(null);
+  const latest = useRef<Doc | null>(null);
   const [config, setConfig] = useState<PromptConfig | null>(null);
   const table = useRef<PromptConfig | null>(null);
   const [state, setState] = useState<PromptState | null>(null);
@@ -63,8 +101,11 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
   const [moment, setMoment] = useState<PromptMoment>('now');
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const [gamePrompt, setGamePrompt] = useState('');
-  const undo = useRef<Tree[]>([]);
-  const redo = useRef<Tree[]>([]);
+  // Why the text in the Script view does not read, or a name in it that
+  // nothing supplies.
+  const [problem, setProblem] = useState<ScriptProblem | null>(null);
+  const undo = useRef<Doc[]>([]);
+  const redo = useRef<Doc[]>([]);
   const [steps, setSteps] = useState({ undo: false, redo: false });
   // Counts each time you pick another block, which the settings open for.
   const [pick, setPick] = useState(0);
@@ -77,6 +118,12 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
   // The script a change made and no drawing has written yet.
   const unsaved = useRef<Script | null>(null);
   const saved = useRef<string | null>(null);
+  // Each script as the backend writes it, once it has drawn it.
+  const written = useRef(new WeakMap<Script, string>());
+  // Counts what you typed, so only the last of it changes the prompt.
+  const reads = useRef(0);
+  const reading = useRef(false);
+  const wroteAt = useRef(0);
   const askedFor = useRef(onSteps);
   askedFor.current = onSteps;
 
@@ -85,7 +132,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     setConfig(next);
   }, []);
 
-  const show = useCallback((next: Tree | null) => {
+  const show = useCallback((next: Doc | null) => {
     latest.current = next;
     setTree(next);
   }, []);
@@ -109,16 +156,26 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
 
   const load = useCallback(
     async (from: PromptConfig, at: number) => {
-      const script = await readDesign(from, session);
+      const read = await readDesign(from, session);
       if (at !== opens.current) return;
       take(from);
       saved.current = from.script ?? null;
       unsaved.current = null;
+      reads.current += 1;
+      reading.current = false;
+      setProblem(read.problem);
       undo.current = [];
       redo.current = [];
       merging.current = null;
       countSteps();
-      show({ script, sel: null, car: null });
+      show(read.doc);
+      const left = unfinished.get(session);
+      unfinished.delete(session);
+      if (left && left.saved === saved.current) {
+        show({ ...read.doc, draft: left.draft });
+        const { problem: still } = await readText(left.draft, session);
+        if (latest.current?.draft === left.draft) setProblem(still);
+      }
     },
     [session, take, show, countSteps],
   );
@@ -167,7 +224,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
         void promptConfigGet(session)
           .then((next) => {
             if (at !== opens.current || !table.current) return;
-            const mine = unsaved.current !== null || !saver.current?.idle;
+            const mine = unsaved.current !== null || reading.current || !saver.current?.idle;
             if (mine) return;
             const same =
               (next.script ?? null) === saved.current &&
@@ -182,6 +239,8 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
       alive = false;
       for (const stop of stops) stop();
       void promptWatch(false, session).catch(() => {});
+      const draft = latest.current?.draft;
+      if (draft !== undefined) unfinished.set(session, { saved: saved.current, draft });
     };
   }, [session, open, load, take]);
 
@@ -198,6 +257,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     promptBlocks({ script, preview: moment, cols, draw: draw ? [] : [GAME_PROMPT] }, session)
       .then((now) => {
         if (opened !== opens.current) return;
+        written.current.set(script, now.text);
         if (unsaved.current === script) {
           unsaved.current = null;
           saver.current?.put(now.text);
@@ -209,31 +269,83 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
       .catch((e: unknown) => console.error('[prompt blocks] drawing failed', e));
   }, [script, moment, refresh, cols, draw, session]);
 
-  /** Put `next` in place of the tree, and save it when its script is
-   *  another one. */
-  const replace = (next: Tree) => {
-    if (latest.current && next.script !== latest.current.script) unsaved.current = next.script;
-    show(next);
+  /** Save the prompt as `text`, or as the backend writes it once it has
+   *  drawn `script`. */
+  const save = (script: Script, text: string | undefined) => {
+    unsaved.current = text === undefined ? script : null;
+    if (text !== undefined) saver.current?.put(text);
   };
 
-  /** Change the prompt. Changes with one `merge` name in a row are one
-   *  step for Undo. */
+  /** Read what you typed. It is your prompt once it reads. */
+  const readTyped = (text: string) => {
+    const at = ++reads.current;
+    reading.current = true;
+    readText(text, session)
+      .then((read) => {
+        const now = latest.current;
+        if (at !== reads.current || !now) return;
+        reading.current = false;
+        setProblem(read.problem);
+        if (!read.script) return;
+        const script = same(read.script, now.script) ? now.script : read.script;
+        show({ script, sel: now.sel, car: now.car, typed: text });
+        if (text !== now.typed) save(script, text);
+      })
+      .catch((e: unknown) => {
+        if (at === reads.current) reading.current = false;
+        console.error('[prompt blocks] reading the script failed', e);
+      });
+  };
+
+  /** Put a whole state in place of the one now, such as an earlier one. */
+  const replace = (next: Doc) => {
+    show(next);
+    save(next.script, next.typed ?? written.current.get(next.script));
+    const text = next.draft ?? next.typed;
+    if (text !== undefined) {
+      readTyped(text);
+      return;
+    }
+    reads.current += 1;
+    reading.current = false;
+    setProblem(null);
+  };
+
+  /** Keep the state now for Undo. Changes with one `merge` name in a row
+   *  are one step. */
+  const keep = (before: Doc, merge: string | null) => {
+    if (merge === null || merge !== merging.current) {
+      undo.current = [...undo.current, before].slice(-UNDO_DEPTH);
+    }
+    merging.current = merge;
+    redo.current = [];
+    countSteps();
+  };
+
+  /** Change the prompt. */
   const edit = (fn: (tree: Tree) => Tree, merge?: string) => {
     const before = latest.current;
     if (!before) return;
     const next = fn(before);
     if (next === before) return;
-    if (JSON.stringify(next.script) === JSON.stringify(before.script)) {
-      show({ ...next, script: before.script });
+    if (same(next.script, before.script)) {
+      show({ ...before, sel: next.sel, car: next.car });
       return;
     }
-    if (!merge || merge !== merging.current) {
-      undo.current = [...undo.current, before].slice(-UNDO_DEPTH);
-    }
-    merging.current = merge ?? null;
-    redo.current = [];
-    countSteps();
-    replace(next);
+    keep(before, merge ?? null);
+    replace({ script: next.script, sel: next.sel, car: next.car });
+  };
+
+  /** Take the text of the Script view as you type it. */
+  const write = (text: string) => {
+    const before = latest.current;
+    if (!before) return;
+    const now = performance.now();
+    if (now - wroteAt.current > WRITING_RUN_MS) merging.current = null;
+    wroteAt.current = now;
+    keep(before, 'write');
+    show({ ...before, sel: null, car: null, draft: text });
+    readTyped(text);
   };
 
   /** Pick other blocks, or none. */
@@ -257,6 +369,11 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
 
   return {
     tree,
+    /** The script as text, or null for the moment before the backend
+     *  first writes it. */
+    text: tree ? (tree.draft ?? tree.typed ?? written.current.get(tree.script) ?? null) : null,
+    write,
+    problem,
     state,
     config,
     drawing,

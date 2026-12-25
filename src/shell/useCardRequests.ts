@@ -38,9 +38,9 @@ export function useCardRequests({
   // The prompt card (Edit the prompt…), open over your prompt, and the
   // view it opens on, or `point` to open on pointing at your game's line.
   const [promptCard, setPromptCard] = useState<CardRequest | null>(null);
-  // Your prompt opens in blocks once Vosh reads it. The older card takes
-  // you through the steps before that, your design as text and your
-  // vitals text, and hands over when it comes to rest on your prompt.
+  // Your prompt opens in the editor once Vosh reads it. The older card
+  // takes you through the steps before that and edits your vitals text,
+  // and hands over when it comes to rest on your prompt.
   const [inBlocks, setInBlocks] = useState(false);
   const readsPromptRef = useRef(readsPrompt);
   readsPromptRef.current = readsPrompt;
@@ -55,7 +55,7 @@ export function useCardRequests({
     (view: CardRequestView, binding: CardBinding = PROMPT_BINDING) => {
       setWritingCard(null);
       setCardBinding(binding);
-      setInBlocks(view === 'design' && binding.kind === 'prompt' && readsPromptRef.current);
+      setInBlocks(view !== 'point' && binding.kind === 'prompt' && readsPromptRef.current);
       setPromptCard((prev) => nextCardRequest(prev, view));
     },
     [],

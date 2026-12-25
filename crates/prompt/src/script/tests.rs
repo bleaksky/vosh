@@ -589,3 +589,29 @@ fn any_text_reads_or_gives_a_problem() {
     }
     assert!(good > runs / 20, "only {good} of {runs} read");
 }
+
+/// The Script view keeps its own list of these words, in `scriptWords.ts`.
+/// Its test holds that list to this one.
+#[test]
+fn the_words_the_editor_knows_are_the_words_of_the_language() {
+    let mut functions = words::WITH.to_vec();
+    functions.extend(words::PLAIN.iter().map(|(word, _)| *word));
+    let now = serde_json::json!({
+        "keywords": words::KEYWORDS,
+        "functions": functions,
+        "colors": words::COLORS.iter().map(|(word, _)| *word).collect::<Vec<_>>(),
+        "looks": words::LOOKS.iter().map(|(word, _)| *word).collect::<Vec<_>>(),
+        "styles": words::STYLES,
+        "lines": words::KINDS.iter().map(|(word, _)| *word).collect::<Vec<_>>(),
+        "scales": ["by-fullness", "by-tenths", "by-game"],
+    });
+    let shared: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../fixtures/prompt/words.json"))
+            .expect("the shared list");
+    assert_eq!(
+        shared,
+        now,
+        "put this in fixtures/prompt/words.json\n{}",
+        serde_json::to_string_pretty(&now).expect("json")
+    );
+}
