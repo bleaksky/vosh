@@ -21,21 +21,43 @@ function sameColors(a: VitalsPicks, b: VitalsPicks): boolean {
   return a.hp === b.hp && a.mana === b.mana && a.move === b.move;
 }
 
+const is = <T>(a: T, b: T): boolean => a === b;
+
+/** How each choice compares. One the store does not compare would wait
+ *  on screen until another choice changes, so each choice has its line
+ *  here, and a new one does not compile without it. */
+const SAME: { [K in keyof VitalsOptions]: (a: VitalsOptions[K], b: VitalsOptions[K]) => boolean } =
+  {
+    style: is,
+    place: is,
+    order: sameList,
+    off: sameList,
+    opponent: is,
+    fight: is,
+    colors: sameColors,
+    values: is,
+    meter: is,
+    warn_thirds: is,
+    hide_when_pinned: is,
+    hit: is,
+    by_fill: is,
+    glyphs: is,
+  };
+
+function sameChoice<K extends keyof VitalsOptions>(
+  key: K,
+  a: VitalsOptions,
+  b: VitalsOptions,
+): boolean {
+  return SAME[key](a[key], b[key]);
+}
+
+const CHOICES = Object.keys(SAME) as (keyof VitalsOptions)[];
+
 /** Keep the current snapshot when nothing in it moved, so the footer
  *  and the status line do not render again. */
 function same(a: VitalsOptions, b: VitalsOptions): boolean {
-  return (
-    a.style === b.style &&
-    a.place === b.place &&
-    sameList(a.order, b.order) &&
-    sameList(a.off, b.off) &&
-    a.opponent === b.opponent &&
-    sameColors(a.colors, b.colors) &&
-    a.values === b.values &&
-    a.meter === b.meter &&
-    a.warn_thirds === b.warn_thirds &&
-    a.hide_when_pinned === b.hide_when_pinned
-  );
+  return CHOICES.every((key) => sameChoice(key, a, b));
 }
 
 const store = createConfigStore<VitalsOptions>({
