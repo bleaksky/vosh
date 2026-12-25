@@ -5,15 +5,15 @@ import {
   listenForQuitFlush,
   runCloseRequest,
   sendPendingWrites,
-} from '../lib/pendingWrites';
+} from './pendingWrites';
 
-/** The Settings window's close handler, the one for every way it
- *  closes: the close button, Close the session (Cmd+W) and Close window
+/** The close handler of Settings and Edit the prompt, the one for every
+ *  way the window closes: the close button, Close the session (Cmd+W) and Close window
  *  (Cmd+Shift+W) in the menu bar, and the main window closing. It leaves the focused field, so a
  *  number or color you typed saves, sends every write waiting on a
  *  pause, and then closes, or lets a page with unsaved changes ask
  *  first. It also answers the backend on quit with the same writes. */
-export function useSettingsClose(): void {
+export function useWindowClose(): void {
   useEffect(() => {
     const win = getCurrentWindow();
     let cancelled = false;
@@ -52,13 +52,13 @@ export function useSettingsClose(): void {
         if (cancelled) fn();
         else unlisten = fn;
       })
-      .catch((e: unknown) => console.error('[settings] close listener failed', e));
+      .catch((e: unknown) => console.error('[window] close listener failed', e));
     listenForQuitFlush({ commitFocus: true })
       .then((fn) => {
         if (cancelled) fn();
         else unlistenQuit = fn;
       })
-      .catch((e: unknown) => console.error('[settings] quit listener failed', e));
+      .catch((e: unknown) => console.error('[window] quit listener failed', e));
     return () => {
       cancelled = true;
       void unlisten?.();

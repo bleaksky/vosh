@@ -1,6 +1,7 @@
-// The snoop window's look: the theme and the terminal's face, size,
-// line height and colors of the profile its session plays, which the
-// snoop terminals draw with. It reads that profile's UI config as the
+// The look of a window beside the main one that draws a session's text,
+// the snoop window and Edit the prompt: the theme and the terminal's
+// face, size, line height and colors of the profile the session plays,
+// with the band of its prompt. It reads that profile's UI config as the
 // window opens and shows the window once a frame with the theme has gone
 // out, as Settings and Help do. It reads it again when the session moves
 // to another profile, and on every change Settings or a profile switch
@@ -19,13 +20,17 @@ import {
 } from '../ipc/uiConfig';
 import {
   subscribeBaseAnsiChanged,
+  subscribeBlinkTextChanged,
+  subscribeBrightBoldChanged,
   subscribeColorVisionChanged,
   subscribeFitGameColorsChanged,
   subscribeFontChanged,
   subscribeTerminalLineHeightChanged,
   subscribeThemeTerminalColorsChanged,
 } from '../ipc/uiConfigEvents';
+import { lineLookOf, subscribeInputLineLookChanged, type LineLook } from '../ipc/uiConfigInput';
 import { useTauriEvent } from '../ipc/useTauriEvent';
+import { resolveBlinkText, useReduceMotion } from '../lib/blink';
 import { loadFontStack, renderFontStack, withMarks } from '../lib/fontLoader';
 import { showAfterThemePaint } from '../lib/reveal';
 import { setBaseAnsi } from '../theme/baseAnsi';
@@ -36,21 +41,31 @@ import { customToAppTheme, resolveThemeTerminalColors, setCustomThemes } from '.
 import { DEFAULT_FONT_FAMILY } from './useUiConfigFollow';
 import { subscribePhosphorLookChanged } from '../ipc/phosphorLook';
 
-/** What the snoop terminals draw with. */
-export interface SnoopLook {
+/** What the session's text draws with. */
+export interface SessionLook {
   /** The list the terminal draws with. */
   fontFamily: string;
   fontSize: number;
   lineHeight: number;
   themeTerminalColors: boolean;
+  brightBold: boolean;
+  blinkText: boolean;
+  /** The fill of your prompt's band and the look of the command line,
+   *  null until the config loads. */
+  band: LineLook | null;
 }
 
-export function useSnoopWindowLook(session: number): SnoopLook {
+export function useSessionLook(session: number): SessionLook {
   const profile = useProfileOf(session);
   const [family, setFamily] = useState(DEFAULT_FONT_FAMILY);
   const [fontSize, setFontSize] = useState(14);
   const [lineHeight, setLineHeight] = useState<TerminalLineHeight>('default');
   const [themeTerminalColors, setThemeTerminalColors] = useState(false);
+  const [brightBold, setBrightBold] = useState(false);
+  // Undefined until the config loads, and steady until then.
+  const [blink, setBlink] = useState<boolean | null | undefined>(undefined);
+  const reduceMotion = useReduceMotion();
+  const [band, setBand] = useState<LineLook | null>(null);
   const fontFamily = useMemo(() => withMarks(renderFontStack(family)), [family]);
 
   const take = (cfg: UiConfig) => {
@@ -64,6 +79,9 @@ export function useSnoopWindowLook(session: number): SnoopLook {
     setFontSize(cfg.font_size || 14);
     setLineHeight(cfg.terminal_line_height);
     setThemeTerminalColors(resolveThemeTerminalColors(cfg.theme_terminal_colors));
+    setBrightBold(cfg.bright_bold);
+    setBlink(cfg.blink_text);
+    setBand(lineLookOf(cfg));
   };
 
   // Counts each read, so only the newest one applies.
@@ -75,7 +93,7 @@ export function useSnoopWindowLook(session: number): SnoopLook {
       .then((cfg) => {
         if (mine === reads.current) take(cfg);
       })
-      .catch((e: unknown) => console.error('[snoop] reading the config failed', e));
+      .catch((e: unknown) => console.error('[window] reading the config failed', e));
   };
   const readRef = useRef(read);
   readRef.current = read;
@@ -107,12 +125,18 @@ export function useSnoopWindowLook(session: number): SnoopLook {
   useTauriEvent(subscribeFitGameColorsChanged, follow);
   useTauriEvent(subscribeColorVisionChanged, follow);
   useTauriEvent(subscribePhosphorLookChanged, follow);
+  useTauriEvent(subscribeBrightBoldChanged, follow);
+  useTauriEvent(subscribeBlinkTextChanged, follow);
+  useTauriEvent(subscribeInputLineLookChanged, follow);
 
   return {
     fontFamily,
     fontSize,
     lineHeight: TERMINAL_LINE_HEIGHTS[lineHeight],
     themeTerminalColors,
+    brightBold,
+    blinkText: blink !== undefined && resolveBlinkText(blink, reduceMotion),
+    band,
   };
 }
 

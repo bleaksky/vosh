@@ -9,7 +9,7 @@ import { SnoopTerminal } from '../terminal/SnoopTerminal';
 import { WindowControls } from '../ui/WindowControls';
 import { SnoopStrip } from './SnoopStrip';
 import { useSnoopFind } from './useSnoopFind';
-import { useSnoopWindowLook } from './useSnoopWindowLook';
+import { useSessionLook } from './useSessionLook';
 
 // The snoop window. Open in a window moves every tab of a session here,
 // for a second screen. The strip of the split moves up into the 32 band
@@ -31,7 +31,7 @@ interface Props {
 
 export function SnoopWindow({ session }: Props) {
   const mac = isMacPlatform();
-  const look = useSnoopWindowLook(session);
+  const look = useSessionLook(session);
   const snoops = useSnoopsOf(session);
   const { tabs, selected } = snoops;
   const finder = useSnoopFind(session, selected);

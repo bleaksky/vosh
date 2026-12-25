@@ -32,8 +32,8 @@ vi.mock('../stores/session/snoopStore', () => ({
     fake.snoops = { ...fake.snoops, selected: name };
   },
 }));
-vi.mock('./useSnoopWindowLook', () => ({
-  useSnoopWindowLook: () => ({
+vi.mock('./useSessionLook', () => ({
+  useSessionLook: () => ({
     fontFamily: 'Menlo',
     fontSize: 14,
     lineHeight: 1.2,

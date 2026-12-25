@@ -50,7 +50,7 @@ import { getShownProfile, isShownHeld, subscribeShownMoves } from './shownProfil
 import { ShownSession } from './ShownSession';
 import { applyPromptBandLook } from '../prompt/promptBandLook';
 import { Sidebar } from './Sidebar';
-import { useSettingsClose } from './useSettingsClose';
+import { useWindowClose } from '../lib/useWindowClose';
 import { settingsSaveHolds } from './useSettingsAutoSave';
 import { vitalsStylePick } from '../panel/vitalsView';
 import { WindowControls } from '../ui/WindowControls';
@@ -178,7 +178,7 @@ export function SettingsWindow() {
 
   // Closing the window, and quitting, send every write still waiting,
   // the field you are typing in included.
-  useSettingsClose();
+  useWindowClose();
 
   // A page with unsaved changes can hold a move to another group, or to
   // another page inside its group, until you answer its question. Any

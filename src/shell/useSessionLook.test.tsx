@@ -1,8 +1,13 @@
 import { act, createElement } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FONT_CHANGED, SESSIONS_CHANGED, UI_CONFIG_REPLACED } from '../ipc/events';
+import {
+  BRIGHT_BOLD_CHANGED,
+  FONT_CHANGED,
+  SESSIONS_CHANGED,
+  UI_CONFIG_REPLACED,
+} from '../ipc/events';
 import { FakeDocument, FakeElement, FakeNode } from '../test/fakeDom';
-import type { SnoopLook } from './useSnoopWindowLook';
+import type { SessionLook } from './useSessionLook';
 
 // The look of the snoop window of session 2, which plays Builder while
 // session 1, on Staff, sits in front. The backend and the theme
@@ -13,7 +18,8 @@ const fake = vi.hoisted(() => ({
   handlers: new Map<string, Set<(event: { payload: unknown }) => void>>(),
   asked: [] as (string | null | undefined)[],
   fonts: { Staff: 'Menlo', Builder: 'Iosevka' } as Record<string, string>,
-  look: null as SnoopLook | null,
+  look: null as SessionLook | null,
+  brightBold: false,
 }));
 
 vi.mock('@tauri-apps/api/event', () => ({
@@ -29,7 +35,12 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (cmd: string, args: { profile?: string | null } = {}) => {
     if (cmd !== 'ui_get_config') return Promise.resolve([]);
     fake.asked.push(args.profile);
-    return Promise.resolve({ font_family: fake.fonts[args.profile ?? 'Staff'], font_size: 14 });
+    return Promise.resolve({
+      font_family: fake.fonts[args.profile ?? 'Staff'],
+      font_size: 14,
+      bright_bold: fake.brightBold,
+      blink_text: true,
+    });
   },
 }));
 vi.mock('@tauri-apps/api/window', () => ({
@@ -111,9 +122,9 @@ const rows = (builder: string) =>
   }));
 
 async function open(session: number) {
-  const { useSnoopWindowLook } = await import('./useSnoopWindowLook');
+  const { useSessionLook } = await import('./useSessionLook');
   function Probe() {
-    fake.look = useSnoopWindowLook(session);
+    fake.look = useSessionLook(session);
     return null;
   }
   const root = createRoot(doc.createElement('div') as unknown as HTMLElement);
@@ -142,6 +153,18 @@ describe('the snoop window look', () => {
     await fire(SESSIONS_CHANGED, rows('Staff'));
     expect(fake.asked.at(-1)).toBe('Staff');
     expect(fake.look?.fontFamily).toBe('Menlo');
+    await close();
+  });
+
+  it('gives the prompt window your bold, your blink and the band of your prompt', async () => {
+    fake.brightBold = false;
+    const close = await open(1);
+    await fire(SESSIONS_CHANGED, rows('Builder'));
+    expect(fake.look).toMatchObject({ brightBold: false, blinkText: true });
+    expect(fake.look?.band).not.toBeNull();
+    fake.brightBold = true;
+    await fire(BRIGHT_BOLD_CHANGED, null);
+    expect(fake.look?.brightBold).toBe(true);
     await close();
   });
 });
