@@ -18,6 +18,8 @@ export interface Run {
   ink?: string;
   /** It sits in what does not read. */
   bad?: boolean;
+  /** It ends on a value the game does not send. */
+  missing?: boolean;
 }
 
 /** The blocks and rules a script names. */
@@ -58,11 +60,22 @@ const looks = new Set<string>([
 /** The words that mean something only where a tag starts. */
 const heads = new Set(['if', 'else', 'end', 'right', 'new-line', 'block', 'rule']);
 
+/** Whether the game does not send a value, by its name. */
+export type NotSent = (name: string) => boolean;
+
 /** The tone of each character of `source`, line by line, as runs of one
- *  tone. `bad` marks what does not read. */
-export function scriptRuns(source: string, names: Names, bad: ScriptProblem | null): Run[][] {
+ *  tone. `bad` marks what does not read, and `notSent` the values that
+ *  stay empty. */
+export function scriptRuns(
+  source: string,
+  names: Names,
+  bad: ScriptProblem | null,
+  notSent?: NotSent,
+): Run[][] {
   const tones: (Tone | undefined)[] = new Array<Tone | undefined>(source.length).fill(undefined);
   const inks = new Map<number, string>();
+  /** Where each value the game does not send ends. */
+  const missing = new Set<number>();
   const paint = (from: number, to: number, tone: Tone) => tones.fill(tone, from, to);
 
   /** What sits in braces, or the test of a rule. */
@@ -78,6 +91,7 @@ export function scriptRuns(source: string, names: Names, bad: ScriptProblem | nu
       const tone = toneOf(word, first, test, names);
       paint(at, at + word.length, tone);
       if (tone === 'fun' && (word.startsWith('#') || isColor(word))) inks.set(at, word);
+      if (tone === 'name' && notSent?.(word.replace(/%$/, ''))) missing.add(at + word.length);
       first = false;
     }
   };
@@ -128,6 +142,7 @@ export function scriptRuns(source: string, names: Names, bad: ScriptProblem | nu
         ...(tones[from] ? { tone: tones[from] } : {}),
         ...(ink ? { ink } : {}),
         ...(isBad(from) ? { bad: true } : {}),
+        ...(missing.has(to) ? { missing: true } : {}),
       });
       i = to - at;
     }
@@ -227,13 +242,19 @@ export interface Offers {
 
 const MOST = 40;
 
+/** An offer, and the value it names. */
+interface Named extends Offer {
+  value?: string;
+}
+
 /** The words that can come at `caret`, best first, or null when none
- *  can. */
+ *  can. A value the game does not send says so. */
 export function offersAt(
   source: string,
   caret: number,
   names: Names,
   values: readonly ValueInfo[],
+  notSent?: NotSent,
 ): Offers | null {
   const before = source.slice(0, caret);
   const line = before.slice(before.lastIndexOf('\n') + 1);
@@ -250,20 +271,25 @@ export function offersAt(
         (word.startsWith(q) || (q.length > 1 && says.toLowerCase().includes(q))),
     )
     .sort((a, b) => Number(b.word.startsWith(q)) - Number(a.word.startsWith(q)))
-    .slice(0, MOST);
+    .slice(0, MOST)
+    .map(
+      ({ value, ...offer }): Offer =>
+        value && notSent?.(value) ? { ...offer, says: `${offer.says}, not sent` } : offer,
+    );
   return list.length > 0 ? { list, from: caret - typed.length, to: caret } : null;
 }
 
-function offers(lead: string, names: Names, values: readonly ValueInfo[]): Offer[] {
+function offers(lead: string, names: Names, values: readonly ValueInfo[]): Named[] {
   // A block of yours with no inputs stands alone. Any other takes the value before it.
   const own = (inputs: boolean): Offer[] =>
     [...names.blocks].flatMap(([word, count]) =>
       count > 0 === inputs ? { word, says: 'your block' } : [],
     );
   const named = values.map(
-    ({ name, label, ask }): Offer => ({
+    ({ name, label, ask }): Named => ({
       word: name,
       says: label,
+      value: name,
       ...(ask ? { puts: `${name}:` } : {}),
     }),
   );
@@ -290,7 +316,7 @@ function offers(lead: string, names: Names, values: readonly ValueInfo[]): Offer
       ...[...names.rules].map((word) => ({ word, says: 'your rule' })),
       ...values.flatMap((info, i) =>
         info.type === 'gauge'
-          ? [named[i], { word: `${info.name}%`, says: `${info.label} percent` }]
+          ? [named[i], { word: `${info.name}%`, says: `${info.label} percent`, value: info.name }]
           : [named[i]],
       ),
     ];

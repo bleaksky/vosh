@@ -147,6 +147,43 @@ describe('the words that finish what you type', () => {
   });
 });
 
+describe('a value the game does not send', () => {
+  const notSent = (name: string) => name === 'stallion' || name === 'gold';
+  const marked = (source: string, names = NONE) =>
+    scriptRuns(source, names, null, notSent)
+      .flat()
+      .filter((run) => run.missing)
+      .map((run) => run.text);
+
+  it('has its mark wherever the script reads it', () => {
+    expect(marked('stallion {hp} {stallion bar 5}{if hp or stallion%}{"stallion"}{end}')).toEqual([
+      'stallion',
+      'stallion%',
+    ]);
+    expect(marked('rule on_horse = stallion\n{hp}')).toEqual(['stallion']);
+  });
+
+  it('is not a color or a block of yours with the same name', () => {
+    expect(marked('{hp gold}{hp red on gold}')).toEqual([]);
+    expect(marked('{hp} {gold}', { ...NONE, blocks: new Map([['gold', 0]]) })).toEqual([]);
+  });
+
+  it('says so in the words you can add, and only there', () => {
+    const says = (source: string, word: string) =>
+      offersAt(source, source.length, NONE, values, notSent)?.list.find((o) => o.word === word)
+        ?.says;
+    expect(says('{st', 'stallion')).toBe('Stallion, not sent');
+    expect(says('{go', 'gold')).toBe('Gold, not sent');
+    expect(says('{h', 'hp')).toBe('Health');
+    // The color, not the value.
+    expect(says('{hp go', 'gold')).toBe('color');
+    // What you type finds a value by its label, never by the note.
+    expect(
+      offersAt('{if not', 7, NONE, values, notSent)?.list.map((o) => o.word) ?? [],
+    ).not.toContain('stallion');
+  });
+});
+
 describe('the names of a script', () => {
   it('are its blocks and its rules', () => {
     const script: Script = {

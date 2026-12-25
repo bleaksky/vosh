@@ -727,6 +727,10 @@
 
 .pb-command code {
   flex: 1;
+}
+
+.pb-command code,
+.pb-says.is-missing code {
   min-width: 0;
   padding: 5px 9px;
   border-radius: 7px;
@@ -1304,12 +1308,39 @@
   text-underline-offset: 4px;
 }
 
+/* The yellow dot of a value the game does not send. It hangs on the word
+   and takes no room, so the letters stay over those of the field. */
+.pb-code-line .is-missing {
+  position: relative;
+}
+
+.pb-code-line .is-missing .pb-warn {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 5px;
+  height: 5px;
+}
+
 .pb-says {
   flex: none;
   min-height: 36px;
   padding: 8px 14px;
   border-top: 1px solid var(--sep);
   color: var(--secondary);
+}
+
+/* One row as tall as the others, so the script holds still. */
+.pb-says.is-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  padding-block: 3px;
+}
+
+.pb-says.is-missing .pb-btn {
+  margin-left: auto;
 }
 
 .pb-says.is-bad {

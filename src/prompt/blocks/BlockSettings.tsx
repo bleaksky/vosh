@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PromptState } from '../../ipc/prompt';
 import {
   promptScriptRead,
@@ -52,6 +52,7 @@ import {
   type WhenKind,
 } from './edits';
 import { useEditorWords } from './editorKind';
+import { CopyButton } from './CopyButton';
 import { commandOf } from './notSent';
 import { codeExpr, nameOf, sayWhen } from './say';
 import { StylesMenu } from './StylesMenu';
@@ -62,9 +63,6 @@ import { answerReads, askedName, valueInfo, withAsked } from './values';
 
 // The settings of the blocks you pick, on the right: how a value shows
 // and the text beside it, its look, and when it shows.
-
-/** How long Copy says Copied. */
-const COPIED_MS = 1400;
 
 /** The looks a bar can have, each as six cells of it. */
 const BAR_LOOKS: readonly (readonly [name: string, sample: string])[] = [
@@ -204,12 +202,6 @@ export function BlockSettings(props: BlockSettingsProps) {
 
 /** Why a value stays empty, with the command that makes the game send it. */
 function NotSent({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
   return (
     <div className="pb-missing">
       <p>
@@ -221,18 +213,7 @@ function NotSent({ command }: { command: string }) {
       </p>
       <div className="pb-command">
         <code>{command}</code>
-        <button
-          type="button"
-          className="pb-btn"
-          onClick={() => {
-            void navigator.clipboard
-              .writeText(command)
-              .then(() => setCopied(true))
-              .catch((e: unknown) => console.error('[prompt blocks] copying failed', e));
-          }}
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </button>
+        <CopyButton text={command} />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import {
   memo,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -18,9 +19,11 @@ import { useEscape } from '../../lib/escapeStack';
 import { scrollWithin } from '../../lib/scrollWithin';
 import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
+import { CopyButton } from './CopyButton';
 import { Drawn } from './Drawn';
 import { NOTHING, useUnitsDrawn, type UnitsFrom } from './drawing';
 import { useEditorWords } from './editorKind';
+import { commandToSend } from './notSent';
 import { sayWhen } from './say';
 import {
   lineOf,
@@ -34,7 +37,7 @@ import {
   type Run,
 } from './scriptText';
 import type { BlocksState } from './useBlocks';
-import { askedName, valueInfo, valueList } from './values';
+import { askedName, valueInfo, valueList, type ValueInfo } from './values';
 
 // Your prompt as script. The text has its colors under a plain field, so
 // the caret, the selection, accents and input methods are the system's
@@ -56,7 +59,9 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
   const words = useEditorWords();
   const names = useMemo(() => namesOf(script), [script]);
   const values = useMemo(() => valueList(state), [state]);
+  const notSent = useCallback((name: string) => commandToSend(name, state) !== null, [state]);
   const code = useRef<HTMLPreElement | null>(null);
+  const foot = useRef<HTMLDivElement | null>(null);
   // Where the caret is while the field has the keys.
   const [caret, setCaret] = useState<number | null>(null);
   const [open, setOpen] = useState<(Offers & { at: number }) | null>(null);
@@ -87,19 +92,27 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
     const el = field.current;
     if (!el) return;
     const doc = el.ownerDocument;
-    const follow = () => {
-      const on = doc.activeElement === el;
+    const says = foot.current;
+    const follow = (e?: Event) => {
+      // As the keys go from one to the other, the event says where to.
+      const to =
+        e instanceof FocusEvent && e.type !== 'focus' ? e.relatedTarget : doc.activeElement;
+      // The Copy button under the script keeps the line it is in.
+      if (to instanceof Node && says?.contains(to)) return;
+      const on = to === el;
       setCaret(on ? el.selectionEnd : null);
       setOpen((now) => (now && (!on || now.at !== el.selectionEnd) ? null : now));
     };
-    follow();
     doc.addEventListener('selectionchange', follow);
     el.addEventListener('focus', follow);
     el.addEventListener('blur', follow);
+    says?.addEventListener('focusout', follow);
+    follow();
     return () => {
       doc.removeEventListener('selectionchange', follow);
       el.removeEventListener('focus', follow);
       el.removeEventListener('blur', follow);
+      says?.removeEventListener('focusout', follow);
     };
   }, [field]);
 
@@ -112,7 +125,7 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
   const onType = (el: HTMLTextAreaElement) => {
     const at = el.selectionStart;
     put(el.value, at);
-    const offers = el.selectionEnd === at ? offersAt(el.value, at, names, values) : null;
+    const offers = el.selectionEnd === at ? offersAt(el.value, at, names, values, notSent) : null;
     setOpen(offers && { ...offers, at });
     setPicked(0);
   };
@@ -184,7 +197,9 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
   };
 
   const bad = problem && !stillWriting(problem, caret) ? problem : null;
-  const lines = useMemo(() => scriptRuns(text, names, bad), [text, names, bad]);
+  const lines = useMemo(() => scriptRuns(text, names, bad, notSent), [text, names, bad, notSent]);
+  const at = caret === null ? null : valueAt(text, caret, values);
+  const command = !bad && at?.info && !at.says ? commandToSend(at.name, state) : null;
 
   return (
     <div className="pb-script">
@@ -212,11 +227,18 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
           onPointerDown={() => setOpen(null)}
         />
       </div>
-      <div id={`${listId}-says`} className={cx('pb-says', bad && 'is-bad')} role="status">
+      <div
+        ref={foot}
+        id={`${listId}-says`}
+        className={cx('pb-says', bad && 'is-bad', command && 'is-missing')}
+        role="status"
+      >
         {bad ? (
           `Line ${lineOf(text, bad.at)}. ${bad.msg}`
+        ) : command ? (
+          <NotSent key={command} command={command} />
         ) : (
-          <Says {...{ blocks, text, caret, from, env, values }} />
+          <Says {...{ blocks, at, from, env }} />
         )}
       </div>
       {open && (
@@ -253,10 +275,16 @@ const CodeLine = memo(
           runs.map((run, i) => (
             <span
               key={i}
-              className={cx(run.tone && `is-${run.tone}`, run.ink && 'is-ink', run.bad && 'is-bad')}
+              className={cx(
+                run.tone && `is-${run.tone}`,
+                run.ink && 'is-ink',
+                run.bad && 'is-bad',
+                run.missing && 'is-missing',
+              )}
               style={run.ink ? ({ '--pb-ink': inkColor(run.ink) } as CSSProperties) : undefined}
             >
               {run.text}
+              {run.missing && <i className="pb-warn dot is-warn" />}
             </span>
           ))
         )}
@@ -269,26 +297,50 @@ const CodeLine = memo(
 const inkColor = (ink: string) =>
   ink.startsWith('#') ? ink : ink === 'plain' ? 'var(--pb-fg)' : `var(--pb-c-${ink})`;
 
+/** The word at the cursor, the value it names, and what it does when it
+ *  is a word of the language. */
+interface AtCaret {
+  word: string;
+  name: string;
+  info: ValueInfo | undefined;
+  says: string | null;
+}
+
+function valueAt(text: string, caret: number, values: readonly ValueInfo[]): AtCaret | null {
+  const at = wordAt(text, caret);
+  if (!at) return null;
+  const name = at.word.replace(/%$/, '');
+  const info = valueInfo(name) ?? values.find((value) => value.name === name);
+  return { word: at.word, name, info, says: at.value && info ? null : sayWord(at.word) };
+}
+
+/** Why the value at the cursor stays empty, with the command that makes
+ *  the game send it. */
+function NotSent({ command }: { command: string }) {
+  return (
+    <>
+      <i className="pb-warn dot is-warn" aria-hidden="true" />
+      <span>Your game does not send this value. To show it, type</span>
+      <code>{command}</code>
+      <span>in the game.</span>
+      <CopyButton text={command} />
+    </>
+  );
+}
+
 /** What the word at the cursor does, or how to start. */
 function Says({
   blocks,
-  text,
-  caret,
+  at,
   from,
   env,
-  values,
 }: {
   blocks: BlocksState;
-  text: string;
-  caret: number | null;
+  at: AtCaret | null;
   from: UnitsFrom;
   env: BandEnv;
-  values: ReturnType<typeof valueList>;
 }) {
-  const at = caret === null ? null : wordAt(text, caret);
-  const name = at?.word.replace(/%$/, '') ?? '';
-  const info = valueInfo(name) ?? values.find((value) => value.name === name);
-  const says = at && !(at.value && info) ? sayWord(at.word) : null;
+  const { name = '', info, says } = at ?? {};
   const pct = !!at?.word.endsWith('%');
   const unit: ScriptUnit | null =
     at && info && !says && (!info.ask || askedName(name))
