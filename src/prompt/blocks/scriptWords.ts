@@ -52,26 +52,26 @@ export const KEYWORDS = [
   'on',
 ] as const;
 
-/** What each word does, to read after the word, as in "bar draws it as a
+/** What each word does, to read after the word, as in "bar shows it as a
  *  bar". */
 export const SAYS: Readonly<Record<string, string>> = {
-  if: 'draws what follows only while the test is true',
-  else: 'draws what follows when the test is not true',
+  if: 'shows what comes after it only while the test is true',
+  else: 'shows what comes after it when the test is not true',
   end: 'ends the if',
-  right: 'pushes the rest to the right edge',
+  right: 'moves the rest of the line to the right edge',
   'new-line': 'starts a new line',
-  block: 'names a block you save',
-  rule: 'names a test of yours',
+  block: 'gives a name to a block',
+  rule: 'gives a name to a test',
   and: 'both tests must be true',
   or: 'at least one test must be true',
-  xor: 'just one test must be true',
-  not: 'turns a test around',
+  xor: 'only one test must be true',
+  not: 'is true when the test is not true',
   is: 'compares two values',
-  has: 'looks for words inside a value',
+  has: 'finds words in a value',
   on: 'sets the background color',
   'by-fullness': 'colors it by how full it is, in five steps',
   'by-tenths': 'colors it by how full it is, in ten steps',
-  'by-game': 'colors it as the game does',
+  'by-game': 'uses the color of the game',
 };
 
 interface FunInfo {
@@ -101,62 +101,62 @@ const switched = (info: ValueInfo | undefined) => info?.type === 'flag' || info?
 
 /** The functions, in the order the list offers them. */
 export const FUNS: Readonly<Record<string, FunInfo>> = {
-  bar: { says: 'draws it as a bar', fits: types('gauge', 'share') },
+  bar: { says: 'shows it as a bar', fits: types('gauge', 'share') },
   spark: {
-    says: 'draws the last minute as a small chart',
+    says: 'shows the last minute as a small chart',
     fits: names('hp', 'mana', 'move'),
   },
-  inset: { says: 'draws the numbers on a filled strip', fits: types('gauge', 'share') },
-  classic: { says: 'draws percent, line and numbers', fits: types('gauge', 'share') },
+  inset: { says: 'shows the numbers on a filled strip', fits: types('gauge', 'share') },
+  classic: { says: 'shows the percent, a line and the numbers', fits: types('gauge', 'share') },
   numbers: {
     says: 'sets the color of the numbers in an inset bar',
     fits: types('gauge', 'share'),
   },
-  'of-max': { says: 'adds the most you can have, 850/900', fits: most },
-  max: { says: 'shows only the most you can have, 900', fits: most },
+  'of-max': { says: 'adds the maximum, 850/900', fits: most },
+  max: { says: 'shows only the maximum, 900', fits: most },
   short: {
-    says: 'shortens a number, 75k',
+    says: 'makes a number shorter, 75k',
     fits: (info, pct) => big(info, pct) || info?.name === 'pos',
   },
-  thousands: { says: 'shortens to one decimal, 75.2K', fits: big },
+  thousands: { says: 'shows thousands with one decimal, 75.2K', fits: big },
   grouped: { says: 'puts commas in a number, 75,210', fits: big },
   rounded: {
-    says: 'rounds the percent, where the game cuts it',
+    says: 'rounds the percent to the nearest number',
     fits: (info, pct) => pct && info?.type === 'gauge',
   },
   'no-sign': {
-    says: 'leaves the % out',
+    says: 'removes the %',
     fits: (info, pct) => pct || info?.type === 'share',
   },
-  trunc: { says: 'cuts it to that many characters', fits: types('text') },
-  pad: { says: 'pads it to a fixed width, so nothing after it moves', fits: any },
-  upper: { says: 'writes it in capitals', fits: types('text') },
-  cap: { says: 'writes the first letter as a capital', fits: types('text') },
-  names: { says: 'lists the names, not the count', fits: types('count') },
+  trunc: { says: 'sets the maximum length in characters', fits: types('text') },
+  pad: { says: 'gives it a fixed width, so nothing after it moves', fits: any },
+  upper: { says: 'shows it in capital letters', fits: types('text') },
+  cap: { says: 'makes the first letter a capital', fits: types('text') },
+  names: { says: 'shows the names, not the count', fits: types('count') },
   seconds: { says: 'adds the seconds', fits: (info) => info?.secs === true },
-  full: { says: 'writes the whole date, 2026-12-24', fits: names('date') },
+  full: { says: 'shows the full date, 2026-12-24', fits: names('date') },
   unit: { says: 'adds the unit, 14s', fits: names('tick', 'temp') },
-  since: { says: 'counts up from the last tick', fits: names('tick') },
-  word: { says: 'writes it as a word', fits: names('hour', 'moon1', 'moon2', 'moon3') },
-  ampm: { says: 'writes the hour as 3PM', fits: names('hour') },
+  since: { says: 'shows the time since the last tick', fits: names('tick') },
+  word: { says: 'shows it as a word', fits: names('hour', 'moon1', 'moon2', 'moon3') },
+  ampm: { says: 'shows the hour as 3PM', fits: names('hour') },
   name: {
     says: 'shows the name',
     fits: names('group_low', 'moon1', 'moon2', 'moon3', 'member_hp', 'member_mana', 'member_move'),
   },
-  icon: { says: 'draws the moon as a picture', fits: names('moon1', 'moon2', 'moon3') },
+  icon: { says: 'shows the moon as a picture', fits: names('moon1', 'moon2', 'moon3') },
   label: { says: 'shows its label while it is on', fits: names('aff') },
   off: { says: 'shows its label while it is off', fits: switched },
-  zero: { says: 'draws 0 when nothing changed', fits: types('change') },
-  'plus-minus': { says: 'draws ±0 when nothing changed', fits: types('change') },
+  zero: { says: 'shows 0 when nothing changed', fits: types('change') },
+  'plus-minus': { says: 'shows ±0 when nothing changed', fits: types('change') },
   game: {
-    says: 'uses the words the game uses, without its colors',
+    says: 'uses the words of the game, without its colors',
     fits: (info) => info?.game === true,
   },
   'game-color': {
-    says: 'keeps the color the game gives it',
+    says: 'keeps the color of the game',
     fits: (info) => info?.game === true,
   },
-  or: { says: 'draws this when there is no value', fits: any },
+  or: { says: 'shows this when there is no value', fits: any },
 };
 
 /** Every color a script can name, with its place on the palette of the

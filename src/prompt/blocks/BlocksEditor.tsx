@@ -318,7 +318,7 @@ function Editor({
       >
         <div ref={card} className={cx('pb-card', narrow && 'is-narrow')}>
           <div className="pb-head">
-            <div className="pb-seg" role="group" aria-label="Look at">
+            <div className="pb-seg" role="group" aria-label="When">
               {MOMENTS.filter(([id]) => forsaken || id !== 'lament').map(([id, label]) => (
                 <button
                   key={id}
@@ -471,7 +471,7 @@ function Editor({
       {removing && (
         <ConfirmDialog
           title="Remove your game's prompt?"
-          body={`Vosh stops reading your prompt for ${blocks.owner}, and the game's own prompt shows again. Your design stays saved.`}
+          body={`Vosh no longer reads your prompt for ${blocks.owner}, and the game's own prompt shows again. Vosh keeps your design.`}
           confirmLabel="Remove"
           onConfirm={() => {
             void blocks.change({ capture: { kind: 'none' } }).then(() => onSteps());

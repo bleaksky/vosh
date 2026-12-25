@@ -36,7 +36,7 @@ interface ShelfProps {
 const LAYOUT: readonly { piece: Piece; label: string; sample: ReactNode }[] = [
   { piece: 'line', label: 'New line', sample: <i className="pb-key">↵</i> },
   { piece: 'right', label: 'Right edge', sample: <i className="pb-key">⇥</i> },
-  { piece: 'group', label: 'A group with a test', sample: 'if … otherwise' },
+  { piece: 'group', label: 'A group with a test', sample: 'if … if not' },
 ];
 
 export function Shelf({ script, state, from, env, find, onAdd, onDown, onLeave }: ShelfProps) {

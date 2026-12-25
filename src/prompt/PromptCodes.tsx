@@ -147,7 +147,7 @@ export function CodesEntry({ session, initial, onRead, onPoint, onGameSent }: Co
           />
         </div>
         <p className="pc-note">
-          The game uses your fight prompt while you fight, once you set one with fprompt.
+          In a fight, the game shows your fight prompt. To set one, type fprompt in the game.
         </p>
       </div>
       <div className="pc-rule" aria-hidden="true" />

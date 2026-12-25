@@ -337,7 +337,7 @@ export function PromptSection({
       {confirmForget && (
         <ConfirmDialog
           title="Remove your game's prompt?"
-          body={`Vosh stops reading your prompt for ${owner.replace(/^Saved for /, '')}, and the game's own prompt shows again. Your design stays saved.`}
+          body={`Vosh no longer reads your prompt for ${owner.replace(/^Saved for /, '')}, and the game's own prompt shows again. Vosh keeps your design.`}
           confirmLabel="Remove"
           onConfirm={forget}
           onCancel={() => setConfirmForget(false)}

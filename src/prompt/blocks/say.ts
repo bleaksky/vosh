@@ -53,7 +53,7 @@ export function sayTest(c: ScriptTest, inner = false): string {
       return `${sayExpr(c.a)} ${COMPARE[c.o]} ${sayExpr(c.b)}`;
     default: {
       const said = c.l.map((x) => sayTest(x, true));
-      const all = c.k === 'xor' ? `just one of ${said.join(', ')}` : said.join(` ${c.k} `);
+      const all = c.k === 'xor' ? `only one of ${said.join(', ')}` : said.join(` ${c.k} `);
       return inner ? `(${all})` : all;
     }
   }

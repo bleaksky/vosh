@@ -126,7 +126,7 @@ function sameDay(a: Date, b: Date): boolean {
 export function codesSourceLine(game: GamePromptSeen | null): string | null {
   if (!game) return null;
   const when = game.atLogin ? 'when you logged in' : `at ${clockTime(new Date(game.receivedAt))}`;
-  return `The game sent these codes ${when}. Change them in the game and Vosh follows.`;
+  return `The game sent these codes ${when}. If you change them in the game, Vosh uses the new ones.`;
 }
 
 /** Where Vosh saw your setting when the game sent none this session: the

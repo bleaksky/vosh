@@ -118,7 +118,7 @@ export function Preview({
       </div>
       {over > 0 && (
         <p className="pb-see-long">
-          {`Too long for your game window by ${over} character${over === 1 ? '' : 's'}.`}
+          {`Your prompt is ${over} character${over === 1 ? '' : 's'} too long for your game window.`}
         </p>
       )}
     </div>

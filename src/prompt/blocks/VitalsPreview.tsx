@@ -55,9 +55,9 @@ export function VitalsPreview({ drawing, view, env, ...picks }: VitalsPreviewPro
       </div>
       {cols !== null && (
         <div className="pb-see-as">
-          <p>{`As your panel draws it, ${cols} characters wide.`}</p>
+          <p>{`This is how your panel shows it. It is ${cols} characters wide.`}</p>
           {drawn?.wraps && (
-            <p>One line is too long for your panel, so it goes on to the next line.</p>
+            <p>One line is too long for your panel, so it continues on the next line.</p>
           )}
         </div>
       )}

@@ -33,7 +33,7 @@ const OPS: readonly (readonly [TestOp, string])[] = [
 const JOINS: readonly (readonly [ScriptJoin, string])[] = [
   ['and', 'all of these (and)'],
   ['or', 'any of these (or)'],
-  ['xor', 'just one of these (xor)'],
+  ['xor', 'only one of these (xor)'],
 ];
 
 interface TestFieldsProps {

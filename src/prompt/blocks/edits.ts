@@ -146,7 +146,7 @@ export function formsOf(val: ScriptValue): Form[] {
       forms.push(form('Words'));
       break;
   }
-  if (info.game) forms.push(form('Game wording', ['game']));
+  if (info.game) forms.push(form('Words of the game', ['game']));
   return forms;
 }
 

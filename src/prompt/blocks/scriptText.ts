@@ -210,7 +210,7 @@ export function sayWord(word: string): string | null {
 export function stillWriting(problem: ScriptProblem, caret: number | null): boolean {
   return (
     caret !== null &&
-    /never closes|Something is missing/.test(problem.msg) &&
+    /never closes|has no [})]|Something is missing/.test(problem.msg) &&
     caret >= problem.at &&
     caret <= problem.at + problem.len + 1
   );
@@ -279,6 +279,13 @@ export function offersAt(
   return list.length > 0 ? { list, from: caret - typed.length, to: caret } : null;
 }
 
+/** What the signs of a test ask. */
+const SIGNS: Readonly<Record<string, string>> = {
+  'is not': 'is a different value',
+  '<': 'is less than',
+  '>': 'is more than',
+};
+
 function offers(lead: string, names: Names, values: readonly ValueInfo[]): Named[] {
   // A block of yours with no inputs stands alone. Any other takes the value before it.
   const own = (inputs: boolean): Offer[] =>
@@ -295,24 +302,24 @@ function offers(lead: string, names: Names, values: readonly ValueInfo[]): Named
   );
   if (/^\s*$/.test(lead)) {
     return [
-      { word: 'if', says: 'show only when' },
-      { word: 'else', says: 'otherwise', puts: 'else}' },
-      { word: 'end', says: 'close the if', puts: 'end}' },
-      { word: 'right', says: 'push to the right edge', puts: 'right}' },
+      { word: 'if', says: 'shows only while a test is true' },
+      { word: 'else', says: 'shows when the test is not true', puts: 'else}' },
+      { word: 'end', says: 'ends the if', puts: 'end}' },
+      { word: 'right', says: 'moves the rest to the right edge', puts: 'right}' },
       ...own(false),
       ...named,
     ];
   }
-  if (/^\s*else\s+$/.test(lead)) return [{ word: 'if', says: 'show only when' }];
+  if (/^\s*else\s+$/.test(lead)) return [{ word: 'if', says: 'shows only while a test is true' }];
   if (/^\s*(else\s+)?if\b/.test(lead)) {
     if (!/(\b(if|and|or|xor|not|is|has)|[(<>=])\s*$/.test(lead)) {
       return ['and', 'or', 'xor', 'is', 'is not', 'has', '<', '>'].map((word) => ({
         word,
-        says: SAYS[word] ?? 'compare',
+        says: SIGNS[word] ?? SAYS[word],
       }));
     }
     return [
-      { word: 'not', says: 'turn it around' },
+      { word: 'not', says: 'is true when the test is not true' },
       ...[...names.rules].map((word) => ({ word, says: 'your rule' })),
       ...values.flatMap((info, i) =>
         info.type === 'gauge'

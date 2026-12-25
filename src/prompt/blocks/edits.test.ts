@@ -56,11 +56,11 @@ describe('how a value shows', () => {
       'Last minute',
     ]);
     expect(labels('tnl')).toEqual(['Number', 'Of max', 'Percent', 'Bar', 'Short']);
-    expect(labels('tank_hp')).toEqual(['Percent', 'Bar', 'Inset', 'Classic', 'Game wording']);
+    expect(labels('tank_hp')).toEqual(['Percent', 'Bar', 'Inset', 'Classic', 'Words of the game']);
     expect(labels('gold')).toEqual(['Number', 'Commas', 'Short', 'Thousands']);
-    expect(labels('wizi')).toEqual(['Number', 'Game wording']);
+    expect(labels('wizi')).toEqual(['Number', 'Words of the game']);
     expect(labels('time')).toEqual(['As it is', 'Seconds']);
-    expect(labels('exits')).toEqual(['As it is', 'Capital first', 'Capitals', 'Game wording']);
+    expect(labels('exits')).toEqual(['As it is', 'Capital first', 'Capitals', 'Words of the game']);
     expect(labels('honor')).toEqual([]);
   });
 

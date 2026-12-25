@@ -24,7 +24,7 @@ describe('a test in words', () => {
     const c: ScriptTest = { k: 'and', l: [has('tank'), { k: 'or', l: [low, has('fight')] }] };
     expect(sayTest(c)).toBe('Tank has a value and (Health % is under 30 or in a fight)');
     expect(sayTest({ k: 'xor', l: [low, has('tank')] })).toBe(
-      'just one of Health % is under 30, Tank has a value',
+      'only one of Health % is under 30, Tank has a value',
     );
   });
 });

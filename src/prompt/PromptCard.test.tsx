@@ -186,7 +186,7 @@ describe('telling Vosh your prompt (P2)', () => {
     expect(html).toContain('placeholder="%n%P%C&lt;%hhp %mm %vmv&gt;"');
     expect(html).toContain('placeholder="None set"');
     expect(html).toContain(
-      'The game uses your fight prompt while you fight, once you set one with fprompt.',
+      'In a fight, the game shows your fight prompt. To set one, type fprompt in the game.',
     );
     // Read these codes waits for your setting.
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Read these codes<\/button>/);

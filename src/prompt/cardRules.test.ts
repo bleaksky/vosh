@@ -163,7 +163,7 @@ describe('where the codes came from', () => {
   it('says the game sent them at login, or when', () => {
     const seen = { enabled: true, prompt: '%h ', fprompt: '' };
     expect(codesSourceLine({ ...seen, receivedAt: at.getTime(), atLogin: true })).toBe(
-      'The game sent these codes when you logged in. Change them in the game and Vosh follows.',
+      'The game sent these codes when you logged in. If you change them in the game, Vosh uses the new ones.',
     );
     expect(
       codesSourceLine({
@@ -171,7 +171,9 @@ describe('where the codes came from', () => {
         receivedAt: new Date(2026, 8, 29, 12, 58).getTime(),
         atLogin: false,
       }),
-    ).toBe('The game sent these codes at 12:58. Change them in the game and Vosh follows.');
+    ).toBe(
+      'The game sent these codes at 12:58. If you change them in the game, Vosh uses the new ones.',
+    );
     expect(codesSourceLine(null)).toBeNull();
   });
 

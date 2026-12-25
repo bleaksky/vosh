@@ -206,10 +206,7 @@ function NotSent({ command }: { command: string }) {
     <div className="pb-missing">
       <p>
         <i className="pb-warn dot is-warn" aria-hidden="true" />
-        <span>
-          Your game does not send this value, so it stays empty. Type this command in the game, and
-          it shows here.
-        </span>
+        <span>Your game does not send this value. To show it, type this command in the game.</span>
       </p>
       <div className="pb-command">
         <code>{command}</code>
@@ -449,7 +446,7 @@ function ValueFields({
           <span className="pb-mono">{nameOf(val)}</span>
           {beside('after', 'Text after', ']')}
         </div>
-        <small>This text hides when the value is empty.</small>
+        <small>Vosh hides this text when the value is empty.</small>
       </Field>
     </>
   );
