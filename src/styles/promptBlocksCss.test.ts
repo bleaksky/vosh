@@ -11,3 +11,15 @@ describe('the Script view', () => {
     expect(blocksCss.slice(at, blocksCss.indexOf('}', at))).toContain('pointer-events: none;');
   });
 });
+
+describe('the previews', () => {
+  it('keep the room for a hidden line around the text, not above it', () => {
+    for (const box of ['.pb-see-box {', '.pb-vitals {']) {
+      const at = blocksCss.indexOf(`\n${box}`);
+      expect(at, box).toBeGreaterThanOrEqual(0);
+      expect(blocksCss.slice(at, blocksCss.indexOf('}', at)), box).toContain(
+        'justify-content: center;',
+      );
+    }
+  });
+});

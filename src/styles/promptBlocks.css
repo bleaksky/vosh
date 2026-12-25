@@ -275,7 +275,10 @@
   color: var(--warn-text);
 }
 
-/* Your vitals text, as wide as your panel (VitalsPreview.tsx). */
+/* Your vitals text, as wide as your panel (VitalsPreview.tsx). The box
+   keeps the height of the moment with the most rows here too, and the
+   text sits in the middle of it, so the room for a line that is not there
+   now does not read as an empty line. */
 
 .pb-see.is-vitals {
   display: flex;
@@ -291,7 +294,7 @@
   min-height: calc(var(--pb-rows) * 24px + 18px);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: center;
   padding: 9px 14px 9px 18px;
   border-radius: 10px;
   background: var(--panel);
@@ -302,7 +305,6 @@
 
 .pb-see.is-line .pb-vitals {
   flex: 1;
-  justify-content: center;
   overflow-x: auto;
 }
 
