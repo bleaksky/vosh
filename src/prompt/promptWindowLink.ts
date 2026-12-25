@@ -7,20 +7,23 @@ import { emitPromptWindowScript, openPromptEditorWindow } from '../ipc/windows';
 
 export type EditorView = 'blocks' | 'script';
 
-const VIEW_KEY = 'vosh.prompt.view';
+/** What an editor window works on. */
+export type EditorKind = 'prompt' | 'vitals';
+
+const VIEW_KEY = { prompt: 'vosh.prompt.view', vitals: 'vosh.vitals-text.view' };
 
 /** The view you left the editor in. */
-export function lastEditorView(): EditorView {
+export function lastEditorView(kind: EditorKind): EditorView {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'script' ? 'script' : 'blocks';
+    return localStorage.getItem(VIEW_KEY[kind]) === 'script' ? 'script' : 'blocks';
   } catch {
     return 'blocks';
   }
 }
 
-export function keepEditorView(view: EditorView): void {
+export function keepEditorView(kind: EditorKind, view: EditorView): void {
   try {
-    localStorage.setItem(VIEW_KEY, view);
+    localStorage.setItem(VIEW_KEY[kind], view);
   } catch {
     // Storage unavailable. The editor opens in blocks.
   }
@@ -30,7 +33,7 @@ export function keepEditorView(view: EditorView): void {
  *  or in the Script view. */
 export function openPromptWindow(view?: 'script'): void {
   if (view === 'script') {
-    keepEditorView(view);
+    keepEditorView('prompt', view);
     void emitPromptWindowScript();
   }
   openPromptEditorWindow();

@@ -1,15 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  onPromptState,
-  promptCardOpen,
-  promptConfigGet,
-  promptConfigSet,
-  promptStateGet,
-  promptWatch,
-  subscribePromptConfigChanged,
-  type PromptConfig,
-  type PromptState,
-} from '../../ipc/prompt';
+import type { PromptConfig, PromptState } from '../../ipc/prompt';
 import {
   promptBlocks,
   promptScriptRead,
@@ -20,9 +10,8 @@ import {
 } from '../../ipc/promptScript';
 import { pendingWrites } from '../../lib/pendingWrites';
 import { pushToast } from '../../stores/toasts';
-import { openingStep, savedForName } from '../cardRules';
 import { followCardProfile } from '../promptCardSync';
-import { sessionPlayer } from '../useCardOpen';
+import type { Desk } from './desks';
 import { drawingOf, type Drawing } from './drawing';
 import { Saver } from './saver';
 import type { Tree } from './tree';
@@ -78,6 +67,7 @@ async function readText(
 async function readDesign(
   config: PromptConfig,
   session: number,
+  name: string,
 ): Promise<{ doc: Doc; problem: ScriptProblem | null }> {
   const at = { sel: null, car: null };
   const old = async () => {
@@ -93,15 +83,17 @@ async function readDesign(
   if (script) return { doc: { script, ...at, typed: text }, problem };
   pushToast({
     kind: 'error',
-    message: `Vosh cannot read your prompt script. ${problem?.msg ?? ''}`,
+    message: `Vosh cannot read ${name}. ${problem?.msg ?? ''}`,
   });
   return { doc: { script: await old(), ...at, draft: text }, problem };
 }
 
 /** The script the editor works on, saved as you change it, what the
- *  backend draws of it, and Undo and Redo. `onSteps` runs when the
- *  profile has no prompt to read yet, which the older card asks for. */
-export function useBlocks(session: number, onSteps: () => void) {
+ *  backend draws of it, and Undo and Redo. `desk` reads and saves it.
+ *  `onSteps` runs when the profile has no prompt to read yet, which the
+ *  older card asks for. `cols` is the width your vitals text draws at,
+ *  in characters, and null for your prompt. */
+export function useBlocks(session: number, onSteps: () => void, desk: Desk, cols: number | null) {
   const [tree, setTree] = useState<Doc | null>(null);
   const latest = useRef<Doc | null>(null);
   const [config, setConfig] = useState<PromptConfig | null>(null);
@@ -161,9 +153,9 @@ export function useBlocks(session: number, onSteps: () => void) {
     saved.current = next.script ?? null;
     take(next);
     // As sent, so a prompt with nothing in it stays that way.
-    await promptConfigSet(next, { asIs: true, session }).catch((e: unknown) =>
-      pushToast({ kind: 'error', message: String(e) }),
-    );
+    await desk
+      .save(next, { asIs: true, session })
+      .catch((e: unknown) => pushToast({ kind: 'error', message: String(e) }));
   });
 
   const countSteps = useCallback(() => {
@@ -172,7 +164,7 @@ export function useBlocks(session: number, onSteps: () => void) {
 
   const load = useCallback(
     async (from: PromptConfig, at: number) => {
-      const read = await readDesign(from, session);
+      const read = await readDesign(from, session, desk.name);
       if (at !== opens.current) return;
       take(from);
       saved.current = from.script ?? null;
@@ -185,55 +177,48 @@ export function useBlocks(session: number, onSteps: () => void) {
       merging.current = null;
       countSteps();
       show(read.doc);
-      const left = takeUnfinished(session);
+      const left = takeUnfinished(desk.unfinished(session));
       if (left && left.saved === saved.current) {
         show({ ...read.doc, draft: left.draft });
         const { problem: still } = await readText(left.draft, session);
         if (latest.current?.draft === left.draft) setProblem(still);
       }
     },
-    [session, take, show, countSteps],
+    [session, desk, take, show, countSteps],
   );
 
   const open = useCallback(async () => {
     const at = ++opens.current;
     saver.current?.drop();
     unsaved.current = null;
-    const [opened, now, { who, profile, known }] = await Promise.all([
-      promptCardOpen(session),
-      promptStateGet(session),
-      sessionPlayer(session),
-    ]);
+    const opened = await desk.open(session);
     if (at !== opens.current) return;
-    const { capture } = opened;
-    const forsaken = now.forsaken || known || capture.kind === 'aabahran';
-    if (openingStep({ capture, forsaken, gameSent: now.new_build }) !== 'rest') {
+    if (!opened) {
       askedFor.current();
       return;
     }
-    setState(now);
-    setOwner(savedForName(who, profile).replace(/^Saved for /, ''));
-    await load(opened, at);
-  }, [session, load]);
+    setState(opened.state);
+    setOwner(opened.owner);
+    await load(opened.config, at);
+  }, [session, desk, load]);
 
   /** Keep text that does not read for the next time the editor opens. */
   const leave = useCallback(() => {
     const draft = latest.current?.draft;
-    if (draft !== undefined) keepUnfinished(session, { saved: saved.current, draft });
-  }, [session]);
+    if (draft !== undefined)
+      keepUnfinished(desk.unfinished(session), { saved: saved.current, draft });
+  }, [session, desk]);
 
   useEffect(() => {
     let alive = true;
     const failed = (e: unknown) => console.error('[prompt blocks] opening failed', e);
     open().catch(failed);
-    void promptWatch(true, session).catch(() => {});
     const stops: (() => void)[] = [];
     const keep = (listening: Promise<() => void>) =>
       void listening.then((stop) => (alive ? stops.push(stop) : stop())).catch(() => {});
     keep(followCardProfile({ reopen: () => void open().catch(failed), identity: () => {} }));
     keep(
-      onPromptState((next, from) => {
-        if (from !== session) return;
+      desk.watch(session, (next) => {
         setState(next);
         setRefresh((n) => n + 1);
       }),
@@ -241,9 +226,10 @@ export function useBlocks(session: number, onSteps: () => void) {
     // #prompt, Settings or another window changed the table. What the
     // editor saved comes back here too, and changes nothing.
     keep(
-      subscribePromptConfigChanged(() => {
+      desk.follow(() => {
         const at = opens.current;
-        void promptConfigGet(session)
+        void desk
+          .read(session)
           .then((next) => {
             if (at !== opens.current || !table.current) return;
             const mine = unsaved.current !== null || reading.current || !saver.current?.idle;
@@ -260,10 +246,9 @@ export function useBlocks(session: number, onSteps: () => void) {
     return () => {
       alive = false;
       for (const stop of stops) stop();
-      void promptWatch(false, session).catch(() => {});
       leave();
     };
-  }, [session, open, load, take, leave]);
+  }, [session, desk, open, load, take, leave]);
 
   // The window closes, or Vosh quits, once the last change has saved.
   useEffect(
@@ -290,7 +275,8 @@ export function useBlocks(session: number, onSteps: () => void) {
     if (!script) return;
     const at = ++drawn.current;
     const opened = opens.current;
-    promptBlocks({ script, preview: moment, draw: draw ? [] : [GAME_PROMPT] }, session)
+    const vitals = cols === null ? {} : { vitals: true, cols };
+    promptBlocks({ script, preview: moment, draw: draw ? [] : [GAME_PROMPT], ...vitals }, session)
       .then((now) => {
         if (opened !== opens.current) return;
         written.current.set(script, now.text);
@@ -304,7 +290,7 @@ export function useBlocks(session: number, onSteps: () => void) {
         if (now.drawn[0]) setGamePrompt(now.drawn[0].off ? '' : now.drawn[0].ansi);
       })
       .catch((e: unknown) => console.error('[prompt blocks] drawing failed', e));
-  }, [script, moment, refresh, draw, session]);
+  }, [script, moment, refresh, draw, cols, desk, session]);
 
   /** Save a prompt as you typed it, or as the backend writes it once it
    *  has drawn it. */
@@ -321,9 +307,9 @@ export function useBlocks(session: number, onSteps: () => void) {
     if (!now) return;
     const next = { ...now, ...some };
     take(next);
-    await promptConfigSet(next, { session }).catch((e: unknown) =>
-      pushToast({ kind: 'error', message: String(e) }),
-    );
+    await desk
+      .save(next, { session })
+      .catch((e: unknown) => pushToast({ kind: 'error', message: String(e) }));
   };
 
   /** Read what you typed. It is your prompt once it reads. */

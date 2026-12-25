@@ -61,6 +61,7 @@ import { usePanelSide } from '../stores/config/panelSideStore';
 import { useScreenReader } from '../stores/config/screenReaderStore';
 import { useEscape } from '../lib/escapeStack';
 import { usePromptShow } from '../prompt/showState';
+import { PROMPT_BINDING } from '../prompt/cardBinding';
 import { PromptCard } from '../prompt/PromptCard';
 import { usePinnedDockRows } from '../stores/session/pinnedPromptStore';
 import { lentRows, type CellSize } from '../prompt/pinnedDock';
@@ -199,7 +200,6 @@ function MainWindow() {
   // opens each.
   const {
     promptCard,
-    cardBinding,
     writingCard,
     openPromptCard,
     openWriting,
@@ -683,9 +683,9 @@ function MainWindow() {
           // prompt back as it goes. Turning from your prompt to your vitals
           // text mounts it again too.
           <PromptCard
-            key={`${selected}:${cardBinding.kind}`}
+            key={selected}
             session={selected}
-            binding={cardBinding}
+            binding={PROMPT_BINDING}
             opening={promptCard}
             onBand={setCardBand}
             host={promptCardHost}

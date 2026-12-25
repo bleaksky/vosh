@@ -45,13 +45,13 @@ export function withPieces(rows: readonly TextRow[], spans: readonly PromptSpan[
   });
 }
 
-/** The rows of `rendered` as cells. `right` names the pieces that are a
- *  %{right}, and a row's first span of one is its push. */
-export function textRows(rendered: PromptRendered, right: readonly number[]): TextRow[] {
+/** The rows of `rendered` as cells, each with its push, or with `split`
+ *  off as they stand. */
+export function textRows(rendered: PromptRendered, split = true): TextRow[] {
   if (rendered.rows === 0) return [];
   const cells = parseSgrCells(rendered.ansi).slice(0, rendered.rows);
   return cells.map((row, r) => {
-    const span = rendered.spans.find((s) => s.row === r && right.includes(s.piece));
+    const span = split && rendered.spans.find((s) => s.row === r && s.push);
     return { cells: row, push: span ? { col: span.col, width: span.width } : null };
   });
 }
@@ -132,9 +132,9 @@ export function vitalsTextLines(
   fightOnly: boolean,
   pieces = false,
 ): TextLine[] {
-  const rows = textRows(text.live, text.right);
+  const rows = textRows(text.live);
   const live = pieces ? withPieces(rows, text.live.spans) : rows;
-  const full = textRows(text.full, text.right);
+  const full = textRows(text.full);
   return fitText(live, full, cols).flatMap((lines, r) =>
     !fightOnly || text.fight[r] ? lines : [],
   );
@@ -145,7 +145,12 @@ export function vitalsTextLines(
  *  spaces round each piece dropped and blank pieces left out. The line
  *  sets a 20 px gap between pieces. */
 export function vitalsTextPieces(text: VitalsText): Cell[][] {
-  return textRows(text.live, text.right)
+  return linePieces(textRows(text.live));
+}
+
+/** The pieces of `rows`, as vitalsTextPieces says. */
+export function linePieces(rows: readonly TextRow[]): Cell[][] {
+  return rows
     .flatMap(({ cells, push }) =>
       push ? [cells.slice(0, push.col), cells.slice(push.col + push.width)] : [cells],
     )
@@ -160,6 +165,10 @@ function trimSpaces(cells: Cell[]): Cell[] {
   while (end > start && cells[end - 1].ch === ' ') end -= 1;
   return cells.slice(start, end);
 }
+
+/** The width the status line draws your text at. It splits each row at
+ *  its push, so the push needs no room. */
+export const LINE_COLS = 1;
 
 /** The footer's sides, 18 px at the left and 12 at the right. */
 const SIDES_PX = 30;

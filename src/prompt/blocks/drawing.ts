@@ -10,6 +10,7 @@ import {
   type Script,
   type ScriptDef,
   type ScriptUnit,
+  type VitalsRoom,
 } from '../../ipc/promptScript';
 import { unitKey } from './places';
 import { eachUnit } from './tree';
@@ -24,6 +25,8 @@ export interface Drawing {
   prompt: PromptBlocks['prompt'];
   mostRows: number;
   gameCols: number;
+  /** What your vitals text wraps from. */
+  vitals: VitalsRoom | undefined;
   /** The place of each unit (places.ts), by its count, which a piece of
    *  the prompt names. */
   keys: readonly string[];
@@ -44,6 +47,7 @@ export function drawingOf(script: Script, drawn: PromptBlocks): Drawing {
     prompt: drawn.prompt,
     mostRows: drawn.most_rows,
     gameCols: drawn.game_cols,
+    vitals: drawn.vitals,
     keys,
     of: (unit, count) => known.get(JSON.stringify(unit)) ?? drawn.blocks[count] ?? NOTHING,
   };

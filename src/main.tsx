@@ -6,6 +6,7 @@ import MainWindow from './shell/MainWindow';
 import { SettingsWindow } from './settings/SettingsWindow';
 import { HelpWindow } from './help/HelpWindow';
 import { PromptWindow } from './prompt/PromptWindow';
+import { VitalsTextWindow } from './prompt/VitalsTextWindow';
 import { SnoopWindow } from './shell/SnoopWindow';
 import { crashNotice } from './shell/crashNotice';
 import './styles/index.css';
@@ -61,6 +62,8 @@ try {
       <HelpWindow />
     ) : view === 'prompt' ? (
       <PromptWindow />
+    ) : view === 'vitals-text' ? (
+      <VitalsTextWindow />
     ) : view === 'snoop' ? (
       <SnoopWindow session={Number(params.get('session'))} />
     ) : (

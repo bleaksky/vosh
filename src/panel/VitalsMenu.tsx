@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react';
-import { openVitalsTextCard } from '../ipc/prompt';
+import { openVitalsTextWindow } from '../ipc/windows';
 import { openSettingsTab } from '../lib/settingsLink';
 import { formatSettingsTarget } from '../lib/settingsNav';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
@@ -177,7 +177,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
             onFocus={closeSub}
             onSelect={() => {
               onClose();
-              void openVitalsTextCard().catch(() => undefined);
+              openVitalsTextWindow();
             }}
           >
             Edit your text…

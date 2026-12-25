@@ -160,10 +160,13 @@ export function customDiffers(config: Pick<UiConfig, CustomFields>): boolean {
 }
 
 /** Whether your vitals text differs from the one Text starts from,
- *  your 0.7 template `legacy` or Vosh's, which Reset to default puts
- *  back under Text. */
-export function textDiffers(text: string, legacy: string | null): boolean {
-  return text !== '' && text !== startVitalsText(legacy);
+ *  your 0.7 template or Vosh's, which Reset to default puts back under
+ *  Text. */
+export function textDiffers(
+  config: Pick<UiConfig, 'vitals_text' | 'vitals_script' | 'vitals_legacy_text'>,
+): boolean {
+  const { vitals_text: text, vitals_legacy_text: legacy } = config;
+  return config.vitals_script !== null || (text !== '' && text !== startVitalsText(legacy));
 }
 
 /** `order` with `vital` moved to place `to`. */

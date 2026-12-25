@@ -41,7 +41,7 @@ import {
   type VitalTone,
 } from '../panel/vitalsView';
 import { TextRuns, type TextColors } from '../panel/VitalsText';
-import { vitalsTextPieces } from '../panel/vitalsTextFit';
+import { vitalsTextPieces, LINE_COLS } from '../panel/vitalsTextFit';
 import { daylightTint, isDaytime } from './daylight';
 import { formatGameTime } from './gameTime';
 import { StatusClock, type ClockMoons, type ClockTick, type ClockTime } from './StatusClock';
@@ -108,10 +108,6 @@ import { VisuallyHidden } from '../ui';
 // as phase icons in their own colors, with a word for an eclipse, the
 // triad, or a near alignment. Tick and time in Settings (chip_style)
 // shows each value alone, after a caption, or after an icon.
-
-/** The line splits each row of your text at its push, so the push
- *  needs no room and the session renders the text one cell wide. */
-const LINE_COLS = 1;
 
 interface Props {
   connected: boolean;

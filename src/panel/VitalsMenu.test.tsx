@@ -110,8 +110,8 @@ describe('vitals menu', () => {
       'Edit the vitals…',
     ]);
     rows.find((row) => row.children === 'Edit your text…')?.onSelect?.();
-    // It opens the card for your text over the terminal, not Settings.
-    expect(emit).toHaveBeenCalledWith('vosh://prompt-card-open', { view: null, vitals: true });
+    // It opens the window of your text, not Settings.
+    expect(invoke).toHaveBeenCalledWith('open_vitals_text_window');
     expect(openSettingsTab).not.toHaveBeenCalled();
   });
 

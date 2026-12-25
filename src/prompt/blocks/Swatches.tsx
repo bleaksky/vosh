@@ -4,6 +4,7 @@ import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
 import { readHexColorText } from '../../ui/colorText';
 import { ColorWheel } from './ColorWheel';
+import { useEditorWords } from './editorKind';
 import { inkHex, newRun, sayInk, type InkSide } from './inks';
 
 // The colors a block can take: your terminal's text or no background,
@@ -164,10 +165,11 @@ function InPrompt({
   swatch: (ink: string) => ReactNode;
 }) {
   const [inks] = useState(used);
+  const words = useEditorWords();
   if (inks.length === 0) return null;
   return (
     <>
-      <span>In your prompt</span>
+      <span>{words.inYours}</span>
       <div className="pb-swatches">{inks.map(swatch)}</div>
     </>
   );

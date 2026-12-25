@@ -106,16 +106,14 @@ describe('what opens for your prompt', () => {
     expect(h.windows).toEqual([undefined]);
   });
 
-  it('is the card for a step the window asks for, and for your vitals text', async () => {
+  it('is the card for a step the window asks for', async () => {
     await mount(true);
     await ask({ view: null, steps: 'codes' });
     expect(card.promptCard?.view).toBe('codes');
     // The first step your prompt needs, with no way back into the window.
     await ask({ view: null, steps: 'first' });
     expect(card.promptCard?.view).toBe('design');
-    await ask({ view: null, vitals: true });
-    expect(card.cardBinding.kind).toBe('vitals');
     expect(h.windows).toEqual([]);
-    expect(h.raised).toBe(3);
+    expect(h.raised).toBe(2);
   });
 });

@@ -3,6 +3,7 @@ import type { PromptBlock, Script, ScriptIf, ScriptUnit } from '../../ipc/prompt
 import { cx } from '../../ui';
 import type { BandEnv } from '../../terminal/bandCells';
 import { Drawn } from './Drawn';
+import { useEditorWords } from './editorKind';
 import { textStyle } from './textLook';
 import { pathKey, unitKey } from './places';
 import { nameOf, sayTest } from './say';
@@ -40,7 +41,7 @@ export function Canvas({
       ref={canvas}
       className="pb-canvas"
       role="group"
-      aria-label="Your prompt in blocks"
+      aria-label={useEditorWords().blocks}
       onPointerDown={onPointerDown}
     >
       {note}

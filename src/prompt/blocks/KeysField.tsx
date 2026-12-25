@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { useEditorWords } from './editorKind';
 import type { BlockKeys } from './useBlockKeys';
 
 /** The field your keys go to while you work on the blocks. A field alone
@@ -14,7 +15,7 @@ export function KeysField({
     <textarea
       ref={field}
       className="pb-keys"
-      aria-label="Type into your prompt"
+      aria-label={useEditorWords().keys}
       autoCapitalize="off"
       autoComplete="off"
       autoCorrect="off"

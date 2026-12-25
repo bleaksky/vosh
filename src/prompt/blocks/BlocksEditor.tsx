@@ -27,7 +27,9 @@ import { useBlockKeys } from './useBlockKeys';
 import { BlockSettings } from './BlockSettings';
 import { Canvas } from './Canvas';
 import { Drawn } from './Drawn';
+import type { Desk } from './desks';
 import type { UnitsFrom } from './drawing';
+import { EditorKindProvider, useEditorWords } from './editorKind';
 import { pieceUnit, type Piece } from './edits';
 import { ORANGE, usedInks, type InkSide } from './inks';
 import { unitOf } from './places';
@@ -41,11 +43,13 @@ import { eachUnit, insert, listAt, move } from './tree';
 import { useBlockDrag, type Dragged } from './useBlockDrag';
 import { useBlocks } from './useBlocks';
 import { useNear } from './useNear';
+import { VitalsPreview, type VitalsPlaceView } from './VitalsPreview';
+import { LINE_COLS } from '../../panel/vitalsTextFit';
 
-// The body of the Edit the prompt window (../PromptWindow.tsx): the
-// prompt as it draws at the top, and under it the values, your prompt in
-// blocks and the settings of the block you pick. Every change saves as
-// you make it.
+// The body of the Edit the prompt window (../PromptWindow.tsx) and of
+// Edit your vitals text (../VitalsTextWindow.tsx): the prompt as it
+// draws at the top, and under it the values, your prompt in blocks and
+// the settings of the block you pick. Every change saves as you make it.
 
 const MOMENTS: readonly (readonly [PromptMoment, string])[] = [
   ['now', 'Now'],
@@ -62,6 +66,10 @@ const NO_SPANS: readonly PromptSpan[] = [];
 const NARROW_PX = 820;
 
 export interface BlocksEditorProps {
+  /** What it edits. */
+  desk: Desk;
+  /** Where your vitals text shows, or null for your prompt. */
+  vitals?: VitalsPlaceView | null;
   session: number;
   /** The width of a character at the card's size. */
   cellWidth: number;
@@ -77,7 +85,17 @@ export interface BlocksEditorProps {
   onDone: () => void;
 }
 
-export function BlocksEditor({
+export function BlocksEditor(props: BlocksEditorProps) {
+  return (
+    <EditorKindProvider value={props.desk.kind}>
+      <Editor {...props} />
+    </EditorKindProvider>
+  );
+}
+
+function Editor({
+  desk,
+  vitals = null,
   session,
   cellWidth,
   monoFamily,
@@ -89,7 +107,9 @@ export function BlocksEditor({
   onDone,
 }: BlocksEditorProps) {
   const env = useBandEnv(themeTerminalColors, brightBold, renderer);
-  const blocks = useBlocks(session, onSteps);
+  const words = useEditorWords();
+  const cols = vitals && (vitals.cols ?? LINE_COLS);
+  const blocks = useBlocks(session, onSteps, desk, cols);
   const { tree, drawing, state, config, moment, select, edit, repick } = blocks;
   const root = useRef<HTMLDivElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
@@ -100,7 +120,7 @@ export function BlocksEditor({
   const [naming, setNaming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [wheel, setWheel] = useState<InkSide | null>(null);
-  const [view, setView] = useState<EditorView>(lastEditorView);
+  const [view, setView] = useState<EditorView>(() => lastEditorView(desk.kind));
   const inScript = view === 'script';
   const script = tree?.script ?? null;
   // The text stays for the moment before the backend writes the next one,
@@ -112,12 +132,14 @@ export function BlocksEditor({
   // takes your keys for the blocks.
   const focus = useCallback(() => field.current?.focus({ preventScroll: true }), []);
   // Edit the prompt as text… asks for the script while the window is open.
-  useTauriEvent(subscribePromptWindowScript, () => setView('script'));
+  useTauriEvent(subscribePromptWindowScript, () => {
+    if (desk.kind === 'prompt') setView('script');
+  });
   const shown = tree !== null && (!inScript || text.current !== null);
   useEffect(() => {
-    keepEditorView(view);
+    keepEditorView(desk.kind, view);
     if (shown) focus();
-  }, [view, shown, focus]);
+  }, [desk, view, shown, focus]);
   const showPick = useRef(false);
   const reveal = () => {
     showPick.current = true;
@@ -280,7 +302,7 @@ export function BlocksEditor({
         ref={root}
         className="pb"
         role="group"
-        aria-label="Edit the prompt"
+        aria-label={words.edit}
         tabIndex={-1}
         style={style}
         onKeyDown={onKeyDown}
@@ -325,7 +347,7 @@ export function BlocksEditor({
               Redo
             </button>
             <MoreMenu
-              {...{ blocks, session, forsaken, env, monoFamily, onSteps }}
+              {...{ blocks, desk, vitals, session, forsaken, env, monoFamily, onSteps }}
               onRemove={() => setRemoving(true)}
               onStart={focus}
             />
@@ -341,17 +363,28 @@ export function BlocksEditor({
               Done
             </button>
           </div>
-          <Preview
-            ansi={paused ? blocks.gamePrompt || null : (drawing?.prompt.ansi ?? null)}
-            spans={paused || !drawing ? NO_SPANS : drawing.prompt.spans}
-            mostRows={drawing?.mostRows ?? 1}
-            gameCols={paused || !drawing ? null : drawing.gameCols}
-            onBand={config?.show !== 'text'}
-            keys={drawing?.keys ?? []}
-            picked={marked.current}
-            onPick={pickPiece}
-            {...{ cellWidth, env, blinkText }}
-          />
+          {vitals ? (
+            <VitalsPreview
+              drawing={drawing}
+              view={vitals}
+              env={env}
+              keys={drawing?.keys ?? []}
+              picked={marked.current}
+              onPick={pickPiece}
+            />
+          ) : (
+            <Preview
+              ansi={paused ? blocks.gamePrompt || null : (drawing?.prompt.ansi ?? null)}
+              spans={paused || !drawing ? NO_SPANS : drawing.prompt.spans}
+              mostRows={drawing?.mostRows ?? 1}
+              gameCols={paused || !drawing ? null : drawing.gameCols}
+              onBand={config?.show !== 'text'}
+              keys={drawing?.keys ?? []}
+              picked={marked.current}
+              onPick={pickPiece}
+              {...{ cellWidth, env, blinkText }}
+            />
+          )}
           {inScript && text.current !== null && (
             <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
           )}
@@ -377,18 +410,28 @@ export function BlocksEditor({
                 drawn={drawn}
                 env={env}
                 note={
-                  paused && (
-                    <div className="pb-paused">
-                      You see the game&apos;s own prompt. Vosh keeps your design.
-                      <button
-                        type="button"
-                        className="pb-btn"
-                        onClick={() => void blocks.change({ draw: true })}
-                      >
-                        Draw your prompt
-                      </button>
-                    </div>
-                  )
+                  <>
+                    {paused && (
+                      <div className="pb-paused">
+                        You see the game&apos;s own prompt. Vosh keeps your design.
+                        <button
+                          type="button"
+                          className="pb-btn"
+                          onClick={() => void blocks.change({ draw: true })}
+                        >
+                          Draw your prompt
+                        </button>
+                      </div>
+                    )}
+                    {vitals?.hiddenBy && (
+                      <div className="pb-paused">
+                        {`Your vitals show ${vitals.hiddenBy} now, so this text does not show in the game.`}
+                        <button type="button" className="pb-btn" onClick={vitals.onShow}>
+                          Show this text
+                        </button>
+                      </div>
+                    )}
+                  </>
                 }
                 onPointerDown={drag.onCanvasDown}
               />

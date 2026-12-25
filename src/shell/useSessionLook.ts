@@ -53,6 +53,8 @@ export interface SessionLook {
   /** The fill of your prompt's band and the look of the command line,
    *  null until the config loads. */
   band: LineLook | null;
+  /** The whole config of the session's profile, null until it loads. */
+  config: UiConfig | null;
 }
 
 export function useSessionLook(session: number): SessionLook {
@@ -66,6 +68,7 @@ export function useSessionLook(session: number): SessionLook {
   const [blink, setBlink] = useState<boolean | null | undefined>(undefined);
   const reduceMotion = useReduceMotion();
   const [band, setBand] = useState<LineLook | null>(null);
+  const [config, setConfig] = useState<UiConfig | null>(null);
   const fontFamily = useMemo(() => withMarks(renderFontStack(family)), [family]);
 
   const take = (cfg: UiConfig) => {
@@ -82,6 +85,7 @@ export function useSessionLook(session: number): SessionLook {
     setBrightBold(cfg.bright_bold);
     setBlink(cfg.blink_text);
     setBand(lineLookOf(cfg));
+    setConfig(cfg);
   };
 
   // Counts each read, so only the newest one applies.
@@ -137,6 +141,7 @@ export function useSessionLook(session: number): SessionLook {
     brightBold,
     blinkText: blink !== undefined && resolveBlinkText(blink, reduceMotion),
     band,
+    config,
   };
 }
 

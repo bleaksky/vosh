@@ -31,6 +31,7 @@ function push(row: number, col: number, width: number): PromptSpan {
   const plain = { kind: 'default' } as const;
   return {
     piece: RIGHT,
+    push: true,
     row,
     col,
     width,
@@ -66,7 +67,6 @@ const FIGHT: VitalsText = {
   live: rendered(FIGHT_LIVE, [push(0, 18, 2)]),
   full: rendered(FIGHT_FULL, [push(0, 18, 1)]),
   fight: [true, false],
-  right: [RIGHT],
 };
 
 const CALM: VitalsText = {
@@ -74,7 +74,6 @@ const CALM: VitalsText = {
   live: rendered(HEALTHY),
   full: rendered(HEALTHY),
   fight: [false],
-  right: [RIGHT],
 };
 
 describe('fitting a vitals text to the footer', () => {
@@ -89,8 +88,8 @@ describe('fitting a vitals text to the footer', () => {
   it('breaks at the same space healthy and in a fight, as the full text does', () => {
     // At 20 cells your vitals at 765 fit two to a line, but at full
     // they do not, so the fight breaks where full health breaks.
-    const live = textRows(FIGHT.live, FIGHT.right);
-    const full = textRows(FIGHT.full, FIGHT.right);
+    const live = textRows(FIGHT.live);
+    const full = textRows(FIGHT.full);
     const own = fitText(live, live, 20);
     expect(shown(own[1])).toEqual(['765/1020hp 800/800mn', '930/930mv']);
     const fight = fitText(live, full, 20);

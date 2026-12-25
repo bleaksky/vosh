@@ -163,6 +163,8 @@ describe('what the vitals text card saves', () => {
     expect(emit).toHaveBeenCalledWith('vosh://vitals-text-changed', {
       vitals_text: `${MINE} %move`,
       vitals_text_previous: [MINE, BEFORE],
+      vitals_script: null,
+      vitals_script_previous: [],
     });
   });
 

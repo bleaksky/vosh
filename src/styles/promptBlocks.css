@@ -275,17 +275,113 @@
   color: var(--warn-text);
 }
 
+/* Your vitals text, as wide as your panel (VitalsPreview.tsx). */
+
+.pb-see.is-vitals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  max-height: none;
+}
+
+.pb-vitals {
+  flex: none;
+  max-width: 100%;
+  min-height: calc(var(--pb-rows) * 24px + 18px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 9px 14px 9px 18px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--pb-line);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.pb-see.is-line .pb-vitals {
+  flex: 1;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+/* The terminal draws each cell alone, so no ligature joins the game's
+   === or --- into one glyph. */
+.pb-vitals,
+.pb-sample {
+  font-variant-ligatures: none;
+}
+
+.pb-vitals-row {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.pb-vitals > .pb-vitals-row {
+  min-height: 24px;
+}
+
+/* The room of the rings around a part you pick. */
+.pb-vitals-left {
+  min-width: 0;
+  margin: -2px;
+  padding: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pb-vitals-left + .pb-vitals-left {
+  margin-left: 16px;
+}
+
+.pb-see.is-line .pb-vitals-left {
+  flex: none;
+}
+
+.pb-vitals-right {
+  flex: none;
+  margin: -2px -2px -2px auto;
+  padding: 2px 2px 2px 1ch;
+}
+
+.pb-vitals-part {
+  padding-block: 2px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.pb-see-as {
+  flex: 1;
+  min-width: 190px;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pb-see-as p {
+  margin: 0;
+}
+
+.pb-see-as p + p {
+  margin-top: 5px;
+  color: var(--text);
+}
+
 .pb-piece {
   position: absolute;
   border-radius: 3px;
   cursor: pointer;
 }
 
-.pb-piece[data-near]:not(.is-on, .is-blank) {
+.pb-piece[data-near]:not(.is-on, .is-blank),
+.pb-vitals-part[data-near]:not(.is-on, .is-blank) {
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
-.pb-piece.is-on {
+.pb-piece.is-on,
+.pb-vitals-part.is-on {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
@@ -999,6 +1095,16 @@
   width: 470px;
   max-width: 86vw;
   max-height: min(520px, calc(100vh - 16px));
+}
+
+.pb-menu.is-starts.is-vitals {
+  width: max-content;
+  min-width: 300px;
+  max-width: min(560px, 86vw);
+}
+
+.pb-menu.is-vitals .pb-sample {
+  max-width: 100%;
 }
 
 .pb-item.is-danger {

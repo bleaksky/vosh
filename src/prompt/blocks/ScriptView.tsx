@@ -19,6 +19,7 @@ import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
 import { Drawn } from './Drawn';
 import { NOTHING, useUnitsDrawn, type UnitsFrom } from './drawing';
+import { useEditorWords } from './editorKind';
 import { sayWhen } from './say';
 import {
   lineOf,
@@ -48,12 +49,10 @@ interface ScriptViewProps {
   field: RefObject<HTMLTextAreaElement>;
 }
 
-const HINT =
-  'Type { to add a value. A line that has only if, else or end does not show in your prompt.';
-
 export function ScriptView({ blocks, text, state, from, env, field }: ScriptViewProps) {
   const { problem, tree } = blocks;
   const script = tree?.script ?? null;
+  const words = useEditorWords();
   const names = useMemo(() => namesOf(script), [script]);
   const values = useMemo(() => valueList(state), [state]);
   const code = useRef<HTMLPreElement | null>(null);
@@ -174,7 +173,7 @@ export function ScriptView({ blocks, text, state, from, env, field }: ScriptView
         <textarea
           ref={field}
           value={text}
-          aria-label="The prompt script"
+          aria-label={words.script}
           aria-autocomplete="list"
           aria-controls={open ? listId : undefined}
           aria-activedescendant={open ? `${listId}-${picked}` : undefined}
@@ -277,7 +276,8 @@ function Says({
     [unit ? at?.word : null],
   );
   const draw = useUnitsDrawn(units, from);
-  if (!at?.word) return HINT;
+  const { hint } = useEditorWords();
+  if (!at?.word) return hint;
   const word = <b>{at.word}</b>;
   const said = (rest: ReactNode) => (
     <>
@@ -300,7 +300,7 @@ function Says({
   const def = blocks.tree?.script.defs?.find((d) => 'name' in d && d.name === at.word);
   if (def?.d === 'block') return said('is one of your blocks');
   if (def?.d === 'rule') return said(`is true ${sayWhen(def.c)}`);
-  return HINT;
+  return hint;
 }
 
 /** The words that can finish what you type, under the caret, or over it

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PromptPreset } from '../../ipc/prompt';
-import { startSources } from './starts';
+import { VOSH_VITALS_TEXT } from '../../ipc/vitals';
+import { startSources, vitalsSources } from './starts';
 
 const PRESETS: PromptPreset[] = [
   { id: 'default', label: "Vosh's default", template: '%hp default' },
@@ -38,5 +39,29 @@ describe('the designs to start from', () => {
       { id: 'before', label: 'Your design before that', text: '%hp old', codes: true },
     ]);
     expect(startSources(none, PRESETS, []).map((source) => source.id)).not.toContain('yours');
+  });
+});
+
+describe('the vitals texts to start from', () => {
+  const labels = (sources: ReturnType<typeof vitalsSources>) => sources.map((each) => each.label);
+
+  it("are Vosh's, yours, and four more", () => {
+    const config = { previous_scripts: ['{hp} mine'], previous_templates: [VOSH_VITALS_TEXT] };
+    const found = vitalsSources(config, null);
+    expect(labels(found)).toEqual([
+      "Vosh's text",
+      'Yours',
+      'Bars',
+      'Ticks',
+      'Percent',
+      'Start empty',
+    ]);
+    expect(found.filter((source) => source.follows).map((source) => source.id)).toEqual(['vosh']);
+  });
+
+  it('hold your 0.7 text while you had one, which yours follows then', () => {
+    const found = vitalsSources(none, '%hp in 0.7');
+    expect(labels(found).slice(0, 2)).toEqual(["Vosh's text", 'Your 0.7 text']);
+    expect(found.filter((source) => source.follows).map((source) => source.id)).toEqual(['legacy']);
   });
 });

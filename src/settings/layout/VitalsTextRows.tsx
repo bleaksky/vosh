@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { openVitalsTextCard, promptStateGet } from '../../ipc/prompt';
+import { promptStateGet } from '../../ipc/prompt';
 import {
   promptRenderMany,
   type PromptPreviewName,
@@ -7,6 +7,7 @@ import {
 } from '../../ipc/promptDesign';
 import type { UiConfig } from '../../ipc/uiConfig';
 import { drawnVitalsText } from '../../ipc/vitals';
+import { openVitalsTextWindow } from '../../ipc/windows';
 import { isMacPlatform } from '../../lib/shortcuts';
 import { panelWidthFloor } from '../../panel/paneLayout';
 import { panelWidthOf, usePanelLayout } from '../../panel/panelLayoutStore';
@@ -43,10 +44,10 @@ function useForsaken(session: number | undefined): boolean {
   return forsaken;
 }
 
-/** `template` rendered `cols` cells wide for `preview`, or null until it
- *  renders. */
+/** Your vitals text rendered `cols` cells wide for `preview`, or null
+ *  until it renders. */
 function usePreviewText(
-  template: string,
+  { template, script }: ReturnType<typeof drawnVitalsText>,
   live: boolean,
   preview: PromptPreviewName,
   cols: number,
@@ -59,6 +60,7 @@ function usePreviewText(
       [
         {
           template,
+          script,
           values: live ? 'live' : 'sample',
           preview: preview === 'now' ? null : preview,
           cols,
@@ -71,7 +73,7 @@ function usePreviewText(
     return () => {
       open = false;
     };
-  }, [template, live, preview, cols, session]);
+  }, [template, script, live, preview, cols, session]);
   return rendered;
 }
 
@@ -88,7 +90,7 @@ export function VitalsTextRows({ config }: { config: UiConfig }) {
   const shown = shownPreview(preview, forsaken);
   const rendered = usePreviewText(drawnVitalsText(config), live, shown, cols, session);
   const lines: TextLine[] = rendered
-    ? textRows(rendered, []).map((row) => ({ left: row.cells, right: null }))
+    ? textRows(rendered, false).map((row) => ({ left: row.cells, right: null }))
     : [];
   const host = {
     '--panel-text-px': String(size),
@@ -103,8 +105,7 @@ export function VitalsTextRows({ config }: { config: UiConfig }) {
         description="Write your vitals with the codes your prompt uses. Your text decides which vitals show, their order, their colors, and how values read."
         anchor="vitals-text"
       >
-        {/* The card for your text opens over the main window's terminal. */}
-        <Button onClick={() => void openVitalsTextCard().catch(() => undefined)}>Edit…</Button>
+        <Button onClick={openVitalsTextWindow}>Edit…</Button>
       </Row>
       <div className="st-block st-vitals-preview" data-st-anchor="vitals-preview">
         <Segmented

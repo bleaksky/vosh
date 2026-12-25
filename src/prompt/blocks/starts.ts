@@ -9,7 +9,13 @@ import {
   type PromptDesign,
   type PromptPreset,
 } from '../../ipc/prompt';
-import { promptBlocks, promptScriptRead } from '../../ipc/promptScript';
+import {
+  promptBlocks,
+  promptScriptRead,
+  type PromptBlocks,
+  type PromptBlocksRequest,
+} from '../../ipc/promptScript';
+import { startVitalsText, VOSH_VITALS_TEXT } from '../../ipc/vitals';
 import { profileDisplayName } from '../../lib/characterProfiles';
 import type { StartingDoc } from './useBlocks';
 
@@ -20,7 +26,8 @@ interface Source {
   text: string;
   /** It is in the older codes. */
   codes: boolean;
-  /** It is the game's own prompt, which yours follows from then on. */
+  /** It is the game's own prompt, or the vitals text you have while you
+   *  write none, which yours follows from then on. */
   follows?: boolean;
 }
 
@@ -28,11 +35,29 @@ export interface Start {
   id: string;
   label: string;
   doc: StartingDoc;
-  ansi: string;
+  drawn: PromptBlocks;
+}
+
+type Earlier = Pick<PromptConfig, 'previous_scripts' | 'previous_templates'>;
+
+/** The two you had last, a script before an older design, without the
+ *  ones `skip` holds true for. */
+function earlier(
+  config: Earlier,
+  labels: readonly [string, string],
+  skip: (template: string) => boolean,
+): Source[] {
+  return [
+    ...(config.previous_scripts ?? []).map((text) => ({ text, codes: false })),
+    ...config.previous_templates.map((text) => ({ text, codes: true })),
+  ]
+    .filter(({ text, codes }) => text && !(codes && skip(text)))
+    .slice(0, 2)
+    .map((source, i) => ({ id: ['yours', 'before'][i], label: labels[i], ...source }));
 }
 
 export function startSources(
-  config: Pick<PromptConfig, 'previous_scripts' | 'previous_templates'>,
+  config: Earlier,
   presets: readonly PromptPreset[],
   designs: readonly PromptDesign[],
 ): Source[] {
@@ -44,14 +69,9 @@ export function startSources(
     ...(id === 'game' ? { follows: true } : {}),
   });
   const vosh = presets.find((preset) => preset.id === 'default');
-  const [yours, before] = [
-    ...(config.previous_scripts ?? []).map((text) => ({ text, codes: false })),
-    ...config.previous_templates.map((text) => ({ text, codes: true })),
-  ].filter(({ text, codes }) => text && !(codes && text === vosh?.template));
   return [
     ...(vosh ? [{ ...from(vosh), label: 'Vosh default' }] : []),
-    ...(yours ? [{ id: 'yours', label: 'Yours', ...yours }] : []),
-    ...(before ? [{ id: 'before', label: 'Your design before that', ...before }] : []),
+    ...earlier(config, ['Yours', 'Your design before that'], (text) => text === vosh?.template),
     ...presets.filter((preset) => preset !== vosh).map(from),
     ...designs.map((design) => ({
       id: `profile:${design.profile}`,
@@ -83,14 +103,86 @@ export async function readStarts(
     ),
     promptDesignsList().catch(() => []),
   ]);
+  const sources = startSources(config, presets, designs);
+  return drawStarts(sources, { preview: 'now', cols }, session);
+}
+
+/** Read each design and draw it as `look` asks. */
+async function drawStarts(
+  sources: readonly Source[],
+  look: Omit<PromptBlocksRequest, 'script'>,
+  session: number,
+): Promise<Start[]> {
   const read = async ({ id, label, text, codes, follows }: Source): Promise<Start[]> => {
     const found = await promptScriptRead(text, { codes, session });
     if ('problem' in found) return [];
     const { script } = found;
-    const { prompt } = await promptBlocks({ script, preview: 'now', cols }, session);
+    const drawn = await promptBlocks({ script, ...look }, session);
     const typed = codes ? found.text : text;
     const doc = follows ? { script, follows: text } : { script, typed };
-    return [{ id, label, doc, ansi: prompt.ansi }];
+    return [{ id, label, doc, drawn }];
   };
-  return (await Promise.all(startSources(config, presets, designs).map(read))).flat();
+  return (await Promise.all(sources.map(read))).flat();
+}
+
+const FOE = (row: string) => `{if fight}\n  ${row}\n{end}\n`;
+const bar = (name: string, cur: string, max: string) =>
+  `{"${name}" gray} {${cur} bar 14 by-fullness}{right}{${cur} by-fullness}{"/" gray}{${max} gray}`;
+const tick = (name: string, cur: string, ink: string) =>
+  `{"${name}" ${ink}} {${cur} bar 20 ticks ${ink}}{right}{${cur}%}`;
+const percent = (name: string, cur: string) => `{"${name}" gray} {${cur}% by-fullness}`;
+
+/** The vitals texts Vosh comes with beside its own. */
+export const VITALS_DESIGNS = [
+  {
+    id: 'bars',
+    label: 'Bars',
+    text:
+      FOE('{opponent trunc 20 red}{right}{opponent_hp bar 8 red} {opponent_hp by-fullness}') +
+      [
+        bar('Health', 'hp', 'maxhp'),
+        bar('Mana  ', 'mana', 'maxmana'),
+        bar('Moves ', 'move', 'maxmove'),
+      ].join('\n'),
+  },
+  {
+    id: 'ticks',
+    label: 'Ticks',
+    text:
+      FOE('{opponent trunc 20}{right}{opponent_hp bar 12 dashes red}') +
+      [tick('H', 'hp', 'green'), tick('M', 'mana', 'blue'), tick('V', 'move', 'gold')].join('\n'),
+  },
+  {
+    id: 'percent',
+    label: 'Percent',
+    text:
+      FOE('{opponent}{right}{opponent_hp by-fullness}') +
+      [percent('Health', 'hp'), percent('Mana', 'mana'), percent('Moves', 'move')].join('  '),
+  },
+  { id: 'empty', label: 'Start empty', text: '' },
+] as const;
+
+export function vitalsSources(config: Earlier, legacy: string | null): Source[] {
+  const start = startVitalsText(legacy);
+  const vosh = { id: 'vosh', label: "Vosh's text", text: VOSH_VITALS_TEXT, codes: true };
+  return [
+    legacy === null ? { ...vosh, follows: true } : vosh,
+    ...earlier(config, ['Yours', 'Your text before that'], (text) => text === start),
+    ...(legacy === null
+      ? []
+      : [{ id: 'legacy', label: 'Your 0.7 text', text: legacy, codes: true, follows: true }]),
+    ...VITALS_DESIGNS.map((design) => ({ ...design, codes: false })),
+  ];
+}
+
+/** Read and draw the vitals texts to start from, in a fight, so each
+ *  shows the whole of itself. */
+export function readVitalsStarts(
+  config: PromptConfig,
+  session: number,
+  cols: number,
+  legacy: string | null,
+): Promise<Start[]> {
+  const look = { preview: 'fight', cols, vitals: true } as const;
+  return drawStarts(vitalsSources(config, legacy), look, session);
 }

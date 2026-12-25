@@ -30,6 +30,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 vi.mock('../ipc/prompt', () => ({
   openPromptSteps: async (step: string) => void fake.sent.push(`step ${step}`),
 }));
+vi.mock('./blocks/desks', () => ({ PROMPT_DESK: { kind: 'prompt' } }));
 vi.mock('../ipc/windows', () => ({
   emitPromptWindowDone: async () => void fake.sent.push('done'),
 }));

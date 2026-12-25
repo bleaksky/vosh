@@ -75,7 +75,10 @@ export function vitalsTable(
  *  texts go after it and keep the text you opened with as Yours, as the
  *  prompt card keeps the design it opened with, rather than each step
  *  of an edit. */
-export function vitalsTextSave(table: PromptConfig, legacy: string | null): VitalsTextChange {
+export function vitalsTextSave(
+  table: PromptConfig,
+  legacy: string | null,
+): Pick<VitalsTextChange, 'vitals_text' | 'vitals_text_previous'> {
   return {
     vitals_text: table.template === startVitalsText(legacy) ? '' : table.template,
     vitals_text_previous: table.previous_templates,
@@ -109,7 +112,7 @@ export const VITALS_TEXT_BINDING: CardBinding = {
   write: async (next) => {
     const change = vitalsTextSave(next, await vitalsLegacyText());
     await setUiFields(change);
-    await broadcastVitalsText(change);
+    await broadcastVitalsText({ ...change, vitals_script: null, vitals_script_previous: [] });
   },
 };
 

@@ -51,6 +51,7 @@ import {
   WIDTH,
   type WhenKind,
 } from './edits';
+import { useEditorWords } from './editorKind';
 import { codeExpr, nameOf, sayWhen } from './say';
 import { StylesMenu } from './StylesMenu';
 import { Swatches, type InkTools } from './Swatches';
@@ -431,7 +432,8 @@ function ValueFields({
   );
 }
 
-function SaveBlock({ naming, setNaming, edit }: BlockSettingsProps) {
+function SaveBlock({ tree, naming, setNaming, edit }: BlockSettingsProps) {
+  const several = tree.sel !== null && tree.sel.b - tree.sel.a > 1;
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const asked = useRef(0);
@@ -447,7 +449,7 @@ function SaveBlock({ naming, setNaming, edit }: BlockSettingsProps) {
             setNaming(true);
           }}
         >
-          Save this block
+          {several ? 'Save as one block' : 'Save this block'}
         </button>
         <small>Use it again for other values.</small>
       </Field>
@@ -580,6 +582,7 @@ function WhenFields({
   state: PromptState | null;
   edit: Edit;
 }) {
+  const { clickElse } = useEditorWords();
   const owner = ownerOf(view);
   const test = armOf(owner)?.c ?? null;
   const kind = kindOf(test, rulesOf(tree.script));
@@ -649,7 +652,7 @@ function WhenFields({
                   onValue={(typed) => edit((t) => setElse(t, typed), 'else')}
                 />
               ) : (
-                <span className="pb-dim">Click it on the prompt to edit it.</span>
+                <span className="pb-dim">{clickElse}</span>
               )}
             </div>
           </Field>

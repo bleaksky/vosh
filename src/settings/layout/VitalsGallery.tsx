@@ -86,7 +86,7 @@ import { measurable, useGalleryVitals, usePanelText } from './usePanelVitals';
 /** Your vitals text at `cols` cells with the gallery's numbers and no
  *  fight, or null until it renders. */
 function useGalleryText(
-  template: string,
+  { template, script }: ReturnType<typeof drawnVitalsText>,
   data: GalleryVitals,
   cols: number,
 ): PromptRendered | null {
@@ -98,6 +98,7 @@ function useGalleryText(
     promptRenderMany([
       {
         template,
+        script,
         values: data.live ? 'live' : 'sample',
         overrides: {
           values: {
@@ -118,7 +119,7 @@ function useGalleryText(
     return () => {
       open = false;
     };
-  }, [template, data, cols]);
+  }, [template, script, data, cols]);
   return rendered;
 }
 
@@ -277,7 +278,7 @@ export function VitalsTiles({
   } as CSSProperties;
 
   const lines: TextLine[] = text
-    ? textRows(text, []).map((row) => ({ left: row.cells, right: null }))
+    ? textRows(text, false).map((row) => ({ left: row.cells, right: null }))
     : [];
 
   return (

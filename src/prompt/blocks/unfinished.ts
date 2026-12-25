@@ -1,5 +1,5 @@
-// Text in the Script view that did not read as the editor closed, by
-// session. It comes back when the editor opens again, while Vosh runs.
+// Text in the Script view that did not read as the editor closed, by the
+// session and what the editor worked on. It comes back when the editor opens again, while Vosh runs.
 // Its window is gone by then, so storage holds it, and the main window
 // clears it as Vosh starts.
 
@@ -28,13 +28,13 @@ function write(all: Record<string, Unfinished>): void {
   }
 }
 
-export function keepUnfinished(session: number, text: Unfinished): void {
-  write({ ...read(), [session]: text });
+export function keepUnfinished(key: string, text: Unfinished): void {
+  write({ ...read(), [key]: text });
 }
 
-/** The text left in the editor of `session`, which this forgets. */
-export function takeUnfinished(session: number): Unfinished | undefined {
-  const { [session]: text, ...rest } = read();
+/** The text left under `key`, which this forgets. */
+export function takeUnfinished(key: string): Unfinished | undefined {
+  const { [key]: text, ...rest } = read();
   if (text) write(rest);
   return text;
 }

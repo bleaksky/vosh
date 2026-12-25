@@ -5,7 +5,6 @@ import { promptPreviewSet } from '../ipc/promptDesign';
 import { useTauriEvent } from '../ipc/useTauriEvent';
 import type { WritingKind } from '../ipc/writing';
 import { WRITING_PANE } from '../panel/paneLayout';
-import { PROMPT_BINDING, VITALS_TEXT_BINDING, type CardBinding } from '../prompt/cardBinding';
 import type { PromptCardHost } from '../prompt/PromptCard';
 import { nextCardRequest, type CardRequest, type CardRequestView } from '../prompt/cardRules';
 import { useWritingCardPrefs } from '../stores/config/writingCardStore';
@@ -42,32 +41,26 @@ export function useCardRequests({
   // view it opens on, or `point` to open on pointing at your game's line.
   const [promptCard, setPromptCard] = useState<CardRequest | null>(null);
   // Your prompt opens in a window of its own once Vosh reads it. The card
-  // takes you through the steps before that and edits your vitals text,
-  // and hands over when it comes to rest on your prompt.
+  // takes you through the steps before that and hands over when it comes
+  // to rest on your prompt.
   const readsPromptRef = useRef(readsPrompt);
   readsPromptRef.current = readsPrompt;
-  // What the card edits: your prompt, or your vitals text.
-  const [cardBinding, setCardBinding] = useState<CardBinding>(PROMPT_BINDING);
   // The writing card, open over the terminal on a kind of text, or on
   // the offer the game's editor brought. It and the prompt card share the
   // place over your prompt, so one opening closes the other.
   const [writingCard, setWritingCard] = useState<WritingRequest | null>(null);
   // Every request counts, so the open card hears a repeat of one.
-  const showCard = useCallback((view: CardRequestView, binding: CardBinding) => {
+  const showCard = useCallback((view: CardRequestView) => {
     setWritingCard(null);
-    setCardBinding(binding);
     setPromptCard((prev) => nextCardRequest(prev, view));
   }, []);
   /** Open your prompt, in its window or in the card, and say whether the
    *  card took it. */
   const openPromptCard = useCallback(
-    (view: CardRequestView, binding: CardBinding = PROMPT_BINDING): boolean => {
-      const inWindow =
-        (view === 'design' || view === 'text') &&
-        binding.kind === 'prompt' &&
-        readsPromptRef.current;
+    (view: CardRequestView): boolean => {
+      const inWindow = (view === 'design' || view === 'text') && readsPromptRef.current;
       if (!inWindow) {
-        showCard(view, binding);
+        showCard(view);
         return true;
       }
       setPromptCard(null);
@@ -150,14 +143,12 @@ export function useCardRequests({
   }, [panelLoaded, writingPrefs.loaded, wantsWritingPane, hasWritingPane]);
 
   // Customize… in Settings, and anything else in another window, opens
-  // the card here and brings this window forward. Edit… under Customize
-  // vitals and Edit your text… on the vitals menu open it on your
-  // vitals text. The window of your prompt asks for a step of the card.
+  // the card here and brings this window forward. The window of your
+  // prompt asks for a step of the card.
   useTauriEvent(subscribePromptCardOpen, (request) => {
     const { steps } = request;
-    const binding = request.vitals ? VITALS_TEXT_BINDING : PROMPT_BINDING;
-    if (steps) showCard(steps === 'first' ? 'design' : steps, PROMPT_BINDING);
-    else if (!openPromptCard(request.view ?? 'design', binding)) return;
+    if (steps) showCard(steps === 'first' ? 'design' : steps);
+    else if (!openPromptCard(request.view ?? 'design')) return;
     void getCurrentWindow()
       .setFocus()
       .catch(() => {});
@@ -165,7 +156,6 @@ export function useCardRequests({
 
   return {
     promptCard,
-    cardBinding,
     writingCard,
     openPromptCard,
     openWriting,

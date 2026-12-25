@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Script, ScriptUnit } from '../../ipc/promptScript';
 import { sendPendingWrites } from '../../lib/pendingWrites';
 import { FakeDocument } from '../../test/fakeDom';
+import { PROMPT_DESK, type Desk } from './desks';
 import { setInk } from './edits';
 import { remove, type } from './tree';
 import { takeUnfinished } from './unfinished';
@@ -120,7 +121,7 @@ afterEach(async () => {
 
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 5))));
 
-async function mount(config: Args) {
+async function mount(config: Args, desk: Desk = PROMPT_DESK, cols: number | null = null) {
   h.config = {
     draw: true,
     template: '',
@@ -132,7 +133,7 @@ async function mount(config: Args) {
   };
   const seen: { now: BlocksState | null; steps: number } = { now: null, steps: 0 };
   function Harness() {
-    seen.now = useBlocks(1, () => (seen.steps += 1));
+    seen.now = useBlocks(1, () => (seen.steps += 1), desk, cols);
     return null;
   }
   const container = doc.createElement('div');
@@ -307,8 +308,8 @@ describe('the script the editor holds', () => {
     expect(h.config.script).toBe('{hp}x');
     await m.run((b) => b.write('x{!'));
     await sendPendingWrites();
-    expect(takeUnfinished(1)).toEqual({ saved: '{hp}x', draft: 'x{!' });
-    expect(takeUnfinished(1)).toBeUndefined();
+    expect(takeUnfinished('1')).toEqual({ saved: '{hp}x', draft: 'x{!' });
+    expect(takeUnfinished('1')).toBeUndefined();
   });
 
   it('starts from another design, which it draws, and takes that back', async () => {
