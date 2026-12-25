@@ -25,8 +25,7 @@ use tauri::{AppHandle, State};
 use vosh_prompt::capture::Recognizer;
 use vosh_prompt::card::blocks::{Blocks, BlocksRequest, Opened};
 use vosh_prompt::card::candidates::{CandidateGroup, CaptureCheck};
-use vosh_prompt::card::describe::{Described, FormView};
-use vosh_prompt::card::edit::EditOp;
+use vosh_prompt::card::describe::Described;
 use vosh_prompt::card::report::{CompileReport, CompileRequest};
 use vosh_prompt::card::state::PromptState;
 use vosh_prompt::values::overrides::{Overrides, Preview, PromptPreview};
@@ -38,9 +37,9 @@ use crate::disk::save::mark_profile_dirty;
 use crate::prompt::last_seen::{last_seen, LastSeen};
 use crate::prompt::{
     blocks, capture_from_line, card_open, choose_in_other_sessions, compile, describe, designs,
-    edit, forms, line_triggers, prompt_show_state, prompt_state, render_all, reported_hidden,
-    request_prompt_repaint, script_read, set_config, set_config_as_is, Edited, LineTrigger,
-    PromptDesign, PromptShowState, RenderRequest, ScriptRead, ValuesFrom,
+    line_triggers, prompt_show_state, prompt_state, render_all, reported_hidden,
+    request_prompt_repaint, script_read, set_config, set_config_as_is, LineTrigger, PromptDesign,
+    PromptShowState, RenderRequest, ScriptRead, ValuesFrom,
 };
 use crate::sessions::SessionId;
 
@@ -257,36 +256,18 @@ pub(crate) async fn prompt_render_many(
     Ok(render_all(&p, &c, &requests))
 }
 
-/// What each piece and token of a design is, as the card shows it, with
-/// what each value reads in the preview the card shows.
+/// Which value each piece of a design reads, and which names in it Vosh
+/// does not know, for the preview in Settings.
 #[tauri::command]
 pub(crate) async fn prompt_describe(
     state: State<'_, SharedState>,
     template: String,
-    preview: Option<Preview>,
-    overrides: Option<Overrides>,
     session: Option<SessionId>,
 ) -> Result<Described, String> {
     let session = state.session(session)?;
     let p = session.lock_profile().await;
     let c = session.connection.lock();
-    Ok(describe(&p, &c, &template, preview, overrides))
-}
-
-/// The forms a field takes, each drawn as the card shows it, for the
-/// picker. `field` is written as a template names it, `hp` or
-/// `aff:sanctuary`.
-#[tauri::command]
-pub(crate) async fn prompt_forms(
-    state: State<'_, SharedState>,
-    field: String,
-    preview: Option<Preview>,
-    session: Option<SessionId>,
-) -> Result<Vec<FormView>, String> {
-    let session = state.session(session)?;
-    let p = session.lock_profile().await;
-    let c = session.connection.lock();
-    Ok(forms(&p, &c, &field, preview))
+    Ok(describe(&p, &c, &template))
 }
 
 /// Read a design as the script tree the Blocks editor works on: a script,
@@ -376,21 +357,6 @@ pub(crate) async fn prompt_code_reader_set(
     let session = state.session(session)?;
     session.connection.lock().prompt.set_reader(on);
     Ok(())
-}
-
-/// Apply one edit to a design. It writes nothing to the profile, so the
-/// card saves the result with `prompt_config_set`.
-#[tauri::command]
-pub(crate) async fn prompt_edit(
-    state: State<'_, SharedState>,
-    template: String,
-    op: EditOp,
-    session: Option<SessionId>,
-) -> Result<Edited, String> {
-    let session = state.session(session)?;
-    let p = session.lock_profile().await;
-    let c = session.connection.lock();
-    edit(&p, &c, &template, &op)
 }
 
 /// The catalog with each field's live state and source, the status, the

@@ -67,10 +67,6 @@ impl Template {
         }
     }
 
-    pub(crate) fn source(&self) -> &str {
-        &self.source
-    }
-
     /// The template has no source.
     pub fn is_empty(&self) -> bool {
         self.source.is_empty()

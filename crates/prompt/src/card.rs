@@ -1,10 +1,8 @@
 //! What the prompt card on the page receives.
 //!
 //! - [`state`] reports each field's live state and source.
-//! - [`describe`] says what each piece and token of a design is, with the
-//!   forms a value takes.
-//! - [`edit`] writes the template changes the editor makes, keeping the
-//!   look of every other piece.
+//! - [`describe`] says which value each piece of a design in the older
+//!   codes reads, for the preview in Settings.
 //! - [`report`] says what a capture compiles to, with the [`presets`] it
 //!   offers to start from.
 //! - [`presets`] holds the designs Vosh ships, its default among them.
@@ -17,7 +15,6 @@
 pub mod blocks;
 pub mod candidates;
 pub mod describe;
-pub mod edit;
 pub mod presets;
 pub mod report;
 pub mod sentences;

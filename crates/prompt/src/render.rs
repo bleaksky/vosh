@@ -61,10 +61,6 @@ pub struct RenderOptions {
     /// pushes the rest of its row against. None for a render no terminal
     /// shows, such as a sample, where the push is one space.
     pub cols: Option<usize>,
-    /// Draw what every condition holds, `%{if:x}` and `%{ifnot:x}`
-    /// alike, so the prompt card can show each part of a design, those
-    /// a condition hides now too.
-    pub every_condition: bool,
 }
 
 /// A color in a span. The webview resolves palette indexes through the
@@ -424,16 +420,15 @@ fn draw(
             PieceKind::If | PieceKind::IfNot => {
                 let holds = match &tokens[piece.content.start].kind {
                     TokenKind::If(field) | TokenKind::IfNot(field) => {
-                        active
-                            && (options.every_condition || {
-                                // A change of 0 is no change.
-                                let has = match values.resolve(field) {
-                                    Resolved::Value(Value::Change(0)) => false,
-                                    Resolved::Value(_) | Resolved::Hidden => true,
-                                    _ => false,
-                                };
-                                has == (piece.kind == PieceKind::If)
-                            })
+                        active && {
+                            // A change of 0 is no change.
+                            let has = match values.resolve(field) {
+                                Resolved::Value(Value::Change(0)) => false,
+                                Resolved::Value(_) | Resolved::Hidden => true,
+                                _ => false,
+                            };
+                            has == (piece.kind == PieceKind::If)
+                        }
                     }
                     _ => false,
                 };

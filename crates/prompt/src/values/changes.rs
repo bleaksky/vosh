@@ -484,33 +484,25 @@ mod tests {
     }
 
     #[test]
-    fn the_picker_offers_the_three_zero_forms() {
-        let client = ticking();
+    fn a_change_takes_the_three_zero_forms() {
         let mut vars = Vars::new(true);
         pulse(&mut vars, 900, 700, 900);
         pulse(&mut vars, 934, 700, 900);
-        let resolver = vars.resolver(&client);
-        let shown = |name: &str| -> Vec<(&str, String)> {
-            crate::card::describe::forms(&FieldRef::new(name), &resolver)
-                .into_iter()
-                .map(|f| (f.label, f.sample.plain))
-                .collect()
+        let plain = |template: &str| {
+            crate::render_str(
+                template,
+                &vars.resolver(&ticking()),
+                crate::RenderOptions::default(),
+            )
+            .plain
         };
         assert_eq!(
-            shown("hp_change"),
-            [
-                ("Nothing at zero", "+34".to_string()),
-                ("0 at zero", "+34".to_string()),
-                ("±0 at zero", "+34".to_string()),
-            ]
+            plain("%hp_change|%{hp_change:zero}|%{hp_change:plusminus}"),
+            "+34|+34|+34"
         );
         assert_eq!(
-            shown("mana_change"),
-            [
-                ("Nothing at zero", String::new()),
-                ("0 at zero", "0".to_string()),
-                ("±0 at zero", "±0".to_string()),
-            ]
+            plain("%mana_change|%{mana_change:zero}|%{mana_change:plusminus}"),
+            "|0|±0"
         );
     }
 

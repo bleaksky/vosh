@@ -124,7 +124,7 @@ pub(crate) fn escape_text(text: &str) -> String {
 /// unless `braced` asks for braces, and the braced form everywhere else
 /// (`%{hp:bar:6}`, `%{c:#80c8ff}`, `%{if:fight}`). An unknown token has no
 /// form of its own and writes nothing.
-pub(crate) fn write_token(kind: &TokenKind, braced: bool) -> String {
+pub(super) fn write_token(kind: &TokenKind, braced: bool) -> String {
     match kind {
         TokenKind::Text(text) => escape_text(text),
         TokenKind::Percent => "%%".to_string(),
@@ -180,7 +180,7 @@ fn write_value(value: &ValueRef, braced: bool) -> String {
 /// first character written after it, so it needs its braced form: a
 /// short name before a name character, or a bar before a colon or a
 /// digit, which the first grammar took as the bar's width and color.
-pub(crate) fn runs_on(kind: &TokenKind, text: &str, next: Option<char>) -> bool {
+fn runs_on(kind: &TokenKind, text: &str, next: Option<char>) -> bool {
     let Some(next) = next else {
         return false;
     };

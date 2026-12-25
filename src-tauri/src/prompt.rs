@@ -19,8 +19,7 @@ use tokio::time::Instant;
 use tracing::warn;
 use vosh_prompt::capture::Recognizer;
 use vosh_prompt::card::blocks::{Blocks, BlocksRequest, Opened};
-use vosh_prompt::card::describe::{Described, FormView};
-use vosh_prompt::card::edit::EditOp;
+use vosh_prompt::card::describe::Described;
 use vosh_prompt::card::report::{CompileReport, CompileRequest};
 use vosh_prompt::card::state::PromptState;
 use vosh_prompt::config::PREVIOUS_TEMPLATES;
@@ -462,7 +461,6 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
             let options = RenderOptions {
                 placeholders: request.placeholders,
                 cols: request.cols,
-                every_condition: false,
             };
             let design = Design::read(request.script.as_deref(), &request.template);
             let overrides = PromptPreview {
@@ -480,60 +478,13 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
         .collect()
 }
 
-/// Draw with the live values, or a preview's on top of them, as the card
-/// shows them.
-fn with_values<T>(
-    p: &Profile,
-    c: &Connection,
-    preview: Option<Preview>,
-    overrides: Option<Overrides>,
-    then: impl FnOnce(&dyn Values, bool) -> T,
-) -> T {
-    let client = client_values(p, c, Instant::now());
-    let live = c.prompt.vars.resolver(&client);
-    let now = chrono::Local::now().naive_local();
-    let over = PromptPreview {
-        preview,
-        overrides,
-        ..PromptPreview::default()
-    }
-    .overrides(&live);
-    if over.is_empty() {
-        then(&live, false)
-    } else {
-        then(&Overridden::new(&live, &over, now), true)
-    }
-}
-
 /// The body of [`prompt_describe`].
 ///
 /// [`prompt_describe`]: crate::ipc::prompt::prompt_describe
-pub(crate) fn describe(
-    p: &Profile,
-    c: &Connection,
-    template: &str,
-    preview: Option<Preview>,
-    overrides: Option<Overrides>,
-) -> Described {
-    let template = Template::parse(template);
-    with_values(p, c, preview, overrides, |values, previewed| {
-        vosh_prompt::card::describe::describe(&template, values, previewed)
-    })
-}
-
-/// The body of [`prompt_forms`].
-///
-/// [`prompt_forms`]: crate::ipc::prompt::prompt_forms
-pub(crate) fn forms(
-    p: &Profile,
-    c: &Connection,
-    field: &str,
-    preview: Option<Preview>,
-) -> Vec<FormView> {
-    let field = field_named(field);
-    with_values(p, c, preview, None, |values, _| {
-        vosh_prompt::card::describe::forms(&field, values)
-    })
+pub(crate) fn describe(p: &Profile, c: &Connection, template: &str) -> Described {
+    let client = client_values(p, c, Instant::now());
+    let live = c.prompt.vars.resolver(&client);
+    vosh_prompt::card::describe::describe(&Template::parse(template), &live)
 }
 
 /// A script the Blocks editor asked to read: the tree and its text, or
@@ -586,49 +537,6 @@ fn field_named(name: &str) -> FieldRef {
         Some((name, param)) => FieldRef::with_param(name, param),
         None => FieldRef::new(name),
     }
-}
-
-/// A design after an edit, and how it draws with the live values and
-/// placeholders, as the open card shows it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct Edited {
-    pub template: String,
-    pub rendered: Rendered,
-    /// Where the piece the edit acted on sits now, so the card keeps it
-    /// picked: the piece it changed or moved, or the one it added. For
-    /// an edit on several pieces, the first of them, or a group's
-    /// condition.
-    pub piece: Option<usize>,
-    /// The last piece of an edit on several pieces, or a group's end.
-    /// The same as `piece` for an edit on one.
-    pub last: Option<usize>,
-}
-
-/// The body of [`prompt_edit`].
-///
-/// [`prompt_edit`]: crate::ipc::prompt::prompt_edit
-pub(crate) fn edit(
-    p: &Profile,
-    c: &Connection,
-    template: &str,
-    op: &EditOp,
-) -> Result<Edited, String> {
-    let client = client_values(p, c, Instant::now());
-    let live = c.prompt.vars.resolver(&client);
-    let known = |field: &FieldRef| !matches!(live.resolve(field), Resolved::Unknown);
-    let (template, span) =
-        vosh_prompt::card::edit::apply_span(template, op, &known).map_err(|e| e.0)?;
-    let options = RenderOptions {
-        placeholders: true,
-        ..RenderOptions::default()
-    };
-    let rendered = vosh_prompt::render_str(&template, &live, options);
-    Ok(Edited {
-        template,
-        rendered,
-        piece: span.map(|(first, _)| first),
-        last: span.map(|(_, last)| last),
-    })
 }
 
 /// The body of [`prompt_state_get`], which `session://prompt-state`

@@ -503,83 +503,21 @@ fn renders_draw_live_or_sample_values_with_overrides() {
 }
 
 #[test]
-fn an_edit_writes_the_design_and_draws_it_with_placeholders() {
-    let p = Profile::default();
-    let c = Connection::default();
-    let op: EditOp = serde_json::from_value(json!({
-        "op": "insert_field",
-        "at": 1,
-        "field": "gold",
-    }))
-    .unwrap();
-    let edited = edit(&p, &c, "[", &op).unwrap();
-    assert_eq!(edited.template, "[%gold");
-    assert_eq!(edited.rendered.plain, "[Gold");
-    assert_eq!(edited.rendered.spans.len(), 2);
-    assert_eq!(edited.piece, Some(1));
-    let unknown: EditOp = serde_json::from_value(json!({
-        "op": "insert_field",
-        "at": 0,
-        "field": "nope",
-    }))
-    .unwrap();
-    assert_eq!(
-        edit(&p, &c, "[", &unknown),
-        Err("Vosh does not know that value.".into())
-    );
-    // Each op reads from the card in its own shape.
-    for op in [
-        json!({"op": "set_format", "piece": 0, "format": {"format": "bar", "width": 6}}),
-        json!({"op": "set_color", "piece": 0, "color": {"kind": "named", "index": 2}}),
-        json!({"op": "set_style", "piece": 0, "style": "italic", "on": true}),
-        json!({"op": "set_when", "piece": 0, "when": "not_fight"}),
-        json!({"op": "set_text", "piece": 0, "text": "x"}),
-        json!({"op": "remove", "piece": 0}),
-        json!({"op": "insert_text", "at": 0, "text": "x"}),
-        json!({"op": "insert_nl", "at": 0}),
-        json!({"op": "move", "piece": 0, "to": 1}),
-    ] {
-        serde_json::from_value::<EditOp>(op.clone()).unwrap_or_else(|e| panic!("{op}: {e}"));
-    }
-}
-
-#[test]
-fn a_design_is_described_with_the_values_the_card_shows() {
+fn a_design_is_described_with_the_names_the_session_knows() {
     let p = Profile::default();
     let mut c = Connection::default();
     c.prompt.connect(false);
-    c.prompt.observe(
-        "Char.Vitals",
-        json!({"hp": 850, "maxhp": 900}),
-        chrono::Local::now().fixed_offset(),
-    );
-    let live = describe(&p, &c, "[%hp]", None, None);
-    let hp = &live.pieces[1];
-    assert_eq!(hp.label, "Health");
-    assert_eq!(hp.meta.as_deref(), Some("850 of 900"));
-    let low = describe(&p, &c, "[%hp]", Some(Preview::LowHealth), None);
+    let described = |c: &Connection| {
+        serde_json::to_value(describe(&p, c, "[%hp%{gmcp:Char.Vitals.ep}")).unwrap()
+    };
     assert_eq!(
-        low.pieces[1].meta.as_deref(),
-        Some("180 of 900 in this preview")
+        described(&c)["pieces"][1],
+        json!({"piece": 1, "field": "hp", "shows": true})
     );
-    assert_eq!(low.tokens.len(), 3);
-    let json = serde_json::to_value(&live).unwrap();
-    assert_eq!(json["pieces"][1]["format"], "value");
-    assert_eq!(json["pieces"][1]["color"], json!({"kind": "default"}));
-    assert_eq!(json["pieces"][1]["when"], "always");
-    assert_eq!(json["tokens"][1]["kind"], "value");
-    // The picker's forms, a field with a parameter among them.
-    let hp_forms = forms(&p, &c, "hp", None);
-    assert_eq!(hp_forms[1].sample.plain, "850/900");
-    assert_eq!(hp_forms[1].label, "Current and max");
-    let json = serde_json::to_value(&hp_forms[0]).unwrap();
-    assert_eq!(json["format"], "value");
-    assert_eq!(json["segment"], "850");
-    let labels: Vec<&str> = forms(&p, &c, "aff:sanctuary", None)
-        .iter()
-        .map(|f| f.label)
-        .collect();
-    assert_eq!(labels, ["Time left", "Mark when on", "Mark when off"]);
+    assert_eq!(
+        described(&c)["tokens"][0],
+        json!({"piece": 0, "known": true})
+    );
 }
 
 fn line_trigger(

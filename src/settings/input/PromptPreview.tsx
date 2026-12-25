@@ -83,7 +83,7 @@ export function PreviewBlock({
       // draws it, so you see which part stays blank. Only live values
       // leave a part blank.
       const warn = live
-        ? await promptDescribe(template, shown, null, session)
+        ? await promptDescribe(template, session)
             .then((d) => warnedPieces(d.pieces, d.tokens, catalog))
             .catch(() => new Set<number>())
         : new Set<number>();

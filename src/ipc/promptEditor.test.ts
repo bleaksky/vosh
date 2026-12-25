@@ -25,14 +25,7 @@ import {
   type PromptConfigChangedPayload,
   type PromptCardRequest,
 } from './prompt';
-import {
-  promptDescribe,
-  promptEdit,
-  promptForms,
-  promptPreviewSet,
-  promptRender,
-  promptRenderMany,
-} from './promptDesign';
+import { promptDescribe, promptPreviewSet, promptRender, promptRenderMany } from './promptDesign';
 import { terminalCursor } from './terminal';
 import { emit } from '@tauri-apps/api/event';
 
@@ -183,30 +176,8 @@ describe('the prompt editor commands', () => {
     const requests = [{ template: '%hp' }, { template: '%mana', values: 'sample' as const }];
     await promptRenderMany(requests);
     expect(sent).toHaveBeenLastCalledWith('prompt_render_many', { requests });
-    await promptEdit('%hp', { op: 'set_style', piece: 0, style: 'italic', on: false });
-    expect(sent).toHaveBeenLastCalledWith('prompt_edit', {
-      template: '%hp',
-      op: { op: 'set_style', piece: 0, style: 'italic', on: false },
-    });
-    await promptDescribe('%hp');
-    expect(sent).toHaveBeenLastCalledWith('prompt_describe', {
-      template: '%hp',
-      preview: null,
-      overrides: null,
-    });
-    await promptDescribe('%hp', 'fight', { values: { hp: 7 } });
-    expect(sent).toHaveBeenLastCalledWith('prompt_describe', {
-      template: '%hp',
-      preview: 'fight',
-      overrides: { values: { hp: 7 } },
-    });
-    await promptForms('aff:sanctuary');
-    expect(sent).toHaveBeenLastCalledWith('prompt_forms', {
-      field: 'aff:sanctuary',
-      preview: null,
-    });
-    await promptForms('hp', 'low_health');
-    expect(sent).toHaveBeenLastCalledWith('prompt_forms', { field: 'hp', preview: 'low_health' });
+    await promptDescribe('%hp', 2);
+    expect(sent).toHaveBeenLastCalledWith('prompt_describe', { template: '%hp', session: 2 });
     await promptLineTriggers({ kind: 'none' });
     expect(sent).toHaveBeenLastCalledWith('prompt_line_triggers', { capture: { kind: 'none' } });
     await promptStateGet(2);

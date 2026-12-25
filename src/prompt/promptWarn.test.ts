@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { warnBoxes, warnedPieces } from './promptWarn';
 import type { PromptFieldState } from '../ipc/prompt';
-import type { PromptPiece, PromptSpan, PromptToken } from '../ipc/promptDesign';
+import type { PromptPiece, PromptSpan } from '../ipc/promptDesign';
 
 // The parts of your design no value fills, which the card and Settings
 // ring in --warn.
@@ -27,8 +27,12 @@ const field = (over: Partial<PromptFieldState>): PromptFieldState => ({
   ...over,
 });
 
-const piece = (over: Partial<PromptPiece>): PromptPiece =>
-  ({ piece: 0, kind: 'value', field: null, shows: true, ...over }) as PromptPiece;
+const piece = (over: Partial<PromptPiece>): PromptPiece => ({
+  piece: 0,
+  field: null,
+  shows: true,
+  ...over,
+});
 
 describe('the parts no value fills', () => {
   // On an older build only %P sends your tank's health.
@@ -50,10 +54,10 @@ describe('the parts no value fills', () => {
     const pieces = [
       piece({ piece: 0, field: 'tank_hp' }),
       piece({ piece: 1, field: 'hp' }),
-      piece({ piece: 2, kind: 'unknown' }),
-      piece({ piece: 3, kind: 'if', shows: false, field: null }),
+      piece({ piece: 2 }),
+      piece({ piece: 3, shows: false, field: null }),
     ];
-    const tokens = [{ piece: 2, known: false }] as PromptToken[];
+    const tokens = [{ piece: 2, known: false }];
     expect([...warnedPieces(pieces, tokens, catalog)]).toEqual([0, 2]);
   });
 

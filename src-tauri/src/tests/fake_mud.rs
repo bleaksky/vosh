@@ -106,23 +106,10 @@ async fn the_card_watches_your_prompt_and_an_edit_repaints_it() {
     assert_eq!(hp["state"], "value");
     assert_eq!(hp["in_prompt"], true);
 
-    // The card edits the design and saves it, and the open row repaints
-    // at once. Every window hears which profile's table changed.
-    let op: vosh_prompt::card::edit::EditOp = serde_json::from_value(serde_json::json!({
-        "op": "insert_field",
-        "at": 3,
-        "field": "mana",
-    }))
-    .expect("an op");
-    let edited = {
-        let session = h.state.selected_session();
-        let p = h.state.selected_profile().await;
-        let c = session.connection.lock();
-        crate::prompt::edit(&p, &c, "<%hp>", &op).expect("the edit")
-    };
-    assert_eq!(edited.template, "<%hp>%mana");
+    // A window saves a new design, and the open row repaints at once.
+    // Every window hears which profile's table changed.
     let config = vosh_prompt::PromptConfig {
-        template: edited.template,
+        template: "<%hp>%mana".into(),
         ..h.prompt_table().await
     };
     crate::ipc::prompt::prompt_config_set(

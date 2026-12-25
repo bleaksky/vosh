@@ -406,7 +406,7 @@ pub struct Token {
 }
 
 /// The characters a braced body may hold.
-pub(crate) fn brace_char(c: char) -> bool {
+fn brace_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | ',' | '#' | '.' | '=' | '[' | ']')
 }
 
