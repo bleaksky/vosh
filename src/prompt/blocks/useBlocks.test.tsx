@@ -282,6 +282,36 @@ describe('the script the editor holds', () => {
     expect(other.blocks().text).toBe('{move}');
   });
 
+  it('starts from another design, which it draws, and takes that back', async () => {
+    const m = await mount({ script: '{hp}', draw: false });
+    await m.run((b) => b.start({ script: read('{mana} mine'), typed: '{mana} mine' }));
+    expect(h.config).toMatchObject({ script: '{mana} mine', draw: true, mirror: false });
+    await m.run((b) => b.undo());
+    expect(h.config.script).toBe('{hp}');
+    await m.run((b) => b.start({ script: read(''), typed: '' }));
+    expect(h.config.script).toBe('');
+  });
+
+  it('follows the game until you change the prompt, and again once you undo', async () => {
+    const m = await mount({ script: '{hp}' });
+    await m.run((b) => b.start({ script: read('<{hp}>'), follows: '<%hp>' }));
+    expect(h.config).toMatchObject({ template: '<%hp>', mirror: true });
+    expect(h.config).not.toHaveProperty('script');
+    await m.run(typeAtEnd('x'));
+    expect(h.config).toMatchObject({ script: '<{hp}>x', mirror: false });
+    await m.run((b) => b.undo());
+    expect(h.config).toMatchObject({ template: '<%hp>', mirror: true });
+    expect(h.config).not.toHaveProperty('script');
+  });
+
+  it('changes where the prompt shows and leaves the design alone', async () => {
+    const m = await mount({ template: '%hp' });
+    await m.run((b) => void b.change({ show: 'lifted' }));
+    expect(h.config).toMatchObject({ template: '%hp', show: 'lifted', mirror: true });
+    expect(h.config).not.toHaveProperty('script');
+    expect(m.blocks().canUndo).toBe(false);
+  });
+
   it('hands over to the older card when there is no prompt to read yet', async () => {
     const m = await mount({ capture: { kind: 'none' } });
     expect(m.steps()).toBe(1);

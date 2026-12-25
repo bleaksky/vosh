@@ -120,7 +120,7 @@ pub(crate) async fn prompt_card_open<R: tauri::Runtime>(
 }
 
 /// The designs every other profile holds, read from their files, each
-/// with a template that is not empty. These are designs you made, so a
+/// with a script or a template that is not empty. These are designs you made, so a
 /// design that follows the game is left out, and so is one equal to
 /// Vosh's default design, [`vosh_prompt::DEFAULT_DESIGN`], which the
 /// start list already offers. A file holding a default an earlier build

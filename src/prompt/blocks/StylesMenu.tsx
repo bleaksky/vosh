@@ -1,8 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import type { ScriptPaint } from '../../ipc/promptScript';
 import type { StyleFlag } from './edits';
 import { Swatches } from './Swatches';
-import { useEscape } from '../../lib/escapeStack';
+import { useMenu } from './useMenu';
 import { cx } from '../../ui';
 
 // The styles past bold, italic, underline and strike, behind More.
@@ -32,42 +31,7 @@ interface StylesMenuProps {
 }
 
 export function StylesMenu({ st, onFlag, onLine, onLineInk }: StylesMenuProps) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement | null>(null);
-  const menu = useRef<HTMLDivElement | null>(null);
-  const close = () => {
-    setOpen(false);
-    button.current?.focus({ preventScroll: true });
-  };
-  useEscape(open, close);
-
-  // Under the button, or over it with no room there, and gone once you
-  // click or scroll anywhere else.
-  useLayoutEffect(() => {
-    const el = menu.current;
-    const from = button.current?.getBoundingClientRect();
-    if (!open || !el || !from) return;
-    const { offsetWidth: w, offsetHeight: h } = el;
-    const under = from.bottom + 6;
-    const fits = under + h + 6 <= window.innerHeight || from.top - h - 6 <= 8;
-    el.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, from.right - w))}px`;
-    el.style.top = `${fits ? under : from.top - h - 6}px`;
-  });
-  useLayoutEffect(() => {
-    if (!open) return;
-    const away = (e: Event) => {
-      const at = e.target;
-      if (!(at instanceof Node)) return;
-      if (menu.current?.contains(at) || button.current?.contains(at)) return;
-      setOpen(false);
-    };
-    const kinds = ['pointerdown', 'wheel', 'touchmove'] as const;
-    for (const kind of kinds) window.addEventListener(kind, away, { capture: true, passive: true });
-    return () => {
-      for (const kind of kinds) window.removeEventListener(kind, away, true);
-    };
-  }, [open]);
-
+  const { open, setOpen, button, menu, onKeyDown } = useMenu();
   const some = st.dim || st.reverse || st.blink || st.underline?.kind;
   const item = (
     role: string,
@@ -96,12 +60,19 @@ export function StylesMenu({ st, onFlag, onLine, onLineInk }: StylesMenuProps) {
         className={cx('pb-btn', some && 'is-on')}
         aria-haspopup="menu"
         aria-expanded={open}
+        onKeyDown={onKeyDown}
         onClick={() => setOpen(!open)}
       >
         More
       </button>
       {open && (
-        <div ref={menu} className="pb-menu" role="menu" aria-label="More styles">
+        <div
+          ref={menu}
+          className="pb-menu"
+          role="menu"
+          aria-label="More styles"
+          onKeyDown={onKeyDown}
+        >
           {FLAGS.map(([flag, label]) =>
             item('menuitemcheckbox', !!st[flag], label, flagLook(flag), () => onFlag(flag)),
           )}

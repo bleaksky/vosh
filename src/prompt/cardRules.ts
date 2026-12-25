@@ -67,10 +67,10 @@ export type MoreItemId = 'change-codes' | 'point' | 'use-codes' | 'forget' | 'cu
 
 export type MoreItem = { id: MoreItemId; label: string; danger?: boolean } | 'separator';
 
-const CHANGE_CODES: MoreItem = { id: 'change-codes', label: 'Change codes…' };
-const POINT: MoreItem = { id: 'point', label: 'Point at the line instead…' };
-const USE_CODES: MoreItem = { id: 'use-codes', label: 'Use Forsaken Lands prompt codes…' };
-const FORGET: MoreItem = { id: 'forget', label: "Remove your game's prompt", danger: true };
+export const CHANGE_CODES = { id: 'change-codes', label: 'Change codes…' } as const;
+export const POINT = { id: 'point', label: 'Point at the line instead…' } as const;
+export const USE_CODES = { id: 'use-codes', label: 'Use Forsaken Lands prompt codes…' } as const;
+export const FORGET = { id: 'forget', label: "Remove your game's prompt", danger: true } as const;
 
 /** The card's title, which names it to a reader too, and the name of
  *  its More button. A vitals text has its own title, which keeps it
@@ -736,7 +736,8 @@ export function withStart(
   config: PromptConfig,
   row: Pick<StartRow, 'id' | 'template'>,
 ): PromptConfig {
-  return { ...config, template: row.template, draw: true, mirror: row.id === 'game' };
+  const { script: _script, ...rest } = config;
+  return { ...rest, template: row.template, draw: true, mirror: row.id === 'game' };
 }
 
 /** The table once you edit the design. An edit makes the design yours,
@@ -837,8 +838,11 @@ export function takeBackOnto(now: PromptConfig, entry: UndoEntry): PromptConfig 
 }
 
 /** What a request to open the card asks for: the view to open on, the
- *  design's parts or its text, or pointing at your game's line. */
-export type CardRequestView = 'design' | 'text' | 'point';
+ *  design's parts or its text, or a step that tells Vosh what your
+ *  game's prompt holds: your codes, the codes of The Forsaken Lands on
+ *  another game, or pointing at the line. */
+export type CardRequestView = 'design' | 'text' | StepView;
+export type StepView = 'codes' | 'use-codes' | 'point';
 
 /** A request to open the card, counted so the card, open already, hears
  *  the same request again, such as Edit the prompt as text… after you went

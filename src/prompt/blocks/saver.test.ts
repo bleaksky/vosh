@@ -7,7 +7,7 @@ describe('saving as you change the prompt', () => {
   it('runs one save at a time and skips to the last change', async () => {
     const wrote: string[] = [];
     let finish = () => {};
-    const saver = new Saver((text) => {
+    const saver = new Saver<string>((text) => {
       wrote.push(text);
       return new Promise((done) => (finish = done));
     });
@@ -25,7 +25,7 @@ describe('saving as you change the prompt', () => {
 
   it('forgets a save that waits once you leave its profile', async () => {
     const wrote: string[] = [];
-    const saver = new Saver((text) => {
+    const saver = new Saver<string>((text) => {
       wrote.push(text);
       return Promise.resolve();
     });

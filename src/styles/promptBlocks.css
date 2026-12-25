@@ -727,6 +727,51 @@
   text-align: center;
 }
 
+.pb-menu.is-more {
+  width: 248px;
+}
+
+.pb-menu.is-starts {
+  width: 470px;
+  max-width: 86vw;
+  max-height: 520px;
+  overflow: auto;
+}
+
+.pb-item.is-danger {
+  color: var(--danger-text);
+}
+
+.pb-arrow {
+  margin-left: auto;
+  color: var(--secondary);
+}
+
+.pb button.pb-item.is-back {
+  padding-left: 10px;
+  font-weight: 600;
+}
+
+.pb button.pb-item.is-start {
+  display: block;
+  padding: 6px 10px 8px;
+}
+
+.pb-sample {
+  margin-top: 3px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--xterm-bg);
+  font: 12.5px/19px var(--pb-mono);
+  color: var(--pb-fg);
+  overflow: hidden;
+}
+
+.pb-drawn-line {
+  min-height: 20px;
+  white-space: pre-wrap;
+}
+
 /* Your prompt as script. The colored text lies under the field, whose
    own text is clear, so both wrap by the same rules. */
 

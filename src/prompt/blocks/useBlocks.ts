@@ -19,7 +19,7 @@ import {
   type ScriptUnit,
 } from '../../ipc/promptScript';
 import { pushToast } from '../../stores/toasts';
-import { openingStep } from '../cardRules';
+import { openingStep, savedForName } from '../cardRules';
 import { followCardProfile } from '../promptCardSync';
 import { sessionPlayer } from '../useCardOpen';
 import { drawingOf, type Drawing } from './drawing';
@@ -38,7 +38,16 @@ interface Doc extends Tree {
   /** Text on top of it that does not read yet. The prompt stays as the
    *  last text that did. */
   draft?: string;
+  /** Your prompt follows the game's own, which this is in the older
+   *  codes. Your first change makes it yours. */
+  follows?: string;
 }
+
+/** A design to start from. */
+export type StartingDoc = Pick<Doc, 'script' | 'typed' | 'follows'>;
+
+/** What a save writes: the script, or the game's prompt to follow. */
+type Design = string | { follows: string };
 
 /** Text that did not read as the editor closed, by session, with the
  *  script saved then. It comes back with the editor. */
@@ -78,7 +87,10 @@ async function readDesign(
     return 'script' in read ? read.script : { l: [] };
   };
   const text = config.script;
-  if (text === undefined) return { doc: { script: await old(), ...at }, problem: null };
+  if (text === undefined) {
+    const follows = config.mirror ? { follows: config.template } : {};
+    return { doc: { script: await old(), ...at, ...follows }, problem: null };
+  }
   const { script, problem } = await readText(text, session);
   if (script) return { doc: { script, ...at, typed: text }, problem };
   pushToast({
@@ -104,6 +116,8 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
   // Why the text in the Script view does not read, or a name in it that
   // nothing supplies.
   const [problem, setProblem] = useState<ScriptProblem | null>(null);
+  // Who the prompt is for, to name in a question.
+  const [owner, setOwner] = useState('');
   const undo = useRef<Doc[]>([]);
   const redo = useRef<Doc[]>([]);
   const [steps, setSteps] = useState({ undo: false, redo: false });
@@ -137,12 +151,16 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     setTree(next);
   }, []);
 
-  const saver = useRef<Saver | null>(null);
-  saver.current ??= new Saver(async (text) => {
+  const saver = useRef<Saver<Design> | null>(null);
+  saver.current ??= new Saver<Design>(async (design) => {
     const now = table.current;
     if (!now) return;
-    const next: PromptConfig = { ...now, script: text, mirror: false };
-    saved.current = text;
+    const { script: _script, ...rest } = now;
+    const next: PromptConfig =
+      typeof design === 'string'
+        ? { ...now, script: design, mirror: false }
+        : { ...rest, template: design.follows, mirror: true };
+    saved.current = next.script ?? null;
     take(next);
     // As sent, so a prompt with nothing in it stays that way.
     await promptConfigSet(next, { asIs: true, session }).catch((e: unknown) =>
@@ -184,7 +202,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     const at = ++opens.current;
     saver.current?.drop();
     unsaved.current = null;
-    const [opened, now, { known }] = await Promise.all([
+    const [opened, now, { who, profile, known }] = await Promise.all([
       promptCardOpen(session),
       promptStateGet(session),
       sessionPlayer(session),
@@ -197,6 +215,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
       return;
     }
     setState(now);
+    setOwner(savedForName(who, profile).replace(/^Saved for /, ''));
     await load(opened, at);
   }, [session, load]);
 
@@ -269,11 +288,24 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
       .catch((e: unknown) => console.error('[prompt blocks] drawing failed', e));
   }, [script, moment, refresh, cols, draw, session]);
 
-  /** Save the prompt as `text`, or as the backend writes it once it has
-   *  drawn `script`. */
-  const save = (script: Script, text: string | undefined) => {
-    unsaved.current = text === undefined ? script : null;
-    if (text !== undefined) saver.current?.put(text);
+  /** Save a prompt as you typed it, or as the backend writes it once it
+   *  has drawn it. */
+  const save = ({ script, typed, follows }: StartingDoc) => {
+    const design = follows === undefined ? (typed ?? written.current.get(script)) : { follows };
+    unsaved.current = design === undefined ? script : null;
+    if (design !== undefined) saver.current?.put(design);
+  };
+
+  /** Change what is not the design: whether Vosh draws it, where it
+   *  shows and what it reads. */
+  const change = async (some: Partial<Pick<PromptConfig, 'draw' | 'show' | 'capture'>>) => {
+    const now = table.current;
+    if (!now) return;
+    const next = { ...now, ...some };
+    take(next);
+    await promptConfigSet(next, { session }).catch((e: unknown) =>
+      pushToast({ kind: 'error', message: String(e) }),
+    );
   };
 
   /** Read what you typed. It is your prompt once it reads. */
@@ -289,7 +321,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
         if (!read.script) return;
         const script = same(read.script, now.script) ? now.script : read.script;
         show({ script, sel: now.sel, car: now.car, typed: text });
-        if (text !== now.typed) save(script, text);
+        if (text !== now.typed) save({ script, typed: text });
       })
       .catch((e: unknown) => {
         if (at === reads.current) reading.current = false;
@@ -300,7 +332,7 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
   /** Put a whole state in place of the one now, such as an earlier one. */
   const replace = (next: Doc) => {
     show(next);
-    save(next.script, next.typed ?? written.current.get(next.script));
+    save(next);
     const text = next.draft ?? next.typed;
     if (text !== undefined) {
       readTyped(text);
@@ -334,6 +366,14 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     }
     keep(before, merge ?? null);
     replace({ script: next.script, sel: next.sel, car: next.car });
+  };
+
+  /** Start from another design, which Vosh then draws. */
+  const start = (design: StartingDoc) => {
+    if (!latest.current || !table.current) return;
+    keep(latest.current, null);
+    take({ ...table.current, draw: true });
+    replace({ ...design, sel: null, car: null });
   };
 
   /** Take the text of the Script view as you type it. */
@@ -390,16 +430,9 @@ export function useBlocks(session: number, cols: number, onSteps: () => void) {
     redo: () => go(redo, undo),
     canUndo: steps.undo,
     canRedo: steps.redo,
-    /** Turn drawing on again. */
-    drawPrompt: () => {
-      const now = table.current;
-      if (!now) return;
-      const next = { ...now, draw: true };
-      take(next);
-      promptConfigSet(next, { session }).catch((e: unknown) =>
-        pushToast({ kind: 'error', message: String(e) }),
-      );
-    },
+    start,
+    change,
+    owner,
   };
 }
 

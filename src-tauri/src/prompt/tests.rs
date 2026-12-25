@@ -280,6 +280,16 @@ async fn designs_list_every_other_profile_with_a_design() {
         eighth.prompt_config().template,
         same_as_the_game("<%hhp %mm> ")
     );
+    // Ninth holds a script, and Tenth an empty one.
+    for (name, script) in [("Ninth", "{hp} mine"), ("Tenth", "")] {
+        set.create(name).unwrap();
+        let mut file = ProfileConfig::default();
+        file.set_prompt(PromptConfig {
+            script: Some(script.into()),
+            ..PromptConfig::from_legacy(true, "%hp")
+        });
+        file.save(&set.profile_path(name)).unwrap();
+    }
     let mut active = ProfileConfig::default();
     active.set_prompt(PromptConfig::from_legacy(true, "%move"));
     active
@@ -304,8 +314,10 @@ async fn designs_list_every_other_profile_with_a_design() {
             ("Second", "Second", "[%hp]"),
             ("Third", "Third", "%mana"),
             ("Sixth", "Sixth", sixth_design),
+            ("Ninth", "Ninth", "%hp"),
         ]
     );
+    assert_eq!(list[3].script.as_deref(), Some("{hp} mine"));
     let json = serde_json::to_value(&list[0]).unwrap();
     assert_eq!(
         json,

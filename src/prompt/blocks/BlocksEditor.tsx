@@ -14,11 +14,13 @@ import { keepFocus, type FocusKeeper } from '../../lib/focusKeeper';
 import { scrollWithin } from '../../lib/scrollWithin';
 import type { BandEnv } from '../../terminal/bandCells';
 import { cx } from '../../ui';
-import type { CardRequest } from '../cardRules';
+import type { CardRequest, StepView } from '../cardRules';
 import { dockGap, dockHeight, type CellSize } from '../pinnedDock';
 import { PinnedBand } from '../PromptDock';
 import { useBandEnv } from '../useBandEnv';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { KeysField } from './KeysField';
+import { MoreMenu } from './MoreMenu';
 import { useBlockKeys } from './useBlockKeys';
 import { BlockSettings } from './BlockSettings';
 import { Canvas } from './Canvas';
@@ -70,9 +72,9 @@ interface BlocksEditorProps {
   /** What the editor was asked to open on. Edit the prompt as text…
    *  opens the script, while the editor is open too. */
   opening: CardRequest;
-  /** Your profile has no prompt to read yet, which the older card asks
-   *  for. */
-  onSteps: () => void;
+  /** Hand over to the older card, for the step `view` or for the first
+   *  one your prompt still needs. */
+  onSteps: (view?: StepView) => void;
   onDone: () => void;
   onClose: () => void;
 }
@@ -101,6 +103,7 @@ export function BlocksEditor({
   const find = useRef<HTMLInputElement | null>(null);
   const [narrow, setNarrow] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [view, setView] = useState<View>(opening.view === 'text' ? 'script' : lastView);
   const inScript = view === 'script';
   const script = tree?.script ?? null;
@@ -257,151 +260,170 @@ export function BlocksEditor({
   };
 
   return (
-    <div
-      ref={root}
-      className="pb"
-      role="dialog"
-      aria-label="Edit the prompt"
-      tabIndex={-1}
-      style={style}
-      onKeyDown={onKeyDown}
-      onFocus={(e) => {
-        if (e.target === e.currentTarget) focus();
-      }}
-      onMouseUp={(e) => e.stopPropagation()}
-      onContextMenu={(e) => {
-        e.stopPropagation();
-        if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
-      }}
-    >
-      <div className="pb-term">
-        <div ref={card} className={cx('pb-card', narrow && 'is-narrow')}>
-          <div className="pb-head">
-            <b>Edit the prompt</b>
-            <div className="pb-seg" role="group" aria-label="Look at">
-              {MOMENTS.filter(([id]) => forsaken || id !== 'lament').map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={moment === id}
-                  onClick={() => blocks.setMoment(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="pb-space" />
-            <button
-              type="button"
-              className="pb-btn is-quiet"
-              disabled={!blocks.canUndo}
-              onClick={blocks.undo}
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              className="pb-btn is-quiet"
-              disabled={!blocks.canRedo}
-              onClick={blocks.redo}
-            >
-              Redo
-            </button>
-            <button type="button" className="pb-btn" aria-label="More" disabled>
-              ⋯
-            </button>
-            <button
-              type="button"
-              className={cx('pb-btn', inScript && 'is-on')}
-              aria-pressed={inScript}
-              onClick={() => setView(inScript ? 'blocks' : 'script')}
-            >
-              Script
-            </button>
-            <button type="button" className="pb-btn is-primary" onClick={onDone}>
-              Done
-            </button>
-          </div>
-          {inScript && text.current !== null && (
-            <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
-          )}
-          {tree && !inScript && (
-            <div className="pb-body">
-              <Shelf
-                script={tree.script}
-                state={state}
-                from={from}
-                env={env}
-                find={find}
-                onAdd={(piece) => {
-                  if (!drag.justDropped()) add(piece);
-                }}
-                onDown={drag.onValueDown}
-                onLeave={focus}
-              />
-              <Canvas
-                canvas={canvas}
-                script={tree.script}
-                sel={tree.sel}
-                drop={drag.drop}
-                drawn={drawn}
-                env={env}
-                note={
-                  paused && (
-                    <div className="pb-paused">
-                      You see the game&apos;s own prompt. Vosh keeps your design.
-                      <button type="button" className="pb-btn" onClick={blocks.drawPrompt}>
-                        Draw your prompt
-                      </button>
-                    </div>
-                  )
-                }
-                onPointerDown={drag.onCanvasDown}
-              />
-              <div className="pb-settings">
-                {tree.sel ? (
-                  <BlockSettings
-                    key={blocks.pick}
-                    {...{ tree, drawn, state, from, env, naming, setNaming, edit }}
-                  />
-                ) : (
-                  <p className="pb-void">
-                    Click a block to change it. Drag a value from the list to a line.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+    <>
       <div
-        className="pb-band"
-        style={{ minHeight: dockHeight(1, cell.height) - dockGap(cell.height) }}
+        ref={root}
+        className="pb"
+        role="dialog"
+        aria-label="Edit the prompt"
+        tabIndex={-1}
+        style={style}
+        onKeyDown={onKeyDown}
+        onFocus={(e) => {
+          if (e.target === e.currentTarget) focus();
+        }}
+        onMouseUp={(e) => e.stopPropagation()}
+        onContextMenu={(e) => {
+          e.stopPropagation();
+          if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+        }}
       >
-        <PinnedBand
-          state={{
-            show: 'pinned',
-            capture: true,
-            draw: true,
-            gameSent: true,
-            zone: Math.max(1, prompt?.rows ?? 1),
-            promptsOff: false,
-          }}
-          pin={pin || null}
-          spans={paused || !prompt ? [] : prompt.spans}
-          cell={cell}
-          fontSize={fontSize}
-          env={env}
-          blinkText={blinkText}
-        />
-      </div>
-      {!inScript && <KeysField field={field} keys={keys} />}
-      {drag.dragged && (
-        <div ref={drag.putGhost} className="pb-lift">
-          <Ghost dragged={drag.dragged} list={ghostUnits()} drawn={drawn} env={env} />
+        <div className="pb-term">
+          <div ref={card} className={cx('pb-card', narrow && 'is-narrow')}>
+            <div className="pb-head">
+              <b>Edit the prompt</b>
+              <div className="pb-seg" role="group" aria-label="Look at">
+                {MOMENTS.filter(([id]) => forsaken || id !== 'lament').map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={moment === id}
+                    onClick={() => blocks.setMoment(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="pb-space" />
+              <button
+                type="button"
+                className="pb-btn is-quiet"
+                disabled={!blocks.canUndo}
+                onClick={blocks.undo}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className="pb-btn is-quiet"
+                disabled={!blocks.canRedo}
+                onClick={blocks.redo}
+              >
+                Redo
+              </button>
+              <MoreMenu
+                {...{ blocks, session, forsaken, env, monoFamily, onSteps }}
+                onRemove={() => setRemoving(true)}
+                onStart={focus}
+              />
+              <button
+                type="button"
+                className={cx('pb-btn', inScript && 'is-on')}
+                aria-pressed={inScript}
+                onClick={() => setView(inScript ? 'blocks' : 'script')}
+              >
+                Script
+              </button>
+              <button type="button" className="pb-btn is-primary" onClick={onDone}>
+                Done
+              </button>
+            </div>
+            {inScript && text.current !== null && (
+              <ScriptView {...{ blocks, state, from, env, field }} text={text.current} />
+            )}
+            {tree && !inScript && (
+              <div className="pb-body">
+                <Shelf
+                  script={tree.script}
+                  state={state}
+                  from={from}
+                  env={env}
+                  find={find}
+                  onAdd={(piece) => {
+                    if (!drag.justDropped()) add(piece);
+                  }}
+                  onDown={drag.onValueDown}
+                  onLeave={focus}
+                />
+                <Canvas
+                  canvas={canvas}
+                  script={tree.script}
+                  sel={tree.sel}
+                  drop={drag.drop}
+                  drawn={drawn}
+                  env={env}
+                  note={
+                    paused && (
+                      <div className="pb-paused">
+                        You see the game&apos;s own prompt. Vosh keeps your design.
+                        <button
+                          type="button"
+                          className="pb-btn"
+                          onClick={() => void blocks.change({ draw: true })}
+                        >
+                          Draw your prompt
+                        </button>
+                      </div>
+                    )
+                  }
+                  onPointerDown={drag.onCanvasDown}
+                />
+                <div className="pb-settings">
+                  {tree.sel ? (
+                    <BlockSettings
+                      key={blocks.pick}
+                      {...{ tree, drawn, state, from, env, naming, setNaming, edit }}
+                    />
+                  ) : (
+                    <p className="pb-void">
+                      Click a block to change it. Drag a value from the list to a line.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+        <div
+          className="pb-band"
+          style={{ minHeight: dockHeight(1, cell.height) - dockGap(cell.height) }}
+        >
+          <PinnedBand
+            state={{
+              show: 'pinned',
+              capture: true,
+              draw: true,
+              gameSent: true,
+              zone: Math.max(1, prompt?.rows ?? 1),
+              promptsOff: false,
+            }}
+            pin={pin || null}
+            spans={paused || !prompt ? [] : prompt.spans}
+            cell={cell}
+            fontSize={fontSize}
+            env={env}
+            blinkText={blinkText}
+          />
+        </div>
+        {!inScript && <KeysField field={field} keys={keys} />}
+        {drag.dragged && (
+          <div ref={drag.putGhost} className="pb-lift">
+            <Ghost dragged={drag.dragged} list={ghostUnits()} drawn={drawn} env={env} />
+          </div>
+        )}
+      </div>
+      {removing && (
+        <ConfirmDialog
+          title="Remove your game's prompt?"
+          body={`Vosh stops reading your prompt for ${blocks.owner}, and the game's own prompt shows again. Your design stays saved.`}
+          confirmLabel="Remove"
+          onConfirm={() => {
+            void blocks.change({ capture: { kind: 'none' } }).then(() => onSteps());
+          }}
+          onCancel={() => setRemoving(false)}
+        />
       )}
-    </div>
+    </>
   );
 
   function ghostUnits(): ScriptUnit[] {

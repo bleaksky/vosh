@@ -280,6 +280,8 @@ export interface PromptDesign {
   profile: string;
   display_name: string;
   template: string;
+  /** The design as a script, which draws in place of `template`. */
+  script?: string;
 }
 
 /** The designs every other profile holds, for From another profile. */

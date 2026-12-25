@@ -233,6 +233,9 @@ pub(crate) struct PromptDesign {
     pub profile: String,
     pub display_name: String,
     pub template: String,
+    /// The design as a script, which draws in place of `template`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script: Option<String>,
 }
 
 /// The body of [`prompt_designs_list`]. Holds [`PERSIST_LOCK`] so a
@@ -260,14 +263,21 @@ pub(crate) async fn designs(state: &SharedState) -> Result<Vec<PromptDesign>, St
         let config = config.prompt_config();
         // A design that follows the game is that profile's codes, which
         // Same as the game offers for yours.
-        let template = config.template;
-        if config.mirror || template.is_empty() || template == vosh_prompt::DEFAULT_DESIGN {
+        let (template, script) = (config.template, config.script);
+        let yours = match &script {
+            Some(script) => !script.is_empty(),
+            None => {
+                !config.mirror && !template.is_empty() && template != vosh_prompt::DEFAULT_DESIGN
+            }
+        };
+        if !yours {
             continue;
         }
         out.push(PromptDesign {
             display_name: crate::profile::set::display_name(stored.name),
             profile: stored.name.to_string(),
             template,
+            script,
         });
     }
     Ok(out)

@@ -203,6 +203,7 @@ function MainWindow() {
     cardBinding,
     writingCard,
     openPromptCard,
+    openPromptSteps,
     openWriting,
     openWritingFromEditor,
     charStatus,
@@ -529,7 +530,7 @@ function MainWindow() {
         blinkText={blinkText}
         renderer={nativeSurfaceEnabled() ? 'native' : 'xterm'}
         opening={promptCard}
-        onSteps={() => setInBlocks(false)}
+        onSteps={openPromptSteps}
         onDone={() => {
           markDone('prompt');
           closePromptCard();

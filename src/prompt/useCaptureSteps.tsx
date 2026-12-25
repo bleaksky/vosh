@@ -12,6 +12,7 @@ import {
   openingStep,
   savedCapture,
   withCapture,
+  type CardRequestView,
   type CardStep,
 } from './cardRules';
 import { numberMarks, wholeMarks, type ScreenAsk } from './promptScreen';
@@ -33,6 +34,8 @@ import { PointName, PointPick, type PointedLine } from './PromptPoint';
 
 /** What the steps read from the card and change in it. */
 interface StepsCard {
+  /** What the card was asked to open on. */
+  opening: CardRequestView;
   /** The session whose prompt the card works on. */
   session: number;
   step: CardStep | null;
@@ -62,6 +65,7 @@ interface StepsCard {
  *  as it opens again for another profile, changeCodes and
  *  chooseCodeReader from More, and forget once you confirm Forget. */
 export function useCaptureSteps({
+  opening,
   session,
   step,
   setStep,
@@ -78,7 +82,7 @@ export function useCaptureSteps({
   measure,
 }: StepsCard) {
   // The code reader for another game, once you choose it in More.
-  const [codesChosen, setCodesChosen] = useState(false);
+  const [codesChosen, setCodesChosen] = useState(opening === 'use-codes');
   const [entryCodes, setEntryCodes] = useState<{ prompt: string; fprompt: string } | null>(null);
   const [request, setRequest] = useState<CodesRequest | null>(null);
   const [pointed, setPointed] = useState<PointedLine | null>(null);
@@ -108,12 +112,12 @@ export function useCaptureSteps({
   }, []);
 
   /** Change codes… in More: the setting step with the codes the profile holds. */
+  const held =
+    config?.capture.kind === 'aabahran'
+      ? { prompt: config.capture.prompt, fprompt: config.capture.fprompt }
+      : null;
   const changeCodes = () => {
-    setEntryCodes(
-      config?.capture.kind === 'aabahran'
-        ? { prompt: config.capture.prompt, fprompt: config.capture.fprompt }
-        : null,
-    );
+    setEntryCodes(held);
     setStep('codes-entry');
   };
 
@@ -247,7 +251,7 @@ export function useCaptureSteps({
           <CodesEntry
             key="codes-entry"
             session={session}
-            initial={entryCodes}
+            initial={entryCodes ?? (opening === 'codes' ? held : null)}
             onRead={(next) => {
               setRequest(next);
               setStep('codes');

@@ -17,7 +17,7 @@ import { promptPreviewSet } from '../ipc/promptDesign';
 import { knownWorld } from '../lib/knownWorlds';
 import { getSessions } from '../stores/session/sessionsStore';
 import type { CardBinding } from './cardBinding';
-import { openingStep, type CardRequest, type CardStep } from './cardRules';
+import { codeReaderStep, openingStep, type CardRequest, type CardStep } from './cardRules';
 import type { CardView } from './PromptCard';
 import { followCardProfile } from './promptCardSync';
 import { NOWHERE, type Pointing } from './promptPieces';
@@ -87,8 +87,8 @@ export function useCardOpen({
   setKnownHost,
   setRefresh,
 }: CardOpen) {
-  // The step the card was asked to open on, read once as it opens.
-  const opensOn = useRef(opening.view === 'point' ? ('point' as const) : undefined);
+  // What the card was asked to open on, read once as it opens.
+  const opensOn = useRef(opening.view);
 
   // Open: keep the design among the earlier ones, read the state, and
   // name who the card saves for. When another profile becomes active the
@@ -116,16 +116,20 @@ export function useCardOpen({
           setActive(profile);
           setKnownHost(known);
           // A vitals text reads no prompt, so it rests at once.
-          setStep(
-            vitals
-              ? 'rest'
-              : ((first ? opensOn.current : undefined) ??
-                  openingStep({
-                    capture: opened.capture,
-                    forsaken: now.forsaken || known || opened.capture.kind === 'aabahran',
-                    gameSent: now.new_build,
-                  })),
-          );
+          const asked = first ? opensOn.current : 'design';
+          if (vitals) setStep('rest');
+          else if (asked === 'point') setStep('point');
+          else if (asked === 'codes' || asked === 'use-codes') {
+            setStep(codeReaderStep(now.new_build));
+          } else {
+            setStep(
+              openingStep({
+                capture: opened.capture,
+                forsaken: now.forsaken || known || opened.capture.kind === 'aabahran',
+                gameSent: now.new_build,
+              }),
+            );
+          }
         })
         .catch((e: unknown) => console.error('[prompt card] opening failed', e));
     };

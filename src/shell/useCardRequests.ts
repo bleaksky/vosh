@@ -55,11 +55,21 @@ export function useCardRequests({
     (view: CardRequestView, binding: CardBinding = PROMPT_BINDING) => {
       setWritingCard(null);
       setCardBinding(binding);
-      setInBlocks(view !== 'point' && binding.kind === 'prompt' && readsPromptRef.current);
+      setInBlocks(
+        (view === 'design' || view === 'text') &&
+          binding.kind === 'prompt' &&
+          readsPromptRef.current,
+      );
       setPromptCard((prev) => nextCardRequest(prev, view));
     },
     [],
   );
+  // The editor hands over to the older card for a step, or for the first
+  // one your prompt still needs.
+  const openPromptSteps = useCallback((view: CardRequestView = 'design') => {
+    setInBlocks(false);
+    setPromptCard((prev) => nextCardRequest(prev, view));
+  }, []);
   const openWriting = useCallback((kind: WritingKind, offer?: number) => {
     setPromptCard(null);
     setWritingCard((prev) => ({
@@ -143,6 +153,7 @@ export function useCardRequests({
     cardBinding,
     writingCard,
     openPromptCard,
+    openPromptSteps,
     openWriting,
     openWritingFromEditor,
     charStatus,

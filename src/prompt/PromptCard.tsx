@@ -236,6 +236,7 @@ export function PromptCard({
     chooseCodeReader,
     forget,
   } = useCaptureSteps({
+    opening: opening.view,
     session,
     step,
     setStep,
@@ -292,6 +293,7 @@ export function PromptCard({
       setStep((now) => (now === null ? now : 'point'));
       return;
     }
+    if (asked !== 'text' && asked !== 'design') return;
     setView(asked);
     if (asked === 'text') setTextFocus((n) => n + 1);
   }, [opening.at, asked, vitals]);

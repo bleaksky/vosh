@@ -1,19 +1,19 @@
-// Saves the script as you change it. One save runs at a time, and of
-// the changes that come meanwhile only the last one saves.
+// Saves the prompt as you change it. One save runs at a time, and of the
+// changes that come meanwhile only the last one saves.
 
-export class Saver {
-  private next: string | null = null;
+export class Saver<T> {
+  private next: { value: T } | null = null;
   private busy = false;
 
-  constructor(private readonly write: (text: string) => Promise<void>) {}
+  constructor(private readonly write: (value: T) => Promise<void>) {}
 
   /** No save runs or waits. */
   get idle(): boolean {
     return !this.busy;
   }
 
-  put(text: string): void {
-    this.next = text;
+  put(value: T): void {
+    this.next = { value };
     if (!this.busy) void this.run();
   }
 
@@ -25,9 +25,9 @@ export class Saver {
   private async run(): Promise<void> {
     this.busy = true;
     while (this.next !== null) {
-      const text = this.next;
+      const { value } = this.next;
       this.next = null;
-      await this.write(text);
+      await this.write(value);
     }
     this.busy = false;
   }
