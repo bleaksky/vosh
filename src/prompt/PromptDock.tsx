@@ -13,7 +13,6 @@ import {
 } from './pinnedDock';
 import { fitBand, lineColumns, type BandLine, type BandSpan } from './bandFit';
 import { usePinnedBand } from '../stores/session/pinnedPromptStore';
-import { usePromptReach } from '../stores/session/promptReachStore';
 import { useBandEnv } from './useBandEnv';
 import { useBlinkShown } from '../lib/blink';
 import type { Cell } from '../terminal/sgrCells';
@@ -84,7 +83,6 @@ export function PromptDock({
   blinkText,
 }: PromptDockProps) {
   const band = usePinnedBand();
-  const reach = usePromptReach();
   const env = useBandEnv(themeTerminalColors, brightBold, renderer);
   return (
     <PinnedBand
@@ -94,7 +92,6 @@ export function PromptDock({
       cell={cell}
       fontSize={fontSize}
       env={env}
-      reach={reach}
       blinkText={blinkText}
     />
   );
@@ -116,9 +113,6 @@ interface PinnedBandProps {
   cell: CellSize;
   fontSize: number;
   env: BandEnv;
-  /** How far past its widest row the band reaches for the prompt card's
-   *  ↵ and caret, in px. */
-  reach?: number;
   /** Blinking text is on. The band flips on the clock the terminal
    *  flips on, and only while a cell it draws blinks. */
   blinkText?: boolean;
@@ -134,7 +128,6 @@ export function PinnedBand({
   cell,
   fontSize,
   env,
-  reach: extra = 0,
   blinkText = false,
 }: PinnedBandProps) {
   const zone = Math.max(1, state.zone);
@@ -149,7 +142,7 @@ export function PinnedBand({
   const band: CSSProperties = {
     left: -BAND_OUTSET_X,
     bottom: BAND_LIFT,
-    width: cols * cell.width + 2 * BAND_OUTSET_X + extra,
+    width: cols * cell.width + 2 * BAND_OUTSET_X,
     height: rows.length * cell.height + 2 * BAND_OUTSET_Y,
   };
   // The prompts off sentence sits on the bottom row slot.

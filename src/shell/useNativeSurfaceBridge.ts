@@ -6,7 +6,6 @@ import {
   nativeSurfaceReady,
   nativeSurfaceSetBlinkText,
   nativeSurfaceSetPromptBands,
-  nativeSurfaceSetPromptReach,
   nativeSurfaceSetTokens,
   onTerminalClicked,
   onTerminalCursor,
@@ -16,7 +15,6 @@ import { getColorVision } from '../theme/fitGameColors';
 import { getCurrentThemeId } from '../theme/theme';
 import { findTheme, themeTokens } from '../theme/themes';
 import { findMarks } from '../theme/findMarks';
-import { usePromptReach } from '../stores/session/promptReachStore';
 import { NATIVE_FAILED_KEY, nativeSurfaceEnabled } from '../terminal/terminalRenderer';
 import { getLineLook, useLineLook } from '../stores/config/lineLookStore';
 import { nativeBandFill } from '../prompt/promptBandLook';
@@ -124,14 +122,6 @@ export function useNativeSurfaceBridge({
     bandsTold.current = session;
     void nativeSurfaceSetPromptBands(promptLifted === true, session).catch(() => {});
   }, [promptLifted, session]);
-
-  // The band under the open row reaches past its last glyph for the
-  // prompt card's line break mark and caret.
-  const promptReach = usePromptReach();
-  useEffect(() => {
-    if (!nativeSurfaceEnabled()) return;
-    void nativeSurfaceSetPromptReach(promptReach).catch(() => {});
-  }, [promptReach]);
 
   // Keep the native surface's chrome colors on the theme. Every theme
   // apply, from this window, a broadcast, a profile switch, or a new

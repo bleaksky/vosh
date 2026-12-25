@@ -14,7 +14,6 @@ import {
   LiftTracker,
   markLifted,
   notchedPath,
-  widenNewest,
   type LiftExtent,
 } from './liftBands';
 import { OutputShaper } from '../outputShaper';
@@ -244,28 +243,6 @@ describe('LiftTracker with a prompt pushed to the right edge', () => {
 describe('layoutBands', () => {
   const cell = { w: 7.8, h: 17.5 };
 
-  it('widens the newest band to hold the card s caret, past the last glyph (P6)', () => {
-    const boxes = layoutBands(
-      [
-        { id: 1, top: 1, bottom: 1, left: 0, right: 35 },
-        { id: 4, top: 3, bottom: 3, left: 0, right: 35 },
-      ],
-      0,
-      cell.w,
-      cell.h,
-    );
-    // The caret waits a cell past the last glyph, 2 px wide, and the band
-    // reaches 4 px past it: 16 + 36 x 7.8 + 2 + 4 - 12 = 290.8.
-    const reach = cell.w + 2;
-    const [old, open] = widenNewest(boxes, reach);
-    expect(open.width).toBeCloseTo(290.8, 6);
-    expect(old.width).toBe(boxes[0].width);
-    expect(widenNewest(boxes, 0)).toBe(boxes);
-    // A band that steps in around your echo keeps its width.
-    const notched = [{ ...boxes[1], notch: { x: 10, y: 17.5 } }];
-    expect(widenNewest(notched, reach)[0].width).toBe(boxes[1].width);
-  });
-
   it('reaches 4 px past the text and 2 px above and below, as the boards draw it', () => {
     const [band] = layoutBands(
       [{ id: 1, top: 3, bottom: 3, left: 0, right: 35 }],
@@ -398,13 +375,12 @@ describe('dividerCut', () => {
   });
 });
 
-// The native grid draws the same bands (band_rects and widen_newest in
+// The native grid draws the same bands (band_rects in
 // src-tauri/src/native/gpu/bands.rs), and its test runs these cases too.
 interface BandCase {
   name: string;
   cell: { w: number; h: number };
   viewport_y: number;
-  reach?: number;
   lifts: { id: number; top: number; bottom: number; left: number; right: number; notch?: number }[];
   bands: {
     id: number;
@@ -438,7 +414,7 @@ describe('the band cases the native grid draws too', () => {
     const extents: LiftExtent[] = c.lifts.map(({ notch, ...lift }) =>
       notch === undefined ? lift : { ...lift, notch },
     );
-    const got = widenNewest(layoutBands(extents, c.viewport_y, c.cell.w, c.cell.h), c.reach ?? 0);
+    const got = layoutBands(extents, c.viewport_y, c.cell.w, c.cell.h);
     expect(got.map((band) => band.id)).toEqual(c.bands.map((band) => band.id));
     got.forEach((band, i) => {
       const want = c.bands[i];
