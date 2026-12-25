@@ -49,26 +49,25 @@ describe('a help topic', () => {
     expect(countMatches(shown, 'buttons')).toBe(1);
   });
 
-  it('draws the prompt codes as a card with a head and a row per code', () => {
+  it('draws the values of a script as a card with a head and a row each', () => {
     const html = draw(topic('reference.prompt-codes'));
-    expect(html).toContain('<h1 id="hp-title" class="hp-title">Prompt design codes</h1>');
-    expect(html).toMatch(/<table class="hp-table"><thead><tr><th scope="col">Code<\/th>/);
-    const body = /<tbody>(.*)<\/tbody>/.exec(html)?.[1] ?? '';
+    expect(html).toContain('<h1 id="hp-title" class="hp-title">Prompt script</h1>');
+    expect(html).toMatch(/<table class="hp-table"><thead><tr><th scope="col">Value<\/th>/);
+    const body = /<tbody>(.*?)<\/tbody>/.exec(html)?.[1] ?? '';
     const table = parseHelpBody(topic('reference.prompt-codes').body).find(
       (b) => b.kind === 'table',
     );
     expect(body.match(/<tr>/g)).toHaveLength(table?.kind === 'table' ? table.rows.length : 0);
-    expect(body.match(/<tr>/g)).toHaveLength(37);
     // The code column is a row of mono codes, not chips.
     expect(body).toContain(
-      '<span class="hp-codes"><code>%hp</code><code>%mana</code><code>%move</code></span>',
+      '<span class="hp-codes"><code>hp</code><code>mana</code><code>move</code></span>',
     );
   });
 
   it('draws a label in SF 600, a command as a chip and a key as keycaps', () => {
-    const prompt = draw(topic('reference.prompt-codes'));
-    expect(prompt).toContain('<strong class="hp-label">Edit as text</strong>');
-    expect(prompt).toContain('<strong class="hp-label">Insert value…</strong>');
+    const prompt = draw(topic('shape.edit-prompt'));
+    expect(prompt).toContain('<strong class="hp-label">Show when</strong>');
+    expect(prompt).toContain('<strong class="hp-label">Edit the prompt…</strong>');
     const show = draw(topic('shape.prompt-show'));
     expect(show).toContain('<code class="hp-chip">#prompt show lifted</code>');
     expect(show).toMatch(/<ul><li>/);

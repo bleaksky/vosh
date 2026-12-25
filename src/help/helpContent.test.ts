@@ -167,24 +167,26 @@ describe('the help code block', () => {
   });
 });
 
-describe('the help on prompt design codes', () => {
-  it('draws them as a table under Reference', () => {
+describe('the help on the prompt script', () => {
+  it('draws its words as tables under Reference', () => {
     const topic = HELP_TOPICS.find((t) => t.id === 'reference.prompt-codes');
     expect([topic?.number, topic?.title, topic?.section]).toEqual([
       '9.3',
-      'Prompt design codes',
+      'Prompt script',
       'Reference',
     ]);
     const blocks = parseHelpBody(topic?.body ?? '');
     const tables = blocks.filter((b) => b.kind === 'table');
-    expect(tables).toHaveLength(1);
-    const [table] = tables;
-    if (table?.kind !== 'table') throw new Error('no prompt codes table');
-    expect(table.head).toEqual(['Code', 'What it does']);
-    expect(table.rows.length).toBeGreaterThan(0);
-    for (const [codes, sentence] of table.rows) {
-      // Each row is one or more codes in backticks and one sentence.
-      expect(codes).toMatch(/^`%[^`]+`( `%[^`]+`)*$/);
+    expect(tables.map((table) => table.head)).toEqual([
+      ['Value', 'What it shows'],
+      ['Script', 'What it does'],
+      ['Script', 'What it does'],
+      ['Script', 'What it does'],
+    ]);
+    for (const [codes, sentence] of tables.flatMap((table) => table.rows)) {
+      // Each row is one or more words of the script in backticks, and what
+      // they do.
+      expect(codes).toMatch(/^`[^`]+`( (to )?`[^`]+`)*$/);
       expect(sentence).toMatch(/^[A-Z].*\.$/);
     }
     // The writing style keeps colons and semicolons out of the prose.

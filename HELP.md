@@ -398,7 +398,7 @@ The palette sorts what it finds into five sections.
 The right click menu of the terminal holds the everyday actions of the terminal in one place.
 
 - Right click anywhere on the terminal to open it.
-- `Edit the prompt…` opens the `Edit the prompt` card over your prompt. There you design how Vosh draws your prompt.
+- `Edit the prompt…` opens the `Edit the prompt` window. There you design your prompt, as Edit the prompt at 4.11 shows.
 - `Write` opens a list of the things you can write. They are a note, a journal entry, an application, an idea, a bug or typo report, your description, and your history. Each one opens the writing card, as Write your description at 2.9 and Write in the game at 2.10 show.
 - `Copy` copies the current selection. `Paste` puts the clipboard in the command line. Nothing goes out until you press `Enter` yourself.
 - `Select all` selects the whole terminal, scrollback included.
@@ -1202,7 +1202,7 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 - Under `Rows`, `Rows` gives each vital a row. `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns.
 - Under `Bars`, `Classic` writes `HP 50%` before a bar, with the numbers under the bar, as the first versions of Vosh did. `Inset` writes the numbers inside the bar, with the change since the last update after it, a green ▲ for a gain and a red ▼ for a loss. `Gauges` fills a pill for each vital. `Pips` lights ten discs. `Bands` puts a bar over quiet bands that mark low and worn. `Ladders` lights a row of segments. `Blocks` draws a bar of block characters in your game font. To draw its bars with other characters, such as shade, braille, or a line, choose them in `Characters for Blocks`. `Traces` draws each vital over its last minute. `Ticks` draws a row of thin ticks under each label and value. The ticks get brighter toward your value, a taller tick marks each quarter, and the tick at your value glows. `Dashes` draws 18 short segments, and the last one fills part of the way and glows.
 - Under `Instruments`, `Dials` fills an open dial. `Rings` puts a ring for each vital inside one glyph. `Vials` fills a small vial. `Orbs` fills a round orb from the bottom up. `Candles` burns down like a candle, and the flame gets dim when you get low. `Slats` stands each vital as a column of thin slats. A bright cap stays at your highest value of the last two seconds and then goes down to your value. So after a hit, the gap under the cap shows what you lost. In a fight, your opponent gets a column at the end.
-- Under `Text`, `Text` writes the vitals with the codes of your prompt.
+- Under `Text`, `Text` shows your vitals the way you design them.
 - To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel. The status line draws your vitals in its own style. To change that style, use `Status line style`, which shows below `Show your vitals in`. When you pick `Classic`, `Inset`, `Ticks`, or `Dashes` in the gallery, the status line uses that style too.
 - Leave `Hide vitals while your prompt is pinned` on, and the panel removes its vitals while `Where your prompt shows` is `Pinned`. The panes then take their space. In a fight, your opponent keeps its row at the foot of the panel.
 - To keep the vitals, turn it off, or choose another place for your prompt. They then come back at once. They also come back while prompts are off in the game, because the band then has no prompt to show.
@@ -1222,10 +1222,10 @@ The vitals are at the bottom of the panel, under the panes. Health, Mana, and Mo
 - `Show each hit` works in every style with a fill, and for your opponent too. `Traces` already draws each hit in its line. The status line and `Text` don't show it. When Reduce motion is on in your system settings, the pale part goes away after it holds.
 - `Reset to default` puts every vital back on in the usual order, with your opponent as a row on top. It sets `Current and max`, `Line`, and full blocks, and turns the warning, `Show each hit`, and `Color by how full` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
 - With `Text`, your text decides all of this. So the What shows section holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
-- `Edit…` beside your text opens `Your vitals text` over the terminal, beside the panel. It works like the `Edit the prompt` card. To change a part of your text, click it in the footer. Or use `Insert value…` and `Edit as text`. Command Z takes a change back. Every change saves when you make it.
-- `Presets` holds the text of Vosh and the text you opened the card with. It also holds the text before that, and your 0.7 text if you had one.
+- `Edit…` beside your text opens the `Edit your vitals text` window. It works the same way as Edit the prompt at 4.11. Its preview is as wide as your panel, so a line ends there where it ends in the panel. Every change saves when you make it.
+- To start from a different text, click `⋯` in that window and choose `Start from a design`. The list has the text of Vosh, your earlier texts, `Bars`, `Ticks`, `Percent`, and `Start empty`. It also has your 0.7 text if you had one.
 
-To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Edit vitals…` opens the editor of your vitals text. You can open it with any style. With a style other than `Text`, the editor tells you that your text does not show, and `Show this text` changes the style to `Text`. `Vitals settings…` opens Settings at What shows.
+To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Edit vitals…` opens the editor of your vitals text. You can open it with any style. With a style other than `Text`, the editor tells you that your text does not show, and `Show this text` changes the style to `Text`. When a pinned prompt hides your vitals, the editor tells you that too. `Always show your vitals` then turns off `Hide vitals while your prompt is pinned`. `Vitals settings…` opens Settings at What shows.
 
 With `Text`, `Values` stays dim, because your text writes its own values. The keyboard can't open this menu. But each choice in it is also in Settings, under Vitals, then Style and What shows.
 
@@ -1306,7 +1306,7 @@ When Vosh reads your prompt, you choose where it shows. Open Settings, choose Pr
 - When a fight adds a row to a pinned prompt, the text above gives up its top line to make room. It gets the line back when the fight ends. So one blank line always stays between your newest line and the band, as the game leaves one before each prompt.
 - Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` under Vitals, then Where.
 
-At the foot of the `Edit the prompt` card, the button beside `Draw your prompt` names where your prompt shows now. Click it and choose another place. The card moves with your prompt.
+The `Edit the prompt` window has the same choice. Click `⋯` there and choose a place under `Show it`.
 
 In the command line, `#prompt show lifted` chooses the same place. Use `text` or `pinned` in its place to choose the others. `#prompt` alone also tells you where your prompt shows.
 
@@ -1372,6 +1372,90 @@ The History pane shows your health over the last half hour. To add the pane, use
 - Each point is the lowest health in five seconds. So a hit shows even when you heal right after it.
 - Vosh records your health from the time it starts, also while the pane is closed. After a disconnect, the line has a gap.
 - The `Traces` vitals fill the area under each line in the same way.
+
+### 4.11 Edit the prompt
+
+<!-- id: shape.edit-prompt -->
+
+You design your prompt in the `Edit the prompt` window. Your prompt shows there as blocks. A block is a value, such as your Health, or text of your own. The game stays in view, and your prompt in the game changes as you edit.
+
+- To open the window, use `Edit the prompt…` in the right click menu of the terminal or in the command palette. `Customize…` in Settings under Prompt opens it too.
+- The first time, Vosh must know how your game writes its prompt. On The Forsaken Lands, it reads the codes that the game sends. In other games, you click the line that is your prompt.
+- Then pick a design to start from. To keep your prompt as it is, click `Not now`.
+- Every change saves when you make it. To take a change back, click `Undo`. To put it back in, click `Redo`.
+- When you like your prompt, click `Done`.
+
+On The Forsaken Lands, one of the designs is `Same as the game`. It follows your prompt in the game. When you change your prompt there, Vosh changes the design too. Your first change in the window makes the design your own.
+
+#### See how your prompt looks
+
+The top of the window shows your prompt as it shows in the game. Click something in it to pick the block that shows it.
+
+- To see your prompt at a different moment, click `In a fight`, `Low health`, `Building`, or `After login`. On The Forsaken Lands, you can also click `Lament`. To go back, click `Now`.
+- When your prompt is too long for your game window, a line under it tells you by how many characters.
+
+#### Add and move blocks
+
+The list beside your blocks has every value that Vosh can show, with what it reads now.
+
+- To add a value, drag it from the list to a line. You can also click it. It then goes after the block you picked, or at the end.
+- To find a value, type a part of its name in `Find a value`. The `{` key and the `%` key take you there.
+- To add text, click a place on a line and type.
+- To move a block, drag it. The arrows beside its name also move it.
+- To add a line, press `Enter`, or use `New line` at the end of the list.
+- To put the rest of a line at the right edge, use `Right edge` at the end of the list.
+- To pick more than one block, hold `Shift` and click the last one. You can also start in an empty place and drag across the blocks.
+- To remove the blocks you picked, press `Delete`. You can also cut, copy, and paste them.
+
+#### Change a block
+
+Click a block to see its settings. `Cmd+B`, `Cmd+I`, and `Cmd+U` on macOS make it bold, italic, or underlined. On Windows and Linux, use `Ctrl` in place of `Cmd`.
+
+- `Show as` has the ways that the value can show, such as a number, a percent, or a bar. Each button shows your own value.
+- `Width` sets how many characters a bar takes. The list beside it sets the look of the bar, such as `ticks`.
+- `Maximum length` sets how many characters of a long text show.
+- `Text before and after` adds text around a value, such as brackets. That text hides when the value is empty.
+- `Color` and `Background` take a color of your theme. For a color of your own, click `Color wheel`, or type a hex color such as `#d75f5f`.
+- `By how full` changes the color as the value goes down. It shows for a value with a maximum, such as your Health. `5 steps` goes from green to red in five colors, and `10 steps` has a color for each tenth.
+- `Style` has bold, italic, underlined, and struck through text. `More` has the other styles, such as dim text and a curly underline.
+- `Use the game color` gives a value the color that the game gives it. Without it, Vosh uses only your color. The button shows for the few values that have a color in the game, such as Exits.
+
+#### Show a block only when you need it
+
+A block shows at all times until you change `Show when`.
+
+- `Has a value` shows the block only while its value is not empty.
+- `In a fight` and `Out of a fight` show the block only at that time.
+- `Your own test` compares a value. For example, show a block when `Health %` `is under` `30`.
+- To add another test, click `+ and`, `+ or`, or `+ xor`. With `and`, all of the tests must be true. With `or`, one or more must be true. With `xor`, only one must be true.
+- `If not, show` holds the text that shows while the test is not true.
+- To use one test for more than one block, pick the blocks first. They become a group. To pick the group again, click one of its blocks, and then `Select the group`.
+
+#### Save a block of your own
+
+You can keep a block and use it again.
+
+- Pick a block and click `Save this block`. When you pick more than one, the button is `Save as one block`.
+- Type a name and press `Enter`.
+- A block with one value in it shows under `Show as` for your other values too. So a bar you make for Health also works for Mana.
+- A block with no value or with more than one shows under `Your blocks` at the top of the list.
+- To change it back to separate blocks, pick it and click `Split into blocks`.
+
+#### Show a value that your game does not send
+
+A yellow dot marks a value that The Forsaken Lands does not send you now, such as your stallion. The game sends it after you put its code in your prompt there. Click the block to see the command, and click `Copy`. Then paste the command in the command line and press `Enter`.
+
+#### Use the ⋯ menu
+
+- `Draw your prompt` turns your design on or off. With it off, you see the prompt of the game. Vosh keeps your design.
+- `Show it` sets where your prompt shows, as Choose where your prompt shows at 4.7 tells.
+- `Start from a design` has the designs of Vosh, your earlier designs, and the designs of your other profiles. `Undo` brings your own design back.
+- `Change codes…` and `Point at the line instead…` tell Vosh again how to read the prompt of your game.
+- `Remove your game's prompt` makes Vosh stop. The prompt of the game then shows again, and Vosh keeps your design.
+
+#### Write your prompt as text
+
+Click `Script` to see your design as text. Prompt script at 9.3 has all of its words. The blocks and the script are the same design, so you can change between them at any time.
 
 ## Tick and target
 
@@ -1958,62 +2042,144 @@ Mouse on the terminal. Wheel up opens the scrollback split. Middle click closes 
 
 To bind your own keys as macros, go to Settings under Automation, then Macros. Canonical names look like `F1`, `Ctrl+N`, `Shift+F5`, and `Ctrl+Alt+Numpad7`. While the `Numpad movement` preset is on, `Numpad8`, `Numpad6`, `Numpad2`, and `Numpad4` walk north, east, south, and west. `Numpad9` and `Numpad3` go up and down.
 
-### 9.3 Prompt design codes
+### 9.3 Prompt script
 
 <!-- id: reference.prompt-codes -->
 
-Your own prompt is a design of text and codes. The `Edit the prompt` card writes the codes for you when you click the parts of your prompt and choose values. To read the codes or type your own, choose `Edit as text` there.
+The prompt script is your prompt as text. The `Edit the prompt` window shows it when you click `Script`. `Edit the prompt as text…` in the command palette opens it too. Your vitals text uses the same script.
 
-Until you change it, your design follows the game. Vosh writes it from your PROMPT and fight prompt, so it draws as the game does. It writes it again each time you change them in the game. Your first change makes the design yours. `Same as the game` among the starts follows the game again.
+```text
+<{hp of-max by-fullness}hp {mana of-max}m {move of-max}v> {exits}
+{if fight}
+  {opponent red} {opponent_hp bar 10 ticks red}
+{end}
+```
 
-In the card, the editor shows your design as text. Each value shows as a box with its name, for example `Health %` or `Health bar`. A space shows as a dot. Type to add text at the cursor. Type `%` to add a value. A list of values opens. Type more of the name, then press Return. `Add value` opens the same list.
+- Text shows as you type it.
+- A value goes in braces. `{hp}` shows your Health.
+- The words after a value change how it shows. `{hp bar 10 ticks red}` shows your Health as a red bar of ticks, 10 characters wide.
+- A new line in the script starts a new line in your prompt. A line that has only `if`, `else`, `end`, or a note does not show.
+- To color text, put it in quotes in braces, as in `{"hp" gray}`.
+- To show a brace, type it two times, as `{{` or `}}`.
 
-To select, drag across the editor or Shift click. Double click selects a word, and triple click selects a line. A click on your prompt or on the `Preview` line selects that part too. The settings for what you selected show under the editor. The color button and `B`, `I` and `U` change all the text and values that you selected. `New line` starts a new line. `Right edge` pushes the rest of the line to the right edge of the terminal. To move a part, cut it, then paste it in the new place. Command Z undoes a change.
+When you type `{`, a list of values opens. Type more of the name, and then press `Enter` or `Tab`. After a value, the list shows the words that you can use with it. The line under the script tells you what the word at the cursor does.
 
-A group is a set of parts that show only when a condition is true. The editor shows a tag before the group, for example `Only with Tank`, and `End` after it. Point at a tag to read the full condition. To make a group, select the parts, for example two brackets and the value in them. Then click `Show only…` and choose the value. The group shows only while the value has something to show, so the brackets go away with the value. To select a group, click its tag. The `Color` of a group replaces the colors of all its parts. This includes the gray that the game gives `(Wizi 60)` and `(Incog 60)`. To remove a group and keep its parts, set its `When` to `Always`.
+When Vosh can't read the script, the line under it tells you where the problem is and what to write. Your prompt in the game doesn't change until you correct it.
 
-| Code                                           | What it does                                                                                                                                                                                                                                                                                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `%hp` `%mana` `%move`                          | Your current Health, Mana or Moves.                                                                                                                                                                                                                                                                                                         |
-| `%maxhp` `%maxmana` `%maxmove`                 | The most you can have.                                                                                                                                                                                                                                                                                                                      |
-| `%pct_hp`                                      | Health as a percent with no sign. Add %% for the sign.                                                                                                                                                                                                                                                                                      |
-| `%{hp:pct:game}`                               | Health as a percent with no sign, rounded down as the game does, so 37.5 reads 37.                                                                                                                                                                                                                                                          |
-| `%hp_bar:10:auto`                              | A bar ten cells wide, colored by how full it is.                                                                                                                                                                                                                                                                                            |
-| `%{hp:bar:10:shade}`                           | A bar drawn in shade. You can also use `smooth`, `medium`, `braille`, `braille_thin`, `line`, `ticks` or `dashes`.                                                                                                                                                                                                                          |
-| `%{hp:inset:12}`                               | Health and its max written in a bar twelve cells wide. The bar grows to fit the numbers.                                                                                                                                                                                                                                                    |
-| `%{hp:classic:10}`                             | The percent, a thin bar ten cells wide, then Health and its max, as the first status line of Vosh drew them.                                                                                                                                                                                                                                |
-| `%{hp:bar:24:ticks}`                           | A bar of thin ticks, two in each cell, as the `Ticks` vitals in the panel. The ticks get brighter toward your value, and the tallest tick shows your value. `%{mana:bar:12:dashes}` shows one short dash in each cell, as the `Dashes` vitals. When you copy text, ticks and dashes become plain lines.                                     |
-| `%{hp:spark:14}`                               | The last minute of your health, one cell for each 4 seconds, from ▁ to █. Each cell takes the color for how full it is. You can use `hp`, `mana` and `move`.                                                                                                                                                                                |
-| `%{moon1:glyph}`                               | A moon as the icon of its phase. Nothing shows while the moon is not in the sky.                                                                                                                                                                                                                                                            |
-| `%{tnl:bar:20}`                                | The experience to your next level as a bar. The bar is full when a level starts and empty when you get to the next level. After you lose experience, the bar stays full. At level 50, no bar shows. `%{tnl:pct}` shows the percent that is left, and `%{tnl:max}` shows the experience that the full level takes.                           |
-| `%{gold:grouped}`                              | Any value from the picker, in any of its forms.                                                                                                                                                                                                                                                                                             |
-| `%{gold:thousands}`                            | Gold in thousands with one decimal, as 12.3K.                                                                                                                                                                                                                                                                                               |
-| `%{hour:ampm}`                                 | The game hour as 3PM, with 12AM for midnight and 12PM for noon.                                                                                                                                                                                                                                                                             |
-| `%{tick:since}`                                | The seconds since the last tick, as 16s.                                                                                                                                                                                                                                                                                                    |
-| `%hp_change` `%mana_change` `%move_change`     | How much Health, Mana or Moves changed since your last prompt, as +34 or -12.                                                                                                                                                                                                                                                               |
-| `%hp_tick` `%mana_tick` `%move_tick`           | How much it changed over the last tick. It stays until the next tick.                                                                                                                                                                                                                                                                       |
-| `%{hp_change:zero}` `%{hp_tick:plusminus}`     | Shows 0 or ±0 when nothing changed. Without them, no change shows nothing.                                                                                                                                                                                                                                                                  |
-| `%c_green` `%c_hp`                             | A theme color, or Health's color by how full it is. Health is green from 80%, yellow from 60%, orange from 40%, red from 20%, and bright red under 20%.                                                                                                                                                                                     |
-| `%{c:hp:steps}`                                | Colors by how full Health is in eleven steps from red to green, one for each tenth.                                                                                                                                                                                                                                                         |
-| `%{c:#80c8ff}` `%{c:128,200,255}`              | Any color you choose, as hex or as red, green and blue.                                                                                                                                                                                                                                                                                     |
-| `%bg_blue` `%{bg:#3b4252}`                     | The ground behind the text, in any form a text color takes.                                                                                                                                                                                                                                                                                 |
-| `%c_default`                                   | Back to the terminal text color. Bold and italic stay on.                                                                                                                                                                                                                                                                                   |
-| `%c_reset`                                     | Back to plain text with every color and style off.                                                                                                                                                                                                                                                                                          |
-| `%s_italic` `%s_bold` `%s_underline` `%s_off`  | Turns a style on, or every style off.                                                                                                                                                                                                                                                                                                       |
-| `%s_strike` `%s_dim` `%s_inverse`              | Strikes the text through, dims it, or swaps its color and ground.                                                                                                                                                                                                                                                                           |
-| `%s_blink`                                     | Makes the text blink.                                                                                                                                                                                                                                                                                                                       |
-| `%s_double` `%s_curly` `%s_dotted` `%s_dashed` | Underlines with two lines, a wave, dots or dashes.                                                                                                                                                                                                                                                                                          |
-| `%{ul:#bf616a}` `%{ul:default}`                | Colors the underline, or gives it the text color again.                                                                                                                                                                                                                                                                                     |
-| `%nl`                                          | Starts a new line.                                                                                                                                                                                                                                                                                                                          |
-| `%{right}`                                     | Pushes the rest of its line to the right edge of the terminal.                                                                                                                                                                                                                                                                              |
-| `%{if:fight}` `%{ifnot:fight}` `%{end}`        | Shows what sits between them only in a fight, or only out of one.                                                                                                                                                                                                                                                                           |
-| `%{if:wizi}` `%{ifnot:wizi}`                   | Shows what sits before `%{end}` only while Wizi has a value, or only while it has none. Use the name of any value in place of wizi.                                                                                                                                                                                                         |
-| `%{queue:bugs}` `%{queue:applications}`        | The count of a staff queue. The names are `bugs`, `notes`, `ideas`, `typos`, `penalties`, `votes`, `dcheck`, `journals` and `applications`, or `apps`. Applications reads the open ones and journals the unread ones, as the Staff queues pane does. `%{queue:applications.unread}` and `%{queue:journals.unawarded}` read the other count. |
-| `%{raw}`                                       | Your prompt exactly as the game sent it.                                                                                                                                                                                                                                                                                                    |
-| `%%`                                           | A percent sign.                                                                                                                                                                                                                                                                                                                             |
+Older versions of Vosh used codes such as `%hp` and `%{if:fight}`. Paste a design with those codes, and Vosh changes it to script.
 
-A gain shows in the green of your theme and a loss in its red, at full brightness. A color that you give the value itself replaces the green or red, and a dim that you give it replaces the full brightness. A color or dim from the parts before the value doesn't change it, and the parts after it keep their look. A change shows nothing until Vosh has two prompts to compare, or two ticks. It starts again when you connect or switch profiles. `%{if:hp_change}` shows what sits before `%{end}` only when Health changed.
+#### Values
 
-Every value in `Insert value…` has codes of its own. The picker shows them beside each form. Your tick, the time, and the date keep counting while your prompt is idle. Vosh draws the prompt again each second they change. It waits while you select text or read back.
+A percent sign after a name gives the percent, as in `{hp%}`. You can use it with each value that has a maximum.
 
-When the prompt is pinned, the band keeps counting through both. A line with `%{right}` ends on the last column of your terminal. Vosh draws it again when the width of the window changes.
+| Value                                            | What it shows                                                                                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `hp` `mana` `move`                               | Your Health, Mana, and Moves.                                                                                                        |
+| `maxhp` `maxmana` `maxmove`                      | The maximum of each one.                                                                                                             |
+| `hp_change` `mana_change` `move_change`          | The change since your last prompt, such as +34 or -12.                                                                               |
+| `hp_tick` `mana_tick` `move_tick`                | The change over the last tick.                                                                                                       |
+| `fight`                                          | True in a fight. Use it in a test.                                                                                                   |
+| `opponent` `opponent_hp` `opponent_cond`         | The name, the health, and the condition of your opponent.                                                                            |
+| `tank` `tank_hp`                                 | The name and the health of the character that your opponent fights.                                                                  |
+| `pos`                                            | Your position, such as standing.                                                                                                     |
+| `name` `race` `class` `level`                    | Your name, race, class, and level.                                                                                                   |
+| `target`                                         | The target that you set.                                                                                                             |
+| `lang` `stallion` `afk`                          | The language you speak, your stallion, and whether you are away.                                                                     |
+| `aff:armor`                                      | The ticks that an affect has left. Put the name of the affect after the colon, with `_` for a space.                                 |
+| `missing`                                        | How many of your tracked affects you don't have.                                                                                     |
+| `slot1` to `slot10`                              | The affect slots of your prompt in the game.                                                                                         |
+| `leader` `group_size` `group_low`                | The leader of your group, its size, and the member with the lowest health.                                                           |
+| `member_hp:1` `member_mana:1` `member_move:1`    | The vitals of one member. Use the number of the member in the group, or the name.                                                    |
+| `member_level:1` `member_class:1` `member_tnl:1` | The level and the class of one member, and the experience to the next level.                                                         |
+| `gold` `bank` `exp` `tnl`                        | Your gold, your gold in the bank, your experience, and the experience to your next level.                                            |
+| `trains` `pracs` `rp` `cabal` `cp`               | Your trains, practices, RP points, cabal, and cabal points.                                                                          |
+| `room` `room_num` `area` `area_num`              | The name and the number of the room and of the area.                                                                                 |
+| `exits` `terrain` `sector` `region` `region_num` | The exits, the terrain, and the region of the room, with their numbers.                                                              |
+| `weather` `temp` `people` `things`               | The weather, the temperature, and how many people and things are in the room.                                                        |
+| `hour` `day` `month` `year`                      | The hour and the date in the game.                                                                                                   |
+| `sky` `sun` `moon1` `moon2` `moon3`              | The sky, the sunlight, and the phases of Lysenties, Nercuros, and Dyphrities.                                                        |
+| `eclipse` `triad` `near`                         | True in an eclipse, in a triad, or when the moons are near alignment.                                                                |
+| `tick` `time` `date`                             | The seconds to the next tick, and the time and the date on your computer.                                                            |
+| `profile` `raw`                                  | The name of your profile, and the full prompt of the game.                                                                           |
+| `wizi` `incog` `pacify` `olc` `olc_vnum`         | Values for the staff of the game.                                                                                                    |
+| `queue:bugs`                                     | The count of a staff queue. The names are `bugs`, `notes`, `ideas`, `typos`, `penalties`, `votes`, `dcheck`, `journals`, and `apps`. |
+| `gmcp:Char.Vitals.hp`                            | A field from the data that the game sends.                                                                                           |
+
+A plugin can add values of its own. They show at the end of the list.
+
+#### Words that change a value
+
+| Script                                             | What it does                                                                                                                                                |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{hp bar 10}`                                      | Shows a bar 10 characters wide.                                                                                                                             |
+| `{hp bar 10 ticks}`                                | Shows the bar in a different look. The looks are `blocks`, `smooth`, `ticks`, `dashes`, `slats`, `line`, `shade`, `medium`, `braille`, and `braille-thick`. |
+| `{hp inset 12}` `{hp classic 10}`                  | Shows the numbers in the bar, or the percent, a thin line, and the numbers.                                                                                 |
+| `{hp inset 12 numbers gold}`                       | Sets the color of the numbers in an inset bar.                                                                                                              |
+| `{hp spark 14}`                                    | Shows the last minute as a small chart. It works with `hp`, `mana`, and `move`.                                                                             |
+| `{hp of-max}` `{hp max}`                           | Shows 850/900, or only the 900.                                                                                                                             |
+| `{hp% rounded}` `{hp% no-sign}`                    | Rounds the percent to the nearest number, or removes the % sign.                                                                                            |
+| `{gold short}` `{gold thousands}` `{gold grouped}` | Shows 75k, 75.2K, or 75,210.                                                                                                                                |
+| `{room trunc 20}` `{hp pad 5}`                     | Sets the maximum length, or gives the value a fixed width.                                                                                                  |
+| `{pos upper}` `{pos cap}`                          | Shows all capital letters, or only the first one.                                                                                                           |
+| `{target or "nobody"}`                             | Shows your text when the value is empty.                                                                                                                    |
+| `{hp_change zero}` `{hp_change plus-minus}`        | Shows 0 or ±0 when nothing changed.                                                                                                                         |
+| `{people names}`                                   | Shows the names and not the count.                                                                                                                          |
+| `{aff:haste label}` `{aff:haste off}`              | Shows the name while you have the affect, or while you don't have it.                                                                                       |
+| `{tick unit}` `{temp unit}`                        | Adds the unit, as in 14s or 61°F.                                                                                                                           |
+| `{tick since}`                                     | Shows the seconds since the last tick.                                                                                                                      |
+| `{time seconds}` `{date full}`                     | Adds the seconds, or shows the full date.                                                                                                                   |
+| `{hour word}` `{hour ampm}`                        | Shows the hour as 3 pm, or as 3PM.                                                                                                                          |
+| `{moon1 icon}` `{moon1 word}` `{moon1 name}`       | Shows the phase as a picture, in short words, or in the words of the game.                                                                                  |
+| `{group_low name}`                                 | Shows only the name.                                                                                                                                        |
+| `{exits game}`                                     | Uses the words of the game. Add `game-color` to use its color too.                                                                                          |
+
+#### Colors and styles
+
+| Script                                      | What it does                                                                                                                                       |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{hp red}`                                  | Uses a color of your theme. The colors are `red`, `orange`, `gold`, `green`, `cyan`, `blue`, `purple`, `gray`, `light-gray`, `white`, and `black`. |
+| `{hp bright-red}`                           | Uses the bright color. It works with red, gold, green, cyan, blue, and purple.                                                                     |
+| `{hp plain}`                                | Uses the text color of your terminal.                                                                                                              |
+| `{hp #d75f5f}`                              | Uses a hex color.                                                                                                                                  |
+| `{hp on blue}`                              | Sets the background.                                                                                                                               |
+| `{hp by-fullness}` `{hp by-tenths}`         | Changes the color as the value goes down, in five steps or in ten.                                                                                 |
+| `{"hp" by-fullness hp}`                     | Gives text the color of a value.                                                                                                                   |
+| `{hp by-game}`                              | Changes the color where the game changes it.                                                                                                       |
+| `{hp bold}` `{hp italic}` `{hp strike}`     | Makes the value bold or italic, or puts a line through it.                                                                                         |
+| `{hp dim}` `{hp blink}` `{hp reverse}`      | Makes the value dim, makes it blink, or changes its color and background with each other.                                                          |
+| `{hp underline}` `{hp underline curly red}` | Puts a line under the value. The line can be `double`, `curly`, `dotted`, or `dashed`, with a color of its own.                                    |
+
+A color applies only to its own value or text. A gain or a loss is green or red until you give it a color.
+
+#### Tests
+
+| Script                                                  | What it does                                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `{if tank}Tank {tank}{end}`                             | Shows what is between `if` and `end` only while the value is not empty.                          |
+| `{if hp% < 30}low{else if hp% < 60}hurt{else}fine{end}` | Shows the first one that is true.                                                                |
+| `{if fight and hp% < 30}run{end}`                       | Both tests must be true. With `or`, one or more must be true. With `xor`, only one must be true. |
+| `{if not fight}rest{end}`                               | Is true when the test is not true.                                                               |
+| `{if pos is "resting"}zz{end}`                          | Compares two values. You can also use `is not`, `<`, `>`, `<=`, and `>=`.                        |
+| `{if room has "Bank"}bank{end}`                         | Finds words in a value.                                                                          |
+
+#### Blocks, rules, math, and notes
+
+Put your own blocks and rules on lines at the top of the script. A block or a rule can use only the ones above it.
+
+```text
+block meter(x) = {x bar 10 by-fullness} {x%}
+rule hurt = hp% < 30 or mana% < 20
+{hp meter} {mana meter}{if hurt} {"REST" red bold}{end}
+```
+
+- `block` gives a name to a part of a prompt. The value before the name fills the first input. More inputs come after the name, as in `{hp tag "H"}`.
+- `rule` gives a name to a test.
+- Math works with `+`, `-`, `*`, and `/`. Put a space on each side of the sign, as in `{maxhp - hp}`.
+- `{right}` moves the rest of the line to the right edge.
+- `{new-line}` starts a new line in a block, because a block is only one line of the script.
+- `{# a note}` is a note for you. It does not show in your prompt.
+- To write one line of your prompt on two lines of the script, end the first one with `\`.
+
+#### Values that count
+
+Your tick, the time, and the date continue to count while your prompt waits. Vosh waits to draw them while you select text or scroll back. A pinned prompt counts at all times.

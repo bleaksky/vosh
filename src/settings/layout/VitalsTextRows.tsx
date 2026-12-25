@@ -102,7 +102,7 @@ export function VitalsTextRows({ config }: { config: UiConfig }) {
     <>
       <Row
         label="Your vitals text"
-        description="Write your vitals with the codes your prompt uses. Your text decides which vitals show, their order, their colors, and how values read."
+        description="Design your vitals as you design your prompt. Your text sets which vitals show, their order, their colors, and how values show."
         anchor="vitals-text"
       >
         <Button onClick={openVitalsTextWindow}>Edit…</Button>

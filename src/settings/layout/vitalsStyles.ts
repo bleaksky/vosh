@@ -112,7 +112,7 @@ const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
   candles: 'Candles. Each vital burns down like a candle, and the flame dims when you run low.',
   slats:
     'Slats. Each vital stands as a column of thin slats. A cap stays at your highest value of the last two seconds, then sinks, so after a hit the gap shows what you lost.',
-  text: 'Text. You write your vitals with the codes your prompt uses, in a card like the Edit the prompt card.',
+  text: 'Text. You design your vitals as you design your prompt.',
 };
 
 /** The caption under the tiles: what `style` does, then the width the

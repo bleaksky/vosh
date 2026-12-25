@@ -28,8 +28,11 @@ describe('the help search', () => {
         countMatches(rest[i], 'prompt'),
       );
     }
-    expect(ranked[0].id).toBe('shape.prompt-show');
-    expect(ranked[1].id).toBe('reference.prompt-codes');
+    expect(ranked.slice(0, 3).map((t) => t.id)).toEqual([
+      'shape.prompt-show',
+      'shape.edit-prompt',
+      'reference.prompt-codes',
+    ]);
   });
 
   it('finds what the catalog search finds, and nothing for no words', () => {

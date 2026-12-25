@@ -241,6 +241,19 @@ fn math_takes_both_sides_or_shows_nothing() {
 }
 
 #[test]
+fn a_name_keeps_what_follows_its_colon() {
+    let v = calm()
+        .has("member_hp:1", Value::Pct(78))
+        .has("member_hp:Iskra", Value::Pct(45))
+        .has("aff:giant_strength", Value::Ticks(12));
+    let source = "{member_hp:1} {member_hp:Iskra bar 10} {aff:giant_strength}";
+    assert_eq!(plain(source, &v), "78% █████░░░░░ 12");
+    round_trip(source);
+    let p = problem("{member_hp}");
+    assert!(p.msg.contains("such as member_hp:1"), "{p:?}");
+}
+
+#[test]
 fn a_block_of_yours_draws_with_what_you_give_it() {
     let source = "block tag(x, word) = {if x}[{x} {word}] {end}\n\
                   block vital(v) = {v} {v bar 5}\n\
@@ -614,4 +627,85 @@ fn the_words_the_editor_knows_are_the_words_of_the_language() {
         "put this in fixtures/prompt/words.json\n{}",
         serde_json::to_string_pretty(&now).expect("json")
     );
+}
+
+/// The Prompt script topic of HELP.md.
+fn help_topic() -> String {
+    let help = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../HELP.md"))
+        .expect("HELP.md at the repo root");
+    let at = help
+        .find("### 9.3 Prompt script\n")
+        .expect("the prompt script topic");
+    help[at..].to_string()
+}
+
+/// What sits between backticks in `text`.
+fn in_backticks(text: &str) -> Vec<&str> {
+    text.split('`').skip(1).step_by(2).collect()
+}
+
+#[test]
+fn every_script_the_help_shows_reads() {
+    let topic = help_topic();
+    let mut samples: Vec<&str> = topic
+        .split("```")
+        .skip(1)
+        .step_by(2)
+        .map(|block| block.strip_prefix("text\n").expect("a text block"))
+        .collect();
+    assert_eq!(samples.len(), 2);
+    let rows = topic.lines().filter(|line| line.starts_with("| `{"));
+    for row in rows {
+        samples.extend(in_backticks(row.split('|').nth(1).expect("a script cell")));
+    }
+    let values: Vec<String> = topic
+        .lines()
+        .filter(|line| line.starts_with("| `") && !line.starts_with("| `{"))
+        .flat_map(|row| in_backticks(row.split('|').nth(1).expect("a value cell")))
+        .map(|name| format!("{{{name}}}"))
+        .collect();
+    samples.extend(values.iter().map(String::as_str));
+    assert!(samples.len() > 120, "{samples:?}");
+    for source in samples {
+        let script = known(source).unwrap_or_else(|p| panic!("{source}: {p:?}"));
+        assert!(!script.units.is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn the_help_names_every_value_and_every_word() {
+    let topic = help_topic();
+    let prose: String = topic.split("```").step_by(2).collect();
+    let spans = in_backticks(&prose);
+    let mut words: Vec<&str> = spans
+        .iter()
+        .flat_map(|span| span.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-')))
+        .collect();
+    words.sort_unstable();
+    let named = |word: &str| words.binary_search(&word).is_ok();
+
+    // `slot1` to `slot10` stand for the ones between them.
+    let missing: Vec<&str> = values::CATALOG
+        .iter()
+        .map(|entry| entry.name)
+        .filter(|name| !name.starts_with("slot") && !named(name))
+        .collect();
+    assert!(missing.is_empty(), "no word on the values {missing:?}");
+
+    // The other names of a color need no row of their own.
+    let same = ["yellow", "magenta", "grey"];
+    let functions = words::WITH
+        .into_iter()
+        .chain(words::PLAIN.iter().map(|(word, _)| *word));
+    let missing: Vec<&str> = words::KEYWORDS
+        .into_iter()
+        .chain(functions)
+        .chain(words::COLORS.iter().map(|(word, _)| *word))
+        .chain(words::LOOKS.iter().map(|(word, _)| *word))
+        .chain(words::STYLES)
+        .chain(words::KINDS.iter().map(|(word, _)| *word))
+        .chain(["by-fullness", "by-tenths", "by-game"])
+        .filter(|word| !same.contains(word) && !word.starts_with("bright-") && !named(word))
+        .collect();
+    assert!(missing.is_empty(), "no word on {missing:?}");
 }
