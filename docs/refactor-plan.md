@@ -2920,19 +2920,29 @@ PE1, the script, built that day on feat/prompt-editor.
 - The script takes words the mockup does not show, so every old design converts exactly. Among them are `by-game`, `by-fullness hp`, `numbers` for the text on an Inset bar, `rounded` and `no-sign`.
 - `[prompt] script` in the profile holds the script beside `template`, which older builds draw. The engine compiles the design once for each table, so a draw of your own design takes 13 microseconds in place of 17. Nothing writes the key yet. PE2 turns the conversion on, and keeps the script that `#prompt default` puts down among the earlier designs.
 
-You liked the additions and asked for PE2 that day. PE2, the Blocks editor, built that day on feat/prompt-editor, and your check of it waits.
+You liked the additions and asked for PE2 that day. PE2, the Blocks editor, built that day on feat/prompt-editor, passed your look at its page that day.
 
 - `src/prompt/blocks/` holds the editor. The page keeps the script as a tree and changes it, and Rust alone reads, writes and draws it, through `prompt_script_read` and `prompt_blocks`. `BlocksEditor.tsx` draws the values, the blocks, the settings of the block you pick, and your prompt on its band. `src/styles/promptBlocks.css` holds its look.
 - A script compared every size, space and color of the editor with the mockup in Foxberry Night, Foxberry and Phosphor, and the names, forms and settings of each value in three designs. They agree but for the rows below.
-- `⋯` and `Script` show and do nothing until PE4 and PE3.
 - Your prompt under the card draws on its real band. The empty part of an Inset bar is a thin line there, as before, where the mockup drew it gray.
 - A block with nothing to show at the moment you pick draws an example, dimmed. Low health draws in a fight, as in the mockup.
 - People here, Things here and Group size count names, so each offers a number or the names, where the mockup had them as text.
 - A card under 820 px stacks its columns, and the row with Done stays at the top.
-- In the mockup the fields of a test alone touch when they wrap. The editor does the same until you choose the gap shown on the check page.
+- The fields of a test alone have the gap of the ones in a list, where the mockup let them touch. You chose the gap that day.
 - Every change saves as script. `template` stays as it was for older builds, and a change in the older card drops the script, which Undo brings back. The older card stays for the first steps, the codes of the game, your design as text and your vitals text, and hands over once it rests on your prompt.
 - 55,000 random edits each saved and read back the same. They found two faults in how a script is written, spaces alone and a new line under the names, both fixed. Your nine saved designs open, and a key press takes 4 to 5 ms to show.
 - `fixtures/prompt/values.json` holds the values both sides know, and a test on each side compares its own list with it.
+
+You asked for the script and the menu that day, with a check of the whole once both are in. PE3, the Script view, and the menu of PE4 were built that day on feat/prompt-editor, and your check of them waits.
+
+- `Script` shows your prompt as text in the colors of the mockup, with the words that finish what you type. `ScriptView.tsx` draws it, `scriptText.ts` colors the text and finds the words, and `scriptWords.ts` holds what each word says. `fixtures/prompt/words.json` holds the words of the language, and a test on each side compares its own list with it.
+- Your text stays laid out as you type it. While it does not read, the line under it says why and your prompt stays as it was. Text you leave unfinished comes back when you open the editor again, while Vosh runs.
+- The list offers a function only where it changes something, so `spark` shows after a value with a most and not after a name. The mockup offered some that did nothing.
+- `Edit the prompt as text…` opens the Script view, and the preview in Settings draws the script.
+- The `⋯` menu is the one of the second mockup. Start from a design has two rows more, `Yours` and `Your design before that`, which the older card has today. On a game that is not The Forsaken Lands, `Change codes…` reads `Use Forsaken Lands prompt codes…`, as today.
+- The steps for the codes of the game stay in the older card, and it hands over to the editor when it is done.
+- A page that loads again while you play asks the backend for the codes the game sent. It had forgotten them, and the step that shows them was empty.
+- Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 
 ## Part 5. Decisions for you
 
