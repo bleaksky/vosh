@@ -2933,7 +2933,7 @@ You liked the additions and asked for PE2 that day. PE2, the Blocks editor, buil
 - 55,000 random edits each saved and read back the same. They found two faults in how a script is written, spaces alone and a new line under the names, both fixed. Your nine saved designs open, and a key press takes 4 to 5 ms to show.
 - `fixtures/prompt/values.json` holds the values both sides know, and a test on each side compares its own list with it.
 
-You asked for the script and the menu that day, with a check of the whole once both are in. PE3, the Script view, and the menu of PE4 were built that day on feat/prompt-editor, and your check of them waits.
+You asked for the script and the menu that day, with a check of the whole once both are in. PE3, the Script view, and the menu of PE4 were built that day on feat/prompt-editor, and passed your look in the dev window with one fix.
 
 - `Script` shows your prompt as text in the colors of the mockup, with the words that finish what you type. `ScriptView.tsx` draws it, `scriptText.ts` colors the text and finds the words, and `scriptWords.ts` holds what each word says. `fixtures/prompt/words.json` holds the words of the language, and a test on each side compares its own list with it.
 - Your text stays laid out as you type it. While it does not read, the line under it says why and your prompt stays as it was. Text you leave unfinished comes back when you open the editor again, while Vosh runs.
@@ -2942,6 +2942,7 @@ You asked for the script and the menu that day, with a check of the whole once b
 - The `⋯` menu is the one of the second mockup. Start from a design has two rows more, `Yours` and `Your design before that`, which the older card has today. On a game that is not The Forsaken Lands, `Change codes…` reads `Use Forsaken Lands prompt codes…`, as today.
 - The steps for the codes of the game stay in the older card, and it hands over to the editor when it is done.
 - A page that loads again while you play asks the backend for the codes the game sent. It had forgotten them, and the step that shows them was empty.
+- The card, its menus and the words it offers stay solid while Glass shows your desktop through the terminal. Glass had thinned them with the rest of the terminal column.
 - Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 
 ## Part 5. Decisions for you
