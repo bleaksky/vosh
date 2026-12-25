@@ -381,7 +381,7 @@ export function SettingsWindow() {
   });
 
   // The editor saves your text in a window of its own. The config
-  // copy takes it, so Edit vitals previews it, and keeps yours
+  // copy takes it, so What shows previews it, and keeps yours
   // while this window's own save holds it.
   useTauriEvent(subscribeVitalsTextChanged, (change) => {
     if (settingsSaveHolds(VITALS_TEXT_FIELDS)) return;

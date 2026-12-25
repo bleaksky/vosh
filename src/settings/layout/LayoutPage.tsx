@@ -62,7 +62,7 @@ import {
 // Panes page (PanesPage below) holds how the Affects and Stats panes
 // show. Each profile keeps its own, but they say how a pane shows, not
 // what a character tracks. Vitals has a page of its own, which draws
-// VitalsSection and Edit vitals.
+// VitalsSection and What shows.
 
 // The keycaps read the shortcut table the menu bar and the palette
 // read, so every place shows the same keys.

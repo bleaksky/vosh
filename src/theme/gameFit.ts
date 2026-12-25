@@ -234,7 +234,7 @@ export const GAME_FIXED_COLORS = [
 // ── The targets ────────────────────────────────────────────────────
 
 /** How far apart in OKLab dE times 100 two game colors stand at least
- *  for the fit to call them two colors. Edit vitals marks a color
+ *  for the fit to call them two colors. Settings marks a color
  *  this near the low or warn tone. */
 export const PAIR_DE = 10;
 

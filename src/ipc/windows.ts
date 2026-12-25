@@ -79,7 +79,7 @@ export function openPromptEditorWindow(): void {
 }
 
 /** Open Edit your vitals text in its own window, or bring it forward,
- *  from Edit… in Settings or Edit your text… on the vitals menu. */
+ *  from Edit… in Settings or Edit vitals… on the vitals menu. */
 export function openVitalsTextWindow(): void {
   invoke('open_vitals_text_window').catch((e: unknown) => {
     console.error('[vitals text] open_vitals_text_window failed', e);

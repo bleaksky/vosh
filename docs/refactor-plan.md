@@ -2973,7 +2973,7 @@ You asked that day what a part is, since the label did not say. A block you save
 
 You approved a mockup of the editor for your vitals text that day, and asked for a label that is right for several blocks. Both were built that day on feat/prompt-window.
 
-- `Edit…` in Settings and `Edit your text…` on the vitals menu open `Edit your vitals text`, in a window of its own. It has the blocks, the script and the color wheel of the prompt editor. Both windows can be open at once, and a block you copy in one pastes in the other.
+- `Edit…` in Settings and `Edit vitals…` on the vitals menu open `Edit your vitals text`, in a window of its own. The menu has the item with every style, as you asked on December 25, and the item that opens Settings is `Vitals settings…`, there and in the `⋯` menu of both editors. It has the blocks, the script and the color wheel of the prompt editor. Both windows can be open at once, and a block you copy in one pastes in the other.
 - The preview is as wide as your panel, so a line ends there where it ends in the panel. It follows the panel as you change its width. With the panel off it shows the one row of the status line.
 - Your vitals in the game change as you edit. While they show in another style, the editor says so, and `Show this text` brings the text back.
 - While a pinned prompt hides your vitals in the panel, the editor says that too. `Always show your vitals` turns off `Hide vitals while your prompt is pinned`. You approved the words that day.

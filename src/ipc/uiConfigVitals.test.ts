@@ -226,7 +226,7 @@ describe('vitals options', () => {
     });
   });
 
-  it('resets Edit vitals to every vital on in todays order, and nothing above it', () => {
+  it('resets What shows to every vital on in todays order, and nothing above it', () => {
     const picked = normalizeUiConfig(
       raw({
         vitals_style: 'gauges',

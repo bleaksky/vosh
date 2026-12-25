@@ -130,7 +130,7 @@ export function MoreMenu({
                 role="menuitem"
                 onClick={leave(openVitalsSettings)}
               >
-                Edit vitals…
+                Vitals settings…
               </button>
             </>
           ) : (
@@ -176,7 +176,7 @@ export function MoreMenu({
                 ? item(CHANGE_CODES.label, () => onSteps('codes'))
                 : item(USE_CODES.label, () => onSteps('use-codes'))}
               {item(forsaken ? POINT.label : 'Point at your prompt again…', () => onSteps('point'))}
-              {item('Edit vitals…', leave(openVitalsSettings))}
+              {item('Vitals settings…', leave(openVitalsSettings))}
               {item(FORGET.label, leave(onRemove), true)}
             </>
           )}

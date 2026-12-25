@@ -84,35 +84,42 @@ const styleRows = (options: VitalsOptions, done = () => {}) =>
   );
 
 describe('vitals menu', () => {
-  it('offers Style, Values, Opponent and Edit vitals', () => {
+  it('offers Style, Values, Opponent, Edit vitals and the settings', () => {
     expect(labels(menuRows(DEFAULT_VITALS_OPTIONS))).toEqual([
       'Style',
       'Values',
       'Opponent',
       'Edit vitals…',
+      'Vitals settings…',
     ]);
   });
 
-  it('opens Edit vitals in Settings', () => {
+  it('opens Vitals settings in Settings', () => {
     menuRows(DEFAULT_VITALS_OPTIONS)
-      .find((row) => row.children === 'Edit vitals…')
+      .find((row) => row.children === 'Vitals settings…')
       ?.onSelect?.();
     expect(openSettingsTab).toHaveBeenCalledWith('vitals:customize-vitals');
   });
 
-  it('adds Edit your text under Text, and Values goes quiet', () => {
+  it('opens the editor of your text with any style', () => {
+    for (const style of ['ticks', 'gauges', 'text'] as const) {
+      vi.mocked(invoke).mockClear();
+      const rows = menuRows({ ...DEFAULT_VITALS_OPTIONS, style });
+      rows.find((row) => row.children === 'Edit vitals…')?.onSelect?.();
+      expect(invoke).toHaveBeenCalledWith('open_vitals_text_window');
+    }
+    expect(openSettingsTab).not.toHaveBeenCalled();
+  });
+
+  it('makes Values go quiet under Text', () => {
     const rows = menuRows({ ...DEFAULT_VITALS_OPTIONS, style: 'text' });
     expect(labels(rows)).toEqual([
       'Style',
       'Values (off)',
       'Opponent (off)',
-      'Edit your text…',
       'Edit vitals…',
+      'Vitals settings…',
     ]);
-    rows.find((row) => row.children === 'Edit your text…')?.onSelect?.();
-    // It opens the window of your text, not Settings.
-    expect(invoke).toHaveBeenCalledWith('open_vitals_text_window');
-    expect(openSettingsTab).not.toHaveBeenCalled();
   });
 
   it('sets the styles apart by family, in the gallery order', () => {

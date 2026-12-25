@@ -105,7 +105,7 @@ import { restBody } from './promptRest';
 // preview while drawing is on (DesignFoot).
 //
 // Bound to your vitals text (VITALS_TEXT_BINDING) it is titled Your
-// vitals text, apart from Edit vitals…. It reads no prompt, so it
+// vitals text, apart from Vitals settings…. It reads no prompt, so it
 // has no capture steps and rests at once, and it keeps the parts,
 // Insert value…, Edit as text, Command Z, the Preview menu and Done.
 // Its Presets are Vosh's text, Yours, Your text before that and Your

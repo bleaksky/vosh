@@ -91,8 +91,8 @@ describe('the vitals text card', () => {
     expect(html).not.toContain('prompts off');
   });
 
-  it('offers Edit vitals in More, and nothing about a game prompt', () => {
-    expect(VITALS_MORE).toEqual([{ id: 'customize-vitals', label: 'Edit vitals…' }]);
+  it('offers the vitals settings in More, and nothing about a game prompt', () => {
+    expect(VITALS_MORE).toEqual([{ id: 'customize-vitals', label: 'Vitals settings…' }]);
   });
 });
 
@@ -159,7 +159,7 @@ describe('what the vitals text card saves', () => {
       ],
       profile: null,
     });
-    // And tells every window, so Edit vitals shows it.
+    // And tells every window, so Settings shows it.
     expect(emit).toHaveBeenCalledWith('vosh://vitals-text-changed', {
       vitals_text: `${MINE} %move`,
       vitals_text_previous: [MINE, BEFORE],
