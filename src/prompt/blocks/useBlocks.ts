@@ -59,7 +59,7 @@ const GAME_PROMPT: ScriptUnit = {
   st: {},
 };
 
-const same = (a: Script, b: Script) => JSON.stringify(a) === JSON.stringify(b);
+const same = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Read text as a script. A name nothing supplies is a problem to show,
  *  and draws nothing, since the plugin that sets it can load later. */
@@ -282,6 +282,9 @@ export function useBlocks(session: number, onSteps: () => void) {
   // saves. It saves after the editor closes too.
   const script = tree?.script ?? null;
   const drawn = useRef(0);
+  // The newest request that has drawn. Under a fast drag each one still
+  // shows, and only one an even newer one overtook does not.
+  const shown = useRef(0);
   const draw = config?.draw ?? true;
   useEffect(() => {
     if (!script) return;
@@ -295,7 +298,8 @@ export function useBlocks(session: number, onSteps: () => void) {
           unsaved.current = null;
           saver.current?.put(now.text);
         }
-        if (at !== drawn.current) return;
+        if (at < shown.current) return;
+        shown.current = at;
         setDrawing(drawingOf(script, now));
         if (now.drawn[0]) setGamePrompt(now.drawn[0].off ? '' : now.drawn[0].ansi);
       })
@@ -417,8 +421,10 @@ export function useBlocks(session: number, onSteps: () => void) {
     to.current = [...to.current, latest.current];
     merging.current = null;
     countSteps();
+    // The settings open again only for another block, so they hold still
+    // as you step through the changes of one.
+    if (!same(next.sel, latest.current.sel)) setPick((n) => n + 1);
     replace(next);
-    setPick((n) => n + 1);
   };
 
   return {

@@ -127,12 +127,7 @@ export function Swatches({
       {open && (
         <div ref={place} className="pb-wheel-place">
           <ColorWheel hex={hex} onHex={onInk}>
-            {used.length > 0 && (
-              <>
-                <span>In your prompt</span>
-                <div className="pb-swatches">{used.map((own) => swatch(own, own, own))}</div>
-              </>
-            )}
+            <InPrompt used={used} swatch={(own) => swatch(own, own, own)} />
           </ColorWheel>
         </div>
       )}
@@ -156,6 +151,25 @@ export function Swatches({
       )}
       {children}
     </div>
+  );
+}
+
+/** The colors your prompt had as the wheel opened for this block. They
+ *  hold still while you drag, and the one you had is a way back. */
+function InPrompt({
+  used,
+  swatch,
+}: {
+  used: readonly string[];
+  swatch: (ink: string) => ReactNode;
+}) {
+  const [inks] = useState(used);
+  if (inks.length === 0) return null;
+  return (
+    <>
+      <span>In your prompt</span>
+      <div className="pb-swatches">{inks.map(swatch)}</div>
+    </>
   );
 }
 

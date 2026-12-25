@@ -2964,6 +2964,7 @@ In that look you asked for a better preview and for a color wheel, since you cou
 - `ColorWheel.tsx` is the wheel, open in the editor under its button. A hex color applies once you type or paste the whole of it. The wheel also offers the hex colors your prompt has already. The background and the underline have the same.
 - One drag in the wheel, one key you hold and one stay in the hex field are each one step to undo.
 - In a narrow window the columns scroll under your prompt, so you see it as you change it.
+- In the dev window you saw the settings jump as you moved the wheel. Each new color took the pictures off the `Show as` buttons until Vosh drew them again. Each button now keeps its picture until the next one comes, through `Undo` too, and the preview follows a fast drag.
 
 - Still to come in PE4 are your vitals text in script, the lines of the older card on triggers that matched your prompt, and the removal of the older editor, after you see what gets deleted.
 

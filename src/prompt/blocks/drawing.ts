@@ -49,6 +49,30 @@ export function drawingOf(script: Script, drawn: PromptBlocks): Drawing {
   };
 }
 
+/** What one request drew: each unit, what it reads, and its drawing. */
+interface UnitsDrawn {
+  /** The drawing of each unit, by the unit as text. */
+  byUnit: ReadonlyMap<string, PromptBlock>;
+  reads: readonly string[];
+  blocks: readonly PromptBlock[];
+}
+
+export function unitsDrawn(units: readonly ScriptUnit[], blocks: readonly PromptBlock[]) {
+  const byUnit = new Map(units.map((unit, i) => [JSON.stringify(unit), blocks[i] ?? NOTHING]));
+  return { byUnit, reads: units.map(readsOf), blocks };
+}
+
+/** What a unit reads, whatever its look. */
+const readsOf = (unit: ScriptUnit) => JSON.stringify(unit.t === 'val' ? unit.e : unit);
+
+/** The drawing of `unit`, the one at `i` of a list. A unit you changed
+ *  keeps the drawing it had at its place, such as the last color of a
+ *  drag in the wheel, so nothing blinks or changes size as you go. */
+export function unitDrawn(drawn: UnitsDrawn, unit: ScriptUnit, i: number): PromptBlock {
+  const before = drawn.reads[i] === readsOf(unit) ? drawn.blocks[i] : undefined;
+  return drawn.byUnit.get(JSON.stringify(unit)) ?? before ?? NOTHING;
+}
+
 /** Draw units that are not in the prompt, such as the ways a value can
  *  show, with the parts and rules of the script. Each stays until its
  *  next drawing comes. */
@@ -56,8 +80,11 @@ export function useUnitsDrawn(
   units: readonly ScriptUnit[],
   { session, defs, moment, refresh }: UnitsFrom,
 ): (unit: ScriptUnit) => PromptBlock {
-  const [drawn, setDrawn] = useState<ReadonlyMap<string, PromptBlock>>(new Map());
+  const [drawn, setDrawn] = useState<UnitsDrawn>(() => unitsDrawn([], []));
   const asked = useRef(0);
+  // The newest request that has drawn. Under a fast drag each one still
+  // shows, and only one an even newer one overtook does not.
+  const shown = useRef(0);
   // The lists come new on each render, and only what they hold counts.
   const keys = useMemo(() => units.map((unit) => JSON.stringify(unit)), [units]);
   const wanted = keys.join('\n');
@@ -69,14 +96,13 @@ export function useUnitsDrawn(
     const script: Script = { defs: JSON.parse(named) as ScriptDef[], l: [] };
     promptBlocks({ script, preview: moment, draw }, session)
       .then((now) => {
-        if (at !== asked.current) return;
-        const all = wanted.split('\n');
-        setDrawn(new Map(now.drawn.map((block, i) => [all[i], block])));
+        if (at < shown.current) return;
+        shown.current = at;
+        setDrawn(unitsDrawn(draw, now.drawn));
       })
       .catch((e: unknown) => console.error('[prompt blocks] drawing the values failed', e));
   }, [wanted, named, moment, refresh, session]);
-  useEffect(() => () => void (asked.current += 1), []);
-  return (unit) => drawn.get(JSON.stringify(unit)) ?? NOTHING;
+  return (unit) => unitDrawn(drawn, unit, units.indexOf(unit));
 }
 
 export interface UnitsFrom {

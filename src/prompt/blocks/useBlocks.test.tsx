@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Script, ScriptUnit } from '../../ipc/promptScript';
 import { sendPendingWrites } from '../../lib/pendingWrites';
 import { FakeDocument } from '../../test/fakeDom';
+import { setInk } from './edits';
 import { remove, type } from './tree';
 import { takeUnfinished } from './unfinished';
 import type { BlocksState } from './useBlocks';
@@ -318,6 +319,23 @@ describe('the script the editor holds', () => {
     expect(h.config.script).toBe('{hp}');
     await m.run((b) => b.start({ script: read(''), typed: '' }));
     expect(h.config.script).toBe('');
+  });
+
+  it('opens the settings again on Undo only for another block', async () => {
+    const m = await mount({ template: '%hp%mana' });
+    const at = (i: number) => ({ sel: { path: [], a: i, b: i + 1 }, car: null });
+    await m.run((b) => b.select(at(0)));
+    await m.run((b) => b.edit((t) => setInk(t, 'fg', 'red')));
+    const { pick } = m.blocks();
+    await m.run((b) => b.undo());
+    await m.run((b) => b.redo());
+    expect(m.blocks().pick).toBe(pick);
+    await m.run((b) => b.select(at(1)));
+    await m.run((b) => b.edit((t) => setInk(t, 'fg', 'red')));
+    await m.run((b) => b.select(at(0)));
+    const before = m.blocks().pick;
+    await m.run((b) => b.undo());
+    expect(m.blocks().pick).toBe(before + 1);
   });
 
   it('follows the game until you change the prompt, and again once you undo', async () => {
