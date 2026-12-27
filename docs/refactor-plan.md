@@ -3011,6 +3011,8 @@ You asked on December 26 for the map behind the text, bright enough to see and n
 - The map shows to the right of column 80. It fades at its left when it does not fit, and it does not show with less than 180 pixels of room.
 - You asked for a layer of its own behind the terminal, so other backgrounds can go there later, such as a texture for the room you are in. On a Mac it is a second view under the text with a surface of its own. On Windows and Linux it is two canvases under xterm. The layer exists only while the map is on.
 - The drawing was compared with the mockup pixel by pixel on every test map, five widths, two themes and two display scales.
+- The speed check drew a line of output into a full window at 145 by 48 on a Mac, eight rounds each on main and on the branch. With the map off a line takes 2.12 ms on both. With it on a line takes about 0.05 ms more. A new map takes 1.4 ms, once for each step you take, and so does each frame while its brightness changes.
+- Your check in the dev window waits, and so does a look at it on Windows.
 
 ## Part 5. Decisions for you
 
