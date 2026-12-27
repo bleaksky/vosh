@@ -1,12 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { normalizeUiConfig } from '../../ipc/uiConfig';
+import { normalizeUiConfig, type RawUiConfig } from '../../ipc/uiConfig';
 import { MapBehindSection } from './MapBehindRows';
 
 const html = (on: boolean) =>
   renderToStaticMarkup(
     <MapBehindSection
-      config={{ ...normalizeUiConfig({}), map_behind: on }}
+      config={{ ...normalizeUiConfig({} as RawUiConfig), map_behind: on }}
       update={() => undefined}
     />,
   );
