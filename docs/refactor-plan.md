@@ -3003,6 +3003,15 @@ You asked for the Help pages on December 25. PE5 was built that day on feat/prom
 
 On your word on December 25, PE1 to PE5 went into main. They ship in 0.99.11.
 
+#### December 27. MB1, the map behind the text
+
+You asked on December 26 for the map behind the text, bright enough to see and not so bright that it gets in the way of a fight. You picked the look from a mockup, thin lines at the right side with color on the doors and your own room, no terrain colors, no 3D and no clicks. You approved it on December 27, and it was built that day on feat/map-behind.
+
+- Settings, Theme has a new section, Map behind the text, with `Map behind the text`, `Brightness` and `Dim in a fight`. The map is off at first, and each profile keeps its own choice.
+- The map shows to the right of column 80. It fades at its left when it does not fit, and it does not show with less than 180 pixels of room.
+- You asked for a layer of its own behind the terminal, so other backgrounds can go there later, such as a texture for the room you are in. On a Mac it is a second view under the text with a surface of its own. On Windows and Linux it is two canvases under xterm. The layer exists only while the map is on.
+- The drawing was compared with the mockup pixel by pixel on every test map, five widths, two themes and two display scales.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
