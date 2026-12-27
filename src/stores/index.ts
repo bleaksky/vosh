@@ -43,6 +43,7 @@ import { startTrackedAffectsStore } from './config/trackedAffectsStore';
 import { startVitalsOptionsStore } from './config/vitalsOptionsStore';
 import { startPhosphorLookStore } from './config/phosphorLookStore';
 import { startGlassLookStore } from './config/glassLookStore';
+import { startMapBehindStore } from './config/mapBehindStore';
 import { startVitalsStore } from './gmcp/vitalsStore';
 import { startVitalsTextStore } from './session/vitalsTextStore';
 import { startWalkStore } from './session/walkStore';
@@ -77,6 +78,7 @@ export function startStores(): void {
   startVitalsOptionsStore();
   startPhosphorLookStore();
   startGlassLookStore();
+  startMapBehindStore();
   startVitalsTextStore();
   startAffectsStore();
   startAffectsDisplayStore();

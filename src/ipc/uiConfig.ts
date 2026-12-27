@@ -396,6 +396,12 @@ export interface UiConfig {
   shade_strength: number;
   /** Where the shade lies, one of SHADE_COVERS. */
   shade_covers: ShadeCovers;
+  /** Draw the map in thin lines behind the terminal's text. */
+  map_behind: boolean;
+  /** How bright that map is, 10 to 100. */
+  map_behind_brightness: number;
+  /** Make that map less bright while you fight. */
+  map_behind_dim: boolean;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
   tick_count: TickCount;
   /** The clock the status line reads the game time on, one of
@@ -558,6 +564,7 @@ export type ShadeCovers = (typeof SHADE_COVERS)[number];
 export const DEFAULT_GLASS_OPACITY = 70;
 export const DEFAULT_GLASS_BLUR = 20;
 export const DEFAULT_SHADE_STRENGTH = 60;
+export const DEFAULT_MAP_BEHIND_BRIGHTNESS = 60;
 
 /** Read a stored or broadcast glass. Anything unknown is off. */
 export function normalizeGlass(raw: unknown): Glass {
@@ -595,6 +602,12 @@ export function normalizeGlassBlur(raw: unknown): number {
 /** Read a stored or broadcast shade strength, 0 to 100 in steps of 5. */
 export function normalizeShadeStrength(raw: unknown): number {
   return stepPercent(raw, 0, DEFAULT_SHADE_STRENGTH);
+}
+
+/** Read a stored or broadcast brightness of the map behind the text, 10
+ *  to 100 in steps of 5. */
+export function normalizeMapBehindBrightness(raw: unknown): number {
+  return stepPercent(raw, 10, DEFAULT_MAP_BEHIND_BRIGHTNESS);
 }
 
 /** The ways the status line tick counts. `up`, the default, shows the
@@ -744,6 +757,9 @@ export interface RawUiConfig {
   shade?: string;
   shade_strength?: number;
   shade_covers?: string;
+  map_behind?: boolean;
+  map_behind_brightness?: number;
+  map_behind_dim?: boolean;
   tick_count?: string;
   game_time?: string;
   affects_style?: string;
@@ -943,6 +959,9 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     shade: normalizeShade(cfg.shade),
     shade_strength: normalizeShadeStrength(cfg.shade_strength),
     shade_covers: normalizeShadeCovers(cfg.shade_covers),
+    map_behind: cfg.map_behind === true,
+    map_behind_brightness: normalizeMapBehindBrightness(cfg.map_behind_brightness),
+    map_behind_dim: cfg.map_behind_dim !== false,
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),
     affects_style: normalizeAffectsStyle(cfg.affects_style),

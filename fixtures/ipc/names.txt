@@ -274,6 +274,7 @@ event vosh://line-mark-hover app heard
 event vosh://loadouts-changed app heard
 event vosh://macro-groups-changed app heard
 event vosh://macros-changed app heard
+event vosh://map-behind-changed page heard
 event vosh://migration-applied app heard
 event vosh://native-copied app heard
 event vosh://native-grid-size app heard

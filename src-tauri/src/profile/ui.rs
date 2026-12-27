@@ -793,6 +793,23 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_shade_covers"
     )]
     pub shade_covers: String,
+    /// Draw the map in thin lines behind the terminal's text, to the
+    /// right of column 80. Off by default, and written only while on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub map_behind: bool,
+    /// How bright that map is, 10 to 100 percent in steps of 5. 60 is the
+    /// default. Written only once it differs, and a hand edit holds to
+    /// the range.
+    #[serde(
+        default = "default_map_behind_brightness",
+        deserialize_with = "deserialize_map_behind_brightness",
+        skip_serializing_if = "is_default_map_behind_brightness"
+    )]
+    pub map_behind_brightness: u32,
+    /// Make that map less bright while you fight. On by default, and
+    /// written only while off.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub map_behind_dim: bool,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1433,6 +1450,7 @@ pub(crate) const SHADE_COVERS: [&str; 2] = ["terminal", "window"];
 pub(crate) const DEFAULT_GLASS_OPACITY: u32 = 70;
 pub(crate) const DEFAULT_GLASS_BLUR: u32 = 20;
 pub(crate) const DEFAULT_SHADE_STRENGTH: u32 = 60;
+pub(crate) const DEFAULT_MAP_BEHIND_BRIGHTNESS: u32 = 60;
 
 /// Keep `value` when it is one of `known`, else take `fallback`.
 fn coerce_choice(value: String, known: &[&str], fallback: &str) -> String {
@@ -1523,6 +1541,19 @@ pub(crate) fn coerce_shade_strength(value: u32) -> u32 {
     coerce_step_percent(value, 0)
 }
 
+fn default_map_behind_brightness() -> u32 {
+    DEFAULT_MAP_BEHIND_BRIGHTNESS
+}
+
+fn is_default_map_behind_brightness(value: &u32) -> bool {
+    *value == DEFAULT_MAP_BEHIND_BRIGHTNESS
+}
+
+/// Hold the brightness to 10 to 100 percent in steps of 5.
+pub(crate) fn coerce_map_behind_brightness(value: u32) -> u32 {
+    coerce_step_percent(value, 10)
+}
+
 /// Read a percent leniently, so a hand edit never stops a profile
 /// loading. A number holds to its range through `coerce`, and anything
 /// else reads as `fallback`.
@@ -1565,6 +1596,17 @@ where
     D: Deserializer<'de>,
 {
     deserialize_percent(deser, coerce_shade_strength, DEFAULT_SHADE_STRENGTH)
+}
+
+pub(crate) fn deserialize_map_behind_brightness<'de, D>(deser: D) -> Result<u32, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_percent(
+        deser,
+        coerce_map_behind_brightness,
+        DEFAULT_MAP_BEHIND_BRIGHTNESS,
+    )
 }
 
 /// The clocks the status line reads the game time on. Anything else
@@ -2173,6 +2215,9 @@ impl Default for UiConfig {
             shade: default_shade(),
             shade_strength: DEFAULT_SHADE_STRENGTH,
             shade_covers: default_shade_covers(),
+            map_behind: false,
+            map_behind_brightness: DEFAULT_MAP_BEHIND_BRIGHTNESS,
+            map_behind_dim: true,
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -4484,6 +4529,48 @@ name = "haste"
         }
         for covers in super::SHADE_COVERS {
             assert_eq!(super::coerce_shade_covers(covers.into()), covers);
+        }
+    }
+
+    #[test]
+    fn the_map_behind_the_text_stays_off_and_out_of_the_file_until_you_change_it() {
+        let mut ui = UiConfig::default();
+        assert_eq!(
+            (ui.map_behind, ui.map_behind_brightness, ui.map_behind_dim),
+            (false, 60, true)
+        );
+        let toml = ProfileConfig::default().to_toml().unwrap();
+        assert!(!toml.contains("map_behind"), "{toml}");
+        ui.map_behind = true;
+        ui.map_behind_brightness = 85;
+        ui.map_behind_dim = false;
+        let back = through_toml(&ui);
+        assert_eq!(
+            (
+                back.map_behind,
+                back.map_behind_brightness,
+                back.map_behind_dim
+            ),
+            (true, 85, false)
+        );
+    }
+
+    #[test]
+    fn the_brightness_of_the_map_holds_a_hand_edit_to_its_range() {
+        let read = |toml: &str| toml::from_str::<UiConfig>(toml).unwrap();
+        for (text, want) in [
+            ("0", 10),
+            ("-3", 10),
+            ("62", 60),
+            ("63", 65),
+            ("400", 100),
+            ("\"bright\"", 60),
+        ] {
+            assert_eq!(
+                read(&format!("map_behind_brightness = {text}")).map_behind_brightness,
+                want,
+                "{text}"
+            );
         }
     }
 
