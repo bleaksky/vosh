@@ -549,7 +549,14 @@ pub(crate) mod tests {
         let _grid = grid::lock_shared_grid_for_test();
         let dir = tempfile::tempdir().unwrap();
         let state = switch_state(dir.path()).await;
-        let session = state.selected_session();
+        // Other tests switch the first sessions without the lock, and
+        // each switch hands their grids a mark, so this one takes a
+        // session with a number they do not use.
+        let profile = state.selected_session().profile();
+        let mut session = state.open_session(profile.clone());
+        for _ in 0..20 {
+            session = state.open_session(profile.clone());
+        }
         let mut config = ProfileConfig::default();
         config.ui.input_echo_mark = "gt".into();
         config.save(&healer_file(dir.path())).unwrap();
