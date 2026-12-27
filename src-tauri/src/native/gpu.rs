@@ -8,11 +8,12 @@
 //! webview.
 //!
 //! This file holds `CellRenderer`, the pipeline that draws a frame, and
-//! what a frame takes and reports. Its two shaders sit in `gpu/shaders/`.
+//! what a frame takes and reports. The shaders sit in `gpu/shaders/`.
 //! `style` holds the colors and the rules that color a cell, `atlas` the
 //! glyph atlas and its fonts, `decor` the underlines and the strike,
-//! `bands` the bands under a lifted prompt, and `frame` lays out the
-//! quads of each frame without the GPU.
+//! `bands` the bands under a lifted prompt, `background` the layer under
+//! the text, and `frame` lays out the quads of each frame without the
+//! GPU.
 
 // Pixel-coordinate float math on small integers (atlas dimensions, glyph
 // coords) that are always far inside f32's exact-integer range.
@@ -24,6 +25,7 @@ use crate::native::grid::find::FindMatch;
 use alacritty_terminal::vte::ansi::Rgb;
 
 pub(crate) mod atlas;
+pub(crate) mod background;
 pub(crate) mod bands;
 mod decor;
 mod frame;
@@ -52,6 +54,14 @@ pub(crate) struct Placement {
     /// Blinking text is in its hidden half. Never while Blinking text is
     /// off.
     pub blink_hidden: bool,
+}
+
+/// The quads under the text, and where each draws.
+struct Under {
+    ground: Option<std::ops::Range<u32>>,
+    shade: Option<std::ops::Range<u32>>,
+    target: [u32; 2],
+    shade_clip: [u32; 4],
 }
 
 /// What a frame drew that the surface acts on after it.
@@ -443,6 +453,68 @@ impl CellRenderer {
         (self.atlas.cell_w() as f32, self.atlas.cell_h() as f32)
     }
 
+    /// Add the quads of what lies under the text, the glass ground and
+    /// the shade of `glass`, to `instances`, for a target `target` big.
+    fn lay_under(
+        &self,
+        queue: &wgpu::Queue,
+        instances: &mut Vec<CellInstance>,
+        glass: Glass,
+        scale: f32,
+        target: [u32; 2],
+    ) -> Under {
+        let bg = theme_bg();
+        let mut push = |quad: CellInstance| {
+            let at = instances.len() as u32;
+            instances.push(quad);
+            at..at + 1
+        };
+        let ground = glass.ground.map(|g| push(ground_instance(&g, bg, scale)));
+        let shade = glass
+            .shade
+            .map(|s| push(shade_instance(&s, bg, scale, target)));
+        if ground.is_some() || shade.is_some() {
+            let uniforms = Uniforms {
+                surface_size: [target[0] as f32, target[1] as f32],
+                glow: 0.0,
+                _pad: 0.0,
+            };
+            queue.write_buffer(&self.shade_uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
+        }
+        Under {
+            ground,
+            shade,
+            target,
+            // The page draws the shade over the grounds it paints, so with
+            // glass the surface keeps its shade to its own.
+            shade_clip: glass.ground.map_or([0, 0, target[0], target[1]], |g| {
+                snapped_rect(g.rect, scale, target)
+            }),
+        }
+    }
+
+    /// Draw what `lay_under` laid out, from the vertex buffer the pass
+    /// holds.
+    fn draw_under<'a>(&'a self, rpass: &mut wgpu::RenderPass<'a>, under: &Under) {
+        if under.ground.is_none() && under.shade.is_none() {
+            return;
+        }
+        let [w, h] = under.target;
+        set_stage(
+            rpass,
+            (&self.band_pipeline, &self.shade_bind_group, [0, 0, w, h]),
+        );
+        if let Some(range) = &under.ground {
+            rpass.set_scissor_rect(0, 0, w, h);
+            rpass.draw(0..6, range.clone());
+        }
+        if let Some(range) = &under.shade {
+            let [x, y, w, h] = under.shade_clip;
+            rpass.set_scissor_rect(x, y, w, h);
+            rpass.draw(0..6, range.clone());
+        }
+    }
+
     /// Lay out a frame of `grid` and draw it into `view`, clearing to
     /// the default background first, as much of it as `glass` keeps, with
     /// its shade over that. `hover` is the link under the pointer, `find`
@@ -557,36 +629,14 @@ impl CellRenderer {
         });
         // The glass ground and the shade go last in the buffer and draw
         // first, over the clear and under everything else.
-        let [target_w, target_h] = placement.target;
         let bg = theme_bg();
-        let mut push = |quad: CellInstance| {
-            let at = frame.instances.len() as u32;
-            frame.instances.push(quad);
-            at..at + 1
-        };
-        let ground = glass
-            .ground
-            .map(|g| push(ground_instance(&g, bg, placement.scale)));
-        let shade = glass.shade.map(|s| {
-            push(shade_instance(
-                &s,
-                bg,
-                placement.scale,
-                [target_w, target_h],
-            ))
-        });
-        if ground.is_some() || shade.is_some() {
-            let shade_uniforms = Uniforms {
-                surface_size: [target_w as f32, target_h as f32],
-                glow: 0.0,
-                _pad: 0.0,
-            };
-            queue.write_buffer(
-                &self.shade_uniform_buffer,
-                0,
-                bytemuck::bytes_of(&shade_uniforms),
-            );
-        }
+        let under = self.lay_under(
+            queue,
+            &mut frame.instances,
+            glass,
+            placement.scale,
+            placement.target,
+        );
 
         let uniforms = Uniforms {
             surface_size: [surface_w as f32, surface_h as f32],
@@ -665,29 +715,7 @@ impl CellRenderer {
                 .filter(|r| !r.is_empty())
                 .map(|r| (r.clone(), [bx, from, bw, to.saturating_sub(from).max(1)]))
         };
-        if ground.is_some() || shade.is_some() {
-            set_stage(
-                &mut rpass,
-                (
-                    &self.band_pipeline,
-                    &self.shade_bind_group,
-                    [0, 0, target_w, target_h],
-                ),
-            );
-            rpass.set_scissor_rect(0, 0, target_w, target_h);
-            if let Some(range) = ground {
-                rpass.draw(0..6, range);
-            }
-            if let Some(range) = shade {
-                // The page draws the shade over the grounds it paints, so
-                // with glass the surface keeps its shade to its own.
-                let [x, y, w, h] = glass.ground.map_or([0, 0, target_w, target_h], |g| {
-                    snapped_rect(g.rect, placement.scale, [target_w, target_h])
-                });
-                rpass.set_scissor_rect(x, y, w, h);
-                rpass.draw(0..6, range);
-            }
-        }
+        self.draw_under(&mut rpass, &under);
         set_stage(&mut rpass, cells);
         match divider_px {
             Some(divider_px) => {

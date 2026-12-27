@@ -15,7 +15,7 @@ use crate::native::gpu::atlas::{hand_in_bundled, BUNDLED_FILES};
 
 // Live wgpu objects for the terminal surface.
 pub(super) struct GpuState {
-    _instance: wgpu::Instance,
+    pub(super) instance: wgpu::Instance,
     pub(super) surface: wgpu::Surface<'static>,
     pub(super) device: wgpu::Device,
     pub(super) queue: wgpu::Queue,
@@ -78,7 +78,7 @@ fn swap_font(fonts: crate::native::gpu::atlas::AtlasFonts, font_px: f32) {
                 reported_cell(),
                 reported_char_height(),
             );
-            render(&mut handle.gpu);
+            render(handle);
         }
     }
 }
@@ -314,7 +314,7 @@ pub(super) unsafe fn init_gpu(
     )?;
 
     Some(GpuState {
-        _instance: instance,
+        instance,
         surface,
         device,
         queue,

@@ -367,12 +367,95 @@ pub(crate) fn native_surface_set_glass(
             }),
             band,
             shade,
+            layered: false,
         });
         crate::native::surface::request_redraw();
     }
     #[cfg(not(native_surface))]
     {
         let _ = (ground, ground_rect, band, shade, shade_alpha, shade_rect);
+    }
+}
+
+/// A shape the page puts behind the text, in CSS px from the corner of
+/// the terminal area: a filled `box`, a `ring` inside its edge that is
+/// `line` wide, or a mark that points `up` or `down` in it. `color` is
+/// #rrggbb.
+#[derive(serde::Deserialize)]
+#[cfg_attr(not(native_surface), allow(dead_code))]
+pub(crate) struct BackgroundShape {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    color: String,
+    alpha: f32,
+    kind: String,
+    line: Option<f32>,
+}
+
+#[cfg(native_surface)]
+impl BackgroundShape {
+    /// None for a color Vosh cannot read.
+    fn read(&self) -> Option<crate::native::gpu::background::Shape> {
+        use crate::native::gpu::background::{Shape, ShapeKind};
+        let (r, g, b) = parse_hex(&self.color)?;
+        Some(Shape {
+            rect: [self.x, self.y, self.w, self.h],
+            color: alacritty_terminal::vte::ansi::Rgb { r, g, b },
+            alpha: self.alpha.clamp(0.0, 1.0),
+            kind: match self.kind.as_str() {
+                "ring" => ShapeKind::Ring(self.line.unwrap_or(1.0)),
+                "up" => ShapeKind::Up,
+                "down" => ShapeKind::Down,
+                _ => ShapeKind::Box,
+            },
+        })
+    }
+}
+
+/// Native renderer: what draws in the layer under the text, the map in
+/// thin lines, from Settings, Theme, Map behind the text. `area` is the
+/// terminal area in the window in CSS px, and none takes the layer away.
+/// `bright` draws over `faint`. Left of `fade_from` nothing shows, and the
+/// drawing fades in right of it. A no-op without the native surface.
+#[tauri::command]
+pub(crate) fn native_surface_set_background(
+    area: Option<[f32; 4]>,
+    faint: Vec<BackgroundShape>,
+    bright: Vec<BackgroundShape>,
+    fade_from: Option<f32>,
+) {
+    #[cfg(native_surface)]
+    {
+        use crate::native::gpu::background::{set_scene, Scene};
+        let read = |shapes: Vec<BackgroundShape>| {
+            shapes.iter().filter_map(BackgroundShape::read).collect()
+        };
+        set_scene(area.map(|area| Scene {
+            area,
+            faint: read(faint),
+            bright: read(bright),
+            fade_from,
+        }));
+        crate::native::surface::request_redraw();
+    }
+    #[cfg(not(native_surface))]
+    {
+        let _ = (area, faint, bright, fade_from);
+    }
+}
+
+/// Native renderer: how bright the faint and the bright shapes of that
+/// layer are, 0 to 1 each, eased over `ease_ms`. A no-op without the
+/// native surface.
+#[tauri::command]
+pub(crate) fn native_surface_set_background_light(faint: f32, bright: f32, ease_ms: f32) {
+    #[cfg(native_surface)]
+    crate::native::surface::background::set_light([faint, bright], ease_ms);
+    #[cfg(not(native_surface))]
+    {
+        let _ = (faint, bright, ease_ms);
     }
 }
 
