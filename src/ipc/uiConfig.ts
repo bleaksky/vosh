@@ -396,7 +396,7 @@ export interface UiConfig {
   shade_strength: number;
   /** Where the shade lies, one of SHADE_COVERS. */
   shade_covers: ShadeCovers;
-  /** Draw the map in thin lines behind the terminal's text. */
+  /** Draw the map behind the terminal's text. */
   map_behind: boolean;
   /** How bright that map is, 10 to 100. */
   map_behind_brightness: number;
@@ -404,6 +404,8 @@ export interface UiConfig {
   map_behind_zoom: number;
   /** Make that map less bright while you fight. */
   map_behind_dim: boolean;
+  /** Show the rooms you explored, there and in the Map pane. */
+  map_explore: boolean;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
   tick_count: TickCount;
   /** The clock the status line reads the game time on, one of
@@ -566,7 +568,7 @@ export type ShadeCovers = (typeof SHADE_COVERS)[number];
 export const DEFAULT_GLASS_OPACITY = 70;
 export const DEFAULT_GLASS_BLUR = 20;
 export const DEFAULT_SHADE_STRENGTH = 60;
-export const DEFAULT_MAP_BEHIND_BRIGHTNESS = 60;
+export const DEFAULT_MAP_BEHIND_BRIGHTNESS = 100;
 export const DEFAULT_MAP_BEHIND_ZOOM = 100;
 
 /** Read a stored or broadcast glass. Anything unknown is off. */
@@ -771,6 +773,7 @@ export interface RawUiConfig {
   map_behind_brightness?: number;
   map_behind_zoom?: number;
   map_behind_dim?: boolean;
+  map_explore?: boolean;
   tick_count?: string;
   game_time?: string;
   affects_style?: string;
@@ -974,6 +977,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     map_behind_brightness: normalizeMapBehindBrightness(cfg.map_behind_brightness),
     map_behind_zoom: normalizeMapBehindZoom(cfg.map_behind_zoom),
     map_behind_dim: cfg.map_behind_dim !== false,
+    map_explore: cfg.map_explore === true,
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),
     affects_style: normalizeAffectsStyle(cfg.affects_style),

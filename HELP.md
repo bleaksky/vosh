@@ -1160,6 +1160,7 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - A short pane removes rows of people first, then the terrain row. It keeps the room, with its exits beside the name.
 - To open the map menu, point at the drawing and click the sliders button in its bottom right corner.
 - To change how the map draws, choose `Squares`, `Glyphs`, `Tileset`, or `3D`. In Squares and 3D, a short tick out of a room marks an exit that goes past the room beside it.
+- To see which rooms you explored, choose `Squares`, and then choose `Explore mode`. A room you explored is filled with color, and the empty rooms are the ones left.
 - To zoom, scroll or pinch over the map, in any style. Or choose `Zoom in` or `Zoom out`. `Actual size` shows the zoom and goes back to 100%.
 - In Tileset, choose `Load a tileset…` to use your own tile art. Choose `Remove the tileset` to remove it.
 - In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset the view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
@@ -1414,6 +1415,7 @@ Click a block to see its settings. `Cmd+B`, `Cmd+I`, and `Cmd+U` on macOS make i
 
 - `Show as` has the ways that the value can show, such as a number, a percent, or a bar. Each button shows your own value.
 - `Width` sets how many characters a bar takes. The list beside it sets the look of the bar, such as `ticks`.
+- `Flip` turns a bar around. The bar then gets longer as the number goes down. A new bar for the experience to your next level starts flipped, so it is full when you get the level.
 - `Maximum length` sets how many characters of a long text show.
 - `Text before and after` adds text around a value, such as brackets. That text hides when the value is empty.
 - `Color` and `Background` take a color of your theme. For a color of your own, click `Color wheel`, or type a hex color such as `#d75f5f`.
@@ -1567,15 +1569,32 @@ On a Mac, the blur shows only while Reduce transparency is off in the Accessibil
 
 #### Show the map behind the text
 
-Vosh can draw the map in thin lines behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text.
+Vosh can draw the map behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text. It looks the same as the Map pane in `Squares`.
 
 - Open Settings, choose Theme, and go to Map behind the text.
 - Turn on `Map behind the text`. If you do not see the map, take one step in the game.
-- Move `Brightness` to set how bright the map is.
+- Move `Brightness` to set how bright the map is. At 100% it is as bright as the Map pane.
 - Move `Zoom` to make the rooms larger. You then see fewer rooms, and the map stays centered on your room. The Map pane has a zoom of its own.
 - Leave `Dim in a fight` on to make the map less bright while you fight. Turn it off to keep the same brightness.
+- Turn on `Explore mode` to see which rooms you explored.
 
-The room you are in has the accent color of your theme, and each door has the color it has in the Map pane. The other lines have the color of your text. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
+The room you are in has the accent color of your theme. Each room has the color of its terrain, and each door has the color it has in the Map pane. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
+
+#### Find rooms you have not explored
+
+Explore mode shows on the map which rooms you explored. It works in the Map pane in the `Squares` style, and on the map behind the text.
+
+- Open the map menu in the Map pane and choose `Explore mode`. Choose it again to turn it off. You can also use `Explore mode` in Settings, under Theme, in Map behind the text.
+- A room you explored is filled with the color of its terrain.
+- An empty room is a room you have not explored. Go there next.
+
+The rest of the map does not change. Rooms on other floors look the same as before, so go to that floor to see which of them you explored.
+
+Vosh counts a room when you go in, and keeps a list for each character. The room gets its color on your next step. Vosh counts rooms while explore mode is off too, so you can turn it on later.
+
+The list is on this computer. It has only the rooms you entered while you played in Vosh. A room that you enter while you cannot see does not count. A skill that shows you another room, such as spy, counts that room.
+
+Each profile keeps its own choice. Explore mode is off at first.
 
 ### 6.2 Create a custom theme
 
@@ -1942,6 +1961,7 @@ These are the contents of that folder.
 - Vosh writes each scrollback file when a connection ends, every few minutes while it runs, and when you quit. So a crash loses at most a few minutes of it. When you close a session, Vosh deletes its file.
 - `maps.sqlite`, if you have one, holds rooms that older builds recorded. Vosh no longer reads or writes it.
 - `affect_full.toml` remembers the most hours that Vosh saw for each affect, for each character.
+- `explored.sqlite` holds the rooms that each character explored, with the `-wal` and `-shm` files beside it.
 - `scripts/` holds Lua files for `#script load`.
 - `plugins/` holds plugin folders, each with a `manifest.toml`.
 
@@ -2128,6 +2148,7 @@ A plugin can add values of its own. They show at the end of the list.
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `{hp bar 10}`                | Shows a bar 10 characters wide.                                                                                                                             |
 | `{hp bar 10 ticks}`          | Shows the bar in a different look. The looks are `blocks`, `smooth`, `ticks`, `dashes`, `slats`, `line`, `shade`, `medium`, `braille`, and `braille-thick`. |
+| `{tnl bar 10 flip}`          | Turns the bar around. The bar gets longer as the number goes down.                                                                                          |
 | `{hp inset 12}`              | Shows a bar with the numbers in it.                                                                                                                         |
 | `{hp classic 10}`            | Shows the percent, a thin line, and then the numbers.                                                                                                       |
 | `{hp inset 12 numbers gold}` | Sets the color of the numbers in an inset bar.                                                                                                              |

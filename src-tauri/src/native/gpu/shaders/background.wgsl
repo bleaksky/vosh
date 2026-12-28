@@ -12,10 +12,8 @@ struct Uniforms {
     // A width of 0 is no fade.
     fade_from: f32,
     fade_width: f32,
-    _pad: f32,
-    // How bright the faint and the bright shapes are.
-    light: vec2<f32>,
-    _pad2: vec2<f32>,
+    // How bright the shapes are.
+    light: f32,
 };
 @group(0) @binding(0) var<uniform> u: Uniforms;
 
@@ -38,9 +36,8 @@ fn vs(
     // sRGB, with the shape's alpha.
     @location(2) color: vec4<f32>,
     // The kind, 0 a box, 1 a ring, 2 a mark that points up and 3 one that
-    // points down, the layer, 0 faint and 1 bright, and how wide a ring
-    // is.
-    @location(3) detail: vec3<f32>,
+    // points down, and how wide a ring is.
+    @location(3) detail: vec2<f32>,
 ) -> ShapeOut {
     var corners = array<vec2<f32>, 6>(
         vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
@@ -59,10 +56,9 @@ fn vs(
     );
     out.lo = lo;
     out.hi = hi;
-    let light = select(u.light.x, u.light.y, detail.y > 0.5);
-    out.color = vec4<f32>(color.rgb, color.a * light);
+    out.color = vec4<f32>(color.rgb, color.a * u.light);
     out.kind = detail.x;
-    out.ring = detail.z * u.scale;
+    out.ring = detail.y * u.scale;
     return out;
 }
 

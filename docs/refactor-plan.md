@@ -3019,6 +3019,35 @@ You asked on December 26 for the map behind the text, bright enough to see and n
 
 You reported on December 27 that a drag to copy, taken from the bottom of the terminal up past its top, scrolled very fast and broke the split. On Windows and Linux xterm ran that drag, scrolled the live pane itself up to 300 lines a second, and left it scrolled back with no split. With the split open it scrolled the live pane behind the history. Now the drag opens the split and goes on in the history, and the live pane keeps the newest text. Both halves light the selection, and a copy holds one run of lines. On a Mac the split did open, and the scroll then ran on after the pointer came back down, until you let go, and it pulled the selection up with it. Now it stops as the pointer comes back over the text. The drag scroll runs at 20 to 100 lines a second on every platform, faster the further past the edge the pointer goes. The Map pane size that came with that report turned out to be as its player wanted it. Both fixes passed your check in the dev window that day and went into main on your word. They ship in 0.99.12, and a look at them on Windows waits.
 
+#### December 28. A fix to the band behind a prompt that ends in a bar
+
+You reported on December 28 that the band behind your prompt stops short of a bar at the end of a row when the health goes down. The band ended at the last glyph, and the empty cells of an `Inset` or a `Smooth` bar are spaces on an underline. A full `Inset` bar ended two or three cells past the band too. Now the band runs to the last cell that draws anything, a glyph, a ground or a line, in the text on a Mac, in xterm, in the pinned prompt and in the previews. Plain spaces at the end of a row still do not count. It was built that day on fix/band-bar-end and went into main on your word that day. Your check of it waits.
+
+#### December 28. EX1, explore mode on the map
+
+You asked on December 28 for a mode that shows which rooms you explored. You picked the look from a mockup that day and approved it, and it was built that day on feat/explore-mode, on top of the band fix.
+
+- `Explore mode` is in the menu of the Map pane while it draws in `Squares`, and in Settings, Theme, under Map behind the text. It is off at first, and each profile keeps its own choice.
+- A room you explored is filled with the color of its terrain. An empty room is one you have not explored. Nothing else on the map changes.
+- The first look also made the rooms brighter, drew yellow boxes around the rooms to explore next and made the rest small and dim. You saw it in the dev window on December 28 and it was too much, so you picked `Filled in` from three quieter looks on a mockup page that day, and it was built that day.
+- You asked for the same map in both places and for terrain colors behind the text. The map behind the text now draws as the Map pane does in `Squares`, with explore mode on or off. It has one light for all of it and starts at 100%. A profile that saved a brightness of its own keeps it.
+- Vosh keeps the list itself. The first build read a mark from the game, which needed a patch, and you asked that day for a tally in a database that needs no change to the game. You chose a tally for each character, and the patch is not needed.
+- Vosh writes the number of each room you enter to `explored.sqlite`, once for each character on each world, whether the mode is on or off. The map does not name its rooms by number, but each exit names the room it leads to, so Vosh numbers each room from the exits around it. On the five sample maps every room of your floor gets its number.
+- The tally starts empty and lives on one computer. It counts recall, a gate and the rooms of an immortal. A room you enter blind does not count, since the game does not name it. Spy and the ethereal eyes show you a room as if you stood in it, so that room counts.
+- The old `maps.sqlite` holds rooms you walked before October, but not who walked them, so the tally does not read it.
+- Rooms on other floors look the same with the mode on or off. Go to a floor to see which of its rooms you explored.
+- A run of the page in a hidden browser, in three themes, showed both maps fill as you explore. With the mode off, or for a character who has explored nothing, they matched the normal map pixel by pixel.
+- `Glyphs`, `Tileset` and `3D` do not have the mode yet. They get mockups first.
+- It passed your check in the dev window that day and went into main on your word.
+
+#### December 28. EX2, a bar that fills the other way
+
+You asked on December 28 for a way to reverse a bar, so the bar of the next level gets longer as the level comes. It was built that day on feat/explore-mode.
+
+- The word is `flip`, as in `{tnl bar 10 flip}`, since `reverse` already swaps the text and background colors. It works on each bar, on the numbers and on the percent, and `by-fullness` colors what the bar shows.
+- The Blocks editor has a `Flip` button beside the width and the look. A new bar for the experience to your next level starts flipped. A bar you have now stays as it is until you click `Flip`.
+- It went into main on your word that day, and your check of it waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

@@ -440,6 +440,48 @@ impl Value {
         )
     }
 
+    /// How far the value is from its max, as a value of its own with the
+    /// same max, so a bar of what is left to a level shows what you have.
+    /// A value with no max and no percent stays as it is.
+    pub(crate) fn flipped(&self) -> Value {
+        let rest = |pct: i64| (100 - pct).clamp(0, 100);
+        match self {
+            Value::Gauge { cur, max, pct } => Value::Gauge {
+                cur: max.map_or(*cur, |max| max.saturating_sub(*cur).max(0)),
+                max: *max,
+                pct: pct.map(rest),
+            },
+            Value::Decimal {
+                value,
+                max: Some(max),
+                ..
+            } => {
+                let value = (max - value).max(0.0);
+                Value::Decimal {
+                    text: format!("{}", (value * 10.0).round() / 10.0),
+                    value,
+                    max: Some(*max),
+                }
+            }
+            Value::Pct(pct) => Value::Pct(rest(*pct)),
+            Value::TankHp(pct) => Value::TankHp(rest(*pct)),
+            Value::Member { name, pct } => Value::Member {
+                name: name.clone(),
+                pct: rest(*pct),
+            },
+            Value::Seconds {
+                secs,
+                max: Some(max),
+                since,
+            } => Value::Seconds {
+                secs: max.saturating_sub(*secs).max(0),
+                max: Some(*max),
+                since: *since,
+            },
+            other => other.clone(),
+        }
+    }
+
     /// The rounded percent the `pct` format prints.
     pub(crate) fn percent(&self) -> Option<i64> {
         match self {

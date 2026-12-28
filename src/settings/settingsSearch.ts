@@ -328,8 +328,8 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   },
   {
     label: 'Map behind the text',
-    description: 'Draws the map in thin lines at the right side of the terminal.',
-    keywords: 'map background overlay behind terminal lines rooms',
+    description: 'Draws the map at the right side of the terminal.',
+    keywords: 'map background overlay behind terminal rooms',
     target: at('theme', 'map-behind', 'map-behind'),
   },
   {
@@ -349,6 +349,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     description: 'Makes the map behind the text less bright while you fight.',
     keywords: 'map background behind fight combat pk dim',
     target: at('theme', 'map-behind', 'map-behind-dim'),
+  },
+  {
+    label: 'Explore mode',
+    description: 'Shows on the map which rooms you explored.',
+    keywords: 'map explore explored rooms fog discover visited filled',
+    target: at('theme', 'map-behind', 'map-explore'),
   },
   {
     label: 'The 16 basic colors',

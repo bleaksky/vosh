@@ -414,48 +414,42 @@ impl BackgroundShape {
     }
 }
 
-/// Native renderer: what draws in the layer under the text, the map in
-/// thin lines, from Settings, Theme, Map behind the text. `area` is the
-/// terminal area in the window in CSS px, and none takes the layer away.
-/// `bright` draws over `faint`. Left of `fade_from` nothing shows, and the
+/// Native renderer: what draws in the layer under the text, the map from
+/// Settings, Theme, Map behind the text. `area` is the terminal area in
+/// the window in CSS px, and none takes the layer away. The last of
+/// `shapes` draws on top. Left of `fade_from` nothing shows, and the
 /// drawing fades in right of it. A no-op without the native surface.
 #[tauri::command]
 pub(crate) fn native_surface_set_background(
     area: Option<[f32; 4]>,
-    faint: Vec<BackgroundShape>,
-    bright: Vec<BackgroundShape>,
+    shapes: Vec<BackgroundShape>,
     fade_from: Option<f32>,
 ) {
     #[cfg(native_surface)]
     {
         use crate::native::gpu::background::{set_scene, Scene};
-        let read = |shapes: Vec<BackgroundShape>| {
-            shapes.iter().filter_map(BackgroundShape::read).collect()
-        };
         set_scene(area.map(|area| Scene {
             area,
-            faint: read(faint),
-            bright: read(bright),
+            shapes: shapes.iter().filter_map(BackgroundShape::read).collect(),
             fade_from,
         }));
         crate::native::surface::request_redraw();
     }
     #[cfg(not(native_surface))]
     {
-        let _ = (area, faint, bright, fade_from);
+        let _ = (area, shapes, fade_from);
     }
 }
 
-/// Native renderer: how bright the faint and the bright shapes of that
-/// layer are, 0 to 1 each, eased over `ease_ms`. A no-op without the
-/// native surface.
+/// Native renderer: how bright that layer is, 0 to 1, eased over
+/// `ease_ms`. A no-op without the native surface.
 #[tauri::command]
-pub(crate) fn native_surface_set_background_light(faint: f32, bright: f32, ease_ms: f32) {
+pub(crate) fn native_surface_set_background_light(light: f32, ease_ms: f32) {
     #[cfg(native_surface)]
-    crate::native::surface::background::set_light([faint, bright], ease_ms);
+    crate::native::surface::background::set_light(light, ease_ms);
     #[cfg(not(native_surface))]
     {
-        let _ = (faint, bright, ease_ms);
+        let _ = (light, ease_ms);
     }
 }
 

@@ -7,8 +7,10 @@ import type { CellSize } from '../../prompt/pinnedDock';
 import { useMapBehind } from '../../stores/config/mapBehindStore';
 import { usePanelSide } from '../../stores/config/panelSideStore';
 import { useCombat } from '../../stores/gmcp/combatStore';
+import { useExploredRooms } from '../../stores/gmcp/exploredStore';
 import { getMapTiles, startMapTiles, subscribeMapTiles } from '../../stores/gmcp/mapTilesStore';
-import { useColorVision, usePlayPalette } from '../../theme/fitGameColors';
+import { useColorVision } from '../../theme/fitGameColors';
+import { themeAppearance } from '../../theme/theme';
 import { themeTokens } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
 import { nativeSurfaceEnabled } from '../terminalRenderer';
@@ -16,10 +18,10 @@ import { setBackgroundShows } from './backgroundStore';
 import { freeStrip, mapScene, sceneLight, type BackgroundScene } from './mapScene';
 import { paintLayer } from './paintScene';
 
-// The map in thin lines behind the terminal's text, from Settings, Theme,
-// Map behind the text. It draws in a layer of its own under the text, two
-// canvases where xterm draws the terminal and the native renderer's
-// background on a Mac, so a line from the game never waits on it. It
+// The map behind the terminal's text, from Settings, Theme, Map behind
+// the text. It draws in a layer of its own under the text, a canvas where
+// xterm draws the terminal and the native renderer's background on a Mac,
+// so a line from the game never waits on it. It
 // draws again only for a new map, size, theme or choice. While the map is
 // off none of this is mounted.
 
@@ -94,27 +96,35 @@ function useArea(box: React.RefObject<HTMLElement>): AreaBox | null {
   return area;
 }
 
-function useScene(area: AreaBox | null, cell: number, zoom: number): BackgroundScene | null {
+function useScene(
+  area: AreaBox | null,
+  cell: number,
+  zoom: number,
+  walked: ReadonlySet<number> | null,
+): BackgroundScene | null {
   const tiles = useSyncExternalStore(subscribeMapTiles, getMapTiles);
   const theme = useActiveTheme();
   const vision = useColorVision();
-  // The color the terminal's own text has.
-  const text = usePlayPalette().foreground;
   const { width, height, textX } = area ?? { width: 0, height: 0, textX: 0 };
-  const accent = themeTokens(theme, vision).accent;
+  // The colors the Map pane takes, over the ground of the terminal.
+  const inks = useMemo(() => {
+    const { accent, text, tertiary } = themeTokens(theme, vision);
+    const light = themeAppearance(theme.id) === 'light';
+    return { light, ground: theme.xterm.background, text, tertiary, accent };
+  }, [theme, vision]);
   return useMemo(
     () =>
       tiles && width > 0
-        ? mapScene(tiles.payload, { width, height, textX, cell, zoom }, { text, accent })
+        ? mapScene(tiles.payload, { width, height, textX, cell, zoom }, inks, walked)
         : null,
-    [tiles, width, height, textX, cell, zoom, text, accent],
+    [tiles, width, height, textX, cell, zoom, inks, walked],
   );
 }
 
 interface LayerProps {
   area: AreaBox | null;
   scene: BackgroundScene | null;
-  light: { faint: number; bright: number };
+  light: number;
 }
 
 /** The Mac draws the scene itself, under its text. */
@@ -124,34 +134,26 @@ function NativeLayer({ area, scene, light }: LayerProps): null {
     const { x, y, width, height } = area;
     void nativeSurfaceSetBackground({
       area: [x, y, width, height],
-      faint: scene?.faint ?? [],
-      bright: scene?.bright ?? [],
+      shapes: scene?.shapes ?? [],
       fadeFrom: scene?.fadeFrom ?? null,
     }).catch(() => {});
   }, [area, scene]);
-  const { faint, bright } = light;
   useEffect(() => {
     const easeMs = reducedMotion() ? 0 : FADE_MS;
-    void nativeSurfaceSetBackgroundLight({ faint, bright, easeMs }).catch(() => {});
-  }, [faint, bright]);
+    void nativeSurfaceSetBackgroundLight({ light, easeMs }).catch(() => {});
+  }, [light]);
   useEffect(
     () => () => {
-      void nativeSurfaceSetBackground({
-        area: null,
-        faint: [],
-        bright: [],
-        fadeFrom: null,
-      }).catch(() => {});
+      void nativeSurfaceSetBackground({ area: null, shapes: [], fadeFrom: null }).catch(() => {});
     },
     [],
   );
   return null;
 }
 
-/** Two canvases over the strip right of the text, for xterm. */
+/** A canvas over the strip right of the text, for xterm. */
 function CanvasLayer({ area, scene, light, cell }: LayerProps & { cell: number }) {
-  const faint = useRef<HTMLCanvasElement>(null);
-  const bright = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     document.documentElement.dataset.mapBehind = '';
@@ -167,28 +169,21 @@ function CanvasLayer({ area, scene, light, cell }: LayerProps & { cell: number }
   const left = strip ? Math.floor(strip.left) : 0;
   const width = area && strip ? area.width - left : 0;
   useLayoutEffect(() => {
-    if (!area || !faint.current || !bright.current) return;
+    if (!area || !canvas.current) return;
     const place = { left, width, height: area.height, dpr: area.dpr };
-    paintLayer(faint.current, scene?.faint ?? [], place, scene?.fadeFrom ?? null);
-    paintLayer(bright.current, scene?.bright ?? [], place, scene?.fadeFrom ?? null);
+    paintLayer(canvas.current, scene?.shapes ?? [], place, scene?.fadeFrom ?? null);
   }, [area, scene, left, width]);
-  const style = (opacity: number) => ({ left, width, opacity: shown ? opacity : 0 });
-  return (
-    <>
-      <canvas ref={faint} style={style(light.faint)} />
-      <canvas ref={bright} style={style(light.bright)} />
-    </>
-  );
+  return <canvas ref={canvas} style={{ left, width, opacity: shown ? light : 0 }} />;
 }
 
 function MapLayer({ cell }: { cell: number }) {
   const box = useRef<HTMLDivElement>(null);
-  const { on, brightness, zoom, dim } = useMapBehind();
+  const { on, brightness, zoom, dim, explore } = useMapBehind();
   const fighting = useCombat() !== null;
   useEffect(() => startMapTiles(), []);
   const area = useArea(box);
-  const scene = useScene(area, cell, zoom / 100);
-  const light = on ? sceneLight(brightness, dim && fighting) : { faint: 0, bright: 0 };
+  const scene = useScene(area, cell, zoom / 100, useExploredRooms(explore));
+  const light = on ? sceneLight(brightness, dim && fighting) : 0;
   return (
     <div ref={box} className="terminal-background" aria-hidden="true">
       {nativeSurfaceEnabled() ? (

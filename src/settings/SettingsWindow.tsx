@@ -8,6 +8,7 @@ import {
   subscribeAffectsDisplayChanged,
 } from '../ipc/affects';
 import { loadoutsGetState, subscribeLoadoutsChanged } from '../ipc/loadouts';
+import { subscribeMapBehindChanged } from '../ipc/mapBehind';
 import { subscribeProfilesChanged } from '../ipc/profiles';
 import { THEME_PREFS_FIELDS } from '../ipc/theme';
 import {
@@ -377,6 +378,14 @@ export function SettingsWindow() {
       prev && (shownStyle(prev) !== options.style || prev.vitals_values !== options.values)
         ? { ...prev, ...vitalsStylePick(options.style), vitals_values: options.values }
         : prev,
+    );
+  });
+
+  // The Map pane's menu turns explore mode on or off in the main window.
+  useTauriEvent(subscribeMapBehindChanged, ({ explore }) => {
+    if (settingsSaveHolds(['map_explore'])) return;
+    setConfig((prev) =>
+      prev && prev.map_explore !== explore ? { ...prev, map_explore: explore } : prev,
     );
   });
 

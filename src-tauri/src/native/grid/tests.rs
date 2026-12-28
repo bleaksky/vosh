@@ -737,6 +737,27 @@ fn a_notice_the_page_writes_starts_a_row_of_its_own() {
     );
 }
 
+// An Inset or Smooth bar (crates/prompt/src/render.rs) draws its empty
+// cells as spaces on an underline, and a full Inset bar ends in spaces in
+// reverse video, so a row can show past its last glyph.
+#[test]
+fn a_lift_row_runs_to_the_end_of_a_bar_that_ends_in_spaces() {
+    let row = |bar: &[u8]| {
+        let mut g = TermGrid::new(40, 10);
+        let mut prompt = lift(3, &marked(4, &[b"hp ".as_slice(), bar].concat()));
+        prompt.push(b' ');
+        g.session_output(&text(&prompt));
+        spans(&g)
+    };
+    let low = b"\x1b[31m\x1b[7m  \x1b[27;39m\x1b[4;58:5:8m  22%   \x1b[24;59m\x1b[0m";
+    assert_eq!(row(low), [(3, 0, 0, 13)], "the empty part of the bar");
+    let full = b"\x1b[32m\x1b[7m   100%   \x1b[27;39m\x1b[0m";
+    assert_eq!(row(full), [(3, 0, 0, 13)], "a full bar");
+    assert_eq!(row(b"\x1b[41m22%  \x1b[0m"), [(3, 0, 0, 8)], "a ground");
+    assert_eq!(row(b"\x1b[9m22%  \x1b[0m"), [(3, 0, 0, 8)], "a strike");
+    assert_eq!(row(b"\x1b[31m22%  \x1b[0m"), [(3, 0, 0, 6)], "plain spaces");
+}
+
 #[test]
 fn a_lift_row_says_when_your_echo_shows_after_it() {
     let mut g = TermGrid::new(40, 10);

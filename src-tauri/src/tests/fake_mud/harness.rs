@@ -20,7 +20,7 @@ use crate::profile::set::{ProfileSet, DEFAULT_PROFILE_NAME};
 use crate::sessions::SessionId;
 
 /// The events the tests read, as the webview would hear them.
-const EVENTS: [&str; 26] = [
+const EVENTS: [&str; 27] = [
     "session://output",
     "session://game-prompt-seen",
     "session://prompt-status",
@@ -31,6 +31,7 @@ const EVENTS: [&str; 26] = [
     "session://target",
     crate::app::events::TICK,
     crate::app::events::AFFECT_FULL_CHANGED,
+    crate::app::events::EXPLORED_ROOMS,
     crate::app::events::PROMPT_CONFIG_CHANGED,
     crate::app::events::ALERT,
     crate::app::events::MARK,

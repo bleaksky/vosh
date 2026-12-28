@@ -174,6 +174,9 @@ pub(crate) struct Session {
     /// the file every session shares as the connection ends. See
     /// [`crate::affects::full`].
     pub(crate) affect_full: AffectFull,
+    /// The rooms the character walked, for explore mode on the map. See
+    /// [`crate::explored`].
+    pub(crate) explored: crate::explored::Explored,
     /// The prompt card watches your prompt, so `session://prompt-state`
     /// follows each prompt the session reads.
     pub(crate) prompt_watch: AtomicBool,
@@ -248,6 +251,7 @@ impl Session {
             since: std::sync::Mutex::new(None),
             last_packages: LastPackages::default(),
             affect_full: AffectFull::default(),
+            explored: crate::explored::Explored::default(),
             prompt_watch: AtomicBool::new(false),
             vitals_watch: crate::session::vitals_text::VitalsWatch::default(),
             reader_busy: AtomicBool::new(false),

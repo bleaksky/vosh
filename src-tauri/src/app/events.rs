@@ -331,6 +331,12 @@ pub(crate) const MIGRATION_APPLIED: &str = "vosh://migration-applied";
 /// hears it.
 pub(crate) const AFFECT_FULL_CHANGED: &str = "vosh://affect-full-changed";
 
+/// The rooms the character walked. The payload names the session beside
+/// `rooms`, every room, as the game names a character, or `room`, one new
+/// room, with `total`, how many there are now. `subscribeExploredRooms`
+/// hears it.
+pub(crate) const EXPLORED_ROOMS: &str = "session://explored-rooms";
+
 // The profile's `[ui]` table.
 
 /// Sent last by [`broadcast_profile_ui`]. The live

@@ -78,7 +78,8 @@ pub(super) fn kind_word(kind: UnderlineStyle) -> Option<&'static str> {
 }
 
 /// The functions with nothing after them.
-pub(super) const PLAIN: [(&str, Fun); 24] = [
+pub(super) const PLAIN: [(&str, Fun); 25] = [
+    ("flip", Fun::Flip),
     ("of-max", Fun::OfMax),
     ("max", Fun::Max),
     ("short", Fun::Short),

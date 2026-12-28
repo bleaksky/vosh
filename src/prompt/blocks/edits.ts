@@ -101,6 +101,9 @@ const KEPT: readonly ScriptFun['n'][] = [
   'plus-minus',
 ];
 
+/** The functions that draw a strip, which can fill the other way. */
+const STRIPS: readonly FormFun[] = ['bar', 'inset', 'classic', 'spark'];
+
 const form = (label: string, fns: readonly FormFun[] = [], pct = false): Form => ({
   label,
   fns,
@@ -155,9 +158,14 @@ export function blockCall(val: ScriptValue): BlockCall | undefined {
   return val.fns.find((f): f is BlockCall => f.n === 'block');
 }
 
+/** Whether what is left of a value shows, `{tnl bar 10 flip}`. */
+export function isFlipped(val: ScriptValue): boolean {
+  return val.fns.some((f) => f.n === 'flip');
+}
+
 export function formIsOn(val: ScriptValue, to: Form): boolean {
   if (blockCall(val) || (val.e.k === 'name' && !!val.e.pct) !== !!to.pct) return false;
-  const shown = val.fns.filter((f) => !KEPT.includes(f.n)).map((f) => f.n);
+  const shown = val.fns.map((f) => f.n).filter((n) => n !== 'flip' && !KEPT.includes(n));
   return shown.join() === to.fns.join();
 }
 
@@ -171,13 +179,18 @@ function withPct(e: ScriptExpr, pct: boolean): ScriptExpr {
   return e.k === 'name' ? { k: 'name', n: e.n, ...(pct ? { pct } : {}) } : e;
 }
 
-/** The value shown another way, with its look and what it is cut to. */
+/** The value shown another way, with its look and what it is cut to. A
+ *  flip stays from one bar to the next, and a first bar of the experience
+ *  to your next level has one, so it gets longer as the level comes. */
 export function withForm(val: ScriptValue, to: Form): ScriptValue {
+  const strip = to.fns.some((name) => STRIPS.includes(name));
+  const flip = wideFun(val) ? isFlipped(val) : val.e.k === 'name' && val.e.n === 'tnl';
   return {
     ...val,
     e: withPct(val.e, !!to.pct),
     fns: [
       ...to.fns.map((name) => val.fns.find((f) => f.n === name) ?? formFun(name)),
+      ...(strip && flip ? [{ n: 'flip' } as const] : []),
       ...val.fns.filter((f) => KEPT.includes(f.n)),
     ],
   };
@@ -227,6 +240,18 @@ export function setLook(tree: Tree, look: string): Tree {
       return look === 'blocks' ? rest : { ...rest, look };
     }),
   }));
+}
+
+/** Turn a bar around, so it gets longer as the number goes down, or
+ *  back. */
+export function toggleFlip(tree: Tree): Tree {
+  return setValue(tree, (val) => {
+    const fns = val.fns.filter((f) => f.n !== 'flip');
+    if (fns.length === val.fns.length) {
+      fns.splice(fns.findIndex((f) => f === wideFun(val)) + 1, 0, { n: 'flip' });
+    }
+    return { ...val, fns };
+  });
 }
 
 /** Cut a text to `most` characters, or with null show all of it. */

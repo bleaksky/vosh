@@ -488,6 +488,7 @@ fn full_ui() -> UiConfig {
         map_behind_brightness: 85,
         map_behind_zoom: 175,
         map_behind_dim: false,
+        map_explore: true,
         tick_count: "down_past_zero".into(),
         game_time: "12h".into(),
         affects_style: "chips".into(),

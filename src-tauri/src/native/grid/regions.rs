@@ -9,7 +9,7 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::cell::{Cell, Flags, Hyperlink};
 use alacritty_terminal::term::{Config, Term, TermMode};
-use alacritty_terminal::vte::ansi::Processor;
+use alacritty_terminal::vte::ansi::{Color, NamedColor, Processor};
 use vosh_prompt::stage::{close_pin_row, Output, MARK_OSC};
 
 use super::{GridSize, NoopListener, TermGrid};
@@ -856,7 +856,8 @@ impl TermGrid {
     }
 
     /// The rows of every lift between grid lines `from` and `to`, each
-    /// with its first tagged column and one past its last tagged glyph.
+    /// with its first tagged column and one past its last tagged cell that
+    /// draws anything.
     /// Empty rows of a lift are left out.
     pub(crate) fn lift_spans(&self, from: i32, to: i32) -> Vec<LiftSpan> {
         let grid = self.term.grid();
@@ -870,7 +871,7 @@ impl TermGrid {
                 let Some(id) = lift_of(cell) else {
                     continue;
                 };
-                let shows = shows_glyph(cell);
+                let shows = shows(cell);
                 let width = if cell.flags.contains(Flags::WIDE_CHAR) {
                     2
                 } else {
@@ -895,7 +896,7 @@ impl TermGrid {
             for span in &mut spans[start..] {
                 span.after = (span.end..cols).any(|col| {
                     let cell = &row[Column(col)];
-                    shows_glyph(cell) && lift_of(cell) != Some(span.id)
+                    shows(cell) && lift_of(cell) != Some(span.id)
                 });
             }
         }
@@ -942,10 +943,16 @@ fn lift_of(cell: &Cell) -> Option<u64> {
     link.id().strip_prefix("vosh-lift-")?.parse().ok()
 }
 
-/// The cell shows a glyph: not a blank and not the spacer after a wide
-/// character.
-fn shows_glyph(cell: &Cell) -> bool {
-    cell.c != ' ' && cell.c != '\0' && !cell.flags.contains(Flags::WIDE_CHAR_SPACER)
+/// The cell draws anything: a glyph, or a blank with a ground or a line of
+/// its own, as the empty cells of an Inset or Smooth bar are. The spacer
+/// after a wide character does not count.
+fn shows(cell: &Cell) -> bool {
+    if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+        return false;
+    }
+    let glyph = cell.c != ' ' && cell.c != '\0';
+    let lined = Flags::ALL_UNDERLINES | Flags::STRIKEOUT | Flags::INVERSE;
+    glyph || cell.flags.intersects(lined) || cell.bg != Color::Named(NamedColor::Background)
 }
 
 /// Where a region starts, counted back from the cursor at its end.

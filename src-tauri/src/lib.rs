@@ -8,6 +8,7 @@ mod app;
 mod audio;
 mod color;
 mod disk;
+mod explored;
 mod import;
 mod input;
 mod ipc;

@@ -8,7 +8,8 @@ import {
   type UiConfig,
 } from './uiConfig';
 
-/** The map behind the terminal's text, from Settings, Theme. */
+/** The map behind the terminal's text, from Settings, Theme, and explore
+ *  mode, which the Map pane shows too. */
 export interface MapBehind {
   on: boolean;
   /** 10 to 100 percent. */
@@ -17,6 +18,8 @@ export interface MapBehind {
   zoom: number;
   /** Less bright while you fight. */
   dim: boolean;
+  /** Show which rooms you explored. */
+  explore: boolean;
 }
 
 export const DEFAULT_MAP_BEHIND: MapBehind = {
@@ -24,13 +27,14 @@ export const DEFAULT_MAP_BEHIND: MapBehind = {
   brightness: DEFAULT_MAP_BEHIND_BRIGHTNESS,
   zoom: DEFAULT_MAP_BEHIND_ZOOM,
   dim: true,
+  explore: false,
 };
 
 /** The choices a config holds. */
 export function mapBehindOf(
   config: Pick<
     UiConfig,
-    'map_behind' | 'map_behind_brightness' | 'map_behind_zoom' | 'map_behind_dim'
+    'map_behind' | 'map_behind_brightness' | 'map_behind_zoom' | 'map_behind_dim' | 'map_explore'
   >,
 ): MapBehind {
   return {
@@ -38,6 +42,7 @@ export function mapBehindOf(
     brightness: config.map_behind_brightness,
     zoom: config.map_behind_zoom,
     dim: config.map_behind_dim,
+    explore: config.map_explore,
   };
 }
 
@@ -49,6 +54,7 @@ export function normalizeMapBehind(raw: unknown): MapBehind {
     brightness: normalizeMapBehindBrightness(r.brightness),
     zoom: normalizeMapBehindZoom(r.zoom),
     dim: r.dim !== false,
+    explore: r.explore === true,
   };
 }
 

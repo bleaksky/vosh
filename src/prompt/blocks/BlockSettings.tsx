@@ -17,6 +17,7 @@ import {
   armOf,
   aroundOf,
   formIsOn,
+  isFlipped,
   formsOf,
   freeName,
   kindOf,
@@ -44,6 +45,7 @@ import {
   splitBlock,
   throughBlock,
   toggleFlag,
+  toggleFlip,
   toggleGameColor,
   toggleUnderline,
   wideFun,
@@ -422,6 +424,16 @@ function ValueFields({
                 ))}
               </select>
             )}
+            <div className="pb-seg">
+              <button
+                type="button"
+                title="The bar gets longer as the number goes down"
+                aria-pressed={isFlipped(val)}
+                onClick={() => edit(toggleFlip)}
+              >
+                Flip
+              </button>
+            </div>
           </div>
         </Field>
       )}

@@ -131,6 +131,7 @@
     "map_behind_brightness": 85,
     "map_behind_zoom": 175,
     "map_behind_dim": false,
+    "map_explore": true,
     "tick_count": "down",
     "game_time": "12h",
     "affects_style": "chips",

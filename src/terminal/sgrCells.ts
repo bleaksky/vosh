@@ -311,14 +311,14 @@ export function parseSgrCells(text: string): Cell[][] {
 }
 
 /** The columns a row shows: up to its last cell that draws anything, a
- *  glyph or a background. A trailing space the prompt ends in does not
- *  count, so the band stops 4 px after the last glyph. */
+ *  glyph, a background, or a line, as under the empty cells of an Inset
+ *  or Smooth bar. A plain trailing space the prompt ends in does not
+ *  count, so the band stops 4 px after what it shows. */
 export function shownColumns(row: Cell[]): number {
   for (let c = row.length - 1; c >= 0; c--) {
-    const cell = row[c];
-    if (cell.ch.trim().length > 0 || cell.attrs.bg !== null || cell.attrs.inverse) {
-      return c + cell.width;
-    }
+    const { ch, width, attrs } = row[c];
+    const lined = attrs.underline !== 0 || attrs.strike;
+    if (ch.trim().length > 0 || attrs.bg !== null || attrs.inverse || lined) return c + width;
   }
   return 0;
 }

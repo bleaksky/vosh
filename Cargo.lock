@@ -5822,6 +5822,7 @@ dependencies = [
  "raw-window-handle",
  "regex",
  "rodio",
+ "rusqlite",
  "rustix 0.38.44",
  "rustls",
  "rustls-pki-types",

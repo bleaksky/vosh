@@ -3,7 +3,13 @@
 // grid takes each cell's classes from cellClass.
 
 import { hexToRgba } from '../../theme/color';
-import { MAP_COLORS, lightAppearance, roomFill, sectorForCode } from './mapPalette';
+import {
+  MAP_COLORS,
+  lightAppearance,
+  roomFill,
+  sectorForCode,
+  type SectorTheme,
+} from './mapPalette';
 import { readPanelMarkFace } from '../panelFace';
 import {
   DOOR_COLORS,
@@ -18,6 +24,7 @@ import {
   type MapTilesPayload,
   type OffFloorEntry,
 } from './mapTiles';
+import type { Explored } from './mapExplore';
 import type { MapStyle } from './mapStyle';
 import type { GridSpot, WalkMark } from './mapWalk';
 
@@ -220,6 +227,8 @@ export function drawSquares(
   face: string,
   /** The walk the map shows, if any. */
   walk: WalkMark | null = null,
+  /** The rooms explore mode fills, while it is on. */
+  explored: Explored | null = null,
 ) {
   const { pitch, playerX, playerY } = anchor;
   const size = squareSide(pitch);
@@ -352,10 +361,29 @@ export function drawSquares(
           ctx.fillText('▼', cx, cy + size * 0.25);
         }
       }
+      if (explored?.(r, c)) {
+        const { color, alpha } = exploredFill(sector, depth, light);
+        const side = size - 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - side / 2, cy - side / 2, side, side);
+        ctx.restore();
+      }
     }
   }
 
   if (walk) drawWalkTarget(ctx, walk, place);
+}
+
+/** What explore mode lays inside the edge of a room you explored, the
+ *  color of its terrain. A far room keeps enough of it to read. */
+export function exploredFill(
+  sector: SectorTheme,
+  depth: number,
+  light: boolean,
+): { color: string; alpha: number } {
+  return { color: sector.border, alpha: (light ? 0.45 : 0.5) * Math.max(depth, 0.6) };
 }
 
 // Pass A: only the dim cell fills. Drawn under everything;

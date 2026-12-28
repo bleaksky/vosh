@@ -2,7 +2,7 @@
 //! The page lists, opens, selects, renames, moves and closes sessions,
 //! keeps where each one dials, connects and disconnects through them,
 //! sends the lines you type, plain, masked or raw into the game's editor,
-//! walks the path you click on
+//! gives the rooms explore mode shows, walks the path you click on
 //! the map, stops a walk on Esc, tells
 //! the game the size of the terminal, and reads the target you track.
 //! Each acts on the session it names, or on the selected session when it
@@ -296,6 +296,16 @@ pub(crate) async fn session_paced_drop(
         }
     }
     Ok(())
+}
+
+/// The rooms the character of `session` walked, for explore mode, or null
+/// until the game names one.
+#[tauri::command]
+pub(crate) async fn explored_get(
+    state: State<'_, SharedState>,
+    session: Option<SessionId>,
+) -> Result<Option<Vec<i64>>, String> {
+    Ok(state.session(session)?.explored.all())
 }
 
 /// Walk the path you clicked on the map: `steps` as a `#walk` string,

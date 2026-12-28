@@ -63,6 +63,26 @@ describe('LiftTracker', () => {
     ]);
   });
 
+  // An Inset or Smooth bar (crates/prompt/src/render.rs) draws its empty
+  // cells as spaces on an underline, and a full Inset bar ends in spaces
+  // in reverse video, so a row can show past its last glyph.
+  it.each([
+    [
+      'the empty part of a bar',
+      '\x1b[31m\x1b[7m  \x1b[27;39m\x1b[4;58:5:8m  22%   \x1b[24;59m\x1b[0m',
+      13,
+    ],
+    ['a full bar', '\x1b[32m\x1b[7m   100%   \x1b[27;39m\x1b[0m', 13],
+    ['a ground', '\x1b[41m22%  \x1b[0m', 8],
+    ['a strike', '\x1b[9m22%  \x1b[0m', 8],
+    ['no plain spaces', '\x1b[31m22%  \x1b[0m', 6],
+  ])('covers %s at the end of a row', async (_name, bar, right) => {
+    const { term, writer, lifts } = setup();
+    writer.output({ text: `${start(1)}${mark(2)}hp ${bar}${end(1)} ` });
+    await parsed(writer);
+    expect(extents(term, lifts)).toEqual([{ id: 1, top: 0, bottom: 0, left: 0, right }]);
+  });
+
   it('stops at the end mark, before the space and your echo after it', async () => {
     const { term, writer, lifts } = setup();
     writer.output({ text: `${start(1)}${mark(2)}<1020hp>${end(1)} ` });

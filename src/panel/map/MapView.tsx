@@ -3,6 +3,7 @@ import { useTauriEvent } from '../../ipc/useTauriEvent';
 import { drawMap3D } from './map3dDraw';
 import { cameraFor, project, roofAt, roomAt as roomAt3d, sceneOf, type Camera } from './map3dScene';
 import { DEFAULT_MAP_3D_VIEW, MAP_3D_VIEW_KEY, loadMap3dView, type Map3dView } from './map3dView';
+import { exploredOf } from './mapExplore';
 import { MAP_COLORS, groundIsClear, mapInks, mapThemeSignature } from './mapPalette';
 import { MAP_STYLE_KEY, loadMapStyle, type MapStyle } from './mapStyle';
 import { readPanelMarkFace, readPanelTextPx, subscribePanelFace } from '../panelFace';
@@ -34,8 +35,10 @@ import { subscribeThemeChanges } from '../../theme/theme';
 import { pushToast } from '../../stores/toasts';
 import { walkRoute } from '../../ipc/session';
 import { useRoom } from '../../stores/gmcp/roomStore';
+import { saveExplore, useMapBehind } from '../../stores/config/mapBehindStore';
 import { getSelected } from '../../stores/session/sessionsStore';
 import { noteWalkRoute, useWalk } from '../../stores/session/walkStore';
+import { useExploredRooms } from '../../stores/gmcp/exploredStore';
 import {
   getMapTiles,
   startMapTiles,
@@ -114,6 +117,13 @@ export function MapView({ emptyText }: MapViewProps = {}) {
   const [zoom, setZoom] = useState<number>(loadZoom);
   // How you look at the 3D style: its turn, tilt, floors and sprites.
   const [view3d, setView3d] = useState<Map3dView>(loadView3d);
+  // Explore mode, which the map behind the text shows too.
+  const { explore } = useMapBehind();
+  const walked = useExploredRooms(explore);
+  const explored = useMemo(
+    () => (tiles && style === 'squares' ? exploredOf(tiles, walked) : null),
+    [tiles, style, walked],
+  );
   // Snapshot of the persistent mapping store. We use it to translate the
   // player-centric Map.Tiles grid into stable world coordinates so cells
   // do not shift on canvas as the player walks.
@@ -359,6 +369,7 @@ export function MapView({ emptyText }: MapViewProps = {}) {
         ground,
         readPanelMarkFace(),
         mark,
+        explored,
       );
     } else {
       // Glyph mode: canvas paints just the background and the walk
@@ -383,7 +394,7 @@ export function MapView({ emptyText }: MapViewProps = {}) {
   // A change to the 3D view repaints the same way, once per drag step.
   useLayoutEffect(() => {
     drawRef.current();
-  }, [tiles, view3d, mark]);
+  }, [tiles, view3d, mark, explored]);
 
   // The tip sits 16 px right of the room under the pointer, its roof in
   // 3D, and 50 px above it, or under it for a walk that stops at a door
@@ -535,6 +546,8 @@ export function MapView({ emptyText }: MapViewProps = {}) {
         <MapPaneControls
           style={style}
           onStyle={setStyle}
+          explore={explore}
+          onExplore={(on) => void saveExplore(on).catch(() => {})}
           zoom={zoom}
           canZoomIn={zoom < ZOOM_MAX - 1e-6}
           canZoomOut={zoom > ZOOM_MIN + 1e-6}

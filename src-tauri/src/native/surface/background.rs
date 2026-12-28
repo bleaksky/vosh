@@ -33,7 +33,7 @@ pub(super) struct Layer {
 /// same again is not drawn.
 struct Drawn {
     scene: Arc<Scene>,
-    light: [f32; 2],
+    light: f32,
     glass: Glass,
     ground: (u8, u8, u8),
     scale: f32,
@@ -83,8 +83,8 @@ pub(super) fn text_glass(handle: &SurfaceHandle) -> Glass {
     }
 }
 
-/// Ease the light of the faint and the bright shapes to `to` over `ms`.
-pub(crate) fn set_light(to: [f32; 2], ms: f32) {
+/// Ease the light of the layer to `to` over `ms`.
+pub(crate) fn set_light(to: f32, ms: f32) {
     let Ok(mut state) = LIGHT.lock() else {
         return;
     };
@@ -162,13 +162,12 @@ pub(super) fn sync(handle: &mut SurfaceHandle) {
     let Some(layer) = background.as_mut() else {
         return;
     };
-    let empty = scene.faint.is_empty() && scene.bright.is_empty();
-    let light = if empty {
-        [0.0; 2]
+    let light = if scene.shapes.is_empty() {
+        0.0
     } else {
         LIGHT
             .lock()
-            .map_or([0.0; 2], |state| state.light.at(Instant::now()).0)
+            .map_or(0.0, |state| state.light.at(Instant::now()).0)
     };
     let next = Drawn {
         scene,
