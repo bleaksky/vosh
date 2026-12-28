@@ -2,6 +2,25 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.13, December 28, 2026
+
+A map that fills in as you explore, and bars that can fill the other way.
+
+### New
+
+- `Explore mode` fills each room you explored with its color. The empty rooms are the ones left. Choose it in the menu of the Map pane while the map draws in `Squares`, or in Settings, Theme, under Map behind the text.
+- Vosh keeps a list of the rooms for each character. The list starts empty and grows as you walk, with explore mode on or off.
+- `Flip` turns a bar around in `Edit the prompt`. Use it on the experience to your next level, and the bar gets longer as the level comes. In a prompt script, add the word `flip` after the bar.
+
+### Changed
+
+- The map behind the text shows the terrain colors, so it looks the same as the Map pane in `Squares`. Its brightness starts at 100%. If you chose a brightness, Vosh keeps it.
+- When you add a bar for the experience to your next level, it starts flipped. The bars you have now do not change.
+
+### Fixed
+
+- The color behind your prompt covers all of a bar at the end of a line. Before this, it stopped short when your health went down.
+
 ## 0.99.12, December 27, 2026
 
 Your map in thin lines behind the text, and a drag to copy that no longer runs away.

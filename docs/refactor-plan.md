@@ -3021,7 +3021,7 @@ You reported on December 27 that a drag to copy, taken from the bottom of the te
 
 #### December 28. A fix to the band behind a prompt that ends in a bar
 
-You reported on December 28 that the band behind your prompt stops short of a bar at the end of a row when the health goes down. The band ended at the last glyph, and the empty cells of an `Inset` or a `Smooth` bar are spaces on an underline. A full `Inset` bar ended two or three cells past the band too. Now the band runs to the last cell that draws anything, a glyph, a ground or a line, in the text on a Mac, in xterm, in the pinned prompt and in the previews. Plain spaces at the end of a row still do not count. It was built that day on fix/band-bar-end and went into main on your word that day. Your check of it waits.
+You reported on December 28 that the band behind your prompt stops short of a bar at the end of a row when the health goes down. The band ended at the last glyph, and the empty cells of an `Inset` or a `Smooth` bar are spaces on an underline. A full `Inset` bar ended two or three cells past the band too. Now the band runs to the last cell that draws anything, a glyph, a ground or a line, in the text on a Mac, in xterm, in the pinned prompt and in the previews. Plain spaces at the end of a row still do not count. It was built that day on fix/band-bar-end and went into main on your word that day. It ships in 0.99.13. Your check of it waits.
 
 #### December 28. EX1, explore mode on the map
 
@@ -3038,7 +3038,7 @@ You asked on December 28 for a mode that shows which rooms you explored. You pic
 - Rooms on other floors look the same with the mode on or off. Go to a floor to see which of its rooms you explored.
 - A run of the page in a hidden browser, in three themes, showed both maps fill as you explore. With the mode off, or for a character who has explored nothing, they matched the normal map pixel by pixel.
 - `Glyphs`, `Tileset` and `3D` do not have the mode yet. They get mockups first.
-- It passed your check in the dev window that day and went into main on your word.
+- It passed your check in the dev window that day and went into main on your word. It ships in 0.99.13.
 
 #### December 28. EX2, a bar that fills the other way
 
@@ -3046,7 +3046,7 @@ You asked on December 28 for a way to reverse a bar, so the bar of the next leve
 
 - The word is `flip`, as in `{tnl bar 10 flip}`, since `reverse` already swaps the text and background colors. It works on each bar, on the numbers and on the percent, and `by-fullness` colors what the bar shows.
 - The Blocks editor has a `Flip` button beside the width and the look. A new bar for the experience to your next level starts flipped. A bar you have now stays as it is until you click `Flip`.
-- It went into main on your word that day, and your check of it waits.
+- It went into main on your word that day and ships in 0.99.13. Your check of it waits.
 
 ## Part 5. Decisions for you
 
