@@ -230,3 +230,58 @@ describe('the Text footer as drawn', () => {
     expect(panelCss).toMatch(/\.panel-vitals-text\.is-empty \{\s*padding: 0;\s*border-top: 0;/);
   });
 });
+
+describe('the footer after a new style', () => {
+  it('measures the section on screen, not the one the last style drew', async () => {
+    // A browser reports a section that left the page as 0 wide.
+    const live = new Set<() => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly told: () => void) {}
+        observe() {
+          live.add(this.told);
+        }
+        disconnect() {
+          live.delete(this.told);
+        }
+      },
+    );
+    const container = doc.createElement('div');
+    const onPage = (el: FakeElement) => findAll(container, (part) => part === el).length > 0;
+    Object.assign(FakeElement.prototype, {
+      getBoundingClientRect(this: FakeElement) {
+        return { width: onPage(this) ? 196 : 0 };
+      },
+    });
+    const { VitalsFooter } = await import('./VitalsFooter');
+    const { startVitalsOptionsStore, getVitalsOptions } =
+      await import('../stores/config/vitalsOptionsStore');
+    const root = createRoot(container as unknown as HTMLElement);
+    startVitalsOptionsStore();
+    const style = async (name: string) => {
+      const options = { ...getVitalsOptions(), style: name };
+      await act(async () => {
+        for (const cb of handlers.get('vosh://vitals-options-changed') ?? [])
+          cb({ payload: options });
+        await settle();
+      });
+      await act(async () => {
+        for (const told of [...live]) told();
+        await settle();
+      });
+    };
+    await act(async () => {
+      root.render(createElement(VitalsFooter));
+      await settle();
+    });
+    await style('ticks');
+    await style('text');
+    const cols = invoked
+      .filter((c) => c.cmd === 'vitals_text_watch')
+      .map((c) => (c.args as { cols: number | null }).cols);
+    expect(cols).toEqual([23]);
+    await act(async () => root.unmount());
+    Reflect.deleteProperty(FakeElement.prototype, 'getBoundingClientRect');
+  });
+});

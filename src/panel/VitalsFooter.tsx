@@ -1,12 +1,4 @@
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type Ref,
-  type RefObject,
-} from 'react';
+import { useLayoutEffect, useMemo, useState, type CSSProperties, type Ref } from 'react';
 import { readPanelFace, readPanelGameFace, textWidth, usePanelFaceVersion } from './panelFace';
 import type { Vital, VitalsOptions } from '../ipc/uiConfigVitals';
 import { useCombat, useFight, type CombatOpponent, type Fight } from '../stores/gmcp/combatStore';
@@ -127,8 +119,10 @@ export function VitalsFooter({
   );
   const flame = useMemo(() => vitalsFlame(palette, themeTokens(theme)), [palette, theme]);
   const style = options.style;
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const width = useFooterWidth(sectionRef, style !== 'rows');
+  // State, not a ref: a new style can draw a new section, and the width
+  // has to follow the one on screen.
+  const [section, setSection] = useState<HTMLElement | null>(null);
+  const width = useFooterWidth(section, style !== 'rows');
   const { size } = usePaneText();
   // The vitals draw in the panel face at your panel size, so they
   // measure in it, again each time it changes or a face loads.
@@ -161,7 +155,7 @@ export function VitalsFooter({
   );
   if (style === 'text') {
     return (
-      <VitalsText width={width} hostRef={sectionRef} colors={textColors} fightOnly={opponentOnly} />
+      <VitalsText width={width} hostRef={setSection} colors={textColors} fightOnly={opponentOnly} />
     );
   }
   // Fit by each vital at its max, the widest its value reads, so the
@@ -185,7 +179,7 @@ export function VitalsFooter({
 
   const block = (
     <VitalsBlock
-      sectionRef={sectionRef}
+      sectionRef={setSection}
       vitals={vitals}
       combat={chart ? null : combat}
       fight={fight}
@@ -465,18 +459,17 @@ function toneClass(tone: VitalTone): string | undefined {
 /** The footer's drawn width while One line is chosen. It sits under
  *  the saved panel width when the window is too narrow for it, and the
  *  saved width stands in until the first measure. */
-function useFooterWidth(el: RefObject<HTMLElement | null>, active: boolean): number {
+function useFooterWidth(section: HTMLElement | null, active: boolean): number {
   const saved = panelWidthOf(usePanelLayout());
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const node = el.current;
-    if (!active || !node) return;
-    const measure = () => setWidth(node.getBoundingClientRect().width);
+    if (!active || !section) return;
+    const measure = () => setWidth(section.getBoundingClientRect().width);
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(node);
+    observer.observe(section);
     return () => observer.disconnect();
-  }, [el, active]);
+  }, [section, active]);
   return width ?? saved;
 }
 
