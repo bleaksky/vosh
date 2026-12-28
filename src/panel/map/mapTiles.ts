@@ -23,6 +23,10 @@ export interface ServerCell {
   l?: number | string;
   /// `1` only on the player's own cell, omitted otherwise.
   h?: number;
+  /// `1` for a room you explored and `0` for one you did not. A room
+  /// that never counts has none, and an immortal gets none at all
+  /// (explore_mark in explore.c).
+  v?: number;
   /// Flag chars (e.g. `"$bthsq"` for safe/bank/trainer/healer/shop/quest).
   f?: string;
   /// Sector index. Aabahran sends digit codes (`0..9`) as a JSON
@@ -49,6 +53,8 @@ export interface OffFloorEntry {
   /// Sector index — number for digit codes, string for letter codes.
   /// See ServerCell.s for the rationale.
   s?: string | number;
+  /// Explored or not, as in ServerCell. `a` and `b` never carry it.
+  v?: number;
   e?: string;
   l?: number | string;
   ar?: number | string;

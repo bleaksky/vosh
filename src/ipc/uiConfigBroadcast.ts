@@ -52,7 +52,7 @@ import {
 } from './events';
 import { phosphorLookOf } from './phosphorLook';
 import { glassLookOf } from './glassLook';
-import { mapBehindOf } from './mapBehind';
+import { mapBehindOf, type MapBehind } from './mapBehind';
 import { screenReaderOf } from './screenReader';
 import {
   fetchUiConfig,
@@ -265,6 +265,12 @@ export async function broadcastUiConfigChanges(config: UiConfig, before?: UiConf
  *  Settings follow at once. */
 export async function broadcastVitalsOptions(options: VitalsOptions): Promise<void> {
   await emitChanged(VITALS_OPTIONS_CHANGED, options, undefined);
+}
+
+/** Tell every window, this one included, the explore mode the Map pane's
+ *  menu set. */
+export async function broadcastMapBehind(next: MapBehind): Promise<void> {
+  await emitChanged(MAP_BEHIND_CHANGED, next, undefined);
 }
 
 /** Tell every window, this one included, the status line style a

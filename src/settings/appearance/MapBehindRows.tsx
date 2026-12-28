@@ -17,7 +17,7 @@ export function MapBehindSection({ config, update }: MapBehindProps) {
       <Row
         anchor="map-behind"
         label="Map behind the text"
-        description="Draws the map in thin lines at the right side of the terminal. It shows when there is room to the right of column 80."
+        description="Draws the map at the right side of the terminal. It shows when there is room to the right of column 80."
       >
         <Toggle
           checked={config.map_behind}
@@ -27,7 +27,7 @@ export function MapBehindSection({ config, update }: MapBehindProps) {
       <Row
         anchor="map-behind-brightness"
         label="Brightness"
-        description="How bright the map is."
+        description="How bright the map is. At 100% it is as bright as the Map pane."
         {...waits}
       >
         <Percent
@@ -64,6 +64,16 @@ export function MapBehindSection({ config, update }: MapBehindProps) {
           checked={config.map_behind_dim}
           disabled={off}
           onChange={(on) => update({ map_behind_dim: on }, { now: true })}
+        />
+      </Row>
+      <Row
+        anchor="map-explore"
+        label="Explore mode"
+        description="Shows the rooms you explored in color and the rooms to explore next in yellow. The Map pane shows it too, in the Squares style."
+      >
+        <Toggle
+          checked={config.map_explore}
+          onChange={(on) => update({ map_explore: on }, { now: true })}
         />
       </Row>
     </Section>

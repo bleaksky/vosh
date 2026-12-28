@@ -161,6 +161,7 @@ pub(crate) struct UiConfigPayload {
     pub map_behind_brightness: u32,
     pub map_behind_zoom: u32,
     pub map_behind_dim: bool,
+    pub map_explore: bool,
     pub tick_count: String,
     pub game_time: String,
     pub affects_style: String,
@@ -295,6 +296,7 @@ impl UiConfigPayload {
             map_behind_brightness: ui.map_behind_brightness,
             map_behind_zoom: ui.map_behind_zoom,
             map_behind_dim: ui.map_behind_dim,
+            map_explore: ui.map_explore,
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
             affects_style: ui.affects_style.clone(),
@@ -453,6 +455,7 @@ pub(crate) enum UiField {
     #[serde(deserialize_with = "crate::profile::ui::deserialize_map_behind_zoom")]
     MapBehindZoom(u32),
     MapBehindDim(bool),
+    MapExplore(bool),
     TickCount(String),
     GameTime(String),
     AffectsStyle(String),
@@ -716,6 +719,7 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             }
             UiField::MapBehindZoom(v) => ui.map_behind_zoom = cfg::coerce_map_behind_zoom(v),
             UiField::MapBehindDim(v) => ui.map_behind_dim = v,
+            UiField::MapExplore(v) => ui.map_explore = v,
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
@@ -1876,6 +1880,7 @@ mod tests {
             map_behind_brightness: 35,
             map_behind_zoom: 175,
             map_behind_dim: false,
+            map_explore: true,
             ..UiConfig::default()
         };
         let back = through_payload(&ui);
@@ -1884,9 +1889,10 @@ mod tests {
                 back.map_behind,
                 back.map_behind_brightness,
                 back.map_behind_zoom,
-                back.map_behind_dim
+                back.map_behind_dim,
+                back.map_explore
             ),
-            (true, 35, 175, false)
+            (true, 35, 175, false, true)
         );
         ui.map_behind_brightness = 3;
         ui.map_behind_zoom = 50;

@@ -8,9 +8,9 @@ import { CheckIcon } from '../../ui/icons';
 // The map's own control in a panel pane: a small button in the drawing
 // box's bottom right corner that shows while you point at the map or
 // tab to it, and opens a menu of map styles, zoom, and the rows of the
-// style you picked, the tileset in Tileset and the floors, sprites and
-// view in 3D. At rest the pane shows only the drawing, so nothing
-// covers the rooms.
+// style you picked, explore mode in Squares, the tileset in Tileset and
+// the floors, sprites and view in 3D. At rest the pane shows only the
+// drawing, so nothing covers the rooms.
 
 const MAP_STYLE_LABELS: Record<MapStyle, string> = {
   squares: 'Squares',
@@ -28,6 +28,8 @@ const FLOOR_LABELS: Record<Floors, string> = {
 interface Props {
   style: MapStyle;
   onStyle: (style: MapStyle) => void;
+  explore: boolean;
+  onExplore: (on: boolean) => void;
   zoom: number;
   canZoomIn: boolean;
   canZoomOut: boolean;
@@ -88,6 +90,17 @@ export function MapPaneControls(props: Props) {
             </MenuItem>
           ))}
           <MenuSeparator />
+          {style === 'squares' && (
+            <>
+              <MenuItem
+                onSelect={run(() => props.onExplore(!props.explore))}
+                trailing={props.explore ? <CheckIcon className="menu-check" /> : null}
+              >
+                Explore mode
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          )}
           {/* Zoom rows keep the menu open so you can step more than once. */}
           <MenuItem disabled={!props.canZoomIn} onSelect={props.onZoomIn}>
             Zoom in

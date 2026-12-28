@@ -1160,6 +1160,7 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - A short pane removes rows of people first, then the terrain row. It keeps the room, with its exits beside the name.
 - To open the map menu, point at the drawing and click the sliders button in its bottom right corner.
 - To change how the map draws, choose `Squares`, `Glyphs`, `Tileset`, or `3D`. In Squares and 3D, a short tick out of a room marks an exit that goes past the room beside it.
+- To see which rooms you explored, choose `Squares`, and then choose `Explore mode`. A room you explored has color, and a yellow box is a room to explore next.
 - To zoom, scroll or pinch over the map, in any style. Or choose `Zoom in` or `Zoom out`. `Actual size` shows the zoom and goes back to 100%.
 - In Tileset, choose `Load a tileset…` to use your own tile art. Choose `Remove the tileset` to remove it.
 - In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset the view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
@@ -1568,15 +1569,28 @@ On a Mac, the blur shows only while Reduce transparency is off in the Accessibil
 
 #### Show the map behind the text
 
-Vosh can draw the map in thin lines behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text.
+Vosh can draw the map behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text. It looks the same as the Map pane in `Squares`.
 
 - Open Settings, choose Theme, and go to Map behind the text.
 - Turn on `Map behind the text`. If you do not see the map, take one step in the game.
-- Move `Brightness` to set how bright the map is.
+- Move `Brightness` to set how bright the map is. At 100% it is as bright as the Map pane.
 - Move `Zoom` to make the rooms larger. You then see fewer rooms, and the map stays centered on your room. The Map pane has a zoom of its own.
 - Leave `Dim in a fight` on to make the map less bright while you fight. Turn it off to keep the same brightness.
+- Turn on `Explore mode` to see which rooms you explored.
 
-The room you are in has the accent color of your theme, and each door has the color it has in the Map pane. The other lines have the color of your text. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
+The room you are in has the accent color of your theme. Each room has the color of its terrain, and each door has the color it has in the Map pane. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
+
+#### Find rooms you have not explored
+
+Explore mode shows on the map which rooms you explored. It works in the Map pane in the `Squares` style, and on the map behind the text.
+
+- Open the map menu in the Map pane and choose `Explore mode`. Choose it again to turn it off. You can also use `Explore mode` in Settings, under Theme, in Map behind the text.
+- A room you explored is filled with the color of its terrain.
+- A yellow box is a room you have not explored, one step from a room you know. Go there next.
+- A small dim box is a room you have not explored that is farther away.
+- A yellow box with a small arrow has a way up or down.
+
+The game keeps the list of the rooms you explored, so it is the same on each computer. The game counts a room when you go in, so the room gets its color on your next step. A room that the game does not count, such as a guild, shows as explored. When the game does not send this list, the map stays as it is without explore mode. Each profile keeps its own choice. Explore mode is off at first.
 
 ### 6.2 Create a custom theme
 

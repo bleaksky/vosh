@@ -1,12 +1,12 @@
 //! The layer under the text. It draws the ground, the shade and what the
-//! page puts behind the text, which is the map in thin lines. It has a
+//! page puts behind the text, which is the map. It has a
 //! surface of its own (`surface::background`), so a new map or a change
 //! of its light never draws the text again, and a line of text never
 //! draws the map again.
 //!
 //! The page sends a scene, a list of plain shapes worked out in
-//! src/terminal/background/mapScene.ts, and apart from it how bright the
-//! two parts of it are.
+//! src/terminal/background/mapScene.ts, and apart from it how bright it
+//! is.
 
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -48,8 +48,8 @@ pub(crate) struct Scene {
     /// The terminal area in the window, in CSS px. Nothing draws outside
     /// it.
     pub area: [f32; 4],
-    pub faint: Vec<Shape>,
-    pub bright: Vec<Shape>,
+    /// The last one draws on top.
+    pub shapes: Vec<Shape>,
     /// Where the drawing fades in from, across the area.
     pub fade_from: Option<f32>,
 }
@@ -68,36 +68,36 @@ pub(crate) fn scene() -> Option<Arc<Scene>> {
     SCENE.lock().ok().and_then(|slot| slot.clone())
 }
 
-/// How bright the faint and the bright shapes are, 0 to 1 each, and the
-/// way there from where they were.
+/// How bright the shapes are, 0 to 1, and the way there from where they
+/// were.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Light {
-    from: [f32; 2],
-    to: [f32; 2],
+    from: f32,
+    to: f32,
     start: Option<Instant>,
     ms: f32,
 }
 
 impl Light {
     pub(crate) const OUT: Light = Light {
-        from: [0.0; 2],
-        to: [0.0; 2],
+        from: 0.0,
+        to: 0.0,
         start: None,
         ms: 0.0,
     };
 
     /// Head for `to` over `ms` from what shows at `now`.
-    pub(crate) fn toward(self, to: [f32; 2], ms: f32, now: Instant) -> Light {
+    pub(crate) fn toward(self, to: f32, ms: f32, now: Instant) -> Light {
         Light {
             from: self.at(now).0,
-            to: to.map(|v| v.clamp(0.0, 1.0)),
+            to: to.clamp(0.0, 1.0),
             start: Some(now),
             ms: ms.max(0.0),
         }
     }
 
     /// What shows at `now`, and whether it is still on its way.
-    pub(crate) fn at(self, now: Instant) -> ([f32; 2], bool) {
+    pub(crate) fn at(self, now: Instant) -> (f32, bool) {
         let Some(start) = self.start else {
             return (self.to, false);
         };
@@ -106,8 +106,7 @@ impl Light {
             return (self.to, false);
         }
         let t = ease(gone / self.ms);
-        let mix = |i: usize| self.from[i] + (self.to[i] - self.from[i]) * t;
-        ([mix(0), mix(1)], true)
+        (self.from + (self.to - self.from) * t, true)
     }
 }
 
@@ -140,8 +139,8 @@ struct ShapeInstance {
     offset: [f32; 2],
     size: [f32; 2],
     color: [f32; 4],
-    /// The kind, the layer and how wide a ring is.
-    detail: [f32; 3],
+    /// The kind and how wide a ring is.
+    detail: [f32; 2],
 }
 
 #[repr(C)]
@@ -152,14 +151,12 @@ struct Uniforms {
     scale: f32,
     fade_from: f32,
     fade_width: f32,
-    _pad: f32,
-    light: [f32; 2],
-    _pad2: [f32; 2],
+    light: f32,
 }
 
-/// The scene's quads, the faint ones first.
+/// The scene's quads, in its order.
 fn shape_instances(scene: &Scene) -> Vec<ShapeInstance> {
-    let quad = |shape: &Shape, layer: f32| {
+    let quad = |shape: &Shape| {
         let [x, y, w, h] = shape.rect;
         let c = |v: u8| f32::from(v) / 255.0;
         ShapeInstance {
@@ -172,17 +169,14 @@ fn shape_instances(scene: &Scene) -> Vec<ShapeInstance> {
                 shape.alpha,
             ],
             detail: match shape.kind {
-                ShapeKind::Box => [0.0, layer, 0.0],
-                ShapeKind::Ring(line) => [1.0, layer, line],
-                ShapeKind::Up => [2.0, layer, 0.0],
-                ShapeKind::Down => [3.0, layer, 0.0],
+                ShapeKind::Box => [0.0, 0.0],
+                ShapeKind::Ring(line) => [1.0, line],
+                ShapeKind::Up => [2.0, 0.0],
+                ShapeKind::Down => [3.0, 0.0],
             },
         }
     };
-    let faint = scene.faint.iter().map(|s| quad(s, 0.0));
-    faint
-        .chain(scene.bright.iter().map(|s| quad(s, 1.0)))
-        .collect()
+    scene.shapes.iter().map(quad).collect()
 }
 
 /// Where the scene's area sits in a target `target` big, in whole device
@@ -268,7 +262,7 @@ impl Background {
                     array_stride: std::mem::size_of::<ShapeInstance>() as u64,
                     step_mode: wgpu::VertexStepMode::Instance,
                     attributes: &wgpu::vertex_attr_array![
-                        0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x3
+                        0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x2
                     ],
                 }],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
@@ -319,7 +313,7 @@ impl Background {
         view: &wgpu::TextureView,
         cells: &CellRenderer,
         scene: &Arc<Scene>,
-        light: [f32; 2],
+        light: f32,
         glass: Glass,
         scale: f32,
         target: [u32; 2],
@@ -333,7 +327,7 @@ impl Background {
             queue.write_buffer(&self.shape_buffer, 0, bytemuck::cast_slice(&shapes));
             self.held = Some(scene.clone());
         }
-        let count = (scene.faint.len() + scene.bright.len()) as u32;
+        let count = scene.shapes.len() as u32;
         let [x, y, w, h] = area_px(scene.area, scale, target);
         queue.write_buffer(
             &self.uniform_buffer,
@@ -348,9 +342,7 @@ impl Background {
                 } else {
                     0.0
                 },
-                _pad: 0.0,
                 light,
-                _pad2: [0.0; 2],
             }),
         );
         let mut quads = Vec::with_capacity(2);
@@ -378,7 +370,7 @@ impl Background {
         });
         rpass.set_vertex_buffer(0, self.under_buffer.slice(..));
         cells.draw_under(&mut rpass, &under);
-        if count == 0 || light.iter().all(|v| *v <= 0.0) {
+        if count == 0 || light <= 0.0 {
             return;
         }
         rpass.set_pipeline(&self.pipeline);
@@ -413,13 +405,13 @@ mod tests {
 
     /// The layer's pixels in a target 80 by 60 at `scale`, on the solid
     /// ground, or None without a GPU.
-    fn pixels(scene: Scene, light: [f32; 2], scale: f32, glass: Glass) -> Option<Vec<[u8; 4]>> {
+    fn pixels(scene: Scene, light: f32, scale: f32, glass: Glass) -> Option<Vec<[u8; 4]>> {
         pixels_of(scene, light, scale, glass, 80, 60)
     }
 
     fn pixels_of(
         scene: Scene,
-        light: [f32; 2],
+        light: f32,
         scale: f32,
         glass: Glass,
         w: u32,
@@ -518,21 +510,23 @@ mod tests {
     #[test]
     fn a_box_fills_its_share_of_each_pixel_inside_its_area_at_its_light() {
         // The area starts at 10, 5 in CSS px and the target has 2 device
-        // pixels to each. The faint box covers 1.5 pixels across.
+        // pixels to each. The first box covers 1.5 pixels across.
         let scene = Scene {
             area: [10.0, 5.0, 20.0, 20.0],
-            faint: vec![shape([2.0, 2.0, 0.75, 4.0], ShapeKind::Box)],
-            bright: vec![shape([15.0, 2.0, 30.0, 4.0], ShapeKind::Box)],
+            shapes: vec![
+                shape([2.0, 2.0, 0.75, 4.0], ShapeKind::Box),
+                shape([15.0, 2.0, 30.0, 4.0], ShapeKind::Box),
+            ],
             fade_from: None,
         };
-        let Some(px) = pixels(scene, [0.5, 1.0], 2.0, Glass::SOLID) else {
+        let Some(px) = pixels(scene, 0.5, 2.0, Glass::SOLID) else {
             return;
         };
         let at = |x: usize, y: usize| px[y * 80 + x];
         assert!(near(at(24, 16), inked(0.5)), "{:?}", at(24, 16));
         assert!(near(at(25, 16), inked(0.25)), "{:?}", at(25, 16));
         assert!(near(at(26, 16), inked(0.0)), "{:?}", at(26, 16));
-        assert!(near(at(55, 16), inked(1.0)), "{:?}", at(55, 16));
+        assert!(near(at(55, 16), inked(0.5)), "{:?}", at(55, 16));
         // The area ends at 60, and the box goes on past it.
         assert!(near(at(60, 16), inked(0.0)), "{:?}", at(60, 16));
         assert!(near(at(24, 13), inked(0.0)), "{:?}", at(24, 13));
@@ -542,11 +536,10 @@ mod tests {
     fn a_ring_draws_the_edge_of_its_box_and_leaves_the_middle() {
         let scene = Scene {
             area: [0.0, 0.0, 80.0, 60.0],
-            faint: vec![shape([10.0, 10.0, 20.0, 20.0], ShapeKind::Ring(1.5))],
-            bright: Vec::new(),
+            shapes: vec![shape([10.0, 10.0, 20.0, 20.0], ShapeKind::Ring(1.5))],
             fade_from: None,
         };
-        let Some(px) = pixels(scene, [1.0, 1.0], 1.0, Glass::SOLID) else {
+        let Some(px) = pixels(scene, 1.0, 1.0, Glass::SOLID) else {
             return;
         };
         let at = |x: usize, y: usize| px[y * 80 + x];
@@ -567,11 +560,10 @@ mod tests {
     fn the_drawing_fades_in_from_where_it_starts() {
         let scene = Scene {
             area: [0.0, 0.0, 80.0, 60.0],
-            faint: vec![shape([0.0, 0.0, 80.0, 60.0], ShapeKind::Box)],
-            bright: Vec::new(),
+            shapes: vec![shape([0.0, 0.0, 80.0, 60.0], ShapeKind::Box)],
             fade_from: Some(20.0),
         };
-        let Some(px) = pixels(scene, [1.0, 1.0], 1.0, Glass::SOLID) else {
+        let Some(px) = pixels(scene, 1.0, 1.0, Glass::SOLID) else {
             return;
         };
         let at = |x: usize| px[30 * 80 + x];
@@ -585,11 +577,10 @@ mod tests {
         for (kind, base, point) in [(ShapeKind::Up, 37, 21), (ShapeKind::Down, 21, 37)] {
             let scene = Scene {
                 area: [0.0, 0.0, 80.0, 60.0],
-                faint: vec![shape([20.0, 20.0, 30.0, 19.0], kind)],
-                bright: Vec::new(),
+                shapes: vec![shape([20.0, 20.0, 30.0, 19.0], kind)],
                 fade_from: None,
             };
-            let Some(px) = pixels(scene, [1.0, 1.0], 1.0, Glass::SOLID) else {
+            let Some(px) = pixels(scene, 1.0, 1.0, Glass::SOLID) else {
                 return;
             };
             let lit = |y: usize| (0..80).filter(|x| near(px[y * 80 + x], inked(1.0))).count();
@@ -609,11 +600,10 @@ mod tests {
         };
         let scene = Scene {
             area: [0.0, 0.0, 80.0, 60.0],
-            faint: Vec::new(),
-            bright: Vec::new(),
+            shapes: Vec::new(),
             fade_from: None,
         };
-        let Some(px) = pixels(scene, [0.0, 0.0], 1.0, glass) else {
+        let Some(px) = pixels(scene, 0.0, 1.0, glass) else {
             return;
         };
         assert!(px[30 * 80 + 10][3].abs_diff(128) <= 1);
@@ -630,18 +620,18 @@ mod tests {
     fn the_light_eases_from_what_shows_to_where_it_goes() {
         let start = Instant::now();
         let later = |ms: u64| start + Duration::from_millis(ms);
-        let up = Light::OUT.toward([0.6, 0.9], 500.0, start);
-        assert_eq!(up.at(start), ([0.0, 0.0], true));
+        let up = Light::OUT.toward(0.6, 500.0, start);
+        assert_eq!(up.at(start), (0.0, true));
         let (half, moving) = up.at(later(250));
         assert!(moving);
         // The CSS ease is at 80 percent half way through.
-        assert!((half[0] - 0.6 * 0.8024).abs() < 0.002, "{half:?}");
-        assert_eq!(up.at(later(500)), ([0.6, 0.9], false));
+        assert!((half - 0.6 * 0.8024).abs() < 0.002, "{half:?}");
+        assert_eq!(up.at(later(500)), (0.6, false));
         // A new target starts from what shows, not from the old target.
-        let down = up.toward([0.0, 0.0], 500.0, later(250));
+        let down = up.toward(0.0, 500.0, later(250));
         assert_eq!(down.at(later(250)).0, half);
         // No time to ease, as with reduced motion, goes there at once.
-        let at_once = up.toward([0.3, 0.45], 0.0, later(600));
-        assert_eq!(at_once.at(later(600)), ([0.3, 0.45], false));
+        let at_once = up.toward(0.3, 0.0, later(600));
+        assert_eq!(at_once.at(later(600)), (0.3, false));
     }
 }

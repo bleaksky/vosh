@@ -793,13 +793,13 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_shade_covers"
     )]
     pub shade_covers: String,
-    /// Draw the map in thin lines behind the terminal's text, to the
-    /// right of column 80. Off by default, and written only while on.
+    /// Draw the map behind the terminal's text, to the right of column
+    /// 80. Off by default, and written only while on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub map_behind: bool,
-    /// How bright that map is, 10 to 100 percent in steps of 5. 60 is the
-    /// default. Written only once it differs, and a hand edit holds to
-    /// the range.
+    /// How bright that map is, 10 to 100 percent in steps of 5. 100 is
+    /// the default, as bright as the Map pane. Written only once it
+    /// differs, and a hand edit holds to the range.
     #[serde(
         default = "default_map_behind_brightness",
         deserialize_with = "deserialize_map_behind_brightness",
@@ -819,6 +819,10 @@ pub(crate) struct UiConfig {
     /// written only while off.
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub map_behind_dim: bool,
+    /// Show on that map and in the Map pane which rooms you explored, as
+    /// the game sends it. Off by default, and written only while on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub map_explore: bool,
     /// Which way the status line tick counts. `up` (the default) shows
     /// the seconds since the last tick, `down` the seconds left until
     /// the next and waits at 0 while the game runs late, and
@@ -1459,7 +1463,7 @@ pub(crate) const SHADE_COVERS: [&str; 2] = ["terminal", "window"];
 pub(crate) const DEFAULT_GLASS_OPACITY: u32 = 70;
 pub(crate) const DEFAULT_GLASS_BLUR: u32 = 20;
 pub(crate) const DEFAULT_SHADE_STRENGTH: u32 = 60;
-pub(crate) const DEFAULT_MAP_BEHIND_BRIGHTNESS: u32 = 60;
+pub(crate) const DEFAULT_MAP_BEHIND_BRIGHTNESS: u32 = 100;
 pub(crate) const DEFAULT_MAP_BEHIND_ZOOM: u32 = 100;
 
 /// Keep `value` when it is one of `known`, else take `fallback`.
@@ -2249,6 +2253,7 @@ impl Default for UiConfig {
             map_behind_brightness: DEFAULT_MAP_BEHIND_BRIGHTNESS,
             map_behind_zoom: DEFAULT_MAP_BEHIND_ZOOM,
             map_behind_dim: true,
+            map_explore: false,
             tick_count: default_tick_count(),
             game_time: default_game_time(),
             affects_style: default_affects_style(),
@@ -4568,7 +4573,7 @@ name = "haste"
         let mut ui = UiConfig::default();
         assert_eq!(
             (ui.map_behind, ui.map_behind_brightness, ui.map_behind_zoom),
-            (false, 60, 100)
+            (false, 100, 100)
         );
         assert!(ui.map_behind_dim);
         let toml = ProfileConfig::default().to_toml().unwrap();
@@ -4590,6 +4595,15 @@ name = "haste"
     }
 
     #[test]
+    fn explore_mode_round_trips_and_stays_out_of_the_file_while_off() {
+        let mut ui = UiConfig::default();
+        assert!(!ui.map_explore);
+        assert!(!toml::to_string(&ui).unwrap().contains("map_explore"));
+        ui.map_explore = true;
+        assert!(through_toml(&ui).map_explore);
+    }
+
+    #[test]
     fn the_brightness_of_the_map_holds_a_hand_edit_to_its_range() {
         let read = |toml: &str| toml::from_str::<UiConfig>(toml).unwrap();
         for (text, want) in [
@@ -4598,7 +4612,7 @@ name = "haste"
             ("62", 60),
             ("63", 65),
             ("400", 100),
-            ("\"bright\"", 60),
+            ("\"bright\"", 100),
         ] {
             assert_eq!(
                 read(&format!("map_behind_brightness = {text}")).map_behind_brightness,

@@ -12,16 +12,17 @@ const html = (on: boolean) =>
   );
 
 describe('the Map behind the text rows', () => {
-  it('waits with the rows under it until the map is on', () => {
+  // Explore mode does not wait, since the Map pane shows it too.
+  it('waits with the rows for the map until the map is on', () => {
     expect(html(false).match(/is-disabled/g)).toHaveLength(3);
     expect(html(false).match(/disabled=""/g)).toHaveLength(3);
     expect(html(true)).not.toContain('is-disabled');
     expect(html(true)).not.toContain('disabled=""');
   });
 
-  it('offers 10 to 100 percent in steps of 5, 60 at first', () => {
-    expect(html(true)).toMatch(/min="10" max="100" step="5"[^>]*value="60"/);
-    expect(html(true)).toContain('60%');
+  it('offers 10 to 100 percent in steps of 5, 100 at first', () => {
+    expect(html(true)).toMatch(/min="10" max="100" step="5"[^>]*value="100"/);
+    expect(html(true)).toContain('100%');
   });
 
   it('zooms from 100 to 300 percent in steps of 25, as the Map pane does', () => {
