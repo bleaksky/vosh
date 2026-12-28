@@ -11,11 +11,11 @@
 // at any width.
 //
 // layoutBands turns lifts into rectangles drawn as the edit band: 4 px
-// past the first and last glyph of the widest row, 2 px above the first
+// past the first and last cell the widest row draws, 2 px above the first
 // row and below the last, radius 4. Two lifts on adjacent rows keep 2
 // px of ground between them. When your echo follows a prompt whose last
 // row is narrower than the widest, the band steps in 4 px past that
-// row's last glyph, so the echo never sits on it. BandLayer draws them
+// row's last such cell, so the echo never sits on it. BandLayer draws them
 // in a layer under xterm's text, repositioned in xterm's own render
 // frame so band and text land in the same composite.
 
@@ -54,9 +54,9 @@ export interface LiftExtent {
   bottom: number;
   /** The leftmost cell it starts on in any row. */
   left: number;
-  /** One past the rightmost glyph it shows in any row. */
+  /** One past the rightmost cell that draws anything in any row. */
   right: number;
-  /** One past the last glyph of its last row, when that row is narrower
+  /** One past the last such cell of its last row, when that row is narrower
    *  than the widest and something shows after the lift on it, such as
    *  your echo, so the band steps in there instead of running under it. */
   notch?: number;
@@ -72,6 +72,20 @@ export interface BandBox {
   width: number;
   height: number;
   notch?: { x: number; y: number };
+}
+
+/** The cell draws anything: a glyph, or a blank with a ground or a line of
+ *  its own, as the empty cells of an Inset or Smooth bar are. The second
+ *  half of a wide character does not count. */
+function shows(cell: IBufferCell): boolean {
+  if (cell.getWidth() === 0) return false;
+  return (
+    cell.getChars().trim() !== '' ||
+    !cell.isBgDefault() ||
+    cell.isInverse() !== 0 ||
+    cell.isUnderline() !== 0 ||
+    cell.isStrikethrough() !== 0
+  );
 }
 
 /** The parts of an xterm the tracker reads. */
@@ -220,10 +234,8 @@ export class LiftTracker implements IDisposable {
         let last = -1;
         for (let x = Math.min(bound, cols) - 1; x >= first; x--) {
           cell.value = line.getCell(x, cell.value);
-          const chars = cell.value?.getChars() ?? '';
-          const width = cell.value?.getWidth() ?? 1;
-          if (width > 0 && chars.trim().length > 0) {
-            last = x + width;
+          if (cell.value && shows(cell.value)) {
+            last = x + cell.value.getWidth();
             break;
           }
         }
@@ -236,8 +248,7 @@ export class LiftTracker implements IDisposable {
           // Anything that shows after the lift on its last row.
           for (let x = Math.max(bound, 0); x < cols && !after; x++) {
             cell.value = line.getCell(x, cell.value);
-            after =
-              (cell.value?.getWidth() ?? 1) > 0 && (cell.value?.getChars() ?? '').trim() !== '';
+            after = cell.value !== undefined && shows(cell.value);
           }
         }
       }

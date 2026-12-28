@@ -31,8 +31,9 @@ pub(super) const MAX_LIFT_ROWS: i32 = 64;
 
 /// A lift as one region shows it. Its rows count from the region's first
 /// row, below zero or past the region's last when the region cuts it. Its
-/// columns run from its leftmost start to one past its rightmost glyph.
-/// `notch` is one past the last glyph of its last row, when that row is
+/// columns run from its leftmost start to one past its rightmost cell that
+/// draws anything.
+/// `notch` is one past the last such cell of its last row, when that row is
 /// narrower than the widest and your echo, or anything else, shows after
 /// the lift on it, so the band steps in there instead of running under it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -3019,6 +3019,10 @@ You asked on December 26 for the map behind the text, bright enough to see and n
 
 You reported on December 27 that a drag to copy, taken from the bottom of the terminal up past its top, scrolled very fast and broke the split. On Windows and Linux xterm ran that drag, scrolled the live pane itself up to 300 lines a second, and left it scrolled back with no split. With the split open it scrolled the live pane behind the history. Now the drag opens the split and goes on in the history, and the live pane keeps the newest text. Both halves light the selection, and a copy holds one run of lines. On a Mac the split did open, and the scroll then ran on after the pointer came back down, until you let go, and it pulled the selection up with it. Now it stops as the pointer comes back over the text. The drag scroll runs at 20 to 100 lines a second on every platform, faster the further past the edge the pointer goes. The Map pane size that came with that report turned out to be as its player wanted it. Both fixes passed your check in the dev window that day and went into main on your word. They ship in 0.99.12, and a look at them on Windows waits.
 
+#### December 28. A fix to the band behind a prompt that ends in a bar
+
+You reported on December 28 that the band behind your prompt stops short of a bar at the end of a row when the health goes down. The band ended at the last glyph, and the empty cells of an `Inset` or a `Smooth` bar are spaces on an underline. A full `Inset` bar ended two or three cells past the band too. Now the band runs to the last cell that draws anything, a glyph, a ground or a line, in the text on a Mac, in xterm, in the pinned prompt and in the previews. Plain spaces at the end of a row still do not count. It was built that day on fix/band-bar-end, and your check of it waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { BandEnv } from '../terminal/bandCells';
+import { parseSgrCells } from '../terminal/sgrCells';
 import type { PromptShowState } from '../ipc/prompt';
 import {
   columnsNeeded,
@@ -169,6 +170,25 @@ const state: PromptShowState = {
   zone: 1,
   promptsOff: false,
 };
+
+// An Inset or Smooth bar (crates/prompt/src/render.rs) draws its empty
+// cells as spaces on an underline, so a row can show past its last glyph.
+describe('a row that ends in a bar', () => {
+  it.each([
+    [
+      'the empty part of a bar',
+      '\x1b[31m\x1b[7m  \x1b[27;39m\x1b[4;58:5:8m  22%   \x1b[24;59m\x1b[0m',
+      13,
+    ],
+    ['a full bar', '\x1b[32m\x1b[7m   100%   \x1b[27;39m\x1b[0m', 13],
+    ['a ground', '\x1b[41m22%  \x1b[0m', 8],
+    ['a strike', '\x1b[9m22%  \x1b[0m', 8],
+    ['no plain spaces', '\x1b[31m22%  \x1b[0m', 6],
+  ])('takes the columns of %s', (_name, bar, columns) => {
+    const [row] = parseSgrCells(`hp ${bar}`);
+    expect(lineColumns({ cells: row, more: null })).toBe(columns);
+  });
+});
 
 describe('a prompt shown whole', () => {
   const NEEDS = LEFT.length + 1 + RIGHT.length;
