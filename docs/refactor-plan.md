@@ -3050,7 +3050,7 @@ You asked on December 28 for a way to reverse a bar, so the bar of the next leve
 
 #### December 28. A fix to vitals text that broke at every space
 
-You reported on December 28 that your new vitals text put each word on a row of its own and pushed the panes up. When you changed the style from `Ticks` to `Text`, the panel went on watching the section that `Ticks` had drawn. That section was off the page, so it measured 0 px wide, and the text broke at every space. A row with a `{right}` never wraps, so those rows looked fine. Now the panel watches the section on screen. A test makes the same change of style, and it fails on the old code. A run of the page in a hidden browser drew the rows you saw before the fix, and whole rows after it. It was built that day on fix/vitals-text-width and went into main on your word. Your check of it waits.
+You reported on December 28 that your new vitals text put each word on a row of its own and pushed the panes up. When you changed the style from `Ticks` to `Text`, the panel went on watching the section that `Ticks` had drawn. That section was off the page, so it measured 0 px wide, and the text broke at every space. A row with a `{right}` never wraps, so those rows looked fine. Now the panel watches the section on screen. A test makes the same change of style, and it fails on the old code. A run of the page in a hidden browser drew the rows you saw before the fix, and whole rows after it. It was built that day on fix/vitals-text-width, went into main on your word and ships in 0.99.14. Your check of it waits.
 
 ## Part 5. Decisions for you
 

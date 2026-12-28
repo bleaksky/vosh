@@ -2,6 +2,14 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.14, December 28, 2026
+
+A fix for your vitals text in the panel.
+
+### Fixed
+
+- Your vitals text keeps its rows when you change your vitals to `Text` from a style such as `Ticks`. Before this, each word went on a row of its own, and the vitals pushed the panes up.
+
 ## 0.99.13, December 28, 2026
 
 A map that fills in as you explore, and bars that can fill the other way.
