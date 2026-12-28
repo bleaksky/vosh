@@ -5,7 +5,6 @@ import { cameraFor, project, roofAt, roomAt as roomAt3d, sceneOf, type Camera } 
 import { DEFAULT_MAP_3D_VIEW, MAP_3D_VIEW_KEY, loadMap3dView, type Map3dView } from './map3dView';
 import { exploredOf } from './mapExplore';
 import { MAP_COLORS, groundIsClear, mapInks, mapThemeSignature } from './mapPalette';
-import { drawExplore } from './mapShapes';
 import { MAP_STYLE_KEY, loadMapStyle, type MapStyle } from './mapStyle';
 import { readPanelMarkFace, readPanelTextPx, subscribePanelFace } from '../panelFace';
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom } from './mapZoom';
@@ -359,11 +358,6 @@ export function MapView({ emptyText }: MapViewProps = {}) {
     if (style === 'tileset') {
       drawTileset(ctx, tiles, rows, cols, centerR, centerC, tilesetImage, anchor, ground, mark);
     } else if (style === 'squares') {
-      const place = placeIn(cssWidth, cssHeight);
-      if (explored && place) {
-        drawExplore(ctx, tiles, place, mapInks(), explored, mark);
-        return;
-      }
       drawSquares(
         ctx,
         tiles,
@@ -375,6 +369,7 @@ export function MapView({ emptyText }: MapViewProps = {}) {
         ground,
         readPanelMarkFace(),
         mark,
+        explored,
       );
     } else {
       // Glyph mode: canvas paints just the background and the walk

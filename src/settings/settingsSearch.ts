@@ -353,7 +353,7 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   {
     label: 'Explore mode',
     description: 'Shows on the map which rooms you explored.',
-    keywords: 'map explore explored rooms fog discover visited yellow',
+    keywords: 'map explore explored rooms fog discover visited filled',
     target: at('theme', 'map-behind', 'map-explore'),
   },
   {

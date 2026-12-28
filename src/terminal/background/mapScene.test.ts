@@ -7,7 +7,6 @@ import { mapScene, sceneLight, type SceneSpace } from './mapScene';
 const INKS: MapShapeInks = {
   light: false,
   ground: '#050403',
-  text: '#c0bdbb',
   tertiary: '#63615f',
   accent: '#ef8f2f',
 };
@@ -59,18 +58,15 @@ describe('where the map draws', () => {
   });
 });
 
-it('shows explore mode only with the rooms you walked', () => {
+it('fills the rooms you walked and adds nothing else', () => {
   const payload: MapTilesPayload = {
     r: 2,
     g: { 2: { 2: { h: 1, s: 1, e: 'e', ex: { e: 101 } }, 3: { s: 1, e: 'w', ex: { w: 100 } } } },
   };
-  const yellow = (walked: Set<number> | null) =>
-    mapScene(payload, WIDE, INKS, walked)?.shapes.some((s) => s.color === '#ffd23c');
-  expect([yellow(new Set([100])), yellow(new Set([100, 101])), yellow(null)]).toEqual([
-    true,
-    false,
-    false,
-  ]);
+  const shapes = (...walked: number[]) =>
+    mapScene(payload, WIDE, INKS, walked.length ? new Set(walked) : null)!.shapes;
+  expect(shapes(100)).toEqual(shapes());
+  expect(shapes(100, 101)).toHaveLength(shapes().length + 1);
 });
 
 it('follows the slider and keeps 60 percent of it in a fight', () => {

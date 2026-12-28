@@ -1,7 +1,6 @@
-import { mix, parseHex, toHex } from '../../theme/color';
-import { type Explored, type ExploreView } from './mapExplore';
-import { depthAlphaForRing, drawWalkPath, drawWalkTarget, type GridPlace } from './mapPaint';
-import { MAP_COLORS, roomFill, sectorForCode, type SectorTheme } from './mapPalette';
+import type { Explored } from './mapExplore';
+import { depthAlphaForRing, exploredFill, type GridPlace } from './mapPaint';
+import { roomFill, sectorForCode } from './mapPalette';
 import {
   DOOR_COLORS,
   REACH,
@@ -16,15 +15,12 @@ import {
   type MapTilesPayload,
   type ServerCell,
 } from './mapTiles';
-import type { WalkMark } from './mapWalk';
 
-// The map as a list of plain shapes. The map behind the text draws every
-// shape here, on a canvas under xterm and in the Mac's own layer under its
-// text, and the Map pane draws explore mode from the same list, so the two
-// maps look the same. Without explore mode the shapes come to what
-// drawSquares paints. Nothing covers what lies under a room, since the
-// ground of the terminal can be clear, so each line stops at the room it
-// meets.
+// The map as a list of plain shapes, which come to what drawSquares paints.
+// The map behind the text draws them on a canvas under xterm and in the
+// Mac's own layer under its text. Nothing covers what lies under a room,
+// since the ground of the terminal can be clear, so each line stops at the
+// room it meets.
 
 /** A filled box, the ring inside a box's edge, or a mark that points up or
  *  down inside its box, in CSS px. */
@@ -46,7 +42,6 @@ export interface MapShapeInks {
   light: boolean;
   /** The ground the map lies on, which tints a room on a light theme. */
   ground: string;
-  text: string;
   tertiary: string;
   accent: string;
 }
@@ -89,21 +84,19 @@ function line(
     : { x: x + across, y: y + near, w: long.h, h: long.w, ...paint, kind: 'box' };
 }
 
-/** The map in Squares, with explore mode when `explored` is there. The
- *  room at [row][col] centers where `place` puts it. */
+/** The map in Squares, with the rooms of `explored` filled in explore
+ *  mode. The room at [row][col] centers where `place` puts it. */
 export function mapShapes(
   payload: MapTilesPayload,
   place: GridPlace,
   inks: MapShapeInks,
-  explored: ExploreView | null,
+  explored: Explored | null,
 ): MapShapes {
   const { rows, cols } = gridDims(payload);
   const me = playerCellOf(payload, rows, cols);
   const { ox, oy, pitch, size } = place;
   const at = (row: number, col: number): [number, number] => [ox + col * pitch, oy + row * pitch];
-  const look = explored ? exploreLook(inks, pitch, size) : plainLook(inks, size);
-  // Explore mode leaves a pixel clear around each room.
-  const clear = size / 2 + (explored ? 1 : 0);
+  const clear = size / 2;
 
   const under: MapShape[] = [];
   const strokes = (c: Corridor) => {
@@ -117,13 +110,7 @@ export function mapShapes(
       if (there) end = Math.min(end, pitch / 2 - 1);
     }
     if (end <= clear) return;
-    const here = explored?.at(c.row, c.col) ?? 'seen';
-    const next = (c.kind === 'join' && explored?.at(c.row + c.dy, c.col + c.dx)) || here;
-    const { color, alpha } = look.way(here, next);
-    const paint = {
-      color: c.state === 'open' ? color : DOOR_COLORS[c.state],
-      alpha: shared ? alpha + alpha - alpha * alpha : alpha,
-    };
+    const paint = { color: DOOR_COLORS[c.state], alpha: 1 };
     const [x, y] = at(c.row, c.col);
     if (c.state !== 'hidden') {
       under.push(line(x, y, c, clear, end, paint));
@@ -134,36 +121,37 @@ export function mapShapes(
     }
   };
   for (const corridor of corridors(payload, rows, cols)) strokes(corridor);
-  under.push(...otherFloors(payload, place, clear, explored));
+  under.push(...otherFloors(payload, place, clear));
 
   const drawn: MapShape[] = [];
   for (const { row, col, cell } of gridRooms(payload, rows, cols)) {
     const [x, y] = at(row, col);
-    const here = row === me.row && col === me.col;
-    const kind = here ? 'here' : (explored?.at(row, col) ?? 'seen');
-    const ring = Math.abs(row - me.row) + Math.abs(col - me.col);
-    drawn.push(...look.room(x, y, kind, cell, depthAlphaForRing(ring)));
+    if (row === me.row && col === me.col) {
+      drawn.push(
+        box(x, y, size, { color: inks.accent, alpha: 0.13 }),
+        edge(x, y, size, 1, { color: inks.accent, alpha: 1 }),
+      );
+      continue;
+    }
+    const sector = sectorForCode(sectorCodeOf(cell.s));
+    const depth = depthAlphaForRing(Math.abs(row - me.row) + Math.abs(col - me.col));
+    drawn.push(
+      box(x, y, size, { color: roomFill(sector, inks.ground, inks.light), alpha: depth }),
+      edge(x, y, size, 1, { color: sector.border, alpha: depth * 0.8 }),
+      ...marks(x, y, cell, size, inks.tertiary),
+    );
+    if (explored?.(row, col)) {
+      drawn.push(box(x, y, size - 1, exploredFill(sector, depth, inks.light)));
+    }
   }
   return { under, rooms: drawn };
 }
 
-interface Look {
-  /** A way between a room and the next one. */
-  way(from: Explored, to: Explored): Paint;
-  room(x: number, y: number, kind: Explored, cell: ServerCell, depth: number): MapShape[];
-}
-
-const sectorOf = (cell: ServerCell): SectorTheme => sectorForCode(sectorCodeOf(cell.s));
-
-/** The marks for a way up and down, `w` by `h` px, their middles `off` px
- *  from the middle of the room. */
-function marks(
-  x: number,
-  y: number,
-  cell: ServerCell,
-  { w, h, off }: { w: number; h: number; off: number },
-  color: string,
-): MapShape[] {
+/** The marks for a way up and down. They are letters in the Map pane,
+ *  this large in most faces. */
+function marks(x: number, y: number, cell: ServerCell, size: number, color: string): MapShape[] {
+  const letter = Math.max(7, Math.floor(size * 0.55));
+  const [w, h, off] = [letter * 0.72, letter * 0.6, size * 0.25];
   const exits = (cell.e ?? '').toLowerCase();
   const mark = { x: x - w / 2, w, h, color, alpha: 1 };
   const out: MapShape[] = [];
@@ -172,101 +160,17 @@ function marks(
   return out;
 }
 
-/** As drawSquares paints it. */
-function plainLook(inks: MapShapeInks, size: number): Look {
-  const { accent, tertiary, ground, light } = inks;
-  // The marks are letters there, this large in most faces.
-  const letter = Math.max(7, Math.floor(size * 0.55));
-  const mark = { w: letter * 0.72, h: letter * 0.6, off: size * 0.25 };
-  return {
-    way: () => ({ color: DOOR_COLORS.open, alpha: 1 }),
-    room(x, y, kind, cell, depth) {
-      if (kind === 'here') {
-        return [
-          box(x, y, size, { color: accent, alpha: 0.13 }),
-          edge(x, y, size, 1, { color: accent, alpha: 1 }),
-        ];
-      }
-      const sector = sectorOf(cell);
-      return [
-        box(x, y, size, { color: roomFill(sector, ground, light), alpha: depth }),
-        edge(x, y, size, 1, { color: sector.border, alpha: depth * 0.8 }),
-        ...marks(x, y, cell, mark, tertiary),
-      ];
-    },
-  };
-}
-
-/** The yellow of a room to explore next. */
-export const NEXT_COLORS = { dark: '#ffd23c', light: '#b57f00' };
-
-function mixed(color: string, toward: string, share: number): string {
-  const [a, b] = [parseHex(color), parseHex(toward)];
-  return a && b ? toHex(mix(a, b, share)) : color;
-}
-
-/** Rooms you explored in the color of their terrain, the ones to explore
- *  next in a yellow edge, and the rest small and dim. */
-function exploreLook(inks: MapShapeInks, pitch: number, size: number): Look {
-  const { accent, light, text, tertiary } = inks;
-  const yellow = NEXT_COLORS[light ? 'light' : 'dark'];
-  const strong = mixed(text, light ? '#000000' : '#ffffff', light ? 0.35 : 0.65);
-  // The gray of a line you know, and of what you do not. The alpha lets
-  // the ground through, so both follow a theme and a clear ground.
-  const lit = light
-    ? { color: tertiary, alpha: 0.85 }
-    : { color: mixed(tertiary, text, 0.12), alpha: 1 };
-  const dim = { color: tertiary, alpha: light ? 0.5 : 0.76 };
-  // The small box keeps the parity of the room, so its edge is as sharp.
-  const odd = size % 2;
-  const small = 2 * Math.round((size * 0.62 - odd) / 2) + odd;
-  const k = pitch / 20;
-  const mark = { w: 5 * k, h: 3 * k, off: 2.7 * k };
-  const known = (e: Explored) => e === 'here' || e === 'seen';
-  return {
-    way(from, to) {
-      if (known(from) && known(to)) return lit;
-      const alpha = dim.alpha * (known(from) || known(to) ? 0.75 : 0.4);
-      return { color: dim.color, alpha };
-    },
-    room(x, y, kind, cell) {
-      if (kind === 'here') {
-        return [
-          box(x, y, size, { color: accent, alpha: 0.35 }),
-          edge(x, y, size, 2, { color: accent, alpha: 1 }),
-        ];
-      }
-      if (kind === 'fog') return [edge(x, y, small, 1, dim)];
-      if (kind === 'next') {
-        return [
-          edge(x, y, size, 1.5, { color: yellow, alpha: 1 }),
-          ...marks(x, y, cell, mark, yellow),
-        ];
-      }
-      const { border, halo } = sectorOf(cell);
-      return [
-        box(x, y, size, { color: border, alpha: light ? 0.5 : 0.62 }),
-        edge(x, y, size, 1, { color: light ? border : halo, alpha: 1 }),
-        ...marks(x, y, cell, mark, strong),
-      ];
-    },
-  };
-}
-
 /** The rooms on other floors and the ways between them, under your floor.
- *  A room of your floor hides what lies under it. In explore mode a room
- *  you have not explored does not draw. */
+ *  A room of your floor hides what lies under it. */
 function otherFloors(
   payload: MapTilesPayload,
   { ox, oy, pitch, size }: GridPlace,
   clear: number,
-  explored: ExploreView | null,
 ): MapShape[] {
   const boxes: MapShape[] = [];
   const lines: MapShape[] = [];
   const paint = { color: DOOR_COLORS.open, alpha: 1 };
-  for (const floor of offFloorLayers(payload)) {
-    const layer = explored ? floor.filter((r) => explored.walked(r.x, r.y, r.z)) : floor;
+  for (const layer of offFloorLayers(payload)) {
     const spots = new Set(layer.map(({ x, y }) => `${x},${y}`));
     for (const room of layer) {
       const [x, y] = [ox + room.x * pitch, oy + room.y * pitch];
@@ -334,43 +238,4 @@ export function paintShapes(ctx: CanvasRenderingContext2D, shapes: readonly MapS
     ctx.fill();
   }
   ctx.restore();
-}
-
-/** Explore mode in the Map pane, with the walk it shows. `ground` hides
- *  the path of the walk under each room. */
-export function drawExplore(
-  ctx: CanvasRenderingContext2D,
-  payload: MapTilesPayload,
-  place: GridPlace,
-  inks: MapShapeInks,
-  explored: ExploreView,
-  walk: WalkMark | null,
-): void {
-  const { under, rooms } = mapShapes(payload, place, inks, explored);
-  paintShapes(ctx, under);
-  if (!walk) {
-    paintShapes(ctx, rooms);
-    return;
-  }
-  const { rows, cols } = gridDims(payload);
-  drawWalkPath(ctx, walk, playerCellOf(payload, rows, cols), place);
-  const { ox, oy, pitch, size } = place;
-  ctx.save();
-  ctx.fillStyle = inks.ground;
-  for (const { row, col } of gridRooms(payload, rows, cols)) {
-    ctx.fillRect(ox + col * pitch - size / 2, oy + row * pitch - size / 2, size, size);
-  }
-  ctx.restore();
-  paintShapes(ctx, rooms);
-  // The rooms on the way, until a walk stops.
-  if (walk.solid === undefined) {
-    ctx.save();
-    ctx.strokeStyle = MAP_COLORS.pathLine;
-    ctx.lineWidth = 1;
-    for (const { row, col } of walk.cells) {
-      ctx.strokeRect(ox + col * pitch - size / 2, oy + row * pitch - size / 2, size, size);
-    }
-    ctx.restore();
-  }
-  drawWalkTarget(ctx, walk, place);
 }

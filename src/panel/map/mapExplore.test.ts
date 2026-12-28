@@ -21,37 +21,20 @@ const row = (...exits: string[]): MapTilesPayload => {
 };
 const read = (payload: MapTilesPayload, count: number, ...walked: number[]) => {
   const explored = exploredOf(payload, new Set(walked));
-  return Array.from({ length: count }, (_, c) => explored?.at(0, c));
+  return Array.from({ length: count }, (_, c) => explored?.(0, c));
 };
 
 describe('explore mode', () => {
-  it('shows the rooms you explored, the next ones and the rest', () => {
-    expect(read(row('e', 'we', 'we', 'w'), 4, 100, 101)).toEqual(['here', 'seen', 'next', 'fog']);
+  it('tells the rooms you explored from the rest', () => {
+    expect(read(row('e', 'we', 'we', 'w'), 4, 100, 101)).toEqual([true, true, false, false]);
   });
 
-  it('knows the room you are in before the game names it', () => {
-    expect(read(row('e', 'we', 'w'), 3)).toEqual(['here', 'next', 'fog']);
-  });
-
-  it('takes a step only along an exit that lands on the next room', () => {
-    expect(read(row('E', 'we'), 2, 100)).toEqual(['here', 'fog']);
-    expect(read(row('', 'w'), 2, 100)).toEqual(['here', 'fog']);
+  it('leaves out a room no exit leads to, since it has no number', () => {
+    expect(read(row('', 'w'), 2, 100, 101)).toEqual([true, false]);
   });
 
   it('is off until Vosh knows whose rooms to show', () => {
     expect(exploredOf(row('e', 'w'), null)).toBeNull();
-  });
-
-  it('reads a room on another floor from the way up to it', () => {
-    const payload: MapTilesPayload = {
-      g: { 0: { 0: { h: 1, e: 'u', ex: { u: 200 } } } },
-      zr: [
-        { x: 0, y: 0, z: 1, e: 'ed', ex: { e: 201, d: 100 } },
-        { x: 1, y: 0, z: 1, e: 'w', ex: { w: 200 } },
-      ],
-    };
-    const { walked } = exploredOf(payload, new Set([200]))!;
-    expect([walked(0, 0, 1), walked(1, 0, 1)]).toEqual([true, false]);
   });
 });
 

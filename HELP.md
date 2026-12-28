@@ -1160,7 +1160,7 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - A short pane removes rows of people first, then the terrain row. It keeps the room, with its exits beside the name.
 - To open the map menu, point at the drawing and click the sliders button in its bottom right corner.
 - To change how the map draws, choose `Squares`, `Glyphs`, `Tileset`, or `3D`. In Squares and 3D, a short tick out of a room marks an exit that goes past the room beside it.
-- To see which rooms you explored, choose `Squares`, and then choose `Explore mode`. A room you explored has color, and a yellow box is a room to explore next.
+- To see which rooms you explored, choose `Squares`, and then choose `Explore mode`. A room you explored is filled with color, and the empty rooms are the ones left.
 - To zoom, scroll or pinch over the map, in any style. Or choose `Zoom in` or `Zoom out`. `Actual size` shows the zoom and goes back to 100%.
 - In Tileset, choose `Load a tileset…` to use your own tile art. Choose `Remove the tileset` to remove it.
 - In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset the view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
@@ -1586,9 +1586,9 @@ Explore mode shows on the map which rooms you explored. It works in the Map pane
 
 - Open the map menu in the Map pane and choose `Explore mode`. Choose it again to turn it off. You can also use `Explore mode` in Settings, under Theme, in Map behind the text.
 - A room you explored is filled with the color of its terrain.
-- A yellow box is a room you have not explored, one step from a room you know. Go there next.
-- A small dim box is a room you have not explored that is farther away.
-- A yellow box with a small arrow has a way up or down.
+- An empty room is a room you have not explored. Go there next.
+
+The rest of the map does not change. Rooms on other floors look the same as before, so go to that floor to see which of them you explored.
 
 Vosh counts a room when you go in, and keeps a list for each character. The room gets its color on your next step. Vosh counts rooms while explore mode is off too, so you can turn it on later.
 

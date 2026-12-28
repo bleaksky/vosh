@@ -3028,16 +3028,15 @@ You reported on December 28 that the band behind your prompt stops short of a ba
 You asked on December 28 for a mode that shows which rooms you explored. You picked the look from a mockup that day and approved it, and it was built that day on feat/explore-mode, on top of the band fix.
 
 - `Explore mode` is in the menu of the Map pane while it draws in `Squares`, and in Settings, Theme, under Map behind the text. It is off at first, and each profile keeps its own choice.
-- A room you explored is filled with the color of its terrain. A yellow box is a room to explore next, one step from a room you know. The rest are small and dim. An arrow in a box marks a way up or down.
+- A room you explored is filled with the color of its terrain. An empty room is one you have not explored. Nothing else on the map changes.
+- The first look also made the rooms brighter, drew yellow boxes around the rooms to explore next and made the rest small and dim. You saw it in the dev window on December 28 and it was too much, so you picked `Filled in` from three quieter looks on a mockup page that day, and it was built that day.
 - You asked for the same map in both places and for terrain colors behind the text. The map behind the text now draws as the Map pane does in `Squares`, with explore mode on or off. It has one light for all of it and starts at 100%. A profile that saved a brightness of its own keeps it.
 - Vosh keeps the list itself. The first build read a mark from the game, which needed a patch, and you asked that day for a tally in a database that needs no change to the game. You chose a tally for each character, and the patch is not needed.
 - Vosh writes the number of each room you enter to `explored.sqlite`, once for each character on each world, whether the mode is on or off. The map does not name its rooms by number, but each exit names the room it leads to, so Vosh numbers each room from the exits around it. On the five sample maps every room of your floor gets its number.
 - The tally starts empty and lives on one computer. It counts recall, a gate and the rooms of an immortal. A room you enter blind does not count, since the game does not name it. Spy and the ethereal eyes show you a room as if you stood in it, so that room counts.
-- One or two rooms at the edge of the floor above you can have no number, since the game sends them without exits. They do not draw while the mode is on, until you come closer.
 - The old `maps.sqlite` holds rooms you walked before October, but not who walked them, so the tally does not read it.
-- A room on another floor that you have not explored does not draw while the mode is on. The mockup had no other floors, so look at this one.
-- The drawing was compared with the mockup in both themes, and the layer of the Mac with the canvas of xterm pixel by pixel.
-- The speed check drew the largest test map in 0.34 ms in the Map pane, from 0.24 ms, once for each step you take. Text from the game does not wait on it.
+- Rooms on other floors look the same with the mode on or off. Go to a floor to see which of its rooms you explored.
+- A run of the page in a hidden browser, in three themes, showed both maps fill as you explore. With the mode off, or for a character who has explored nothing, they matched the normal map pixel by pixel.
 - `Glyphs`, `Tileset` and `3D` do not have the mode yet. They get mockups first.
 
 #### December 28. EX2, a bar that fills the other way

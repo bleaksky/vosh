@@ -23,9 +23,11 @@ import {
   drawOffFloorOverlay,
   drawSquares,
   drawTileset,
+  exploredFill,
   gridPlace,
   roomAt,
 } from './mapPaint';
+import type { Explored } from './mapExplore';
 import { GlyphsOverlay } from './GlyphsOverlay';
 
 // The packets come from fixtures/gmcp/aabahran/map, built by the game's
@@ -164,7 +166,12 @@ function scene(payload: MapTilesPayload, zoom = 1) {
   };
 }
 
-function squares(payload: MapTilesPayload, zoom = 1, walk: WalkMark | null = null) {
+function squares(
+  payload: MapTilesPayload,
+  zoom = 1,
+  walk: WalkMark | null = null,
+  explored: Explored | null = null,
+) {
   const s = scene(payload, zoom);
   const { ctx, calls } = recorder();
   drawSquares(
@@ -178,6 +185,7 @@ function squares(payload: MapTilesPayload, zoom = 1, walk: WalkMark | null = nul
     GROUND,
     MARK_FACE,
     walk,
+    explored,
   );
   return { ...s, calls };
 }
@@ -190,6 +198,32 @@ const sameBox = (call: Call, rect: number[]) =>
   call.args.length === 4 && call.args.every((v, i) => v === rect[i]);
 
 describe('the Squares painter', () => {
+  it('fills the rooms you explored and changes nothing else', () => {
+    const { rows, cols, ox, oy, pitch, size, centerR, centerC, calls } = squares(
+      VAL_MIRAN,
+      1,
+      null,
+      () => true,
+    );
+    const paints = (list: Call[]) =>
+      list.filter((c) => /^(fill|stroke)/.test(c.op)).map(({ op, args }) => ({ op, args }));
+    const isFill = (c: { op: string; args: unknown[] }) =>
+      c.op === 'fillRect' && c.args[2] === size - 1;
+    expect(paints(calls).filter((c) => !isFill(c))).toEqual(paints(squares(VAL_MIRAN).calls));
+    const rooms = gridRooms(VAL_MIRAN, rows, cols).filter(
+      ({ row, col }) => row !== centerR || col !== centerC,
+    );
+    const fills = calls.filter(isFill);
+    expect(fills.map(({ args, state }) => [args, state.fillStyle, state.globalAlpha])).toEqual(
+      rooms.map(({ row, col, cell }) => {
+        const ring = Math.abs(row - centerR) + Math.abs(col - centerC);
+        const sector = sectorForCode(sectorCodeOf(cell.s));
+        const { color, alpha } = exploredFill(sector, depthAlphaForRing(ring), false);
+        return [box(ox + col * pitch, oy + row * pitch, size - 1), color, alpha];
+      }),
+    );
+  });
+
   it('puts your room at the middle of the canvas in the accent, sized by the zoom', () => {
     // zoom, then the pitch floor(20 * zoom) and the side floor(pitch *
     // 0.55), never under 8.

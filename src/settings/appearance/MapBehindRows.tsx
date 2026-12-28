@@ -69,7 +69,7 @@ export function MapBehindSection({ config, update }: MapBehindProps) {
       <Row
         anchor="map-explore"
         label="Explore mode"
-        description="Shows the rooms you explored in color and the rooms to explore next in yellow. The Map pane shows it too, in the Squares style."
+        description="Fills each room you explored with its color. The empty rooms are the ones left. The Map pane shows it too, in the Squares style."
       >
         <Toggle
           checked={config.map_explore}
