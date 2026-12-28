@@ -819,8 +819,8 @@ pub(crate) struct UiConfig {
     /// written only while off.
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub map_behind_dim: bool,
-    /// Show on that map and in the Map pane which rooms you explored, as
-    /// the game sends it. Off by default, and written only while on.
+    /// Fill on that map and in the Map pane the rooms your character
+    /// explored. Off by default, and written only while on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub map_explore: bool,
     /// Which way the status line tick counts. `up` (the default) shows
