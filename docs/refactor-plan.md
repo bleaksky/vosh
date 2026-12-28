@@ -3023,6 +3023,27 @@ You reported on December 27 that a drag to copy, taken from the bottom of the te
 
 You reported on December 28 that the band behind your prompt stops short of a bar at the end of a row when the health goes down. The band ended at the last glyph, and the empty cells of an `Inset` or a `Smooth` bar are spaces on an underline. A full `Inset` bar ended two or three cells past the band too. Now the band runs to the last cell that draws anything, a glyph, a ground or a line, in the text on a Mac, in xterm, in the pinned prompt and in the previews. Plain spaces at the end of a row still do not count. It was built that day on fix/band-bar-end, and your check of it waits.
 
+#### December 28. EX1, explore mode on the map
+
+You asked on December 28 for a mode that shows which rooms you explored. You picked the look from a mockup that day and approved it, and it was built that day on feat/explore-mode, on top of the band fix.
+
+- `Explore mode` is in the menu of the Map pane while it draws in `Squares`, and in Settings, Theme, under Map behind the text. It is off at first, and each profile keeps its own choice.
+- A room you explored is filled with the color of its terrain. A yellow box is a room to explore next, one step from a room you know. The rest are small and dim. An arrow in a box marks a way up or down.
+- You asked for the same map in both places and for terrain colors behind the text. The map behind the text now draws as the Map pane does in `Squares`, with explore mode on or off. It has one light for all of it and starts at 100%. A profile that saved a brightness of its own keeps it.
+- The game must send the mark. It keeps the list of rooms each character explored, and `Map.Tiles` needs a `v` on each room, 1 for explored and 0 for not. The change to the game is a patch for you to apply. A room that the game does not count has no mark, and immortals get none, so test it with a mortal. Without marks the map draws as before.
+- A room on another floor that you have not explored does not draw while the mode is on. The mockup had no other floors, so look at this one.
+- The drawing was compared with the mockup in both themes, and the layer of the Mac with the canvas of xterm pixel by pixel.
+- The speed check drew the largest test map in 0.34 ms in the Map pane, from 0.24 ms, once for each step you take. Text from the game does not wait on it.
+- `Glyphs`, `Tileset` and `3D` do not have the mode yet. They get mockups first.
+
+#### December 28. EX2, a bar that fills the other way
+
+You asked on December 28 for a way to reverse a bar, so the bar of the next level gets longer as the level comes. It was built that day on feat/explore-mode.
+
+- The word is `flip`, as in `{tnl bar 10 flip}`, since `reverse` already swaps the text and background colors. It works on each bar, on the numbers and on the percent, and `by-fullness` colors what the bar shows.
+- The Blocks editor has a `Flip` button beside the width and the look. A new bar for the experience to your next level starts flipped. A bar you have now stays as it is until you click `Flip`.
+- Your check of both waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
