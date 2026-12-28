@@ -99,6 +99,10 @@ static CORNER_RADIUS: AtomicU64 = AtomicU64::new(u64::MAX);
 // to reach it. The layer lives as long as the app.
 static UNDERLAY_LAYER: AtomicPtr<AnyObject> = AtomicPtr::new(std::ptr::null_mut());
 
+// The background's layer while there is one, so its corners follow the
+// window's with the underlay's. `BackgroundView` sets and clears it.
+static BACKGROUND_LAYER: AtomicPtr<AnyObject> = AtomicPtr::new(std::ptr::null_mut());
+
 /// The radius the underlay should clip to. None in fullscreen, otherwise
 /// the window's own radius when it reports a sane one, else the fallback.
 fn corner_radius_for(fullscreen: bool, reported: Option<f64>) -> f64 {
@@ -126,8 +130,9 @@ unsafe fn window_corner_radius(ns_window: *mut AnyObject) -> Option<f64> {
     Some(radius)
 }
 
-/// Clip the underlay layer to the window's current corner radius. A no-op
-/// when the radius has not changed. Main thread only.
+/// Clip the underlay layer, and the background's under it, to the window's
+/// current corner radius. A no-op when the radius has not changed. Main
+/// thread only.
 unsafe fn apply_corner_radius(ns_window: *mut AnyObject, metal_layer: *mut AnyObject) {
     if ns_window.is_null() || metal_layer.is_null() {
         return;
@@ -144,6 +149,10 @@ unsafe fn apply_corner_radius(ns_window: *mut AnyObject, metal_layer: *mut AnyOb
     let _: () = msg_send![class!(CATransaction), begin];
     let _: () = msg_send![class!(CATransaction), setDisableActions: true];
     let _: () = msg_send![metal_layer, setCornerRadius: radius];
+    let background = BACKGROUND_LAYER.load(Ordering::Acquire);
+    if !background.is_null() {
+        let _: () = msg_send![background, setCornerRadius: radius];
+    }
     let _: () = msg_send![class!(CATransaction), commit];
 }
 
@@ -247,12 +256,12 @@ fn view_size_px(platform: &PlatformSurface, dpr: f64) -> (u32, u32) {
 /// Keep the layer's backing scale in step with the display the window is
 /// on, so text stays crisp after a move between a 2x and a 1x screen.
 /// Main thread only.
-fn set_scale(platform: &PlatformSurface, dpr: f64) {
+fn set_scale(layer: *mut AnyObject, dpr: f64) {
     // SAFETY: main thread; the layer is live.
     unsafe {
-        let current: f64 = msg_send![platform.metal_layer, contentsScale];
+        let current: f64 = msg_send![layer, contentsScale];
         if (current - dpr).abs() > f64::EPSILON {
-            let _: () = msg_send![platform.metal_layer, setContentsScale: dpr];
+            let _: () = msg_send![layer, setContentsScale: dpr];
         }
     }
 }
@@ -275,6 +284,12 @@ pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8), alpha:
     if BACKDROP.swap(packed, Ordering::AcqRel) == packed {
         return;
     }
+    paint_backdrop(platform.metal_layer, rgb, f64::from(alpha_byte) / 255.0);
+}
+
+/// Give `layer` a background of `rgb` that keeps `alpha` of it. Main
+/// thread only.
+fn paint_backdrop(layer: *mut AnyObject, rgb: (u8, u8, u8), alpha: f64) {
     // SAFETY: main thread; the layer is live. The CGColor is retained by
     // the layer and released here after the set.
     unsafe {
@@ -288,7 +303,7 @@ pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8), alpha:
             f64::from(rgb.0) / 255.0,
             f64::from(rgb.1) / 255.0,
             f64::from(rgb.2) / 255.0,
-            f64::from(alpha_byte) / 255.0,
+            alpha,
         ];
         let color = CGColorCreate(space, components.as_ptr());
         CGColorSpaceRelease(space);
@@ -299,7 +314,7 @@ pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8), alpha:
         // implicit fade.
         let _: () = msg_send![class!(CATransaction), begin];
         let _: () = msg_send![class!(CATransaction), setDisableActions: true];
-        let _: () = msg_send![platform.metal_layer, setBackgroundColor: CGColorRef(color)];
+        let _: () = msg_send![layer, setBackgroundColor: CGColorRef(color)];
         let _: () = msg_send![class!(CATransaction), commit];
         CGColorRelease(color);
     }
@@ -307,9 +322,9 @@ pub(super) fn set_backdrop(platform: &PlatformSurface, rgb: (u8, u8, u8), alpha:
 
 /// Place the grid in the pane the page reports and show the surface.
 /// `x`/`y`/`width`/`height` are CSS pixels in the webview's top-left
-/// coordinate space at `dpr`. The layer follows the display's scale, the
-/// theme's backdrop and the window's corners, and the drawable follows the
-/// view's size. Main thread only.
+/// coordinate space at `dpr`. The layer follows the display's scale and
+/// the window's corners, and the drawable follows the view's size. Main
+/// thread only.
 pub(super) fn place(handle: &mut SurfaceHandle, x: f64, y: f64, width: f64, height: f64, dpr: f64) {
     // The view already spans the window (AppKit resizes it with the
     // window), so the report only moves the grid inside it. Snap to whole
@@ -320,13 +335,8 @@ pub(super) fn place(handle: &mut SurfaceHandle, x: f64, y: f64, width: f64, heig
     }
     let (px_w, px_h) = view_size_px(&handle.platform, dpr);
     let (px_w, px_h) = clamp_to_device(&handle.gpu.device, px_w, px_h);
-    set_scale(&handle.platform, dpr);
+    set_scale(handle.platform.metal_layer, dpr);
     set_hidden(&handle.platform, false);
-    set_backdrop(
-        &handle.platform,
-        crate::native::gpu::style::theme_bg_rgb(),
-        crate::native::gpu::style::glass().backdrop_alpha(),
-    );
     // The window reports its real radius once it is on screen, and a
     // fullscreen switch also resizes the pane, so re-check here.
     sync_corner_radius(&handle.platform);
@@ -416,6 +426,109 @@ fn surface_view_class() -> &'static AnyClass {
     unsafe { &*(ptr as *const AnyClass) }
 }
 
+/// A view of `frame` that draws through a `CAMetalLayer` of its own at
+/// `scale`, clipped to the window's corners by whoever places it. The
+/// caller owns the view. Main thread only.
+unsafe fn metal_view(frame: CGRect, scale: f64) -> Option<(*mut AnyObject, *mut AnyObject)> {
+    let metal_layer: *mut AnyObject = msg_send![class!(CAMetalLayer), layer];
+    if metal_layer.is_null() {
+        tracing::warn!("native-surface: CAMetalLayer creation failed");
+        return None;
+    }
+    let view: *mut AnyObject = msg_send![surface_view_class(), alloc];
+    let view: *mut AnyObject = msg_send![view, initWithFrame: frame];
+    if view.is_null() {
+        tracing::warn!("native-surface: NSView alloc/init failed");
+        return None;
+    }
+    let _: () = msg_send![metal_layer, setContentsScale: scale];
+    // Tag the drawable as sRGB so the compositor color-manages the
+    // terminal the same way WebKit manages the chrome around it.
+    // Left unset, the values go to a wide-gamut panel raw.
+    let srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    if !srgb.is_null() {
+        let _: () = msg_send![metal_layer, setColorspace: CGColorSpaceRef(srgb)];
+        CGColorSpaceRelease(srgb);
+    }
+    let _: () = msg_send![view, setLayer: metal_layer];
+    let _: () = msg_send![view, setWantsLayer: true];
+    // Pin the drawn frame to the top-left so a resize that outpaces
+    // the next render exposes backdrop at the right and bottom
+    // instead of stretching the text.
+    let top_left: *mut AnyObject = msg_send![
+        class!(NSString),
+        stringWithUTF8String: c"topLeft".as_ptr()
+    ];
+    let _: () = msg_send![metal_layer, setContentsGravity: top_left];
+    let _: () = msg_send![metal_layer, setMasksToBounds: true];
+    // NSViewWidthSizable | NSViewHeightSizable: AppKit resizes the
+    // view with the window in the same layout pass.
+    let _: () = msg_send![view, setAutoresizingMask: 18_usize];
+    Some((view, metal_layer))
+}
+
+/// The view under the text's, for what draws behind it. It leaves the
+/// window when it drops. Main thread only.
+pub(super) struct BackgroundView {
+    view: *mut AnyObject,
+    metal_layer: *mut AnyObject,
+}
+
+impl BackgroundView {
+    /// A view the size of the text's, right under it.
+    pub(super) fn under(text: &PlatformSurface) -> Option<Self> {
+        // SAFETY: main thread; the text's view is live and in the window.
+        unsafe {
+            let parent: *mut AnyObject = msg_send![text.view, superview];
+            if parent.is_null() {
+                return None;
+            }
+            let frame: CGRect = msg_send![text.view, frame];
+            let scale: f64 = msg_send![text.metal_layer, contentsScale];
+            let (view, metal_layer) = metal_view(frame, scale)?;
+            let radius: f64 = msg_send![text.metal_layer, cornerRadius];
+            let _: () = msg_send![metal_layer, setCornerRadius: radius];
+            // NSWindowBelow (-1): under the text's view in its parent.
+            let _: () =
+                msg_send![parent, addSubview: view, positioned: -1_isize, relativeTo: text.view];
+            BACKGROUND_LAYER.store(metal_layer, Ordering::Release);
+            Some(Self { view, metal_layer })
+        }
+    }
+
+    /// The surface that draws in the view.
+    pub(super) fn surface(&self, instance: &wgpu::Instance) -> Option<wgpu::Surface<'static>> {
+        // SAFETY: the layer is live, and the surface goes before the view
+        // that holds it.
+        unsafe {
+            instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(
+                self.metal_layer.cast(),
+            ))
+        }
+        .map_err(|e| tracing::warn!(error = %e, "native-surface: background surface failed"))
+        .ok()
+    }
+}
+
+impl Drop for BackgroundView {
+    fn drop(&mut self) {
+        BACKGROUND_LAYER.store(std::ptr::null_mut(), Ordering::Release);
+        // SAFETY: main thread; the view is live, and this is the reference
+        // `metal_view` left with its caller.
+        unsafe {
+            let _: () = msg_send![self.view, removeFromSuperview];
+            let _: () = msg_send![self.view, release];
+        }
+    }
+}
+
+/// Keep the background in step with the display's scale, and give its
+/// layer the ground a resize uncovers. Main thread only.
+pub(super) fn fit_background(view: &BackgroundView, scale: f64, rgb: (u8, u8, u8), alpha: f32) {
+    set_scale(view.metal_layer, scale);
+    paint_backdrop(view.metal_layer, rgb, f64::from(alpha));
+}
+
 /// Create the surface view over the main window's content view and stand up
 /// the GPU. Best-effort: logs and returns on any missing handle. Runs on
 /// the main thread (the `with_webview` callback).
@@ -449,44 +562,14 @@ pub(super) fn install(window: &tauri::WebviewWindow) -> Result<(), tauri::Error>
             let frame: CGRect = msg_send![parent, bounds];
             let scale: f64 = msg_send![ns_window, backingScaleFactor];
 
-            let view: *mut AnyObject = msg_send![surface_view_class(), alloc];
-            let view: *mut AnyObject = msg_send![view, initWithFrame: frame];
-            if view.is_null() {
-                tracing::warn!("native-surface: NSView alloc/init failed");
+            let Some((view, metal_layer)) = metal_view(frame, scale) else {
                 return;
-            }
-            let metal_layer: *mut AnyObject = msg_send![class!(CAMetalLayer), layer];
-            if metal_layer.is_null() {
-                tracing::warn!("native-surface: CAMetalLayer creation failed");
-                return;
-            }
-            let _: () = msg_send![metal_layer, setContentsScale: scale];
-            // Tag the drawable as sRGB so the compositor color-manages the
-            // terminal the same way WebKit manages the chrome around it.
-            // Left unset, the values go to a wide-gamut panel raw.
-            let srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-            if !srgb.is_null() {
-                let _: () = msg_send![metal_layer, setColorspace: CGColorSpaceRef(srgb)];
-                CGColorSpaceRelease(srgb);
-            }
-            let _: () = msg_send![view, setLayer: metal_layer];
-            let _: () = msg_send![view, setWantsLayer: true];
-            // Pin the drawn frame to the top-left so a resize that outpaces
-            // the next render exposes backdrop at the right and bottom
-            // instead of stretching the text. Clip to the window's curve,
-            // read at runtime and square in fullscreen.
-            let top_left: *mut AnyObject = msg_send![
-                class!(NSString),
-                stringWithUTF8String: c"topLeft".as_ptr()
-            ];
-            let _: () = msg_send![metal_layer, setContentsGravity: top_left];
+            };
+            // Clip to the window's curve, read at runtime and square in
+            // fullscreen.
             apply_corner_radius(ns_window, metal_layer);
-            let _: () = msg_send![metal_layer, setMasksToBounds: true];
             UNDERLAY_LAYER.store(metal_layer, Ordering::Release);
             observe_full_screen(ns_window);
-            // NSViewWidthSizable | NSViewHeightSizable: AppKit resizes the
-            // view with the window in the same layout pass.
-            let _: () = msg_send![view, setAutoresizingMask: 18_usize];
             // NSWindowBelow (-1): under the webview in its parent.
             let _: () = msg_send![parent, addSubview: view, positioned: -1_isize, relativeTo: wk];
             // Start hidden until the frontend opts in (flag) and reports
@@ -517,8 +600,9 @@ pub(super) fn install(window: &tauri::WebviewWindow) -> Result<(), tauri::Error>
                     let mut handle = SurfaceHandle {
                         platform: PlatformSurface { view, metal_layer },
                         gpu,
+                        background: None,
                     };
-                    render(&mut handle.gpu);
+                    render(&mut handle);
                     if let Ok(mut slot) = surface_slot().lock() {
                         *slot = Some(handle);
                     }

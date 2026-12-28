@@ -489,7 +489,7 @@ fn xterm_baseline(cell_h: u32, ascent: f64, descent: f64) -> f64 {
 
 /// Hand the atlas the repo's copy of the bundled font, as launch hands
 /// it the page's, so the bundled family loads it.
-fn hand_in_bundled_jetbrains() {
+pub(super) fn hand_in_bundled_jetbrains() {
     let [regular, bold] = BUNDLED_FILES
         .map(|file| repo_font(file).expect("the repo holds the bundled JetBrains Mono"));
     hand_in_bundled(regular, bold);
@@ -2280,6 +2280,7 @@ fn glass_keeps_its_share_of_the_ground_in_its_column_and_a_shade_darkens_it_from
         }),
         band: 0.65,
         shade: None,
+        layered: false,
     };
     let Some(frame) = render_glass(b"", 20, 3, glass) else {
         return;
@@ -2321,6 +2322,7 @@ fn glass_keeps_its_share_of_the_ground_in_its_column_and_a_shade_darkens_it_from
             alpha: 1.0,
             rect: None,
         }),
+        layered: false,
     };
     let Some(frame) = render_glass(b"", 20, 3, shaded) else {
         return;
@@ -2358,6 +2360,7 @@ fn a_shade_fades_in_a_fine_grain_and_eases_out_with_no_edge() {
             alpha: 1.0,
             rect: None,
         }),
+        layered: false,
     };
     let Some(frame) = render_glass(b"", 120, 3, shaded) else {
         return;
@@ -2389,4 +2392,35 @@ fn the_shade_is_the_ground_at_a_third_of_its_light() {
         b: 51,
     });
     assert_eq!((deep.r, deep.g, deep.b), (4, 14, 18));
+}
+
+#[test]
+fn text_over_the_layer_behind_it_looks_as_it_does_on_its_own_ground() {
+    let text = b"\x1b[1;37mSaint Yeralon Way\x1b[0m\r\n\x1b[31mred\x1b[0m \x1b[2mdim\x1b[0m \
+        \x1b[44mon blue\x1b[0m \x1b[7mturned\x1b[0m \x1b[4mline\x1b[0m \x1b[9mstruck\x1b[0m";
+    let own = render_glass(text, 30, 3, style::Glass::SOLID);
+    let over = render_glass(text, 30, 3, style::Glass::SOLID.over_background());
+    let (Some(own), Some(over)) = (own, over) else {
+        return;
+    };
+    let bg = theme_bg();
+    let mut clear = 0;
+    for (i, (a, b)) in own
+        .rgba
+        .chunks_exact(4)
+        .zip(over.rgba.chunks_exact(4))
+        .enumerate()
+    {
+        clear += usize::from(b[3] == 0);
+        // The text's layer over the ground the layer under it draws.
+        let gap = 1.0 - f32::from(b[3]) / 255.0;
+        for ((got, want), ground) in b[..3].iter().zip(&a[..3]).zip([bg.r, bg.g, bg.b]) {
+            let shown = f32::from(*got) + f32::from(ground) * gap;
+            assert!(
+                (shown - f32::from(*want)).abs() <= 2.5,
+                "pixel {i}: {b:?} over the ground, {a:?} on its own"
+            );
+        }
+    }
+    assert!(clear > own.rgba.len() / 8, "{clear} clear pixels");
 }

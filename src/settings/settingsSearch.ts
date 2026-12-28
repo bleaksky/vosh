@@ -327,6 +327,30 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'glass', 'shade-covers'),
   },
   {
+    label: 'Map behind the text',
+    description: 'Draws the map in thin lines at the right side of the terminal.',
+    keywords: 'map background overlay behind terminal lines rooms',
+    target: at('theme', 'map-behind', 'map-behind'),
+  },
+  {
+    label: 'Brightness of the map behind the text',
+    description: 'How bright the map is.',
+    keywords: 'map background behind bright dim opacity',
+    target: at('theme', 'map-behind', 'map-behind-brightness'),
+  },
+  {
+    label: 'Zoom of the map behind the text',
+    description: 'Makes the rooms larger, so you see fewer of them.',
+    keywords: 'map background behind zoom scale size larger rooms',
+    target: at('theme', 'map-behind', 'map-behind-zoom'),
+  },
+  {
+    label: 'Dim in a fight',
+    description: 'Makes the map behind the text less bright while you fight.',
+    keywords: 'map background behind fight combat pk dim',
+    target: at('theme', 'map-behind', 'map-behind-dim'),
+  },
+  {
     label: 'The 16 basic colors',
     description: 'Game text uses these colors when you turn off theme colors.',
     keywords: 'advanced terminal ansi base palette',

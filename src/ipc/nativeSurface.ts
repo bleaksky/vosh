@@ -7,6 +7,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { BackgroundShape } from '../terminal/background/mapScene';
 import type { LineMarkInfo } from '../terminal/lineMarks';
 import {
   LINE_MARK_HOVER,
@@ -125,6 +126,28 @@ export function nativeSurfaceSetGlass(glass: {
   shadeRect: [number, number, number, number] | null;
 }): Promise<void> {
   return invoke('native_surface_set_glass', { ...glass });
+}
+
+/** What draws in the layer under the text, in CSS px from the corner of
+ *  `area`, the terminal area in the window. `bright` draws over `faint`,
+ *  each at its own light. Left of `fadeFrom` nothing shows, and the
+ *  drawing fades in right of it. A null `area` takes the layer away. */
+export function nativeSurfaceSetBackground(scene: {
+  area: [number, number, number, number] | null;
+  faint: BackgroundShape[];
+  bright: BackgroundShape[];
+  fadeFrom: number | null;
+}): Promise<void> {
+  return invoke('native_surface_set_background', { ...scene });
+}
+
+/** How bright each part of that layer is, 0 to 1, eased over `easeMs`. */
+export function nativeSurfaceSetBackgroundLight(light: {
+  faint: number;
+  bright: number;
+  easeMs: number;
+}): Promise<void> {
+  return invoke('native_surface_set_background_light', { ...light });
 }
 
 /** Whether bright ANSI colors draw in the bold weight. */

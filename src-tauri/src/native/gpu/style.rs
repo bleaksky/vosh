@@ -409,6 +409,9 @@ pub(crate) struct Glass {
     /// How much of its color a band keeps, 1 for all of it.
     pub band: f32,
     pub shade: Option<Shade>,
+    /// The layer under the text draws the ground and the shade
+    /// (`gpu::background`), so the text draws on nothing.
+    pub layered: bool,
 }
 
 impl Glass {
@@ -417,18 +420,31 @@ impl Glass {
         ground: None,
         band: 1.0,
         shade: None,
+        layered: false,
     };
+
+    /// What the text draws while the layer under it draws the ground and
+    /// the shade.
+    pub(crate) fn over_background(self) -> Glass {
+        Glass {
+            ground: None,
+            shade: None,
+            layered: true,
+            ..self
+        }
+    }
 
     /// The plain ground of the cells draws clear, so the glass ground or
     /// the shade under it shows.
     pub(super) fn clears_ground(&self) -> bool {
-        self.ground.is_some_and(|g| g.alpha < 1.0) || self.shade.is_some()
+        self.layered || self.ground.is_some_and(|g| g.alpha < 1.0) || self.shade.is_some()
     }
 
     /// The share of its color the layer keeps where nothing draws: none
-    /// while the desktop shows through, all of it otherwise.
+    /// while the desktop or a layer under it shows through, all of it
+    /// otherwise.
     pub(crate) fn backdrop_alpha(&self) -> f32 {
-        if self.ground.is_some() {
+        if self.layered || self.ground.is_some() {
             0.0
         } else {
             1.0
@@ -467,6 +483,7 @@ pub(crate) fn set_glass(glass: Glass) {
                 alpha: s.alpha.clamp(0.0, 1.0),
                 ..s
             }),
+            layered: false,
         };
     }
 }

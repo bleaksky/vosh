@@ -23,11 +23,13 @@ use std::time::Duration;
 use crate::native::grid::{TermGrid, SPLIT_MIN_ROWS};
 
 /// How far past an edge, in points, the pointer reaches top speed. The
-/// same as xterm's drag scroll, so both renderers move alike.
-pub(crate) const AUTOSCROLL_EDGE_PT: f64 = 50.0;
+/// same as `DRAG_SCROLL_EDGE` in src/terminal/splitDrag.ts, so both
+/// renderers move alike.
+pub(crate) const AUTOSCROLL_EDGE_PT: f64 = 100.0;
 
-/// The most lines one autoscroll tick moves, at or beyond the edge reach.
-pub(crate) const AUTOSCROLL_MAX_LINES: u32 = 15;
+/// The most lines one autoscroll tick moves, at or beyond the edge reach,
+/// 100 lines a second.
+pub(crate) const AUTOSCROLL_MAX_LINES: u32 = 5;
 
 /// Time between autoscroll ticks.
 pub(crate) const AUTOSCROLL_TICK: Duration = Duration::from_millis(50);
@@ -284,14 +286,15 @@ mod tests {
         assert_eq!(autoscroll_lines(0.0, 1.0), 0);
         assert_eq!(autoscroll_lines(f64::NAN, 1.0), 0);
         assert_eq!(autoscroll_lines(0.5, 1.0), 1);
-        assert_eq!(autoscroll_lines(25.0, 1.0), 8);
-        assert_eq!(autoscroll_lines(50.0, 1.0), AUTOSCROLL_MAX_LINES);
+        assert_eq!(autoscroll_lines(21.0, 1.0), 2);
+        assert_eq!(autoscroll_lines(50.0, 1.0), 3);
+        assert_eq!(autoscroll_lines(100.0, 1.0), AUTOSCROLL_MAX_LINES);
         assert_eq!(autoscroll_lines(500.0, 1.0), AUTOSCROLL_MAX_LINES);
         // Points, not pixels: the same reach on a Retina surface.
-        assert_eq!(autoscroll_lines(50.0, 2.0), 8);
-        assert_eq!(autoscroll_lines(100.0, 2.0), AUTOSCROLL_MAX_LINES);
+        assert_eq!(autoscroll_lines(100.0, 2.0), 3);
+        assert_eq!(autoscroll_lines(200.0, 2.0), AUTOSCROLL_MAX_LINES);
         let mut last = 0;
-        for px in 1..=60 {
+        for px in 1..=120 {
             let lines = autoscroll_lines(f64::from(px), 1.0);
             assert!(lines >= last, "slower at {px} px");
             last = lines;
@@ -412,9 +415,9 @@ mod tests {
         let view = frame().view(8).expect("a view");
         let (line, col) = view.cell_at(0.0, 15.0);
         g.start_selection(line, col);
-        // 21 px past the divider: 7 lines a tick.
+        // 21 px past the divider: 2 lines a tick.
         let (x, y) = (40.0, 100.0);
-        assert_eq!(drag(&mut g, &frame(), x, y), 7);
+        assert_eq!(drag(&mut g, &frame(), x, y), 2);
         let mut seen = vec![g.selection_text().expect("a selection")];
         let mut ticks = 0;
         while tick(&mut g, &frame(), x, y) {
@@ -423,18 +426,18 @@ mod tests {
             seen.push(g.selection_text().expect("a selection"));
         }
         seen.push(g.selection_text().expect("a selection"));
-        assert_eq!(ticks, 1, "8 lines at 7 a tick");
+        assert_eq!(ticks, 3, "8 lines at 2 a tick");
         assert_eq!(g.display_offset(), 0, "the split closed");
         // While the split was open, each copy ended on the last history
-        // line: offset 8 shows L41 to L47, offset 1 shows to L54.
+        // line: offset 8 shows L41 to L47, offset 2 shows to L53.
         assert_eq!(seen[0], run(41, 47));
-        assert_eq!(seen[1], run(41, 54));
+        assert_eq!(seen[3], run(41, 53));
         // Closed, the pointer's row 10 is L58, up to its column 5 (before
         // the pointer's cell), so L41 to L57 whole and nothing of L58's
         // three characters past the start.
         let full = frame().view(0).expect("a view");
         assert_eq!(full.cell_at(x, y), (10, 5));
-        assert_eq!(seen[2], format!("{}\nL58", run(41, 57)));
+        assert_eq!(seen[4], format!("{}\nL58", run(41, 57)));
     }
 
     #[test]
@@ -479,7 +482,7 @@ mod tests {
     #[test]
     fn a_drag_above_the_top_scrolls_into_older_lines_to_the_oldest() {
         // Offset 8 shows L40 to L47 above the divider. A press on L44 and
-        // a drag 21 px above the surface scroll 7 lines a tick into older
+        // a drag 21 px above the surface scroll 2 lines a tick into older
         // history, each copy running from the top line shown to L44.
         let mut g = grid(60, 12, 8);
         let view = frame().view(8).expect("a view");
@@ -487,7 +490,7 @@ mod tests {
         assert_eq!((line, col), (-4, 2));
         g.start_selection(line, col);
         let (x, y) = (40.0, -21.0);
-        assert_eq!(drag(&mut g, &frame(), x, y), -7);
+        assert_eq!(drag(&mut g, &frame(), x, y), -2);
         assert_eq!(
             g.selection_text().as_deref(),
             Some("L40\nL41\nL42\nL43\nL4")
@@ -497,10 +500,10 @@ mod tests {
             ticks += 1;
             assert!(ticks < 100, "the autoscroll never ended");
         }
-        // 48 lines of history: offsets 15, 22, 29, 36, 43 and 48, then a
-        // tick that finds nothing older stops.
+        // 48 lines of history, 40 of them above the top, then a tick that
+        // finds nothing older stops.
         assert_eq!(g.display_offset(), 48);
-        assert_eq!(ticks, 6);
+        assert_eq!(ticks, 20);
         let text = g.selection_text().expect("a selection");
         assert_eq!(text, format!("{}\nL4", run(0, 43)));
         // A pointer back inside the surface stops the scroll.

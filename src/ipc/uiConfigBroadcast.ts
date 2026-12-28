@@ -48,9 +48,11 @@ import {
   VITALS_TEXT_CHANGED,
   PHOSPHOR_LOOK_CHANGED,
   GLASS_LOOK_CHANGED,
+  MAP_BEHIND_CHANGED,
 } from './events';
 import { phosphorLookOf } from './phosphorLook';
 import { glassLookOf } from './glassLook';
+import { mapBehindOf } from './mapBehind';
 import { screenReaderOf } from './screenReader';
 import {
   fetchUiConfig,
@@ -226,6 +228,12 @@ export async function broadcastUiConfigChanges(config: UiConfig, before?: UiConf
     GLASS_LOOK_CHANGED,
     glassLookOf(config),
     before ? glassLookOf(before) : undefined,
+    deepEqual,
+  );
+  await emitChanged(
+    MAP_BEHIND_CHANGED,
+    mapBehindOf(config),
+    before ? mapBehindOf(before) : undefined,
     deepEqual,
   );
   await emitChanged(

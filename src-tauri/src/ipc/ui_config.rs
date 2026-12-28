@@ -157,6 +157,10 @@ pub(crate) struct UiConfigPayload {
     pub shade: String,
     pub shade_strength: u32,
     pub shade_covers: String,
+    pub map_behind: bool,
+    pub map_behind_brightness: u32,
+    pub map_behind_zoom: u32,
+    pub map_behind_dim: bool,
     pub tick_count: String,
     pub game_time: String,
     pub affects_style: String,
@@ -287,6 +291,10 @@ impl UiConfigPayload {
             shade: ui.shade.clone(),
             shade_strength: ui.shade_strength,
             shade_covers: ui.shade_covers.clone(),
+            map_behind: ui.map_behind,
+            map_behind_brightness: ui.map_behind_brightness,
+            map_behind_zoom: ui.map_behind_zoom,
+            map_behind_dim: ui.map_behind_dim,
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
             affects_style: ui.affects_style.clone(),
@@ -439,6 +447,12 @@ pub(crate) enum UiField {
     #[serde(deserialize_with = "crate::profile::ui::deserialize_shade_strength")]
     ShadeStrength(u32),
     ShadeCovers(String),
+    MapBehind(bool),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_map_behind_brightness")]
+    MapBehindBrightness(u32),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_map_behind_zoom")]
+    MapBehindZoom(u32),
+    MapBehindDim(bool),
     TickCount(String),
     GameTime(String),
     AffectsStyle(String),
@@ -696,6 +710,12 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::Shade(v) => ui.shade = cfg::coerce_shade(v),
             UiField::ShadeStrength(v) => ui.shade_strength = cfg::coerce_shade_strength(v),
             UiField::ShadeCovers(v) => ui.shade_covers = cfg::coerce_shade_covers(v),
+            UiField::MapBehind(v) => ui.map_behind = v,
+            UiField::MapBehindBrightness(v) => {
+                ui.map_behind_brightness = cfg::coerce_map_behind_brightness(v);
+            }
+            UiField::MapBehindZoom(v) => ui.map_behind_zoom = cfg::coerce_map_behind_zoom(v),
+            UiField::MapBehindDim(v) => ui.map_behind_dim = v,
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
             UiField::AffectsStyle(v) => ui.affects_style = cfg::coerce_affects_style(v),
@@ -1846,6 +1866,34 @@ mod tests {
         assert_eq!(
             (back.phosphor_glow.as_str(), back.text_glow.as_str()),
             ("#7fd8ff", "off")
+        );
+    }
+
+    #[test]
+    fn the_map_behind_the_text_round_trips_and_holds_its_range_on_set() {
+        let mut ui = UiConfig {
+            map_behind: true,
+            map_behind_brightness: 35,
+            map_behind_zoom: 175,
+            map_behind_dim: false,
+            ..UiConfig::default()
+        };
+        let back = through_payload(&ui);
+        assert_eq!(
+            (
+                back.map_behind,
+                back.map_behind_brightness,
+                back.map_behind_zoom,
+                back.map_behind_dim
+            ),
+            (true, 35, 175, false)
+        );
+        ui.map_behind_brightness = 3;
+        ui.map_behind_zoom = 50;
+        let back = through_payload(&ui);
+        assert_eq!(
+            (back.map_behind_brightness, back.map_behind_zoom),
+            (10, 100)
         );
     }
 

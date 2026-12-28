@@ -62,6 +62,7 @@ import { CustomThemeRows } from './CustomThemeRows';
 import { FontStackRow } from './FontStackRow';
 import { GlowSection } from './GlowRows';
 import { GlassSection } from './GlassRows';
+import { MapBehindSection } from './MapBehindRows';
 import { ThemeColorsSection } from './ThemeColors';
 import { ThemeGallery } from './ThemeGallery';
 import { fitAndKeep } from './fitAndKeep';
@@ -422,6 +423,8 @@ export function ThemePage({ target, navSeq, config, setConfig, onError }: Settin
       <GlowSection config={config} update={update} />
 
       <GlassSection config={config} update={update} />
+
+      <MapBehindSection config={config} update={update} />
 
       <Section id="custom" title="Custom themes">
         <CustomThemeRows config={config} update={update} />

@@ -61,6 +61,8 @@ command native_surface_pointer(kind, x, y, open)
 command native_surface_ready()
 command native_surface_scroll(kind, session?)
 command native_surface_select_all(session?)
+command native_surface_set_background(area?, faint, bright, fadeFrom?)
+command native_surface_set_background_light(faint, bright, easeMs)
 command native_surface_set_blink_text(on)
 command native_surface_set_bounds(x, y, width, height, dpr, lent?)
 command native_surface_set_bright_bold(on)
@@ -274,6 +276,7 @@ event vosh://line-mark-hover app heard
 event vosh://loadouts-changed app heard
 event vosh://macro-groups-changed app heard
 event vosh://macros-changed app heard
+event vosh://map-behind-changed page heard
 event vosh://migration-applied app heard
 event vosh://native-copied app heard
 event vosh://native-grid-size app heard

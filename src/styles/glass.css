@@ -85,10 +85,16 @@
   background-color: var(--bg);
 }
 
+/* The map behind the text lies over the terminal area's own ground, so
+   only the box xterm sits in goes clear for it. */
+:root[data-map-behind]:not([data-underlay]) .terminal-area .terminal-host {
+  background: transparent;
+}
+
 /* xterm's scroll box and screen paint the theme's ground of their own
    (styles/terminal.css), so they go clear too, and the column's ground
-   and its shade show under the text. */
-:root:is([data-glass], [data-shade]):not([data-underlay])
+   and its shade, or the map behind the text, show under the text. */
+:root:is([data-glass], [data-shade], [data-map-behind]):not([data-underlay])
   .terminal-pane
   .xterm
   :is(.xterm-viewport, .xterm-screen) {
@@ -99,7 +105,9 @@
    its ground no longer hides the live rows under it, so the live pane
    draws nothing there. terminalArea keeps --split-history-h on the
    terminal area at the history pane's height. */
-:root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-area-split .terminal-pane-live {
+:root:is([data-glass], [data-shade], [data-map-behind]):not([data-underlay])
+  .terminal-area-split
+  .terminal-pane-live {
   clip-path: inset(var(--split-history-h, 0px) 0 0 0);
 }
 

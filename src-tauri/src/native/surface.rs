@@ -17,7 +17,8 @@
 //! `with_webview` / install, updates via `AppHandle::run_on_main_thread`).
 //!
 //! This file holds the installed surface, the pane it draws in, the
-//! frame and the blink timer. `device` holds the GPU device and the
+//! frame and the blink timer. `background` holds the layer under the
+//! text, which the map draws in. `device` holds the GPU device and the
 //! fonts the atlas loads, `pointer` the pointer input the page
 //! forwards with the selection, scrollbar and divider drags it starts,
 //! and `report` what a frame tells the page and the game.
@@ -36,6 +37,7 @@ use tauri::Manager;
 #[path = "surface/macos.rs"]
 mod platform;
 
+pub(crate) mod background;
 pub(crate) mod device;
 pub(crate) mod pointer;
 mod report;
@@ -56,6 +58,8 @@ use report::{
 struct SurfaceHandle {
     platform: platform::PlatformSurface,
     gpu: GpuState,
+    /// The layer under the text, while something draws behind it.
+    background: Option<background::Layer>,
 }
 unsafe impl Send for SurfaceHandle {}
 
@@ -207,16 +211,22 @@ fn redraw_now() {
     FRAMES.redraw_pending.store(false, Ordering::Release);
     if let Ok(mut slot) = surface_slot().lock() {
         if let Some(handle) = slot.as_mut() {
-            // A theme change repaints through here, so the backdrop that
-            // shows during a resize follows it. Cached, so cheap.
-            platform::set_backdrop(
-                &handle.platform,
-                crate::native::gpu::style::theme_bg_rgb(),
-                crate::native::gpu::style::glass().backdrop_alpha(),
-            );
-            render(&mut handle.gpu);
+            draw_layers(handle);
         }
     }
+}
+
+/// Draw the layer under the text if what it shows changed, then the text.
+/// A theme change repaints through here, so the backdrop that shows during
+/// a resize follows it. Cached, so cheap.
+fn draw_layers(handle: &mut SurfaceHandle) {
+    background::sync(handle);
+    platform::set_backdrop(
+        &handle.platform,
+        crate::native::gpu::style::theme_bg_rgb(),
+        background::text_glass(handle).backdrop_alpha(),
+    );
+    render(handle);
 }
 
 /// True once the surface installed and its GPU came up. The page checks
@@ -269,17 +279,19 @@ pub(crate) fn set_bounds(x: f64, y: f64, width: f64, height: f64, dpr: f64, lent
     PANE.lent_rows.store(lent, Ordering::Release);
     store_f32(&CELLS.dpr, dpr as f32);
     platform::place(handle, x, y, width, height, dpr);
-    render(&mut handle.gpu);
+    draw_layers(handle);
 }
 
-fn render(state: &mut GpuState) {
+fn render(handle: &mut SurfaceHandle) {
     // One moment for the half this frame draws and the flip it waits for.
     let now_ms = blink_now();
-    // While the desktop shows through, the layer is not opaque, and the
-    // compositor blends it over what lies under the window. It stays
-    // opaque otherwise, so glass costs nothing while it is off.
-    let glass = crate::native::gpu::style::glass();
-    let alpha_mode = if glass.ground.is_some() {
+    // While the desktop or the layer under the text shows through, this
+    // layer is not opaque, and the compositor blends it over what lies
+    // under it. It stays opaque otherwise, so neither costs anything
+    // while it is off.
+    let glass = background::text_glass(handle);
+    let state = &mut handle.gpu;
+    let alpha_mode = if glass.backdrop_alpha() < 1.0 {
         // On Metal this only marks the layer not opaque. Core Animation
         // reads its pixels as premultiplied, which is what the shaders
         // write.

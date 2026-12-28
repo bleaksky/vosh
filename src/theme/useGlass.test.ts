@@ -95,13 +95,19 @@ describe('glass.css where xterm draws the terminal', () => {
 
   it('clears the grounds xterm paints of its own', () => {
     expect(flat).toContain(
-      ':root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-pane .xterm :is(.xterm-viewport, .xterm-screen) { background-color: transparent; }',
+      ':root:is([data-glass], [data-shade], [data-map-behind]):not([data-underlay]) .terminal-pane .xterm :is(.xterm-viewport, .xterm-screen) { background-color: transparent; }',
+    );
+  });
+
+  it('clears the box around xterm for the map behind the text', () => {
+    expect(flat).toContain(
+      ':root[data-map-behind]:not([data-underlay]) .terminal-area .terminal-host { background: transparent; }',
     );
   });
 
   it('keeps the live pane from drawing under the history pane', () => {
     expect(flat).toContain(
-      ':root:is([data-glass], [data-shade]):not([data-underlay]) .terminal-area-split .terminal-pane-live { clip-path: inset(var(--split-history-h, 0px) 0 0 0); }',
+      ':root:is([data-glass], [data-shade], [data-map-behind]):not([data-underlay]) .terminal-area-split .terminal-pane-live { clip-path: inset(var(--split-history-h, 0px) 0 0 0); }',
     );
   });
 

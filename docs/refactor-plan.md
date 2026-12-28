@@ -3003,6 +3003,22 @@ You asked for the Help pages on December 25. PE5 was built that day on feat/prom
 
 On your word on December 25, PE1 to PE5 went into main. They ship in 0.99.11.
 
+#### December 27. MB1, the map behind the text
+
+You asked on December 26 for the map behind the text, bright enough to see and not so bright that it gets in the way of a fight. You picked the look from a mockup, thin lines at the right side with color on the doors and your own room, no terrain colors, no 3D and no clicks. You approved it on December 27, and it was built that day on feat/map-behind.
+
+- Settings, Theme has a new section, Map behind the text, with `Map behind the text`, `Brightness` and `Dim in a fight`. The map is off at first, and each profile keeps its own choice.
+- You asked for a zoom in the dev window that day, and approved it on the same mockup. `Zoom` under Brightness makes the rooms larger, from 100% to 300% in steps of 25% as in the Map pane, with your room in the center and the lines as thin as before.
+- The map shows to the right of column 80. It fades at its left when it does not fit, and it does not show with less than 180 pixels of room.
+- You asked for a layer of its own behind the terminal, so other backgrounds can go there later, such as a texture for the room you are in. On a Mac it is a second view under the text with a surface of its own. On Windows and Linux it is two canvases under xterm. The layer exists only while the map is on.
+- The drawing was compared with the mockup pixel by pixel on every test map, five widths, two themes and two display scales.
+- The speed check drew a line of output into a full window at 145 by 48 on a Mac, eight rounds each on main and on the branch. With the map off a line takes 2.12 ms on both. With it on a line takes about 0.05 ms more. A new map takes 1.4 ms, once for each step you take, and so does each frame while its brightness changes.
+- It passed your check in the dev window that day, zoom included, and went into main on your word. A look at it on Windows waits.
+
+#### December 27. A fix to a drag up from the newest text
+
+You reported on December 27 that a drag to copy, taken from the bottom of the terminal up past its top, scrolled very fast and broke the split. On Windows and Linux xterm ran that drag, scrolled the live pane itself up to 300 lines a second, and left it scrolled back with no split. With the split open it scrolled the live pane behind the history. Now the drag opens the split and goes on in the history, and the live pane keeps the newest text. Both halves light the selection, and a copy holds one run of lines. On a Mac the split did open, and the scroll then ran on after the pointer came back down, until you let go, and it pulled the selection up with it. Now it stops as the pointer comes back over the text. The drag scroll runs at 20 to 100 lines a second on every platform, faster the further past the edge the pointer goes. The Map pane size that came with that report turned out to be as its player wanted it. Both fixes passed your check in the dev window that day and went into main on your word, and a look at them on Windows waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

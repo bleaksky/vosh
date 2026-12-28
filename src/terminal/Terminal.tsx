@@ -18,6 +18,7 @@ import { RegionWriter } from './terminalRegion';
 import { echoMark } from '../input/maskedInput';
 import { getEchoMarkOptions, subscribeEchoMarkOptions } from '../stores/config/echoMarkStore';
 import { getGlassLook, subscribeGlassLook } from '../stores/config/glassLookStore';
+import { backgroundShows, subscribeBackgroundShows } from './background/backgroundStore';
 import { nativeSurfaceEnabled } from './terminalRenderer';
 import { BandLayer, LiftTracker, markLifted } from './xterm/liftBands';
 import { MarkLayer, MarkTracker } from './xterm/lineMarkBars';
@@ -208,11 +209,12 @@ export function Terminal({
   );
 
   // Whether xterm draws on a clear ground: under your prompt's bands, and
-  // while glass or a shade lies under the text, which the page paints
-  // when xterm draws the terminal.
+  // while glass, a shade or the map lies under the text, which the page
+  // paints when xterm draws the terminal.
   const clearHere = useCallback(() => {
     if (liftsHere()) return true;
     if (nativeSurfaceEnabled()) return false;
+    if (backgroundShows()) return true;
     const look = getGlassLook();
     return look.glass !== 'off' || look.shade !== 'off';
   }, [liftsHere]);
@@ -310,9 +312,10 @@ export function Terminal({
     const echoMarkNow = () => echoMark(getEchoMarkOptions());
     writer.setEchoMark(echoMarkNow());
     const stopEchoMark = subscribeEchoMarkOptions(() => writer.setEchoMark(echoMarkNow()));
-    // Glass or a shade turns the clear ground on or off, from the look
-    // the pane mounts on.
+    // Glass, a shade or the map behind the text turns the clear ground on
+    // or off, from the look the pane mounts on.
     const stopGlass = subscribeGlassLook(() => applyLift(term));
+    const stopBackground = subscribeBackgroundShows(() => applyLift(term));
     applyLift(term);
     const localDecoder = new TextDecoder('utf-8', { fatal: false });
     // The newest output of the prompt stage the writer took, in the order
@@ -928,6 +931,7 @@ export function Terminal({
       refillRef.current = null;
       stopEchoMark();
       stopGlass();
+      stopBackground();
       writer.dispose();
       bandsRef.current?.dispose();
       bandsRef.current = null;

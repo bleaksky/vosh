@@ -363,6 +363,7 @@ To copy terminal text to the system clipboard, select it with a drag.
 
 - On macOS, drag across the output you want. When you release the mouse button, Vosh copies the text and removes the highlight.
 - On Windows and Linux, drag across the output you want. The text stays selected, and a click doesn't put the focus back in the command line while text is selected. Press `Ctrl+C`, or right click the terminal and choose `Copy`. The menu shows its shortcut beside it.
+- To copy more text than the terminal shows, drag above its top edge. The split opens, and the history scrolls to older lines. To scroll faster, move the pointer further above the edge. The newest text stays in view below the divider.
 - To copy everything, press `Cmd+A` on macOS or `Ctrl+A` on Windows and Linux while the command line is empty. Or choose `Select all` in the right click menu. This selects the whole terminal, scrollback included. Then `Cmd+C` copies it.
 
 One rule decides what copies. When the command line itself holds a selection, `Cmd+C` copies that selection and not the terminal. When you want the terminal text, clear that selection first, or choose `Copy` in the right click menu.
@@ -1563,6 +1564,18 @@ Your desktop can show through the main window, and a shade can make the ground u
 - Set `Covers` to `Terminal` or `Whole window`.
 
 On a Mac, the blur shows only while Reduce transparency is off in the Accessibility settings of your Mac. On Windows the blur is the same at every amount above 0%. On Linux your desktop decides if the window shows through and if it blurs. Each profile keeps its own glass and shade. Both are off at first.
+
+#### Show the map behind the text
+
+Vosh can draw the map in thin lines behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text.
+
+- Open Settings, choose Theme, and go to Map behind the text.
+- Turn on `Map behind the text`. If you do not see the map, take one step in the game.
+- Move `Brightness` to set how bright the map is.
+- Move `Zoom` to make the rooms larger. You then see fewer rooms, and the map stays centered on your room. The Map pane has a zoom of its own.
+- Leave `Dim in a fight` on to make the map less bright while you fight. Turn it off to keep the same brightness.
+
+The room you are in has the accent color of your theme, and each door has the color it has in the Map pane. The other lines have the color of your text. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
 
 ### 6.2 Create a custom theme
 

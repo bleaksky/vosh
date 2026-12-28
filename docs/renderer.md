@@ -26,7 +26,8 @@ PTY. It has two jobs.
 ```
 NSWindow
 ├─ WKWebView                     chrome, panels, input, status line, overlays
-└─ NSView + CAMetalLayer (wgpu)  the grid, under the webview
+├─ NSView + CAMetalLayer (wgpu)  the grid, under the webview
+└─ NSView + CAMetalLayer (wgpu)  the background, only while something draws in it
 ```
 
 - The surface sits under the webview. It spans the whole window and
@@ -38,6 +39,15 @@ NSWindow
   to the surface, which tells the page which cursor to show.
 - wgpu drives a Metal surface. The glyphs rasterize through CoreGraphics
   with font smoothing off, so they match the webview's text.
+
+The background is a view of its own under the grid's, with a surface of
+its own. It holds the map behind the text, and it has room for other
+drawings later. It exists only while the page puts a scene in it. The
+grid then draws on nothing, and the background draws the ground, the
+glass and the shade. So a line from the game draws the grid alone, and a
+new map or a change of its brightness draws the background alone. While
+the map is off there is one view, one surface and an opaque layer, as
+before.
 
 ## The parts
 
@@ -55,14 +65,17 @@ docs/architecture.md maps each file and gives the lock order.
    for the band under a lifted prompt. `frame` lays out the quads of a
    frame without the GPU, `style` colors each cell, `atlas` holds the
    glyph atlas and its fonts, `decor` the underlines and the strike, and
-   `bands` the prompt bands.
+   `bands` the prompt bands. `background` draws the ground and the shapes
+   of the layer under the text with `background.wgsl`.
 3. `surface`. The view under the webview and the frame loop. `macos.rs`
    creates the view, places the grid in the pane, writes the clipboard
    and opens links. `device` holds the GPU device and loads fonts off the
    main thread. `pointer` takes the pointer input the page forwards,
    `slide` eases the wheel's travel a frame at a time, `split_drag` maps
    a selection drag across the scrollback split, and `report` tells the
-   page and the game what a frame changed.
+   page and the game what a frame changed. `background` makes, draws and
+   removes the layer under the text, and eases its light on a timer that
+   runs only while the light moves.
 
 ## How output reaches it
 
@@ -119,6 +132,9 @@ those commands do nothing, so the page calls them on every platform.
 - Look. `native_surface_set_theme`, `native_surface_set_tokens`,
   `native_surface_set_divider_color`, `native_surface_set_bright_bold`,
   `native_surface_set_blink_text` and `native_surface_set_prompt_bands`.
+- Background. `native_surface_set_background` sends the shapes behind the
+  text, or none to remove the layer, and
+  `native_surface_set_background_light` how bright they are.
 - Input. `native_surface_pointer`, `native_surface_wheel`,
   `native_surface_scroll`, `native_surface_copy` and
   `native_surface_select_all`.

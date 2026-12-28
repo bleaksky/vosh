@@ -3,6 +3,7 @@ import { TERMINAL_LINE_HEIGHTS } from '../ipc/uiConfig';
 import { PromptDock } from '../prompt/PromptDock';
 import type { CellSize } from '../prompt/pinnedDock';
 import type { usePromptShow } from '../prompt/showState';
+import { MapBehind } from '../terminal/background/MapBehind';
 import { FindToolbar } from '../terminal/FindToolbar';
 import { Resizable } from '../terminal/Resizable';
 import { ScrollDepth } from '../terminal/ScrollDepth';
@@ -105,6 +106,8 @@ export function terminalArea({
         setTerminalMenu({ x: event.clientX, y: event.clientY });
       }}
     >
+      {/* The map behind the text. First, so it lies under the rest. */}
+      <MapBehind cell={cellSize} />
       {/* Each opened session with its find bar open keeps it, with its
           query, and the selected session's shows. */}
       {[...finds]
