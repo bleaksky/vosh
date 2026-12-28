@@ -7,6 +7,7 @@ import type { CellSize } from '../../prompt/pinnedDock';
 import { useMapBehind } from '../../stores/config/mapBehindStore';
 import { usePanelSide } from '../../stores/config/panelSideStore';
 import { useCombat } from '../../stores/gmcp/combatStore';
+import { useExploredRooms } from '../../stores/gmcp/exploredStore';
 import { getMapTiles, startMapTiles, subscribeMapTiles } from '../../stores/gmcp/mapTilesStore';
 import { useColorVision } from '../../theme/fitGameColors';
 import { themeAppearance } from '../../theme/theme';
@@ -99,7 +100,7 @@ function useScene(
   area: AreaBox | null,
   cell: number,
   zoom: number,
-  explore: boolean,
+  walked: ReadonlySet<number> | null,
 ): BackgroundScene | null {
   const tiles = useSyncExternalStore(subscribeMapTiles, getMapTiles);
   const theme = useActiveTheme();
@@ -114,9 +115,9 @@ function useScene(
   return useMemo(
     () =>
       tiles && width > 0
-        ? mapScene(tiles.payload, { width, height, textX, cell, zoom }, inks, explore)
+        ? mapScene(tiles.payload, { width, height, textX, cell, zoom }, inks, walked)
         : null,
-    [tiles, width, height, textX, cell, zoom, inks, explore],
+    [tiles, width, height, textX, cell, zoom, inks, walked],
   );
 }
 
@@ -181,7 +182,7 @@ function MapLayer({ cell }: { cell: number }) {
   const fighting = useCombat() !== null;
   useEffect(() => startMapTiles(), []);
   const area = useArea(box);
-  const scene = useScene(area, cell, zoom / 100, explore);
+  const scene = useScene(area, cell, zoom / 100, useExploredRooms(explore));
   const light = on ? sceneLight(brightness, dim && fighting) : 0;
   return (
     <div ref={box} className="terminal-background" aria-hidden="true">

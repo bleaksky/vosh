@@ -51,7 +51,7 @@ export function mapScene(
   payload: MapTilesPayload,
   space: SceneSpace,
   inks: MapShapeInks,
-  explore: boolean,
+  walked: ReadonlySet<number> | null,
 ): BackgroundScene | null {
   const strip = freeStrip(space);
   const { rows } = gridDims(payload);
@@ -72,7 +72,7 @@ export function mapScene(
     pitch,
     size,
   };
-  const { under, rooms } = mapShapes(payload, place, inks, explore ? exploredOf(payload) : null);
+  const { under, rooms } = mapShapes(payload, place, inks, exploredOf(payload, walked));
   if (rooms.length === 0) return null;
   const shows = (s: MapShape) =>
     s.x < space.width && s.x + s.w > left && s.y < space.height && s.y + s.h > 0;

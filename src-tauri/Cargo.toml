@@ -36,6 +36,8 @@ vosh-protocol = { path = "../crates/protocol" }
 vosh-automation = { path = "../crates/automation" }
 vosh-script = { path = "../crates/script" }
 vosh-log = { path = "../crates/log" }
+# explored.sqlite, the rooms each character walked.
+rusqlite = { version = "0.32", features = ["bundled"] }
 vosh-prompt = { path = "../crates/prompt" }
 regex = "1"
 # Plays the sound files Lua asks for. Playback and four decoders only,

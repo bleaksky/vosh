@@ -16,6 +16,7 @@ import {
   TARGET,
   PACED,
   WALK,
+  EXPLORED_ROOMS,
 } from './events';
 
 /** The session the app starts with, `SessionId::FIRST` in
@@ -304,6 +305,25 @@ export async function walkRoute(
   session?: number,
 ): Promise<void> {
   await invoke('session_walk_route', { steps, start, rooms, session });
+}
+
+/** The rooms the character of `session` walked, by number, or null until
+ *  the game names one. */
+export async function exploredGet(session: number): Promise<unknown> {
+  return invoke('explored_get', { session });
+}
+
+/** Every room, as the game names a character, or one new room with how
+ *  many there are now. */
+export type ExploredChange = { rooms: number[] } | { room: number; total: number };
+
+/** Hear the rooms the character of a session walked. */
+export async function subscribeExploredRooms(
+  cb: (change: ExploredChange, session: number) => void,
+): Promise<UnlistenFn> {
+  return listen<ExploredChange & { session?: number }>(EXPLORED_ROOMS, (event) =>
+    cb(event.payload, sessionOf(event.payload)),
+  );
 }
 
 /** Where a walk stands, `WalkProgress` in src-tauri/src/session/walk.rs.

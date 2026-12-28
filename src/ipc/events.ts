@@ -33,6 +33,7 @@ export const SNOOP = 'session://snoop';
 export const SNOOP_OUTPUT = 'session://snoop-output';
 export const VITALS_TEXT = 'session://vitals-text';
 export const WALK = 'session://walk';
+export const EXPLORED_ROOMS = 'session://explored-rooms';
 export const WRITING = 'session://writing';
 export const PACED = 'session://paced';
 export const SCREEN_READER = 'session://screen-reader';

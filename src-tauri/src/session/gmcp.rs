@@ -87,13 +87,14 @@ pub(super) async fn handle_gmcp<R: tauri::Runtime>(
     tracing::debug!(package = %msg.package, data = %msg.data, "gmcp payload");
     // Take the tick step for a World.Time hour change under these locks,
     // as the line path does, so the tick needs no lock of its own after.
-    let (tick_step, script_apply, daylight, vitals_text, snooped, picked, recolored) = {
+    let (tick_step, script_apply, daylight, vitals_text, snooped, played, picked, recolored) = {
         let lock_t0 = std::time::Instant::now();
         let mut p = conn.session.lock_profile().await;
         conn.perf.mutex_wait_ns += lock_t0.elapsed().as_nanos() as u64;
         conn.perf.mutex_acquires += 1;
         let mut c = conn.session.connection.lock();
         let now = Instant::now();
+        let played = c.link.playing();
         let picked = c.link.gmcp(&msg.package);
         // A channel's packet names the channel of its line, which came
         // in this read or waits to come.
@@ -131,6 +132,7 @@ pub(super) async fn handle_gmcp<R: tauri::Runtime>(
             daylight,
             vitals_text,
             snooped,
+            played,
             picked,
             recolored,
         )
@@ -149,6 +151,10 @@ pub(super) async fn handle_gmcp<R: tauri::Runtime>(
         );
     }
 
+    if msg.package == "Room.Info" {
+        crate::explored::room_info(&conn.app, &conn.session, &msg.data, played);
+    }
+
     // Char.Status / Char.Name carry the logged-in character name on
     // Aabahran (and most ROM derivatives). A name the session has not
     // seen yet is a login. Char.Status fires every vitals update, and
@@ -162,6 +168,7 @@ pub(super) async fn handle_gmcp<R: tauri::Runtime>(
                 }
                 let state = conn.app.state::<SharedState>();
                 character_named(&conn.app, state.inner(), &conn.session, &owned).await;
+                crate::explored::character_named(&conn.app, state.inner(), &conn.session, &owned);
             }
         }
     }
@@ -173,6 +180,7 @@ pub(super) async fn handle_gmcp<R: tauri::Runtime>(
         batch.character = Some(name.clone());
         let state = conn.app.state::<SharedState>();
         character_named(&conn.app, state.inner(), &conn.session, &name).await;
+        crate::explored::character_named(&conn.app, state.inner(), &conn.session, &name);
         conn.session.emit_data(
             &conn.app,
             "session://gmcp/Char-Name",

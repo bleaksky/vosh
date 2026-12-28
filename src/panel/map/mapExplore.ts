@@ -1,40 +1,94 @@
-import { corridors, getCell, gridDims, gridRooms, playerCellOf } from './mapTiles';
-import type { MapTilesPayload } from './mapTiles';
+import { asNumber } from '../../stores/store';
+import {
+  corridors,
+  gridDims,
+  gridRooms,
+  offFloorLayers,
+  playerCellOf,
+  type MapTilesPayload,
+} from './mapTiles';
 
-// Explore mode. The game marks each room of Map.Tiles that you explored
-// and each one you did not. A room that never counts, such as the door of
-// a guild, has no mark, and neither has any room an immortal sees.
+// Explore mode. Vosh keeps the number of each room your character walked
+// (src-tauri/src/explored.rs). The map names no room by its number, but
+// each exit names the room it leads to, so a room takes its number from
+// the exits that lead to it. Every room of your floor is on the map
+// because such an exit leads to it.
 
 /** What explore mode says about a room of your floor. `next` is a room
  *  you have not explored, one step from a room you have or from the room
- *  you are in. `fog` is any other room you have not explored. A room that
- *  never counts reads `seen`, so nothing sends you to it. */
+ *  you are in. `fog` is any other room you have not explored. */
 export type Explored = 'here' | 'seen' | 'next' | 'fog';
 
-/** Reads one room of your floor. */
-export type ExploredAt = (row: number, col: number) => Explored;
-
-/** Explore mode for `payload`, or null when the game marks none of its
- *  rooms, which leaves the map as it draws without the mode. */
-export function exploredOf(payload: MapTilesPayload): ExploredAt | null {
-  const { rows, cols } = gridDims(payload);
-  const rooms = gridRooms(payload, rows, cols);
-  if (!rooms.some(({ cell }) => isMark(cell.v))) return null;
-  const me = playerCellOf(payload, rows, cols);
-  const isHere = (row: number, col: number) => row === me.row && col === me.col;
-  const mark = (row: number, col: number) => getCell(payload, row, col)?.v;
-  const next = new Set<string>();
-  for (const { row, col, dx, dy, kind } of corridors(payload, rows, cols)) {
-    if (kind !== 'join' || !(isHere(row, col) || mark(row, col) === 1)) continue;
-    if (mark(row + dy, col + dx) === 0) next.add(`${row + dy},${col + dx}`);
-  }
-  return (row, col) => {
-    if (isHere(row, col)) return 'here';
-    if (mark(row, col) !== 0) return 'seen';
-    return next.has(`${row},${col}`) ? 'next' : 'fog';
-  };
+export interface ExploreView {
+  /** Reads one room of your floor. */
+  at(row: number, col: number): Explored;
+  /** Whether you walked the room at x, y, `z` floors above yours. */
+  walked(x: number, y: number, z: number): boolean;
 }
 
-function isMark(v: unknown): boolean {
-  return v === 0 || v === 1;
+/** Each way a room can lead to one the map draws beside it. */
+const STEPS = [
+  ['n', 0, -1, 0],
+  ['e', 1, 0, 0],
+  ['s', 0, 1, 0],
+  ['w', -1, 0, 0],
+  ['u', 0, 0, 1],
+  ['d', 0, 0, -1],
+] as const;
+
+const spotOf = (x: number, y: number, z: number) => `${x},${y},${z}`;
+
+/** The number of each room on the map by its spot, `x,y,z`. */
+export function roomNumbers(payload: MapTilesPayload): Map<string, number> {
+  const { rows, cols } = gridDims(payload);
+  const floor = gridRooms(payload, rows, cols).map(({ row, col, cell: { e, ex } }) => ({
+    x: col,
+    y: row,
+    z: 0,
+    e,
+    ex,
+  }));
+  const numbers = new Map<string, number>();
+  for (const { x, y, z, e, ex } of [...floor, ...offFloorLayers(payload).flat()]) {
+    for (const [dir, dx, dy, dz] of STEPS) {
+      // An exit in upper case leads to a room the map draws elsewhere.
+      if (!e?.includes(dir)) continue;
+      const num = asNumber(ex?.[dir]);
+      if (num !== null) numbers.set(spotOf(x + dx, y + dy, z + dz), num);
+    }
+  }
+  return numbers;
+}
+
+/** Explore mode for `payload` with the rooms you walked, or null while
+ *  they are not known, which leaves the map as it draws without the
+ *  mode. */
+export function exploredOf(
+  payload: MapTilesPayload,
+  rooms: ReadonlySet<number> | null,
+): ExploreView | null {
+  if (!rooms) return null;
+  const numbers = roomNumbers(payload);
+  const walked = (x: number, y: number, z: number) => {
+    const num = numbers.get(spotOf(x, y, z));
+    return num !== undefined && rooms.has(num);
+  };
+  const { rows, cols } = gridDims(payload);
+  const me = playerCellOf(payload, rows, cols);
+  // The map of a new room comes before the game names the room.
+  const known = (row: number, col: number) =>
+    (row === me.row && col === me.col) || walked(col, row, 0);
+  const next = new Set<string>();
+  for (const { row, col, dx, dy, kind } of corridors(payload, rows, cols)) {
+    if (kind !== 'join' || !known(row, col) || known(row + dy, col + dx)) continue;
+    next.add(spotOf(col + dx, row + dy, 0));
+  }
+  return {
+    at(row, col) {
+      if (row === me.row && col === me.col) return 'here';
+      if (walked(col, row, 0)) return 'seen';
+      return next.has(spotOf(col, row, 0)) ? 'next' : 'fog';
+    },
+    walked,
+  };
 }

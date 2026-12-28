@@ -15,6 +15,7 @@ command charset_set(charset, profile?)
 command cloudflare_get(profile?)
 command cloudflare_set(on, profile?)
 command daylight_get(session?)
+command explored_get(session?)
 command font_sizing(family)
 command fonts_list()
 command get_started_get()
@@ -214,6 +215,7 @@ command writing_take(id, session?)
 command writing_take_editor(id, session?)
 event session://alert app heard
 event session://alerts-ended app heard
+event session://explored-rooms app heard
 event session://game-prompt-seen app heard
 event session://gmcp/* app heard
 event session://gmcp/Char-Name app heard

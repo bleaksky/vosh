@@ -26,7 +26,7 @@ choices in the webview's browser storage.
 A debug build, the one `npm run tauri dev` runs, keeps a folder of its
 own beside that one, named `com.aabahran.vosh.dev`. Its first launch
 copies the installed app's folder into it, without `logs.sqlite`,
-`maps.sqlite` and the backups, and from then on the two never touch each
+`explored.sqlite`, `maps.sqlite` and the backups, and from then on the two never touch each
 other's files. `src-tauri/src/disk/dev_folder.rs` does this. A dev folder
 without its `.copied` mark, which a failed copy leaves, moves aside and
 is copied again. Delete the dev folder to start again from a fresh copy.
@@ -80,6 +80,7 @@ it the same way.
 | `writing.toml`                              | TOML, `version = 1` | `src-tauri/src/writing.rs`                                     |
 | `layouts/<name>.toml`, `layouts/.seen.toml` | TOML                | `src-tauri/src/profile/layout_history.rs`                      |
 | `logs.sqlite`                               | SQLite in WAL mode  | `crates/log/src/sqlite.rs`                                     |
+| `explored.sqlite`                           | SQLite in WAL mode  | `src-tauri/src/explored.rs`                                    |
 | `scrollback.txt`, `scrollback-<n>.txt`      | Raw bytes, CRLF     | `src-tauri/src/logs.rs`                                        |
 | `history.txt`, `history-<n>.txt`            | Text, one per line  | `src-tauri/src/input/history.rs`                               |
 | `scripts/`                                  | A folder            | `create_scripts_dir` in `src-tauri/src/app/launch.rs`          |
@@ -283,6 +284,16 @@ runs it. Launch also writes a `.luarc.json` into `scripts/` and
 and `package`, and adds `../types` to the library, so an editor opened
 on either folder knows the calls. A `.luarc.json` of your own stays as
 you wrote it.
+
+### explored.sqlite
+
+The rooms each character walked, which explore mode shows on the map. The
+one table, `explored`, holds a row for each room with its `world` as
+`{host}:{port}`, the `character` in lower case and the `room` number the
+game gives in Room.Info. Every host of The Forsaken Lands reads as
+`theforsakenlands.com`. Vosh adds a row the first time a character enters
+a room and never changes or removes one. When the file does not open, the
+rooms last until you quit.
 
 ### maps.sqlite
 

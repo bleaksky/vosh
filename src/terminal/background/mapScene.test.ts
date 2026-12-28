@@ -16,7 +16,7 @@ const LEFT = 14 + 82 * 7.8;
 const map = (name: string) => aabahranMapPacket(name).data as MapTilesPayload;
 const square = map('val-miran-central-square.gmcp');
 const sceneOf = (space: Partial<SceneSpace>, payload = square) =>
-  mapScene(payload, { ...WIDE, ...space }, INKS, false);
+  mapScene(payload, { ...WIDE, ...space }, INKS, null);
 
 describe('where the map draws', () => {
   it('stays right of column 82 and hides without 180 px of room', () => {
@@ -59,14 +59,18 @@ describe('where the map draws', () => {
   });
 });
 
-it('shows explore mode only while it is on and the game marks the rooms', () => {
-  const rooms = { 2: { 2: { h: 1, s: 1, e: 'e', v: 1 }, 3: { s: 1, e: 'w', v: 0 } } };
-  const yellow = (g: object, explore: boolean) =>
-    mapScene({ r: 2, g } as MapTilesPayload, WIDE, INKS, explore)?.shapes.some(
-      (s) => s.color === '#ffd23c',
-    );
-  expect([yellow(rooms, true), yellow(rooms, false)]).toEqual([true, false]);
-  expect(yellow({ 2: { 2: { h: 1, s: 1, e: 'e' }, 3: { s: 1, e: 'w' } } }, true)).toBe(false);
+it('shows explore mode only with the rooms you walked', () => {
+  const payload: MapTilesPayload = {
+    r: 2,
+    g: { 2: { 2: { h: 1, s: 1, e: 'e', ex: { e: 101 } }, 3: { s: 1, e: 'w', ex: { w: 100 } } } },
+  };
+  const yellow = (walked: Set<number> | null) =>
+    mapScene(payload, WIDE, INKS, walked)?.shapes.some((s) => s.color === '#ffd23c');
+  expect([yellow(new Set([100])), yellow(new Set([100, 101])), yellow(null)]).toEqual([
+    true,
+    false,
+    false,
+  ]);
 });
 
 it('follows the slider and keeps 60 percent of it in a fight', () => {

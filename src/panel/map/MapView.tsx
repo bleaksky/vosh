@@ -39,6 +39,7 @@ import { useRoom } from '../../stores/gmcp/roomStore';
 import { saveExplore, useMapBehind } from '../../stores/config/mapBehindStore';
 import { getSelected } from '../../stores/session/sessionsStore';
 import { noteWalkRoute, useWalk } from '../../stores/session/walkStore';
+import { useExploredRooms } from '../../stores/gmcp/exploredStore';
 import {
   getMapTiles,
   startMapTiles,
@@ -119,6 +120,11 @@ export function MapView({ emptyText }: MapViewProps = {}) {
   const [view3d, setView3d] = useState<Map3dView>(loadView3d);
   // Explore mode, which the map behind the text shows too.
   const { explore } = useMapBehind();
+  const walked = useExploredRooms(explore);
+  const explored = useMemo(
+    () => (tiles && style === 'squares' ? exploredOf(tiles, walked) : null),
+    [tiles, style, walked],
+  );
   // Snapshot of the persistent mapping store. We use it to translate the
   // player-centric Map.Tiles grid into stable world coordinates so cells
   // do not shift on canvas as the player walks.
@@ -353,7 +359,6 @@ export function MapView({ emptyText }: MapViewProps = {}) {
     if (style === 'tileset') {
       drawTileset(ctx, tiles, rows, cols, centerR, centerC, tilesetImage, anchor, ground, mark);
     } else if (style === 'squares') {
-      const explored = explore ? exploredOf(tiles) : null;
       const place = placeIn(cssWidth, cssHeight);
       if (explored && place) {
         drawExplore(ctx, tiles, place, mapInks(), explored, mark);
@@ -394,7 +399,7 @@ export function MapView({ emptyText }: MapViewProps = {}) {
   // A change to the 3D view repaints the same way, once per drag step.
   useLayoutEffect(() => {
     drawRef.current();
-  }, [tiles, view3d, mark, explore]);
+  }, [tiles, view3d, mark, explored]);
 
   // The tip sits 16 px right of the room under the pointer, its roof in
   // 3D, and 50 px above it, or under it for a walk that stops at a door

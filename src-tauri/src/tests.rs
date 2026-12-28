@@ -6,6 +6,7 @@ mod bundle;
 mod charset;
 mod config_golden;
 mod echo;
+mod explored;
 mod fake_mud;
 mod ipc_contract;
 mod latency;

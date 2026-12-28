@@ -51,6 +51,10 @@ pub(crate) fn setup(app: &tauri::App, state: &SharedState) {
         // How full each affect was cast, per character, for the
         // Affects pane's gauges. Read when the game names you.
         state.affect_file.set_path(paths::affect_full_path(&path));
+        // The rooms each character walked, for explore mode on the map.
+        if let Err(e) = state.explored_file.open(&paths::explored_path(&path)) {
+            tracing::warn!(error = %e, "the rooms you explore last until you quit");
+        }
 
         // The profile set and the active profile, then the
         // shared catalog and loadouts in loadout mode. See `load`.

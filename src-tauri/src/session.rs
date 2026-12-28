@@ -366,6 +366,7 @@ pub(crate) async fn dial<R: tauri::Runtime>(
     // connection starts with none until the MUD sends its own.
     session.last_packages.clear();
     crate::affects::full::connect(app, session);
+    session.explored.connect();
 
     let scrollback_path = state
         .app_data

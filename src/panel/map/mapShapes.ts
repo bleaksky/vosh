@@ -1,5 +1,5 @@
 import { mix, parseHex, toHex } from '../../theme/color';
-import { type Explored, type ExploredAt } from './mapExplore';
+import { type Explored, type ExploreView } from './mapExplore';
 import { depthAlphaForRing, drawWalkPath, drawWalkTarget, type GridPlace } from './mapPaint';
 import { MAP_COLORS, roomFill, sectorForCode, type SectorTheme } from './mapPalette';
 import {
@@ -95,7 +95,7 @@ export function mapShapes(
   payload: MapTilesPayload,
   place: GridPlace,
   inks: MapShapeInks,
-  explored: ExploredAt | null,
+  explored: ExploreView | null,
 ): MapShapes {
   const { rows, cols } = gridDims(payload);
   const me = playerCellOf(payload, rows, cols);
@@ -117,8 +117,8 @@ export function mapShapes(
       if (there) end = Math.min(end, pitch / 2 - 1);
     }
     if (end <= clear) return;
-    const here = explored?.(c.row, c.col) ?? 'seen';
-    const next = (c.kind === 'join' && explored?.(c.row + c.dy, c.col + c.dx)) || here;
+    const here = explored?.at(c.row, c.col) ?? 'seen';
+    const next = (c.kind === 'join' && explored?.at(c.row + c.dy, c.col + c.dx)) || here;
     const { color, alpha } = look.way(here, next);
     const paint = {
       color: c.state === 'open' ? color : DOOR_COLORS[c.state],
@@ -134,13 +134,13 @@ export function mapShapes(
     }
   };
   for (const corridor of corridors(payload, rows, cols)) strokes(corridor);
-  under.push(...otherFloors(payload, place, clear, explored !== null));
+  under.push(...otherFloors(payload, place, clear, explored));
 
   const drawn: MapShape[] = [];
   for (const { row, col, cell } of gridRooms(payload, rows, cols)) {
     const [x, y] = at(row, col);
     const here = row === me.row && col === me.col;
-    const kind = here ? 'here' : (explored?.(row, col) ?? 'seen');
+    const kind = here ? 'here' : (explored?.at(row, col) ?? 'seen');
     const ring = Math.abs(row - me.row) + Math.abs(col - me.col);
     drawn.push(...look.room(x, y, kind, cell, depthAlphaForRing(ring)));
   }
@@ -260,13 +260,13 @@ function otherFloors(
   payload: MapTilesPayload,
   { ox, oy, pitch, size }: GridPlace,
   clear: number,
-  exploring: boolean,
+  explored: ExploreView | null,
 ): MapShape[] {
   const boxes: MapShape[] = [];
   const lines: MapShape[] = [];
   const paint = { color: DOOR_COLORS.open, alpha: 1 };
   for (const floor of offFloorLayers(payload)) {
-    const layer = exploring ? floor.filter((room) => room.v !== 0) : floor;
+    const layer = explored ? floor.filter((r) => explored.walked(r.x, r.y, r.z)) : floor;
     const spots = new Set(layer.map(({ x, y }) => `${x},${y}`));
     for (const room of layer) {
       const [x, y] = [ox + room.x * pitch, oy + room.y * pitch];
@@ -343,7 +343,7 @@ export function drawExplore(
   payload: MapTilesPayload,
   place: GridPlace,
   inks: MapShapeInks,
-  explored: ExploredAt,
+  explored: ExploreView,
   walk: WalkMark | null,
 ): void {
   const { under, rooms } = mapShapes(payload, place, inks, explored);

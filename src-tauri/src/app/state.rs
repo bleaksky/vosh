@@ -58,6 +58,9 @@ pub(crate) struct AppState {
     /// The file each session's affect fulls are kept in, per character,
     /// for the Affects pane's gauges. See [`crate::affects::full`].
     pub(crate) affect_file: crate::affects::full::FullFile,
+    /// The file of the rooms each character walked, for explore mode.
+    /// See [`crate::explored`].
+    pub(crate) explored_file: crate::explored::ExploredFile,
     /// The shared catalog of loadout mode. `Some` when the app started
     /// up with `catalog.toml` present (loadout mode), `None` in per
     /// profile mode. Mutated alongside the live `Profile` so on-disk
@@ -490,6 +493,7 @@ impl Default for AppState {
             plugins: SharedPluginManager::default(),
             profile_set: Arc::new(Mutex::new(None)),
             affect_file: crate::affects::full::FullFile::default(),
+            explored_file: crate::explored::ExploredFile::default(),
             global_catalog: Arc::new(Mutex::new(None)),
             loadout_set: Arc::new(Mutex::new(None)),
             launch_notices: std::sync::Mutex::new(Vec::new()),

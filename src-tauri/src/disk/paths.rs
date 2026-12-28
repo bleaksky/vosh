@@ -61,6 +61,11 @@ pub(crate) fn log_db_path(app_data: &Path) -> PathBuf {
     app_data.join("logs.sqlite")
 }
 
+/// The rooms each character walked.
+pub(crate) fn explored_path(app_data: &Path) -> PathBuf {
+    app_data.join("explored.sqlite")
+}
+
 /// The scrollback `session` leaves for the next launch to show. The first
 /// session keeps scrollback.txt, which an older build reads too, and each
 /// other one a file with its number.
