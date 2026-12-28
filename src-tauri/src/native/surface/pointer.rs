@@ -368,6 +368,11 @@ fn pointer_dragged(ev: &PointerEvent) {
         return;
     }
     if POINTER.selecting.load(Ordering::Acquire) {
+        // Every move counts, so a tick reads where the pointer is now. A
+        // drag back down from above the surface then stops the scroll.
+        if let Ok(mut last) = POINTER.last_drag.lock() {
+            *last = Some((ev.x, ev.y, ev.height));
+        }
         if POINTER.from_history.load(Ordering::Acquire) {
             history_drag(ev);
             return;
@@ -390,9 +395,6 @@ fn pointer_dragged(ev: &PointerEvent) {
 /// while the pointer stays there. Above the surface it reaches the top
 /// line, and the ticker scrolls into older lines.
 fn history_drag(ev: &PointerEvent) {
-    if let Ok(mut last) = POINTER.last_drag.lock() {
-        *last = Some((ev.x, ev.y, ev.height));
-    }
     let frame = surface_frame(ev.height);
     let scroll = grid::with_grid_mut(ev.session, |grid| {
         split_drag::drag(grid, &frame, ev.x, ev.y)
@@ -747,6 +749,44 @@ mod tests {
         let lines: Vec<&str> = text.lines().collect();
         let want: Vec<String> = (41..=58).map(|n| format!("L{n:02}")).collect();
         assert_eq!(lines, want);
+        reset_pointer();
+    }
+
+    #[test]
+    fn a_drag_up_from_the_live_text_stops_scrolling_once_it_is_back_inside() {
+        let _grid = crate::native::grid::lock_shared_grid_for_test();
+        let offset = || crate::native::grid::current_display_offset(ONE);
+        split_surface(0);
+        // At the tail with no split, from the row of L58 up past the top.
+        pointer_down(&at(0.0, 105.0));
+        assert!(!POINTER.from_history.load(Ordering::Acquire));
+        pointer_dragged(&at(0.0, -21.0));
+        for _ in 0..4 {
+            assert!(autoscroll_tick());
+        }
+        let back = offset();
+        assert!(back > 0, "the split opened");
+        // Back in the history half the scroll ends, and the selection runs
+        // from the line under the pointer, with nothing pulling it up.
+        pointer_dragged(&at(0.0, 35.0));
+        let text = crate::native::grid::selection_text(ONE).expect("a selection");
+        assert!(!autoscroll_tick());
+        assert_eq!(offset(), back);
+        assert_eq!(
+            crate::native::grid::selection_text(ONE).as_deref(),
+            Some(text.as_str())
+        );
+        // The same in the live half, under the divider.
+        pointer_dragged(&at(0.0, -21.0));
+        assert!(autoscroll_tick());
+        let back = offset();
+        pointer_dragged(&at(0.0, 95.0));
+        assert!(!autoscroll_tick());
+        assert_eq!(offset(), back);
+        assert_eq!(
+            crate::native::grid::selection_text(ONE).as_deref(),
+            Some("L57")
+        );
         reset_pointer();
     }
 
