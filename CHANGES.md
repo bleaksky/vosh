@@ -2,6 +2,24 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.12, December 27, 2026
+
+Your map in thin lines behind the text, and a drag to copy that no longer runs away.
+
+### New
+
+- `Map behind the text`, in Settings under Theme, draws the map at the right side of the terminal, behind the text of the game. Your room and the doors have color. It is off until you turn it on.
+- `Brightness` sets how bright the map is, and `Zoom` makes the rooms larger. `Dim in a fight` makes the map less bright while you fight.
+
+### Changed
+
+- When you drag to select more text than you can see, the history scrolls slower. It goes faster when you move the pointer further away.
+
+### Fixed
+
+- On Windows and Linux, a drag up from the newest text opens the split, and the newest text stays in view. Before this, the terminal scrolled away very fast and stayed there.
+- On a Mac, the scroll stops when you move the pointer back over the text. Before this, it went on until you let go.
+
 ## 0.99.11, December 25, 2026
 
 A new editor for your prompt and your vitals text, where each value is a block you can move.
