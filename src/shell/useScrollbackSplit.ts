@@ -330,6 +330,7 @@ export function useScrollbackSplit({
     else handle.findPrevious(pending.query, pending.opts);
   }, [splitOpen, historyReady, session, historyTermRef]);
 
+  const splitDragRef = useRef<SplitDrag | null>(null);
   // Sync selections between the live and history panes so only one
   // can be active at a time. Without this, dragging a selection in
   // the history pane while a stale live-pane selection lingers
@@ -337,17 +338,18 @@ export function useScrollbackSplit({
   // shortcut (the live pane's wins) — confusing the user who only
   // sees the history-pane highlight. Reactive cross-clear means
   // the most recent gesture is always the one that "owns" the
-  // selection.
+  // selection. A drag up from the live pane into the history selects the
+  // same lines in both, so neither clears the other while it does.
   useEffect(() => {
     if (!historyReady) return;
     const live = termRef.current;
     const hist = historyTermRef.current;
     if (!live || !hist) return;
     const unsubLive = live.onSelectionChange(() => {
-      if (live.hasSelection()) hist.clearSelection();
+      if (live.hasSelection() && !splitDragRef.current?.pairing) hist.clearSelection();
     });
     const unsubHist = hist.onSelectionChange(() => {
-      if (hist.hasSelection()) live.clearSelection();
+      if (hist.hasSelection() && !splitDragRef.current?.pairing) live.clearSelection();
     });
     return () => {
       unsubLive();
@@ -357,7 +359,8 @@ export function useScrollbackSplit({
 
   // A drag that starts on the history pane's text and goes below it
   // scrolls the history down and hands its selection to the live pane
-  // when the split closes at the bottom (src/terminal/splitDrag.ts). One
+  // when the split closes at the bottom, and one that goes up off the
+  // live pane opens the split (src/terminal/splitDrag.ts). One
   // controller for the window's life, since the drag outlives the split.
   // The wheel and Page Down tell it when they take the history to its
   // bottom, so a drag carries on through that close too.
@@ -365,7 +368,6 @@ export function useScrollbackSplit({
   useEffect(() => {
     historyReadyRef.current = historyReady;
   }, [historyReady]);
-  const splitDragRef = useRef<SplitDrag | null>(null);
   const smoothRef = useRef<SmoothScroll | null>(null);
   useEffect(() => {
     const drag = new SplitDrag({
@@ -373,6 +375,7 @@ export function useScrollbackSplit({
         splitOpenRef.current && historyReadyRef.current ? historyTermRef.current : null,
       live: () => termRef.current,
       closeSplit: () => setSplitOpen(false),
+      openSplit: () => setSplitOpen(true),
     });
     splitDragRef.current = drag;
     const stop = listenSplitDrag(window, drag, nativeSurfaceEnabled);

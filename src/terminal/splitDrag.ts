@@ -19,20 +19,28 @@
 // history to its bottom during the drag carries it on the same way. The
 // native grid does the same in src-tauri/src/native/surface/split_drag.rs.
 //
-// A drag that starts in the live half, or that never leaves the history
-// pane, stays xterm's own.
+// A drag that starts on the live pane's text and goes up past the rows it
+// shows goes over to the history the same way. xterm would scroll the live
+// pane itself, so the newest text went off the screen, or slid behind an
+// open split. With no split open, one opens. While the pointer is up in
+// the history, both panes hold the same selection, so the live rows under
+// the divider stay lit and a copy from either reads the same lines. Back
+// down in the live half, the selection is the live pane's alone.
+//
+// A drag that never leaves the pane it started on stays xterm's own.
 
 /** How far past an edge, in CSS px, the pointer reaches top speed. */
-export const DRAG_SCROLL_EDGE = 50;
-/** The most lines one autoscroll tick moves. */
-export const DRAG_SCROLL_MAX = 15;
+export const DRAG_SCROLL_EDGE = 100;
+/** The most lines one autoscroll tick moves, 100 lines a second. */
+export const DRAG_SCROLL_MAX = 5;
 /** Time between autoscroll ticks, in ms. */
 export const DRAG_SCROLL_INTERVAL = 50;
 
 /** The lines one autoscroll tick moves for a pointer `past` CSS px beyond
  *  an edge: positive below the bottom edge, negative above the top, 0
  *  inside. One just past an edge, `DRAG_SCROLL_MAX` from
- *  `DRAG_SCROLL_EDGE` px on. The rule xterm's own drag scroll follows. */
+ *  `DRAG_SCROLL_EDGE` px on. Slower than xterm's own drag scroll, which
+ *  runs up to 300 lines a second and leaves you no line to stop on. */
 export function autoscrollLines(past: number): number {
   if (!Number.isFinite(past) || past === 0) return 0;
   const reach = Math.min(Math.abs(past) / DRAG_SCROLL_EDGE, 1);
@@ -226,6 +234,9 @@ interface Options {
   live: () => DragPane | null;
   /** Close the split as a scroll back to the bottom does. */
   closeSplit: () => void;
+  /** Open the split as a wheel up does. `history` gives its pane once it
+   *  shows. */
+  openSplit: () => void;
   timers?: DragTimers;
 }
 
@@ -245,14 +256,19 @@ function anchorCell(anchor: Anchor): Cell {
   return { x: anchor.col, y: anchor.mark.line };
 }
 
+/** The pane whose text a press landed on. */
+export type DragStart = 'history' | 'live';
+
 type Phase =
   | { kind: 'idle' }
   // xterm drags. The press is marked in case the drag leaves the pane.
-  | { kind: 'armed'; anchor: Anchor }
-  // Past the history pane's bottom edge, this drags in the history.
-  | { kind: 'history'; anchor: Anchor }
-  // The split closed at the bottom and the drag runs on in the live pane.
-  | { kind: 'live'; anchor: Anchor };
+  | { kind: 'armed'; from: DragStart; anchor: Anchor }
+  // Past an edge of the history pane, this drags in the history. A drag
+  // that began in the live pane keeps its place there in `live`.
+  | { kind: 'history'; anchor: Anchor; live: Anchor | null }
+  // This drags in the live pane: the split closed at the bottom under the
+  // drag, or `opening`, one opens for a drag above the live pane's top.
+  | { kind: 'live'; anchor: Anchor; opening: boolean };
 
 /** One drag across the split at a time, fed the window's mouse events. */
 export class SplitDrag {
@@ -260,6 +276,9 @@ export class SplitDrag {
   private pointer: DragPointer | null = null;
   private timer: unknown = null;
   private readonly timers: DragTimers;
+  /** True while this selects the same lines in both panes, when neither
+   *  selection may clear the other. */
+  pairing = false;
 
   constructor(private readonly opts: Options) {
     this.timers = opts.timers ?? windowTimers;
@@ -270,59 +289,111 @@ export class SplitDrag {
     return this.phase.kind;
   }
 
-  /** A press. `onHistoryText` says it landed on the history pane's text,
-   *  not its scrollbar. True when the drag is marked to follow. */
-  press(p: DragPointer, onHistoryText: boolean): boolean {
+  /** A press on the text of the pane `on`, or null for one that landed
+   *  elsewhere, as on a scrollbar. True when the drag is marked to follow. */
+  press(p: DragPointer, on: DragStart | null): boolean {
     this.release();
     // Word, line, extend and column drags stay xterm's.
-    if (!onHistoryText || p.button !== 0 || p.detail > 1) return false;
+    if (on === null || p.button !== 0 || p.detail > 1) return false;
     if (p.shiftKey || p.altKey || p.ctrlKey || p.metaKey) return false;
-    const history = this.opts.history();
-    const grid = history?.grid();
-    if (!history || !grid) return false;
-    const cell = xtermCell(p.clientX, p.clientY, grid, history.bufferView());
+    const pane = on === 'history' ? this.opts.history() : this.opts.live();
+    const grid = pane?.grid();
+    if (!pane || !grid) return false;
+    const cell = xtermCell(p.clientX, p.clientY, grid, pane.bufferView());
     this.phase = {
       kind: 'armed',
-      anchor: { mark: history.markLine(cell.y), row: cell.y, col: cell.x },
+      from: on,
+      anchor: { mark: pane.markLine(cell.y), row: cell.y, col: cell.x },
     };
     return true;
   }
 
   /** A move with the button held. True when this drags, so xterm must not. */
   move(p: DragPointer): boolean {
-    const phase = this.phase;
-    if (phase.kind === 'idle') return false;
+    if (this.phase.kind === 'idle') return false;
     // The release went somewhere this never heard.
     if ((p.buttons & 1) === 0) {
       this.release();
       return false;
     }
     this.pointer = p;
-    if (phase.kind === 'armed') {
-      const history = this.opts.history();
-      const grid = history?.grid();
+    if (this.phase.kind === 'armed' && !this.takeOver(this.phase, p)) return false;
+    this.extend();
+    return true;
+  }
+
+  /** Take an armed drag over from xterm once the pointer leaves the pane
+   *  it began on, past either edge of the history, or up off the rows the
+   *  live pane shows. Selecting through xterm's API ends xterm's own drag,
+   *  so from there on this drags. False while xterm drags on. */
+  private takeOver(phase: Extract<Phase, { kind: 'armed' }>, p: DragPointer): boolean {
+    const history = this.opts.history();
+    const grid = history?.grid();
+    if (phase.from === 'history') {
       if (!history || !grid) {
         this.release();
         return false;
       }
-      const view = history.bufferView();
-      if (pastEdge(p.clientY, grid.top, view.rows * grid.cellH) <= 0) return false;
-      // Selecting through xterm's API ends xterm's own drag, so from here
-      // on this drags.
-      this.phase = { kind: 'history', anchor: phase.anchor };
-      this.timer = this.timers.start(() => this.tick(), DRAG_SCROLL_INTERVAL);
+      const height = history.bufferView().rows * grid.cellH;
+      if (pastEdge(p.clientY, grid.top, height) === 0) return false;
+      this.phase = { kind: 'history', anchor: phase.anchor, live: null };
+      this.run();
+      return true;
     }
-    this.extend();
+    const live = this.opts.live();
+    const liveGrid = live?.grid();
+    if (!live || !liveGrid) {
+      this.release();
+      return false;
+    }
+    if (history && grid) {
+      if (p.clientY > grid.top + history.bufferView().rows * grid.cellH) return false;
+      this.rise(phase.anchor, history, live);
+      this.run();
+      return true;
+    }
+    // With nothing above to scroll to, the drag stays xterm's.
+    if (p.clientY >= liveGrid.top || live.bufferView().baseY === 0) return false;
+    this.phase = { kind: 'live', anchor: phase.anchor, opening: true };
+    this.opts.openSplit();
+    this.run();
     return true;
+  }
+
+  private run(): void {
+    this.timer ??= this.timers.start(() => this.tick(), DRAG_SCROLL_INTERVAL);
+  }
+
+  /** Carry a drag that began in the live pane up into the history, from
+   *  the same line. */
+  private rise(anchor: Anchor, history: DragPane, live: DragPane): void {
+    const from = anchorCell(anchor);
+    const guess = Math.max(0, from.y - lineShift(history.bufferView(), live.bufferView()));
+    const row = matchRow(
+      (r) => live.lineText(r),
+      (r) => history.lineText(r),
+      from.y,
+      guess,
+    );
+    this.phase = {
+      kind: 'history',
+      anchor: { mark: history.markLine(row), row, col: from.x },
+      live: anchor,
+    };
   }
 
   /** One autoscroll tick, every `DRAG_SCROLL_INTERVAL` ms while this
    *  drags. False once this no longer drags. */
   tick(): boolean {
-    const phase = this.phase;
     const p = this.pointer;
-    if ((phase.kind !== 'history' && phase.kind !== 'live') || !p) return false;
-    const pane = phase.kind === 'history' ? this.opts.history() : this.opts.live();
+    if (!p) return false;
+    if (this.phase.kind === 'live') return this.tickLive(this.phase, p);
+    if (this.phase.kind === 'history') return this.tickHistory(this.phase, p);
+    return false;
+  }
+
+  private tickHistory(phase: Extract<Phase, { kind: 'history' }>, p: DragPointer): boolean {
+    const pane = this.opts.history();
     const grid = pane?.grid();
     if (!pane || !grid) {
       this.release();
@@ -330,9 +401,10 @@ export class SplitDrag {
     }
     const view = pane.bufferView();
     const lines = autoscrollLines(pastEdge(p.clientY, grid.top, view.rows * grid.cellH));
-    if (lines === 0) return true;
+    // Back down in the live half, a drag that began there scrolls nothing.
+    if (lines === 0 || (lines > 0 && phase.live)) return true;
     let floor = view.baseY;
-    if (phase.kind === 'history' && lines > 0) {
+    if (lines > 0) {
       const live = this.opts.live();
       const liveGrid = live?.grid();
       if (live && liveGrid) {
@@ -346,10 +418,38 @@ export class SplitDrag {
     }
     const target = Math.max(0, Math.min(view.viewportY + lines, floor));
     if (target !== view.viewportY) pane.scrollLines(target - view.viewportY);
-    if (phase.kind === 'history' && lines > 0 && target >= floor) {
+    if (lines > 0 && target >= floor) {
       this.handOff();
       return this.dragging();
     }
+    this.extend();
+    return this.dragging();
+  }
+
+  /** The live pane keeps its tail. Above its top the split opens, and the
+   *  drag goes on in the history once that shows. */
+  private tickLive(phase: Extract<Phase, { kind: 'live' }>, p: DragPointer): boolean {
+    const live = this.opts.live();
+    const grid = live?.grid();
+    if (!live || !grid) {
+      this.release();
+      return false;
+    }
+    const history = phase.opening ? this.opts.history() : null;
+    if (history?.grid()) {
+      this.rise(phase.anchor, history, live);
+      this.extend();
+      return this.dragging();
+    }
+    const view = live.bufferView();
+    const lines = autoscrollLines(pastEdge(p.clientY, grid.top, view.rows * grid.cellH));
+    if (lines < 0 && !phase.opening && view.baseY > 0) {
+      this.phase = { ...phase, opening: true };
+      this.opts.openSplit();
+    }
+    if (lines <= 0) return true;
+    const down = Math.min(lines, view.baseY - view.viewportY);
+    if (down > 0) live.scrollLines(down);
     this.extend();
     return this.dragging();
   }
@@ -362,11 +462,11 @@ export class SplitDrag {
    *  middle click or Esc closes the split without it, and the drag ends. */
   historyBottomed(): void {
     const phase = this.phase;
-    if (phase.kind === 'armed') {
+    if (phase.kind === 'armed' && phase.from === 'history') {
       // From here on this drags, in the live pane. Selecting through
       // xterm's API ends xterm's own drag in the history first.
-      this.phase = { kind: 'history', anchor: phase.anchor };
-      this.timer = this.timers.start(() => this.tick(), DRAG_SCROLL_INTERVAL);
+      this.phase = { kind: 'history', anchor: phase.anchor, live: null };
+      this.run();
       this.extend();
     }
     if (this.phase.kind === 'history') this.handOff();
@@ -378,6 +478,7 @@ export class SplitDrag {
     this.timer = null;
     const phase = this.phase;
     if (phase.kind !== 'idle') phase.anchor.mark?.dispose();
+    if (phase.kind === 'history') phase.live?.mark?.dispose();
     this.phase = { kind: 'idle' };
     this.pointer = null;
   }
@@ -397,43 +498,87 @@ export class SplitDrag {
       this.release();
       return;
     }
-    const from = anchorCell(phase.anchor);
-    const guess = Math.max(0, from.y + lineShift(history.bufferView(), live.bufferView()));
-    const row = matchRow(
-      (r) => history.lineText(r),
-      (r) => live.lineText(r),
-      from.y,
-      guess,
-    );
+    let anchor = phase.live;
+    if (!anchor) {
+      const from = anchorCell(phase.anchor);
+      const guess = Math.max(0, from.y + lineShift(history.bufferView(), live.bufferView()));
+      const row = matchRow(
+        (r) => history.lineText(r),
+        (r) => live.lineText(r),
+        from.y,
+        guess,
+      );
+      anchor = { mark: live.markLine(row), row, col: from.x };
+    }
     phase.anchor.mark?.dispose();
-    this.phase = { kind: 'live', anchor: { mark: live.markLine(row), row, col: from.x } };
+    this.phase = { kind: 'live', anchor, opening: false };
     this.opts.closeSplit();
     this.extend();
   }
 
-  /** Select from the anchor to the pointer in the pane this drags in: the
-   *  cell under it, or past an edge the far end of the row at that edge. */
+  /** Select from the anchor to the pointer in the pane this drags in, and
+   *  in both for a drag that began in the live pane and is up in the
+   *  history. */
   private extend(): void {
     const phase = this.phase;
     const p = this.pointer;
     if ((phase.kind !== 'history' && phase.kind !== 'live') || !p) return;
-    const pane = phase.kind === 'history' ? this.opts.history() : this.opts.live();
+    if (phase.kind === 'live') {
+      this.selectIn(this.opts.live(), phase.anchor, p);
+      return;
+    }
+    const history = this.opts.history();
+    if (!phase.live) {
+      this.selectIn(history, phase.anchor, p);
+      return;
+    }
+    const live = this.opts.live();
+    const grid = history?.grid();
+    if (!history || !live || !grid) {
+      this.release();
+      return;
+    }
+    if (p.clientY > grid.top + history.bufferView().rows * grid.cellH) {
+      this.selectIn(live, phase.live, p);
+      return;
+    }
+    const from = anchorCell(phase.live);
+    const end = reached(p, grid, history.bufferView());
+    const row = matchRow(
+      (r) => history.lineText(r),
+      (r) => live.lineText(r),
+      end.y,
+      Math.max(0, end.y + from.y - anchorCell(phase.anchor).y),
+    );
+    const span = selectSpan(from, { x: end.x, y: row }, live.bufferView().cols);
+    this.pairing = true;
+    try {
+      this.selectIn(history, phase.anchor, p);
+      live.select(span.column, span.row, span.length);
+    } finally {
+      this.pairing = false;
+    }
+  }
+
+  private selectIn(pane: DragPane | null, anchor: Anchor, p: DragPointer): void {
     const grid = pane?.grid();
     if (!pane || !grid) {
       this.release();
       return;
     }
     const view = pane.bufferView();
-    const past = pastEdge(p.clientY, grid.top, view.rows * grid.cellH);
-    const end =
-      past > 0
-        ? { x: view.cols, y: view.viewportY + view.rows - 1 }
-        : past < 0
-          ? { x: 0, y: view.viewportY }
-          : xtermCell(p.clientX, p.clientY, grid, view);
-    const span = selectSpan(anchorCell(phase.anchor), end, view.cols);
+    const span = selectSpan(anchorCell(anchor), reached(p, grid, view), view.cols);
     pane.select(span.column, span.row, span.length);
   }
+}
+
+/** The cell a drag reaches in a pane: the one under the pointer, or past
+ *  an edge the far end of the row at that edge. */
+function reached(p: DragPointer, grid: PaneGrid, view: BufferView): Cell {
+  const past = pastEdge(p.clientY, grid.top, view.rows * grid.cellH);
+  if (past > 0) return { x: view.cols, y: view.viewportY + view.rows - 1 };
+  if (past < 0) return { x: 0, y: view.viewportY };
+  return xtermCell(p.clientX, p.clientY, grid, view);
 }
 
 /** The mouse event fields the window listeners read. */
@@ -448,6 +593,8 @@ export interface DragWindow {
 
 /** The text of the open split's history pane, which a drag starts on. */
 export const HISTORY_TEXT = '.terminal-pane-history .xterm-screen';
+/** The text of the live pane, which a drag starts on too. */
+export const LIVE_TEXT = '.terminal-pane-live .xterm-screen';
 
 /** Feed `drag` the window's mouse events, in the capture phase so the
  *  move that takes a drag over selects, and with it ends xterm's own
@@ -460,8 +607,9 @@ export function listenSplitDrag(win: DragWindow, drag: SplitDrag, native: () => 
   const onDown = (e: WindowMouse) => {
     if (native()) return;
     const target = e.target as { closest?: (selector: string) => unknown } | null;
-    const onText = typeof target?.closest === 'function' && target.closest(HISTORY_TEXT) != null;
-    drag.press(e, onText);
+    const on = (text: string) =>
+      typeof target?.closest === 'function' && target.closest(text) != null;
+    drag.press(e, on(HISTORY_TEXT) ? 'history' : on(LIVE_TEXT) ? 'live' : null);
   };
   const onMove = (e: WindowMouse) => {
     drag.move(e);

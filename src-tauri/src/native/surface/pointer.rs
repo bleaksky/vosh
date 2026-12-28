@@ -732,13 +732,15 @@ mod tests {
         let text = crate::native::grid::selection_text(ONE).expect("a selection");
         assert_eq!(text.lines().last(), Some("L47"));
         assert_eq!(crate::native::grid::current_display_offset(ONE), 8);
-        // Each tick scrolls 7 lines toward the tail, and the second
+        // Each tick scrolls 2 lines toward the tail, and the fourth
         // reaches it, which closes the split. The selection runs on to
         // the pointer's cell in the full view.
-        assert!(autoscroll_tick());
-        assert_eq!(crate::native::grid::current_display_offset(ONE), 1);
+        for _ in 0..3 {
+            assert!(autoscroll_tick());
+        }
+        assert_eq!(crate::native::grid::current_display_offset(ONE), 2);
         let text = crate::native::grid::selection_text(ONE).expect("a selection");
-        assert_eq!(text.lines().last(), Some("L54"));
+        assert_eq!(text.lines().last(), Some("L53"));
         assert!(!autoscroll_tick());
         assert_eq!(crate::native::grid::current_display_offset(ONE), 0);
         let text = crate::native::grid::selection_text(ONE).expect("a selection");

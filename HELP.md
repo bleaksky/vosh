@@ -363,6 +363,7 @@ To copy terminal text to the system clipboard, select it with a drag.
 
 - On macOS, drag across the output you want. When you release the mouse button, Vosh copies the text and removes the highlight.
 - On Windows and Linux, drag across the output you want. The text stays selected, and a click doesn't put the focus back in the command line while text is selected. Press `Ctrl+C`, or right click the terminal and choose `Copy`. The menu shows its shortcut beside it.
+- To copy more text than the terminal shows, drag above its top edge. The split opens, and the history scrolls to older lines. To scroll faster, move the pointer further above the edge. The newest text stays in view below the divider.
 - To copy everything, press `Cmd+A` on macOS or `Ctrl+A` on Windows and Linux while the command line is empty. Or choose `Select all` in the right click menu. This selects the whole terminal, scrollback included. Then `Cmd+C` copies it.
 
 One rule decides what copies. When the command line itself holds a selection, `Cmd+C` copies that selection and not the terminal. When you want the terminal text, clear that selection first, or choose `Copy` in the right click menu.

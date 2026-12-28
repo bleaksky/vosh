@@ -3015,6 +3015,10 @@ You asked on December 26 for the map behind the text, bright enough to see and n
 - The speed check drew a line of output into a full window at 145 by 48 on a Mac, eight rounds each on main and on the branch. With the map off a line takes 2.12 ms on both. With it on a line takes about 0.05 ms more. A new map takes 1.4 ms, once for each step you take, and so does each frame while its brightness changes.
 - Your check in the dev window waits, and so does a look at it on Windows.
 
+#### December 27. A fix to a drag up from the newest text
+
+You reported on December 27 that a drag to copy, taken from the bottom of the terminal up past its top, scrolled very fast and broke the split. On Windows and Linux xterm ran that drag, scrolled the live pane itself up to 300 lines a second, and left it scrolled back with no split. With the split open it scrolled the live pane behind the history. Now the drag opens the split and goes on in the history, and the live pane keeps the newest text. Both halves light the selection, and a copy holds one run of lines. The drag scroll runs at 20 to 100 lines a second on every platform, faster the further past the edge the pointer goes. The Map pane size that came with that report turned out to be as its player wanted it.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

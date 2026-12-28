@@ -4,6 +4,7 @@ import {
   DRAG_SCROLL_INTERVAL,
   DRAG_SCROLL_MAX,
   HISTORY_TEXT,
+  LIVE_TEXT,
   SplitDrag,
   autoscrollLines,
   closeAt,
@@ -154,7 +155,7 @@ function run(first: number, last: number): string {
  *  live pane's first. `liveFirst` is text only the live pane holds, and
  *  `liveAfter` text it alone holds after the line `afterLine`, as the
  *  restored banner and its pad sit between the last session and this one. */
-async function split(liveFirst = '', liveAfter = '', afterLine = 0) {
+async function split(liveFirst = '', liveAfter = '', afterLine = 0, startOpen = true) {
   const historyTerm = new Terminal({ cols: 20, rows: 8, scrollback: 1000, allowProposedApi: true });
   const liveTerm = new Terminal({ cols: 20, rows: 20, scrollback: 1000, allowProposedApi: true });
   await write(historyTerm, numbered(0, 100));
@@ -166,8 +167,9 @@ async function split(liveFirst = '', liveAfter = '', afterLine = 0) {
   historyTerm.scrollLines(-liveTerm.rows);
   const history = new Pane(historyTerm);
   const live = new Pane(liveTerm);
-  let open = true;
+  let open = startOpen;
   let closes = 0;
+  let opens = 0;
   const timers = handTimers();
   const drag = new SplitDrag({
     history: () => (open ? history : null),
@@ -176,12 +178,20 @@ async function split(liveFirst = '', liveAfter = '', afterLine = 0) {
       open = false;
       closes += 1;
     },
+    // The page shows the history a while after it is asked to, so the
+    // test shows it by hand.
+    openSplit: () => {
+      opens += 1;
+    },
     timers,
   });
   const shut = () => {
     open = false;
   };
-  return { history, live, drag, timers, closes: () => closes, shut };
+  const show = () => {
+    open = true;
+  };
+  return { history, live, drag, timers, closes: () => closes, opens: () => opens, shut, show };
 }
 
 describe('autoscrollLines', () => {
@@ -192,14 +202,18 @@ describe('autoscrollLines', () => {
     expect(autoscrollLines(-0.5)).toBe(-1);
   });
 
-  it('runs faster the further past, up to the cap at 50 px', () => {
-    // xterm's own rule: 21 px is 7 lines a tick, as the native grid.
-    expect(autoscrollLines(21)).toBe(7);
-    expect(autoscrollLines(50)).toBe(DRAG_SCROLL_MAX);
+  it('runs faster the further past, up to the cap at 100 px', () => {
+    // The native grid's rule too: 21 px is 2 lines a tick, 40 a second.
+    expect(autoscrollLines(12)).toBe(1);
+    expect(autoscrollLines(21)).toBe(2);
+    expect(autoscrollLines(50)).toBe(3);
+    expect(autoscrollLines(100)).toBe(DRAG_SCROLL_MAX);
+    // Never past 100 lines a second.
+    expect((DRAG_SCROLL_MAX * 1000) / DRAG_SCROLL_INTERVAL).toBe(100);
     expect(autoscrollLines(400)).toBe(DRAG_SCROLL_MAX);
     expect(autoscrollLines(-400)).toBe(-DRAG_SCROLL_MAX);
     let last = 0;
-    for (let px = 1; px <= 60; px++) {
+    for (let px = 1; px <= 120; px++) {
       const lines = autoscrollLines(px);
       expect(lines).toBeGreaterThanOrEqual(last);
       last = lines;
@@ -310,11 +324,9 @@ describe('matchRow', () => {
 describe('SplitDrag', () => {
   it('leaves a drag that stays on the history pane to xterm', async () => {
     const { history, drag, timers } = await split();
-    expect(drag.press(at(4, 15), true)).toBe(true);
+    expect(drag.press(at(4, 15), 'history')).toBe(true);
     expect(drag.state).toBe('armed');
     expect(drag.move(at(40, 75))).toBe(false);
-    // Up past the top edge too: xterm scrolls the history up there.
-    expect(drag.move(at(40, -30))).toBe(false);
     expect(history.selections).toBe(0);
     expect(timers.running).toBe(0);
     drag.release();
@@ -323,19 +335,19 @@ describe('SplitDrag', () => {
 
   it('never follows a press in the live half, off the text, or with a modifier', async () => {
     const { drag } = await split();
-    expect(drag.press(at(4, 120), false)).toBe(false);
+    expect(drag.press(at(4, 120), null)).toBe(false);
     expect(drag.move(at(40, 150))).toBe(false);
-    expect(drag.press(at(4, 15), true)).toBe(true);
-    expect(drag.press(at(4, 15, { detail: 2 }), true)).toBe(false);
-    expect(drag.press(at(4, 15, { shiftKey: true }), true)).toBe(false);
-    expect(drag.press(at(4, 15, { altKey: true }), true)).toBe(false);
-    expect(drag.press(at(4, 15, { button: 2 }), true)).toBe(false);
+    expect(drag.press(at(4, 15), 'history')).toBe(true);
+    expect(drag.press(at(4, 15, { detail: 2 }), 'history')).toBe(false);
+    expect(drag.press(at(4, 15, { shiftKey: true }), 'history')).toBe(false);
+    expect(drag.press(at(4, 15, { altKey: true }), 'history')).toBe(false);
+    expect(drag.press(at(4, 15, { button: 2 }), 'history')).toBe(false);
     expect(drag.state).toBe('idle');
   });
 
   it('past the divider selects to the last history row and nothing below', async () => {
     const { history, live, drag, timers } = await split();
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     // 21 px past the divider at 80 px.
     expect(drag.move(at(40, 101))).toBe(true);
     expect(drag.state).toBe('history');
@@ -348,15 +360,16 @@ describe('SplitDrag', () => {
 
   it('scrolls the history down and hands the selection to the live pane at the bottom', async () => {
     const { history, live, drag, timers, closes } = await split();
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 101));
-    // Seven lines a tick. The live pane's top row, under the history
+    // Two lines a tick. The live pane's top row, under the history
     // pane, holds L080, so the history stops there.
     const stop = closeAt(history.bufferView(), live.bufferView());
     expect(stop).toBe(80);
     drag.tick();
-    expect(history.bufferView().viewportY).toBe(79);
-    expect(history.text()).toBe(run(73, 86));
+    expect(history.bufferView().viewportY).toBe(74);
+    expect(history.text()).toBe(run(73, 81));
+    for (let n = 0; n < 2; n++) drag.tick();
     expect(closes()).toBe(0);
     // The rows the live half shows below the divider, from L088 on,
     // never came into the history selection.
@@ -379,7 +392,7 @@ describe('SplitDrag', () => {
 
   it('carries the selection over by line when the live pane holds more above', async () => {
     const { live, drag } = await split('banner one\r\nbanner two\r\nbanner three\r\n');
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 140));
     for (let n = 0; n < 10 && drag.state === 'history'; n++) drag.tick();
     expect(drag.state).toBe('live');
@@ -392,7 +405,7 @@ describe('SplitDrag', () => {
     // The restored banner, wrapped at 20 columns, and four pad rows sit
     // between L080 and L081 in the live pane only, below the anchor.
     const { live, drag } = await split('', '\r\n[scrollback restored]\r\n\r\n\r\n\r\n\r\n', 80);
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 140));
     for (let n = 0; n < 10 && drag.state === 'history'; n++) drag.tick();
     expect(drag.state).toBe('live');
@@ -406,7 +419,7 @@ describe('SplitDrag', () => {
 
   it('carries a history drag on when the wheel takes the history to its bottom', async () => {
     const { history, live, drag, timers, closes } = await split();
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 101));
     expect(drag.state).toBe('history');
     // The wheel scrolls the history to the end of its buffer, and the page
@@ -424,7 +437,7 @@ describe('SplitDrag', () => {
 
   it('takes a drag over from xterm when the wheel bottoms the history under it', async () => {
     const { history, live, drag, timers, closes } = await split();
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     // Still on the history pane, so xterm drags.
     expect(drag.move(at(40, 45))).toBe(false);
     history.term.scrollToBottom();
@@ -450,28 +463,145 @@ describe('SplitDrag', () => {
 
   it('scrolls the history back up past the top once it drags there', async () => {
     const { history, drag } = await split();
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 101));
     drag.move(at(40, -21));
     // Above the top the selection reaches the start of the top row.
     expect(history.text()).toBe('L072');
     drag.tick();
-    expect(history.bufferView().viewportY).toBe(65);
-    expect(history.text().split('\n')[0]).toBe('L065');
+    expect(history.bufferView().viewportY).toBe(70);
+    expect(history.text().split('\n')[0]).toBe('L070');
     // Never above the top of the buffer.
-    for (let n = 0; n < 20; n++) drag.tick();
+    for (let n = 0; n < 50; n++) drag.tick();
     expect(history.bufferView().viewportY).toBe(0);
+  });
+
+  it('scrolls the history from its text at the same pace above the top', async () => {
+    const { history, live, drag, opens } = await split();
+    drag.press(at(4, 15), 'history');
+    expect(drag.move(at(40, -21))).toBe(true);
+    drag.tick();
+    expect(history.bufferView().viewportY).toBe(70);
+    expect(history.text().split('\n')[0]).toBe('L070');
+    expect([opens(), live.selections]).toEqual([0, 0]);
+  });
+
+  it('opens the split for a drag up off the live pane, which keeps its tail', async () => {
+    const { history, live, drag, timers, opens, show } = await split('', '', 0, false);
+    const tail = live.bufferView().viewportY;
+    // Row 17 of the live screen holds L097. Up to the top row xterm drags.
+    drag.press(at(4, 175), 'live');
+    expect(drag.move(at(40, 5))).toBe(false);
+    expect([opens(), live.selections, timers.running]).toEqual([0, 0, 0]);
+    expect(drag.move(at(40, -21))).toBe(true);
+    expect(opens()).toBe(1);
+    expect(live.text()).toBe(`${run(80, 96)}`);
+    // Until the history shows, nothing scrolls and nothing opens twice.
+    for (let n = 0; n < 5; n++) expect(drag.tick()).toBe(true);
+    expect([opens(), live.bufferView().viewportY]).toEqual([1, tail]);
+    show();
+    drag.tick();
+    expect(drag.state).toBe('history');
+    for (let n = 0; n < 6; n++) drag.tick();
+    expect(history.bufferView().viewportY).toBe(60);
+    // Both panes hold the same lines, so a copy from either is the same.
+    expect(history.text()).toBe(run(60, 96));
+    expect(live.text()).toBe(history.text());
+    expect(live.bufferView().viewportY).toBe(tail);
+    drag.release();
+    expect(timers.running).toBe(0);
+    expect(live.bufferView().viewportY).toBe(tail);
+  });
+
+  it('takes a drag from the live half over at the divider and gives it back', async () => {
+    const { history, live, drag, closes, opens } = await split();
+    drag.press(at(4, 175), 'live');
+    expect(drag.move(at(40, 95))).toBe(false);
+    // The history shows L072 to L079 over the divider at 80 px.
+    expect(drag.move(at(4, 45))).toBe(true);
+    expect(history.text()).toBe(run(76, 96));
+    expect(live.text()).toBe(history.text());
+    // Inside the history nothing scrolls, and back below the divider the
+    // live pane alone selects, with the history where it was.
+    drag.tick();
+    expect(history.bufferView().viewportY).toBe(72);
+    const before = history.selections;
+    drag.move(at(4, 95));
+    for (let n = 0; n < 5; n++) expect(drag.tick()).toBe(true);
+    expect(live.text()).toBe(run(89, 96));
+    expect(history.selections).toBe(before);
+    expect(history.bufferView().viewportY).toBe(72);
+    expect([closes(), opens()]).toEqual([0, 0]);
+    // The wheel that closes the split hands it the same line.
+    drag.move(at(4, 45));
+    history.term.scrollToBottom();
+    drag.historyBottomed();
+    expect([drag.state, closes()]).toEqual(['live', 1]);
+    expect(live.text()).toBe(run(84, 96));
+  });
+
+  it('selects the same lines in both when only the live pane holds a banner', async () => {
+    const { history, live, drag } = await split(
+      '',
+      '\r\n[scrollback restored]\r\n\r\n\r\n\r\n\r\n',
+      80,
+    );
+    drag.press(at(4, 175), 'live');
+    drag.move(at(4, 45));
+    const numbers = (text: string) => text.split('\n').filter((l) => /^L\d{3}$/.test(l));
+    expect(history.text()).toBe(run(76, 96));
+    expect(numbers(live.text())).toEqual(run(76, 96).split('\n'));
+  });
+
+  it('keeps each selection only while it selects in both', async () => {
+    const { history, live, drag } = await split();
+    const seen: boolean[] = [];
+    for (const pane of [history, live]) {
+      const select = pane.select.bind(pane);
+      pane.select = (...span) => {
+        seen.push(drag.pairing);
+        select(...span);
+      };
+    }
+    drag.press(at(4, 175), 'live');
+    drag.move(at(4, 45));
+    drag.move(at(4, 95));
+    expect(seen).toEqual([true, true, false]);
+    expect(drag.pairing).toBe(false);
+  });
+
+  it('opens nothing when the live pane has no history', async () => {
+    const { live, drag, opens } = await split('', '', 0, false);
+    live.term.clear();
+    expect(live.bufferView().baseY).toBe(0);
+    drag.press(at(4, 5), 'live');
+    expect(drag.move(at(40, -21))).toBe(false);
+    expect([opens(), drag.state]).toEqual([0, 'armed']);
+  });
+
+  it('opens the split again when a drag carried down goes back up', async () => {
+    const { history, live, drag, opens } = await split();
+    drag.press(at(4, 15), 'history');
+    drag.move(at(40, 101));
+    for (let n = 0; n < 10 && drag.state === 'history'; n++) drag.tick();
+    expect(drag.state).toBe('live');
+    const tail = live.bufferView().viewportY;
+    drag.move(at(40, -21));
+    drag.tick();
+    expect(opens()).toBe(1);
+    expect(live.bufferView().viewportY).toBe(tail);
+    expect(history.bufferView().viewportY).toBeGreaterThan(0);
   });
 
   it('ends the drag when the button went up elsewhere or the split went', async () => {
     const { drag, timers, shut } = await split();
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 101));
     expect(drag.move(at(40, 101, { buttons: 0 }))).toBe(false);
     expect(drag.state).toBe('idle');
     expect(timers.running).toBe(0);
     // A middle click or a find closes the split under the drag.
-    drag.press(at(4, 15), true);
+    drag.press(at(4, 15), 'history');
     drag.move(at(40, 101));
     shut();
     drag.tick();
@@ -556,7 +686,17 @@ describe('listenSplitDrag', () => {
     expect(listeners.size).toBe(0);
   });
 
-  it('starts nothing off the history text or under the native grid', async () => {
+  it('starts on the live text as well', async () => {
+    const { drag } = await split();
+    const { win, listeners } = fakeWindow();
+    const stop = listenSplitDrag(win, drag, () => false);
+    const target = { closest: (selector: string) => (selector === LIVE_TEXT ? {} : null) };
+    listeners.get('mousedown')?.fn({ ...at(4, 175), target });
+    expect(drag.state).toBe('armed');
+    stop();
+  });
+
+  it('starts nothing off the text or under the native grid', async () => {
     const { drag } = await split();
     const { win, send } = fakeWindow();
     let native = false;
