@@ -1414,6 +1414,7 @@ Click a block to see its settings. `Cmd+B`, `Cmd+I`, and `Cmd+U` on macOS make i
 
 - `Show as` has the ways that the value can show, such as a number, a percent, or a bar. Each button shows your own value.
 - `Width` sets how many characters a bar takes. The list beside it sets the look of the bar, such as `ticks`.
+- `Flip` turns a bar around. The bar then gets longer as the number goes down. A new bar for the experience to your next level starts flipped, so it is full when you get the level.
 - `Maximum length` sets how many characters of a long text show.
 - `Text before and after` adds text around a value, such as brackets. That text hides when the value is empty.
 - `Color` and `Background` take a color of your theme. For a color of your own, click `Color wheel`, or type a hex color such as `#d75f5f`.
@@ -2128,6 +2129,7 @@ A plugin can add values of its own. They show at the end of the list.
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `{hp bar 10}`                | Shows a bar 10 characters wide.                                                                                                                             |
 | `{hp bar 10 ticks}`          | Shows the bar in a different look. The looks are `blocks`, `smooth`, `ticks`, `dashes`, `slats`, `line`, `shade`, `medium`, `braille`, and `braille-thick`. |
+| `{tnl bar 10 flip}`          | Turns the bar around. The bar gets longer as the number goes down.                                                                                          |
 | `{hp inset 12}`              | Shows a bar with the numbers in it.                                                                                                                         |
 | `{hp classic 10}`            | Shows the percent, a thin line, and then the numbers.                                                                                                       |
 | `{hp inset 12 numbers gold}` | Sets the color of the numbers in an inset bar.                                                                                                              |

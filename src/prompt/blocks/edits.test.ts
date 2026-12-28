@@ -25,6 +25,7 @@ import {
   splitBlock,
   throughBlock,
   toggleFlag,
+  toggleFlip,
   toggleGameColor,
   toggleUnderline,
   withForm,
@@ -89,6 +90,28 @@ describe('how a value shows', () => {
     tree = setLook(setWidth(tree, 500), 'ticks');
     expect(one(tree)).toMatchObject({ fns: [{ n: 'bar', width: 60, look: 'ticks' }] });
     expect(one(setLook(tree, 'blocks'))).toMatchObject({ fns: [{ n: 'bar', width: 60 }] });
+  });
+
+  it('turns a bar around and back, and starts the bar of the next level turned', () => {
+    const named = (name: string, label: string) => {
+      const plain = val(name);
+      return withForm(plain, formsOf(plain).find((f) => f.label === label)!);
+    };
+    const turned = toggleFlip(at([named('hp', 'Bar')]));
+    expect(one(turned)).toMatchObject({ fns: [{ n: 'bar', width: 10 }, { n: 'flip' }] });
+    const [, , , bar, inset] = formsOf(val('hp'));
+    expect(formIsOn(one(turned) as ScriptValue, bar)).toBe(true);
+    expect(withForm(one(turned) as ScriptValue, inset).fns.map((f) => f.n)).toEqual([
+      'inset',
+      'flip',
+    ]);
+    expect(one(toggleFlip(turned))).toMatchObject({ fns: [{ n: 'bar', width: 10 }] });
+    const level = named('tnl', 'Bar');
+    expect(level.fns.map((f) => f.n)).toEqual(['bar', 'flip']);
+    // Turned back, it stays so.
+    const back = one(toggleFlip(at([level]))) as ScriptValue;
+    expect(withForm(back, formsOf(back)[3]).fns.map((f) => f.n)).toEqual(['bar']);
+    expect(named('tnl', 'Short').fns.map((f) => f.n)).toEqual(['short']);
   });
 
   it('takes the color of the game in its words, or yours', () => {

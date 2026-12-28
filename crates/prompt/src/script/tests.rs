@@ -225,6 +225,41 @@ fn a_value_the_game_hides_shows_a_dim_mark() {
 }
 
 #[test]
+fn flip_fills_a_bar_as_the_number_goes_down() {
+    let tnl = |cur| {
+        calm().has(
+            "tnl",
+            Value::Gauge {
+                cur,
+                max: Some(1000),
+                pct: None,
+            },
+        )
+    };
+    assert_eq!(plain("{tnl bar 10}", &tnl(900)), "█████████░");
+    assert_eq!(plain("{tnl bar 10 flip}", &tnl(900)), "█░░░░░░░░░");
+    assert_eq!(plain("{tnl bar 10 flip}", &tnl(100)), "█████████░");
+    // After an experience loss more is left than the level takes.
+    assert_eq!(plain("{tnl bar 10 flip}", &tnl(1200)), "░░░░░░░░░░");
+    assert_eq!(
+        plain("{tnl flip} {tnl of-max flip} {tnl% flip}", &tnl(700)),
+        "300 300/1000 30%"
+    );
+    let v = calm()
+        .has("opponent_hp", Value::Pct(25))
+        .has("gold", Value::Num(7));
+    assert_eq!(plain("{opponent_hp bar 4 flip}", &v), "███░");
+    // The color follows what the bar shows.
+    assert_eq!(
+        ansi("{tnl bar 10 flip by-fullness}", &tnl(100)),
+        ansi("{tnl bar 10 by-fullness}", &tnl(900))
+    );
+    // A number with no most has nothing to flip.
+    assert_eq!(plain("{gold flip}", &v), "7");
+    round_trip("{tnl bar 10 flip}");
+}
+
+#[test]
 fn or_draws_words_in_place_of_nothing() {
     assert_eq!(plain("{target or \"nobody\"}", &calm()), "nobody");
     assert_eq!(plain("{name or \"nobody\"}", &calm()), "Brightmoon");

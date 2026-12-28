@@ -258,6 +258,9 @@ pub enum Fun {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         width: Option<u8>,
     },
+    /// What is left of a value in place of the value, so a bar fills as
+    /// the number goes down.
+    Flip,
     /// The color of the numbers an Inset bar has not filled yet.
     Numbers {
         ink: Ink,

@@ -334,6 +334,8 @@ impl Pen<'_> {
                 return self.words(&label, &paint, None, scope, at);
             }
             Got::Value(value) => {
+                let flipped = val.fns.contains(&Fun::Flip).then(|| value.flipped());
+                let value = flipped.as_ref().unwrap_or(value);
                 if self.value(value, &e, field.as_ref(), &label, val, &paint, scope, at) {
                     return;
                 }
@@ -456,6 +458,11 @@ impl Pen<'_> {
                 let mut past = field
                     .map(|field| self.eval.values.recent(field, cells))
                     .unwrap_or_default();
+                if val.fns.contains(&Fun::Flip) {
+                    for share in &mut past {
+                        *share = 1.0 - *share;
+                    }
+                }
                 if past.is_empty() {
                     past.extend(value.fraction());
                 }

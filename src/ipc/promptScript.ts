@@ -51,6 +51,7 @@ export type ScriptFun =
   | { n: 'block'; name: string; args: ScriptExpr[] }
   | {
       n:
+        | 'flip'
         | 'of-max'
         | 'max'
         | 'short'

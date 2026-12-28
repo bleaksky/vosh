@@ -112,6 +112,10 @@ export const FUNS: Readonly<Record<string, FunInfo>> = {
     says: 'colors the numbers of an inset bar',
     fits: types('gauge', 'share'),
   },
+  flip: {
+    says: 'counts the other way, so a bar gets longer as the number goes down',
+    fits: (info, pct) => types('gauge', 'share')(info) || (pct && info !== undefined),
+  },
   'of-max': { says: 'adds the maximum, 850/900', fits: most },
   max: { says: 'shows only the maximum, 900', fits: most },
   short: {
