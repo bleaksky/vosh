@@ -2,7 +2,9 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { MAP_BEHIND_CHANGED } from './events';
 import {
   DEFAULT_MAP_BEHIND_BRIGHTNESS,
+  DEFAULT_MAP_BEHIND_ZOOM,
   normalizeMapBehindBrightness,
+  normalizeMapBehindZoom,
   type UiConfig,
 } from './uiConfig';
 
@@ -11,6 +13,8 @@ export interface MapBehind {
   on: boolean;
   /** 10 to 100 percent. */
   brightness: number;
+  /** 100 to 300 percent. */
+  zoom: number;
   /** Less bright while you fight. */
   dim: boolean;
 }
@@ -18,16 +22,21 @@ export interface MapBehind {
 export const DEFAULT_MAP_BEHIND: MapBehind = {
   on: false,
   brightness: DEFAULT_MAP_BEHIND_BRIGHTNESS,
+  zoom: DEFAULT_MAP_BEHIND_ZOOM,
   dim: true,
 };
 
-/** The three choices a config holds. */
+/** The choices a config holds. */
 export function mapBehindOf(
-  config: Pick<UiConfig, 'map_behind' | 'map_behind_brightness' | 'map_behind_dim'>,
+  config: Pick<
+    UiConfig,
+    'map_behind' | 'map_behind_brightness' | 'map_behind_zoom' | 'map_behind_dim'
+  >,
 ): MapBehind {
   return {
     on: config.map_behind,
     brightness: config.map_behind_brightness,
+    zoom: config.map_behind_zoom,
     dim: config.map_behind_dim,
   };
 }
@@ -38,6 +47,7 @@ export function normalizeMapBehind(raw: unknown): MapBehind {
   return {
     on: r.on === true,
     brightness: normalizeMapBehindBrightness(r.brightness),
+    zoom: normalizeMapBehindZoom(r.zoom),
     dim: r.dim !== false,
   };
 }

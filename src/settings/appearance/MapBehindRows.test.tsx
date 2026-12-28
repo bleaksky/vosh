@@ -12,9 +12,9 @@ const html = (on: boolean) =>
   );
 
 describe('the Map behind the text rows', () => {
-  it('waits with the brightness and the fight rows until the map is on', () => {
-    expect(html(false).match(/is-disabled/g)).toHaveLength(2);
-    expect(html(false).match(/disabled=""/g)).toHaveLength(2);
+  it('waits with the rows under it until the map is on', () => {
+    expect(html(false).match(/is-disabled/g)).toHaveLength(3);
+    expect(html(false).match(/disabled=""/g)).toHaveLength(3);
     expect(html(true)).not.toContain('is-disabled');
     expect(html(true)).not.toContain('disabled=""');
   });
@@ -22,5 +22,10 @@ describe('the Map behind the text rows', () => {
   it('offers 10 to 100 percent in steps of 5, 60 at first', () => {
     expect(html(true)).toMatch(/min="10" max="100" step="5"[^>]*value="60"/);
     expect(html(true)).toContain('60%');
+  });
+
+  it('zooms from 100 to 300 percent in steps of 25, as the Map pane does', () => {
+    expect(html(true)).toMatch(/min="100" max="300" step="25"[^>]*value="100"/);
+    expect(html(true)).toContain('100%');
   });
 });

@@ -1571,6 +1571,7 @@ Vosh can draw the map in thin lines behind the text of the game. The map is at t
 - Open Settings, choose Theme, and go to Map behind the text.
 - Turn on `Map behind the text`. If you do not see the map, take one step in the game.
 - Move `Brightness` to set how bright the map is.
+- Move `Zoom` to make the rooms larger. You then see fewer rooms, and the map stays centered on your room. The Map pane has a zoom of its own.
 - Leave `Dim in a fight` on to make the map less bright while you fight. Turn it off to keep the same brightness.
 
 The room you are in has the accent color of your theme, and each door has the color it has in the Map pane. The other lines have the color of your text. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.

@@ -103,6 +103,7 @@
     "shade_covers": "terminal",
     "map_behind": false,
     "map_behind_brightness": 60,
+    "map_behind_zoom": 100,
     "map_behind_dim": true,
     "tick_count": "up",
     "game_time": "24h",

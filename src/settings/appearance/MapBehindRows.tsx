@@ -39,6 +39,22 @@ export function MapBehindSection({ config, update }: MapBehindProps) {
         />
       </Row>
       <Row
+        anchor="map-behind-zoom"
+        label="Zoom"
+        description="Makes the rooms larger, so you see fewer of them. The map stays centered on your room."
+        {...waits}
+      >
+        <Percent
+          label="Zoom"
+          value={config.map_behind_zoom}
+          min={100}
+          max={300}
+          step={25}
+          disabled={off}
+          onChange={(value) => update({ map_behind_zoom: value }, { now: true })}
+        />
+      </Row>
+      <Row
         anchor="map-behind-dim"
         label="Dim in a fight"
         description="Makes the map less bright while you fight."

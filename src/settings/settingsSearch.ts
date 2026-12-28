@@ -339,6 +339,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('theme', 'map-behind', 'map-behind-brightness'),
   },
   {
+    label: 'Zoom of the map behind the text',
+    description: 'Makes the rooms larger, so you see fewer of them.',
+    keywords: 'map background behind zoom scale size larger rooms',
+    target: at('theme', 'map-behind', 'map-behind-zoom'),
+  },
+  {
     label: 'Dim in a fight',
     description: 'Makes the map behind the text less bright while you fight.',
     keywords: 'map background behind fight combat pk dim',

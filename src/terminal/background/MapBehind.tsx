@@ -94,7 +94,7 @@ function useArea(box: React.RefObject<HTMLElement>): AreaBox | null {
   return area;
 }
 
-function useScene(area: AreaBox | null, cell: number): BackgroundScene | null {
+function useScene(area: AreaBox | null, cell: number, zoom: number): BackgroundScene | null {
   const tiles = useSyncExternalStore(subscribeMapTiles, getMapTiles);
   const theme = useActiveTheme();
   const vision = useColorVision();
@@ -105,9 +105,9 @@ function useScene(area: AreaBox | null, cell: number): BackgroundScene | null {
   return useMemo(
     () =>
       tiles && width > 0
-        ? mapScene(tiles.payload, { width, height, textX, cell }, { text, accent })
+        ? mapScene(tiles.payload, { width, height, textX, cell, zoom }, { text, accent })
         : null,
-    [tiles, width, height, textX, cell, text, accent],
+    [tiles, width, height, textX, cell, zoom, text, accent],
   );
 }
 
@@ -183,11 +183,11 @@ function CanvasLayer({ area, scene, light, cell }: LayerProps & { cell: number }
 
 function MapLayer({ cell }: { cell: number }) {
   const box = useRef<HTMLDivElement>(null);
-  const { on, brightness, dim } = useMapBehind();
+  const { on, brightness, zoom, dim } = useMapBehind();
   const fighting = useCombat() !== null;
   useEffect(() => startMapTiles(), []);
   const area = useArea(box);
-  const scene = useScene(area, cell);
+  const scene = useScene(area, cell, zoom / 100);
   const light = on ? sceneLight(brightness, dim && fighting) : { faint: 0, bright: 0 };
   return (
     <div ref={box} className="terminal-background" aria-hidden="true">

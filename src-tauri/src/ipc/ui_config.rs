@@ -159,6 +159,7 @@ pub(crate) struct UiConfigPayload {
     pub shade_covers: String,
     pub map_behind: bool,
     pub map_behind_brightness: u32,
+    pub map_behind_zoom: u32,
     pub map_behind_dim: bool,
     pub tick_count: String,
     pub game_time: String,
@@ -292,6 +293,7 @@ impl UiConfigPayload {
             shade_covers: ui.shade_covers.clone(),
             map_behind: ui.map_behind,
             map_behind_brightness: ui.map_behind_brightness,
+            map_behind_zoom: ui.map_behind_zoom,
             map_behind_dim: ui.map_behind_dim,
             tick_count: ui.tick_count.clone(),
             game_time: ui.game_time.clone(),
@@ -448,6 +450,8 @@ pub(crate) enum UiField {
     MapBehind(bool),
     #[serde(deserialize_with = "crate::profile::ui::deserialize_map_behind_brightness")]
     MapBehindBrightness(u32),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_map_behind_zoom")]
+    MapBehindZoom(u32),
     MapBehindDim(bool),
     TickCount(String),
     GameTime(String),
@@ -710,6 +714,7 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::MapBehindBrightness(v) => {
                 ui.map_behind_brightness = cfg::coerce_map_behind_brightness(v);
             }
+            UiField::MapBehindZoom(v) => ui.map_behind_zoom = cfg::coerce_map_behind_zoom(v),
             UiField::MapBehindDim(v) => ui.map_behind_dim = v,
             UiField::TickCount(v) => ui.tick_count = cfg::coerce_tick_count(v),
             UiField::GameTime(v) => ui.game_time = cfg::coerce_game_time(v),
@@ -1869,6 +1874,7 @@ mod tests {
         let mut ui = UiConfig {
             map_behind: true,
             map_behind_brightness: 35,
+            map_behind_zoom: 175,
             map_behind_dim: false,
             ..UiConfig::default()
         };
@@ -1877,12 +1883,18 @@ mod tests {
             (
                 back.map_behind,
                 back.map_behind_brightness,
+                back.map_behind_zoom,
                 back.map_behind_dim
             ),
-            (true, 35, false)
+            (true, 35, 175, false)
         );
         ui.map_behind_brightness = 3;
-        assert_eq!(through_payload(&ui).map_behind_brightness, 10);
+        ui.map_behind_zoom = 50;
+        let back = through_payload(&ui);
+        assert_eq!(
+            (back.map_behind_brightness, back.map_behind_zoom),
+            (10, 100)
+        );
     }
 
     #[test]

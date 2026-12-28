@@ -129,6 +129,7 @@
     "shade_covers": "window",
     "map_behind": true,
     "map_behind_brightness": 85,
+    "map_behind_zoom": 175,
     "map_behind_dim": false,
     "tick_count": "down",
     "game_time": "12h",

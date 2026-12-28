@@ -14,7 +14,8 @@ const store = createConfigStore<MapBehind>({
   initial: DEFAULT_MAP_BEHIND,
   read: () => getUiConfig().then(mapBehindOf),
   follow: subscribeMapBehindChanged,
-  same: (a, b) => a.on === b.on && a.brightness === b.brightness && a.dim === b.dim,
+  same: (a, b) =>
+    a.on === b.on && a.brightness === b.brightness && a.zoom === b.zoom && a.dim === b.dim,
 });
 
 export const startMapBehindStore = store.start;

@@ -400,6 +400,8 @@ export interface UiConfig {
   map_behind: boolean;
   /** How bright that map is, 10 to 100. */
   map_behind_brightness: number;
+  /** How large its rooms are, 100 to 300 percent in steps of 25. */
+  map_behind_zoom: number;
   /** Make that map less bright while you fight. */
   map_behind_dim: boolean;
   /** Which way the status line tick counts, one of TICK_COUNTS. */
@@ -565,6 +567,7 @@ export const DEFAULT_GLASS_OPACITY = 70;
 export const DEFAULT_GLASS_BLUR = 20;
 export const DEFAULT_SHADE_STRENGTH = 60;
 export const DEFAULT_MAP_BEHIND_BRIGHTNESS = 60;
+export const DEFAULT_MAP_BEHIND_ZOOM = 100;
 
 /** Read a stored or broadcast glass. Anything unknown is off. */
 export function normalizeGlass(raw: unknown): Glass {
@@ -608,6 +611,13 @@ export function normalizeShadeStrength(raw: unknown): number {
  *  to 100 in steps of 5. */
 export function normalizeMapBehindBrightness(raw: unknown): number {
   return stepPercent(raw, 10, DEFAULT_MAP_BEHIND_BRIGHTNESS);
+}
+
+/** Read a stored or broadcast zoom of the map behind the text, 100 to
+ *  300 in steps of 25. */
+export function normalizeMapBehindZoom(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return DEFAULT_MAP_BEHIND_ZOOM;
+  return Math.round(Math.max(100, Math.min(300, raw)) / 25) * 25;
 }
 
 /** The ways the status line tick counts. `up`, the default, shows the
@@ -759,6 +769,7 @@ export interface RawUiConfig {
   shade_covers?: string;
   map_behind?: boolean;
   map_behind_brightness?: number;
+  map_behind_zoom?: number;
   map_behind_dim?: boolean;
   tick_count?: string;
   game_time?: string;
@@ -961,6 +972,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     shade_covers: normalizeShadeCovers(cfg.shade_covers),
     map_behind: cfg.map_behind === true,
     map_behind_brightness: normalizeMapBehindBrightness(cfg.map_behind_brightness),
+    map_behind_zoom: normalizeMapBehindZoom(cfg.map_behind_zoom),
     map_behind_dim: cfg.map_behind_dim !== false,
     tick_count: normalizeTickCount(cfg.tick_count),
     game_time: normalizeGameTime(cfg.game_time),

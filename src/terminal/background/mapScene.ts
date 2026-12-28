@@ -59,6 +59,8 @@ export interface SceneSpace {
   /** Where column 1 starts and how wide a column is, in CSS px. */
   textX: number;
   cell: number;
+  /** How many times larger the rooms are, 1 for none. */
+  zoom?: number;
 }
 
 export interface SceneInks {
@@ -120,7 +122,9 @@ export function mapScene(
   if (rooms.length === 0) return null;
   const { left, room } = strip;
   const cells = 2 * (payload.r || 10) + 1;
-  const pitch = Math.max(LEAST_PITCH, Math.min(MOST_PITCH, Math.floor((room - 8) / cells)));
+  const { zoom = 1 } = space;
+  const fits = Math.max(LEAST_PITCH, Math.min(MOST_PITCH, Math.floor((room - 8) / cells)));
+  const pitch = Math.round(fits * zoom);
   // Half a pixel in, so a line 1 px wide fills one pixel.
   const x = Math.round(left + room / 2) + 0.5;
   const y = Math.round(space.height / 2) + 0.5;
@@ -174,12 +178,10 @@ export function mapScene(
     const paint = { color: inks.text, alpha: depth(row, col) };
     faint.push(outline(cx - half, cy - half, size, 1, paint));
     const exits = (cell.e ?? '').toLowerCase();
-    if (exits.includes('u')) {
-      faint.push({ x: cx - 2.5, y: cy - 5, w: 5, h: 3.5, ...paint, kind: 'up' });
-    }
-    if (exits.includes('d')) {
-      faint.push({ x: cx - 2.5, y: cy + 1.5, w: 5, h: 3.5, ...paint, kind: 'down' });
-    }
+    // The marks grow with the rooms, and the lines stay thin.
+    const mark = { x: cx - 2.5 * zoom, w: 5 * zoom, h: 3.5 * zoom, ...paint };
+    if (exits.includes('u')) faint.push({ ...mark, y: cy - 5 * zoom, kind: 'up' });
+    if (exits.includes('d')) faint.push({ ...mark, y: cy + 1.5 * zoom, kind: 'down' });
   }
 
   const yours = { color: inks.accent };

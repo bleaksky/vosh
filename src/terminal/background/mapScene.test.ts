@@ -42,6 +42,24 @@ describe('where the map draws', () => {
     expect([you[0].alpha, you[1].alpha]).toEqual([0.3, 1]);
   });
 
+  it('zooms around your room, with larger rooms and lines as thin as before', () => {
+    const at = (zoom: number) => mapScene(square, { ...WIDE, zoom }, INKS)!;
+    const you = (zoom: number) => at(zoom).bright.find((s) => s.color === INKS.accent)!;
+    for (const zoom of [1, 1.75, 3]) {
+      const { x, y, w, h } = you(zoom);
+      expect([x + w / 2, y + h / 2]).toEqual([952.5, 280.5]);
+    }
+    // A pitch of 26 takes rooms of 14 px, and 78 takes rooms of 42.
+    expect([you(1).w, you(3).w]).toEqual([14, 42]);
+    const rooms = (zoom: number) => at(zoom).faint.filter((s) => s.kind === 'ring');
+    expect(rooms(3).length).toBeLessThan(rooms(1).length / 2);
+    expect(new Set(rooms(3).map((s) => s.line))).toEqual(new Set([1]));
+    const doors = at(3).bright.filter((s) => s.kind === 'box' && s.color !== INKS.accent);
+    expect(doors.every((s) => Math.min(s.w, s.h) === 2)).toBe(true);
+    // The rooms run past the edge, so the left side fades.
+    expect([at(1).fadeFrom, at(3).fadeFrom]).toEqual([null, 14 + 82 * 7.8]);
+  });
+
   it('has nothing to draw for a push with no rooms', () => {
     expect(mapScene({} as MapTilesPayload, WIDE, INKS)).toBeNull();
     expect(mapScene(small({ 2: { 2: {} } }), WIDE, INKS)?.bright.length ?? 0).toBeLessThan(6);
