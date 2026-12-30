@@ -9,11 +9,13 @@ import {
   fromLinear,
   hexOrBlack,
   indexedRgb,
+  luminance,
   toHex,
   toLinear,
   toRgba,
   type Rgb,
 } from '../theme/color';
+import { fxPieces } from './cellFx';
 import type { Cell, CellAttrs, CellColor } from './sgrCells';
 
 export interface BandEnv {
@@ -45,6 +47,21 @@ export interface BandCellLook {
   /** SGR 5. The pinned band hides the glyph and both lines in the
    *  hidden half, as xterm and the native grid do. */
   blink: boolean;
+  /** What no terminal draws, on a piece that asks for it. */
+  fx?: LookFx;
+}
+
+/** A glow, round ends and a flash, resolved for a cell. */
+export interface LookFx {
+  /** The piece, as its cells name it. */
+  id: number;
+  glow: 'soft' | 'strong' | null;
+  /** The color the cell is filled with, which glows in place of the
+   *  letters on it, or null. */
+  fill: string | null;
+  pill: boolean;
+  /** The color it flashes in over its ground, or null. */
+  flash: string | null;
 }
 
 /** A CSS text-decoration-style an underline draws in. */
@@ -97,12 +114,18 @@ export function resolveCell(attrs: CellAttrs, env: BandEnv): BandCellLook {
   const bgRgb: Rgb | null = attrs.bg ? colorRgb(attrs.bg, env.palette) : null;
   let color: string;
   let background: string | null;
+  const { fx } = attrs;
   if (attrs.inverse) {
     color = toHex(bgRgb ?? hexOrBlack(env.bg));
     background = toHex(fg);
   } else {
     color = toHex(fg);
     background = bgRgb ? toHex(bgRgb) : null;
+  }
+  const fill = background;
+  if (fx?.tint && background === null) {
+    // See through, so it takes the band your prompt sits on.
+    background = toRgba(inkRgb(fx.ink, fg, env), isDark(env.bg) ? 0.24 : 0.18);
   }
   if (attrs.dim && env.renderer === 'xterm') color = toRgba(hexOrBlack(color), 0.5);
   // xterm hides concealed text. The native grid draws it.
@@ -123,7 +146,34 @@ export function resolveCell(attrs: CellAttrs, env: BandEnv): BandCellLook {
         : null,
     strike: attrs.strike,
     blink: attrs.blink,
+    ...(fx && {
+      fx: {
+        id: fx.id,
+        glow: fx.glow,
+        fill,
+        pill: fx.pill,
+        flash: fx.flash ? flashColor(fill, inkRgb(fx.ink, fg, env), env) : null,
+      },
+    }),
   };
+}
+
+function isDark(ground: string): boolean {
+  return luminance(hexOrBlack(ground)) < 0.4;
+}
+
+/** The color of the bar a cell is in, or `own` outside one. */
+function inkRgb(ink: CellColor | null | undefined, own: Rgb, env: BandEnv): Rgb {
+  if (ink === undefined) return own;
+  return ink ? colorRgb(ink, env.palette) : hexOrBlack(env.fg);
+}
+
+/** What a cell flashes in: a filled one goes toward white on a dark
+ *  ground and toward black on a light one, and the rest take the color
+ *  of the piece. */
+function flashColor(fill: string | null, ink: Rgb, env: BandEnv): string {
+  if (fill === null) return toRgba(ink, 0.62);
+  return isDark(env.bg) ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.45)';
 }
 
 /** One row of the band as runs of cells that look alike, each with the
@@ -135,26 +185,47 @@ export interface BandRun {
   look: BandCellLook;
   /** Each character on its own, with its column, so glyphs a fallback
    *  font draws wider or narrower never shift the ones after them. */
-  glyphs: { col: number; cols: number; ch: string }[];
+  glyphs: BandGlyph[];
+  /** The ends of a piece with round ends that this run holds. */
+  ends?: { left: boolean; right: boolean };
+  /** The gradient of its letters, for text drawn as one. */
+  ink?: string;
 }
+
+export interface BandGlyph {
+  col: number;
+  cols: number;
+  ch: string;
+  /** Its own color, in a gradient. */
+  color?: string;
+}
+
+/** A gradient from the left to the right, as CSS. */
+const across = (from: string, to: string) => `linear-gradient(90deg, ${from}, ${to})`;
 
 export function bandRuns(row: Cell[], env: BandEnv, limit: number): BandRun[] {
   const runs: BandRun[] = [];
   let col = 0;
+  // Cells one code set share their attributes, so only the first resolves.
+  let attrs: CellAttrs | null = null;
+  let look: BandCellLook | null = null;
+  let fx = false;
   for (const cell of row) {
     if (col >= limit) break;
     if (cell.ch === '') {
       col += 1;
       continue;
     }
-    const look = resolveCell(cell.attrs, env);
     const last = runs[runs.length - 1];
-    const same =
-      last !== undefined &&
-      last.col + last.cols === col &&
-      JSON.stringify(last.look) === JSON.stringify(look);
+    let same = true;
+    if (look === null || cell.attrs !== attrs) {
+      attrs = cell.attrs;
+      look = resolveCell(attrs, env);
+      fx ||= attrs.fx !== undefined;
+      same = JSON.stringify(last?.look) === JSON.stringify(look) && !gradient(row[last.col], cell);
+    }
     const glyph = { col, cols: cell.width, ch: cell.ch };
-    if (same) {
+    if (same && last !== undefined && last.col + last.cols === col) {
       last.cols += cell.width;
       last.text += cell.ch;
       last.glyphs.push(glyph);
@@ -163,5 +234,63 @@ export function bandRuns(row: Cell[], env: BandEnv, limit: number): BandRun[] {
     }
     col += cell.width;
   }
-  return runs;
+  return fx ? drawFx(runs, row, env) : runs;
+}
+
+/** One of two cells side by side runs to a color the other does not. */
+function gradient(a: Cell, b: Cell): boolean {
+  const to = ({ attrs: { fx } }: Cell) => JSON.stringify([fx?.fgTo, fx?.bgTo]);
+  return to(a) !== to(b);
+}
+
+/** `runs` with what their pieces have over the whole of them: a gradient
+ *  from one end to the other, and round ends. */
+function drawFx(runs: BandRun[], row: Cell[], env: BandEnv): BandRun[] {
+  const pieces = fxPieces(row);
+  return runs.map((run) => {
+    const { attrs } = row[run.col];
+    const { fx } = attrs;
+    const piece = fx && pieces.get(fx.id);
+    if (!fx || !piece) return run;
+    const { start, cols } = piece;
+    const drawn: BandRun = fx.pill
+      ? {
+          ...run,
+          ends: { left: run.col === start, right: run.col + run.cols === start + cols },
+        }
+      : run;
+    if (fx.fgTo === undefined && fx.bgTo === undefined) return drawn;
+    const from = run.look;
+    const to = resolveCell(
+      {
+        ...attrs,
+        fg: fx.fgTo === undefined ? attrs.fg : fx.fgTo,
+        bg: fx.bgTo === undefined ? attrs.bg : fx.bgTo,
+      },
+      env,
+    );
+    const share = (col: number, of: number) => (of > 0 ? (col - start) / of : 0);
+    const look = { ...from };
+    if (from.background && to.background && from.background !== to.background) {
+      const at = (col: number) => blend(from.background!, to.background!, share(col, cols));
+      look.background = across(at(run.col), at(run.col + run.cols));
+      if (from.fx?.fill) look.fx = { ...from.fx, fill: at(run.col + run.cols / 2) };
+    }
+    if (from.color === to.color) return { ...drawn, look };
+    const letter = (col: number) => blend(from.color, to.color, share(col, cols - 1));
+    return {
+      ...drawn,
+      look,
+      glyphs: run.glyphs.map((glyph) => ({ ...glyph, color: letter(glyph.col) })),
+      ink: across(letter(run.col), letter(run.col + run.cols - 1)),
+    };
+  });
+}
+
+/** The color `share` of the way from one to the other. */
+function blend(from: string, to: string, share: number): string {
+  const part = Math.min(1, Math.max(0, share));
+  if (part === 0) return from;
+  if (part === 1) return to;
+  return `color-mix(in srgb, ${to} ${Math.round(part * 1000) / 10}%, ${from})`;
 }

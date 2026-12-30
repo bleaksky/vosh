@@ -325,17 +325,17 @@
   min-height: 24px;
 }
 
-/* The room of the rings around a part you pick. */
+/* The room of the rings around a part you pick, and of a glow. */
 .pb-vitals-left {
   min-width: 0;
-  margin: -2px;
-  padding: 2px;
+  margin: -12px;
+  padding: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .pb-vitals-left + .pb-vitals-left {
-  margin-left: 16px;
+  margin-left: 6px;
 }
 
 .pb-see.is-line .pb-vitals-left {
@@ -1069,7 +1069,27 @@
   color: var(--text);
 }
 
-/* The menu of more styles. */
+/* The menu of more styles. Its items show in the look they give. */
+
+.pb-say-dim {
+  opacity: 0.55;
+}
+
+.pb-say-reverse,
+.pb-say-pill {
+  background: var(--pb-fg);
+  color: var(--xterm-bg);
+}
+
+.pb-say-pill {
+  padding: 0 7px;
+  border-radius: 9px;
+}
+
+.pb-say-tint {
+  padding: 0 3px;
+  background: color-mix(in srgb, var(--pb-fg) 18%, transparent);
+}
 
 /* A window too low for the whole menu scrolls it. */
 .pb-menu {

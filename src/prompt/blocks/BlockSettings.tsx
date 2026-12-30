@@ -8,6 +8,7 @@ import {
   type ScriptUnit,
   type ScriptValue,
 } from '../../ipc/promptScript';
+import { scrollWithin } from '../../lib/scrollWithin';
 import { cx } from '../../ui';
 import type { BandEnv } from '../../terminal/bandCells';
 import { Draft } from './Draft';
@@ -33,6 +34,7 @@ import {
   setAround,
   setElse,
   setInk,
+  setInkTo,
   setLook,
   setTest,
   setTrunc,
@@ -47,6 +49,7 @@ import {
   toggleFlag,
   toggleFlip,
   toggleGameColor,
+  toggleGlow,
   toggleUnderline,
   wideFun,
   withForm,
@@ -56,6 +59,7 @@ import {
 import { useEditorWords } from './editorKind';
 import { CopyButton } from './CopyButton';
 import { commandOf } from './notSent';
+import { firstTo } from './inks';
 import { codeExpr, nameOf, sayWhen } from './say';
 import { StylesMenu } from './StylesMenu';
 import { Swatches, type InkTools } from './Swatches';
@@ -543,11 +547,48 @@ function LookFields({
   inks: InkTools;
   edit: Edit;
 }) {
-  const { st, fg, bg } = sharedLook(units);
+  const { st, fg, bg, fgTo, bgTo } = sharedLook(units);
   const info = val?.e.k === 'name' ? valueInfo(val.e.n) : undefined;
   const byGame = val?.fns.some((f) => f.n === 'game-color') ?? false;
   const ink = (side: 'fg' | 'bg') => (color: string, run?: string) =>
     edit((t) => setInk(t, side, color), run);
+  // The second color comes into view as you add it.
+  const added = useRef(false);
+  const showAdded = (el: HTMLElement | null) => {
+    if (!el || !added.current) return;
+    added.current = false;
+    scrollWithin(el, { block: 'nearest' });
+  };
+  /** The switch that adds a second color. A background has no color of its
+   *  own to start from. */
+  const gradient = (side: 'fg' | 'bg', from: string | null, to: string | null) =>
+    (to !== '' || side === 'fg' || from !== '') && (
+      <div className="pb-own">
+        <button
+          type="button"
+          className={cx('pb-btn', to !== '' && 'is-on')}
+          aria-pressed={to !== ''}
+          onClick={() => {
+            added.current = to === '';
+            edit((t) => setInkTo(t, side, to === '' ? firstTo(from) : ''));
+          }}
+        >
+          Gradient
+        </button>
+      </div>
+    );
+  const second = (side: 'fg' | 'bg', to: string | null) =>
+    to !== '' && (
+      <div ref={(el) => showAdded(el)}>
+        <Swatches
+          label="Second color"
+          side={`${side}To`}
+          ink={to}
+          tools={inks}
+          onInk={(color, run) => edit((t) => setInkTo(t, side, color), run)}
+        />
+      </div>
+    );
   return (
     <div>
       <Swatches
@@ -558,6 +599,7 @@ function LookFields({
         tools={inks}
         onInk={ink('fg')}
       >
+        {!byGame && gradient('fg', fg, fgTo)}
         {info?.game && (
           <small>
             {byGame
@@ -573,7 +615,11 @@ function LookFields({
           </small>
         )}
       </Swatches>
-      <Swatches label="Background" side="bg" ink={bg} tools={inks} onInk={ink('bg')} />
+      {!byGame && second('fg', fgTo)}
+      <Swatches label="Background" side="bg" ink={bg} tools={inks} onInk={ink('bg')}>
+        {gradient('bg', bg, bgTo)}
+      </Swatches>
+      {second('bg', bgTo)}
       <Field label="Style">
         <div className="pb-row">
           {STYLES.map(([flag, letter]) => (
@@ -591,6 +637,7 @@ function LookFields({
           <StylesMenu
             st={st}
             onFlag={(flag) => edit((t) => toggleFlag(t, flag))}
+            onGlow={(glow) => edit((t) => toggleGlow(t, glow))}
             onLine={(kind) => edit((t) => toggleUnderline(t, kind))}
             inks={inks}
             onLineInk={(color, run) => edit((t) => setUnderlineInk(t, color), run)}

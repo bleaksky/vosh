@@ -40,7 +40,7 @@ import { sayUnit } from './say';
 import { ScriptView } from './ScriptView';
 import { PALETTE } from './scriptWords';
 import { Shelf } from './Shelf';
-import { eachUnit, insert, listAt, move } from './tree';
+import { eachUnit, hasPageLook, insert, listAt, move } from './tree';
 import { useBlockDrag, type Dragged } from './useBlockDrag';
 import { useBlocks } from './useBlocks';
 import { useNear } from './useNear';
@@ -265,6 +265,7 @@ function Editor({
 
   const paused = config !== null && !config.draw;
   const used = useMemo(() => (script ? usedInks(script) : []), [script]);
+  const pageLook = useMemo(() => script !== null && hasPageLook(script), [script]);
 
   /** The keys of the blocks from a button too, which keeps Space and
    *  Return, and from the search and the fields none. */
@@ -380,6 +381,7 @@ function Editor({
               mostRows={drawing?.mostRows ?? 1}
               gameCols={paused || !drawing ? null : drawing.gameCols}
               onBand={config?.show !== 'text'}
+              needsPin={!paused && !!config && config.show !== 'pinned' && pageLook}
               keys={drawing?.keys ?? []}
               picked={marked.current}
               onPick={pickPiece}

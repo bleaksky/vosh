@@ -9,6 +9,7 @@ import {
   wordAt,
   type Names,
 } from './scriptText';
+import { COLORS } from './scriptWords';
 import { valueList } from './values';
 
 const NONE: Names = { blocks: new Map(), rules: new Set() };
@@ -52,6 +53,14 @@ describe('the colors of the script', () => {
           'name:tank fun:or string:"no" name:name fun:name',
       ],
     );
+  });
+
+  it('know the looks no terminal has, unless a block of yours has the name', () => {
+    expect(tones('{hp blue to #dda9d8 tint glow strong flash}')).toEqual([
+      'name:hp fun:blue fun:to fun:#dda9d8 fun:tint fun:glow fun:strong fun:flash',
+    ]);
+    const mine = { blocks: new Map([['glow', 1]]), rules: new Set<string>() };
+    expect(tones('{hp glow}', mine)).toEqual(['name:hp own:glow']);
   });
 
   it('know your blocks and rules, above the prompt and in it', () => {
@@ -129,6 +138,12 @@ describe('the words that finish what you type', () => {
     expect(words('{hp underline c|}')[0]).toBe('curly');
     expect(words('{hp on r|}')).toEqual(['red']);
     expect(words('{gold b|}')).not.toContain('bar');
+    expect(words('{hp glow |}')[0]).toBe('strong');
+    expect(words('{hp red |}')[0]).toBe('to');
+    expect(words('{hp #d75f5f |}')[0]).toBe('to');
+    expect(words('{hp red to |}')).toEqual([...COLORS]);
+    expect(words('{hp red to blue |}')[0]).not.toBe('to');
+    expect(words('{hp |}')).toEqual(expect.arrayContaining(['tint', 'pill', 'glow', 'flash']));
   });
 
   it('are values and then signs in a test', () => {

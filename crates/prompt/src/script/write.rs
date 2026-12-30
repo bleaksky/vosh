@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use super::read::names_something;
-use super::{words, Cmp, Def, Expr, Fun, Ink, Look, Op, Paint, Script, Test, Unit, Val};
+use super::{words, Cmp, Def, Expr, Fun, Glow, Ink, Look, Op, Paint, Script, Test, Unit, Val};
 
 /// A line longer than this wraps with a `\` before the first piece that
 /// would pass [`WRAP`].
@@ -265,8 +265,16 @@ fn look_word(look: Look) -> &'static str {
 
 fn write_paint(st: &Paint) -> Vec<String> {
     let mut out = Vec::new();
-    out.extend(st.fg.as_ref().map(Ink::to_string));
-    out.extend(st.bg.as_ref().map(|ink| format!("on {ink}")));
+    let ink = |ink: &Ink, to: &Option<Ink>| match to {
+        Some(to) => format!("{ink} {} {to}", words::TO),
+        None => ink.to_string(),
+    };
+    out.extend(st.fg.as_ref().map(|fg| ink(fg, &st.fg_to)));
+    out.extend(
+        st.bg
+            .as_ref()
+            .map(|bg| format!("on {}", ink(bg, &st.bg_to))),
+    );
     for style in words::STYLES {
         let on = match style {
             "bold" => st.bold,
@@ -287,6 +295,20 @@ fn write_paint(st: &Paint) -> Vec<String> {
         };
         if on {
             out.push(style.to_string());
+        }
+    }
+    for format in words::FORMATS {
+        let on = match format {
+            "tint" => st.tint,
+            "pill" => st.pill,
+            "flash" => st.flash,
+            _ => st.glow.is_some(),
+        };
+        if on {
+            out.push(format.to_string());
+        }
+        if format == "glow" && st.glow == Some(Glow::Strong) {
+            out.push(words::STRONG.to_string());
         }
     }
     out

@@ -15,7 +15,12 @@ import { fitBand, lineColumns, type BandLine, type BandSpan } from './bandFit';
 import { usePinnedBand } from '../stores/session/pinnedPromptStore';
 import { useBandEnv } from './useBandEnv';
 import { useBlinkShown } from '../lib/blink';
+import type { Flashes } from '../terminal/cellFx';
 import type { Cell } from '../terminal/sgrCells';
+import { groundFx, letterClass, runKeys } from '../terminal/runLook';
+import { useFlashes } from '../terminal/useFlashes';
+import { useSelected } from '../stores/session/sessionsStore';
+import { cx } from '../ui';
 
 // Your prompt pinned above the command line (Where your prompt shows,
 // Pinned). The session takes each prompt out of the text and sends it on
@@ -83,6 +88,7 @@ export function PromptDock({
   blinkText,
 }: PromptDockProps) {
   const band = usePinnedBand();
+  const session = useSelected();
   const env = useBandEnv(themeTerminalColors, brightBold, renderer);
   return (
     <PinnedBand
@@ -93,6 +99,7 @@ export function PromptDock({
       fontSize={fontSize}
       env={env}
       blinkText={blinkText}
+      session={session}
     />
   );
 }
@@ -116,6 +123,8 @@ interface PinnedBandProps {
   /** Blinking text is on. The band flips on the clock the terminal
    *  flips on, and only while a cell it draws blinks. */
   blinkText?: boolean;
+  /** The session the pin is from. The first pin of one flashes nothing. */
+  session?: number;
 }
 
 const NO_SPANS: readonly BandSpan[] = [];
@@ -129,10 +138,12 @@ export function PinnedBand({
   fontSize,
   env,
   blinkText = false,
+  session,
 }: PinnedBandProps) {
   const zone = Math.max(1, state.zone);
   const limit = Math.max(1, cell.cols);
   const { rows, blinkHidden } = useBandRows(pin, spans, zone, limit, blinkText);
+  const flashes = useFlashes(rows, () => rows.map((row) => row.cells), { source: session });
   const shown = dockRows(pin, zone, state.promptsOff);
   if (shown === 0) return null;
   const height = dockHeight(shown, cell.height);
@@ -168,7 +179,7 @@ export function PinnedBand({
         rows.length > 0 &&
         cols > 0 && (
           <div className="prompt-band" style={band} data-prompt-band="">
-            <BandRows {...{ rows, cell, fontSize, env, limit, blinkHidden }} />
+            <BandRows {...{ rows, cell, fontSize, env, limit, blinkHidden, flashes }} />
           </div>
         )
       )}
@@ -195,9 +206,10 @@ export function PromptLines({
   blinkText: boolean;
 }) {
   const blinkHidden = useBlinkHidden(lines, blinkText);
+  const flashes = useFlashes(lines, () => lines.map((line) => line.cells), { all: true });
   return (
     <div className="prompt-lines" style={{ left: -BAND_OUTSET_X, top: -BAND_OUTSET_Y }}>
-      <BandRows {...{ rows: lines, cell, fontSize, env, blinkHidden }} limit={Infinity} />
+      <BandRows {...{ rows: lines, cell, fontSize, env, blinkHidden, flashes }} limit={Infinity} />
     </div>
   );
 }
@@ -231,6 +243,7 @@ function BandRows({
   env,
   limit,
   blinkHidden,
+  flashes,
 }: {
   rows: readonly BandLine[];
   cell: CellShape;
@@ -238,6 +251,7 @@ function BandRows({
   env: BandEnv;
   limit: number;
   blinkHidden: boolean;
+  flashes: Flashes;
 }) {
   const text: CSSProperties = {
     fontSize: `${fontSize}px`,
@@ -247,17 +261,19 @@ function BandRows({
   return rows.map((row, r) => {
     const runs = bandRuns(row.cells, env, limit);
     const fills = tickFills(runs);
+    const keys = runKeys(runs, flashes);
     return (
       <div key={r} className="prompt-band-row" style={{ top: BAND_OUTSET_Y + r * cell.height }}>
         {runs.map((run, i) => (
           <Run
-            key={i}
+            key={keys[i]}
             run={run}
             cell={cell}
             text={text}
             fontSize={fontSize}
             fills={fills}
             blinkHidden={blinkHidden}
+            flashes={flashes}
           />
         ))}
         {row.more !== null && (
@@ -354,6 +370,7 @@ function BandTicks({
   fontSize,
   color,
   fill,
+  glow,
 }: {
   ticks: readonly [BandTick, BandTick];
   left: number;
@@ -361,6 +378,8 @@ function BandTicks({
   fontSize: number;
   color: string;
   fill: string | undefined;
+  /** The class of a tick that glows. */
+  glow: string | undefined;
 }) {
   // The baseline of a line of the terminal font, whose ascent and
   // descent are 1.02 and 0.3 of its size, centered in the row.
@@ -374,7 +393,7 @@ function BandTicks({
         return (
           <i
             key={i}
-            className={`prompt-band-tick${tick.lit ? ' is-lit' : ''}${tick.now ? ' is-now' : ''}`}
+            className={cx('prompt-band-tick', tick.lit && 'is-lit', tick.now && 'is-now', glow)}
             style={{
               left: left + (i === 0 ? 0.25 : 0.75) * cell.width - width / 2,
               top: foot - height,
@@ -397,6 +416,7 @@ function Run({
   fontSize,
   fills,
   blinkHidden,
+  flashes,
 }: {
   run: BandRun;
   cell: CellShape;
@@ -406,6 +426,7 @@ function Run({
   fills: ReadonlyMap<number, string>;
   /** Blinking text is in its hidden half. */
   blinkHidden: boolean;
+  flashes: Flashes;
 }) {
   const { look } = run;
   // The hidden half of a blink takes the letters and both lines and
@@ -419,12 +440,21 @@ function Run({
     fontWeight: look.bold ? 700 : 400,
     fontStyle: look.italic ? 'italic' : 'normal',
   };
+  const ground = groundFx(run, flashes);
+  const glow = letterClass(look);
   return (
     <>
-      {look.background && (
+      {(look.background || ground.className) && (
         <span
-          className="prompt-band-ground"
-          style={{ left, width, height: cell.height, background: look.background }}
+          className={cx('prompt-band-ground', ground.className)}
+          style={{
+            left,
+            width,
+            height: cell.height,
+            background: look.background ?? undefined,
+            fontSize: text.fontSize,
+            ...ground.style,
+          }}
         />
       )}
       {/* The underline and the strike each draw on a run of their own,
@@ -463,17 +493,19 @@ function Run({
               left={BAND_OUTSET_X + glyph.col * cell.width}
               cell={cell}
               fontSize={fontSize}
-              color={look.color}
+              color={glyph.color ?? look.color}
               fill={fills.get(glyph.col)}
+              glow={glow}
             />
           );
         }
         return (
           <span
             key={glyph.col}
-            className="prompt-band-glyph"
+            className={cx('prompt-band-glyph', glow)}
             style={{
               ...face,
+              color: glyph.color ?? look.color,
               left: BAND_OUTSET_X + glyph.col * cell.width,
               width: glyph.cols * cell.width,
             }}

@@ -1,11 +1,13 @@
-import { useEffect, useMemo, type CSSProperties, type Ref } from 'react';
+import { useEffect, useMemo, type Ref } from 'react';
 import { vitalsTextWatch } from '../ipc/vitals';
 import { useBandEnv } from '../prompt/useBandEnv';
 import { useSelected } from '../stores/session/sessionsStore';
 import { useVitalsText } from '../stores/session/vitalsTextStore';
-import { bandRuns, decorationLine, type BandEnv } from '../terminal/bandCells';
-import type { Cell } from '../terminal/sgrCells';
+import type { BandEnv } from '../terminal/bandCells';
+import type { Flashes } from '../terminal/cellFx';
 import { nativeSurfaceEnabled } from '../terminal/terminalRenderer';
+import { TextRuns } from '../terminal/TextRuns';
+import { useFlashes } from '../terminal/useFlashes';
 import { readPanelGameFace, usePanelFaceVersion } from './panelFace';
 import { usePaneText } from './paneTextSize';
 import { textCols, vitalsTextLines, type TextLine } from './vitalsTextFit';
@@ -68,7 +70,12 @@ export function VitalsText({
     () => (text ? vitalsTextLines(text, cols, fightOnly) : []),
     [text, cols, fightOnly],
   );
-  return <VitalsTextBlock lines={lines} env={env} fightOnly={fightOnly} sectionRef={hostRef} />;
+  const flashes = useFlashes(
+    text,
+    () => lines.flatMap(({ left, right }) => (right ? [left, right] : [left])),
+    { source: session },
+  );
+  return <VitalsTextBlock {...{ lines, env, flashes, fightOnly }} sectionRef={hostRef} />;
 }
 
 /** The footer drawn from its lines, so a test draws every case. With no
@@ -77,11 +84,13 @@ export function VitalsText({
 export function VitalsTextBlock({
   lines,
   env,
+  flashes,
   fightOnly = false,
   sectionRef,
 }: {
   lines: readonly TextLine[];
   env: BandEnv;
+  flashes?: Flashes | undefined;
   fightOnly?: boolean;
   sectionRef?: Ref<HTMLElement> | undefined;
 }) {
@@ -98,36 +107,15 @@ export function VitalsTextBlock({
       {lines.map((line, i) => (
         <div key={i} className="panel-vitals-text-row">
           <span className="panel-vitals-text-left">
-            <TextRuns cells={line.left} env={env} />
+            <TextRuns cells={line.left} env={env} flashes={flashes} />
           </span>
           {line.right && (
             <span className="panel-vitals-text-right">
-              <TextRuns cells={line.right} env={env} />
+              <TextRuns cells={line.right} env={env} flashes={flashes} />
             </span>
           )}
         </div>
       ))}
     </section>
   );
-}
-
-/** `cells` as runs of one look each, in the colors `env` draws. */
-export function TextRuns({ cells, env }: { cells: Cell[]; env: BandEnv }) {
-  return bandRuns(cells, env, Number.POSITIVE_INFINITY).map((run) => {
-    const { look } = run;
-    const style: CSSProperties = {
-      color: look.color,
-      background: look.background ?? undefined,
-      fontWeight: look.bold ? 700 : undefined,
-      fontStyle: look.italic ? 'italic' : undefined,
-      textDecorationLine: decorationLine(look),
-      textDecorationStyle: look.underline?.style,
-      textDecorationColor: look.underline?.color ?? undefined,
-    };
-    return (
-      <span key={run.col} style={style}>
-        {run.text}
-      </span>
-    );
-  });
 }

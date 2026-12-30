@@ -1669,6 +1669,71 @@ fn pins(h: &Harness) -> Vec<String> {
         .collect()
 }
 
+// A glow and its kin travel to the page in codes of Vosh's own. The band
+// reads them, and the text, which a log and a copy can take, never gets
+// one, not even as your prompt moves from the band to the text. The guard
+// keeps other tests off the shared native grid.
+#[allow(clippy::await_holding_lock)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_glow_reaches_the_band_and_never_the_text() {
+    let grid = crate::native::grid::lock_shared_grid_for_test();
+    let h = Harness::new(Options::new(Build::New)).await;
+    let design = |show| vosh_prompt::PromptConfig {
+        show,
+        script: Some("<{hp red to blue glow flash}{\" up \" green pill}>".into()),
+        ..codes(PROMPT)
+    };
+    h.set_prompt(design(vosh_prompt::PromptShow::Pinned)).await;
+    h.connect().await;
+    // The band is the `pin` of an output, and the rest of it is the text.
+    let sent = |h: &Harness, band: bool| -> String {
+        let read = |part: &Json| part.as_str().map(base64_decode).unwrap_or_default();
+        h.events("session://output")
+            .iter()
+            .flat_map(|out| {
+                if band {
+                    return read(&out["pin"]);
+                }
+                [
+                    &out["b64"],
+                    &out["restore"],
+                    &out["replace"]["b64"],
+                    &out["replace"]["tail"],
+                    &out["replace"]["above"]["b64"],
+                ]
+                .into_iter()
+                .flat_map(read)
+                .collect()
+            })
+            .map(char::from)
+            .collect()
+    };
+    h.until("your design on the band", |h| {
+        sent(h, true).contains("\x1b[77")
+    })
+    .await;
+
+    // Each move draws your prompt in its new place at once.
+    for (show, says) in [
+        ("text", "Your prompt shows in the text."),
+        ("lifted", "Each prompt shows on a raised band"),
+        ("pinned", "shows pinned above the command line."),
+        ("text", "Your prompt shows in the text."),
+    ] {
+        let answers = |h: &Harness| sent(h, false).matches("Huh?").count();
+        let before = answers(&h);
+        h.type_line(&format!("#prompt show {show}")).await;
+        h.until_shown(says).await;
+        h.type_line("xyzzy").await;
+        h.until("the answer of the game", |h| answers(h) > before)
+            .await;
+    }
+    let text = sent(&h, false);
+    assert!(text.contains(" up "), "your design in the text: {text:?}");
+    assert!(!text.contains("\x1b[77"), "{text:?}");
+    h.finish(grid).await;
+}
+
 // The guard keeps other tests off the shared native grid, which every
 // session output also feeds. No task of the session takes it.
 #[allow(clippy::await_holding_lock)]

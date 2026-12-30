@@ -638,6 +638,162 @@ fn any_text_reads_or_gives_a_problem() {
     assert!(good > runs / 20, "only {good} of {runs} read");
 }
 
+/// `source` as the page gets it.
+fn paged(source: &str, values: &Given) -> String {
+    let options = RenderOptions {
+        page: true,
+        ..RenderOptions::default()
+    };
+    render_script(&ok(source), values, options).ansi
+}
+
+/// The look no terminal has that each of the codes in `ansi` starts, as its
+/// parameters, with an empty one where it ends.
+fn looks(ansi: &str) -> Vec<&str> {
+    ansi.split("\x1b[7717")
+        .skip(1)
+        .map(|rest| rest.split('m').next().unwrap_or_default())
+        .collect()
+}
+
+#[test]
+fn the_new_looks_read_and_write_back() {
+    for source in [
+        "{\"HP\" red bold reverse glow}",
+        "{\"HP\" red glow strong}",
+        "{hp inset 12 by-fullness flash}",
+        "{\" RIDING \" plain bold tint}",
+        "{weather blue tint}",
+        "{\"    ON YOU     \" cyan bold pill}",
+        "{mana inset 12 blue to purple}",
+        "{mana inset 12 #9abbf8 to #dda9d8}",
+        "{hp #d75f5f to gold on #202020 to #404040 pill glow strong flash}",
+    ] {
+        assert_eq!(round_trip(source), source);
+    }
+    assert_eq!(
+        problem("{hp tint pill}").msg,
+        "Use only one of reverse, tint and pill."
+    );
+    assert_eq!(
+        problem("{hp blue to 5}").msg,
+        "Write a color after to, such as gold or #ffcc00."
+    );
+}
+
+#[test]
+fn a_color_is_a_name_or_a_hex_wherever_it_goes() {
+    for ink in ["red", "orange", "#d75f5f"] {
+        for look in [
+            format!("{{hp {ink}}}"),
+            format!("{{hp on {ink}}}"),
+            format!("{{hp {ink} to {ink}}}"),
+            format!("{{hp red on {ink} to {ink}}}"),
+            format!("{{hp underline {ink}}}"),
+            format!("{{hp underline curly {ink}}}"),
+            format!("{{hp inset 12 numbers {ink}}}"),
+            format!("{{\"text\" {ink} on {ink}}}"),
+        ] {
+            assert_eq!(round_trip(&look), look);
+        }
+    }
+    // The short form reads too.
+    assert_eq!(
+        round_trip("{hp #f0a to #1b2 on #000}"),
+        "{hp #ff00aa to #11bb22 on #000000}"
+    );
+}
+
+#[test]
+fn a_block_with_the_name_of_a_new_look_stays_yours() {
+    let source = "block glow(v) = {v red}\nblock to(v) = {v blue}\n\n{hp glow} {mana to}";
+    assert_eq!(round_trip(source), source);
+    assert_eq!(looks(&paged(source, &calm())), Vec::<String>::new());
+    assert!(ansi(source, &calm()).contains("\x1b[31m"));
+}
+
+#[test]
+fn a_look_no_terminal_has_rides_to_the_page_alone() {
+    for source in [
+        "{hp inset 12 red to blue glow flash}",
+        "{\"HP\" red tint}",
+        "{hp bar 10 ticks green to #ff0000}",
+    ] {
+        assert!(!looks(&paged(source, &calm())).is_empty(), "{source}");
+        assert!(looks(&ansi(source, &calm())).is_empty(), "{source}");
+    }
+    // Round ends are reverse in the text.
+    assert_eq!(
+        ansi("{\"HP\" red pill}", &calm()),
+        ansi("{\"HP\" red reverse}", &calm())
+    );
+    // A prompt with none of them sends the page what the text gets.
+    let source = "{hp inset 12 by-fullness} {\"a\" red reverse} {mana bar 10}";
+    assert_eq!(paged(source, &calm()), ansi(source, &calm()));
+}
+
+/// The page reads these codes in `cellFx.test.ts`.
+#[test]
+fn the_codes_the_page_reads_are_the_codes_the_engine_sends() {
+    let now: Vec<serde_json::Value> = [
+        "{\"HP\" red bold glow}x",
+        "{hp inset 12 green to blue glow strong flash}",
+        "{terrain #ffaa00 tint}",
+        "{\" ON \" cyan pill}{\" ON \" cyan pill}",
+        "{\"abc\" on #000000 to #ffffff}",
+    ]
+    .iter()
+    .map(|source| serde_json::json!({ "script": source, "ansi": paged(source, &calm()) }))
+    .collect();
+    let shared: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../../../fixtures/prompt/looks.json"))
+            .expect("the shared codes");
+    assert_eq!(
+        shared,
+        now,
+        "put this in fixtures/prompt/looks.json\n{}",
+        serde_json::to_string_pretty(&now).expect("json")
+    );
+}
+
+#[test]
+fn a_look_ends_with_its_piece_and_the_empty_part_of_a_bar_does_not_glow() {
+    let drawn = paged("a{\"HP\" red glow}b", &calm());
+    assert_eq!(looks(&drawn).len(), 2);
+    assert!(looks(&drawn)[0].starts_with(":1:"));
+    assert_eq!(looks(&drawn)[1], "");
+    let drawn = paged("{hp% bar 10 red to blue glow strong}", &fight());
+    let lit: Vec<bool> = looks(&drawn)
+        .iter()
+        .map(|look| look.starts_with(":3:"))
+        .collect();
+    assert_eq!(lit, [true, false, true], "{drawn:?}");
+    assert!(looks(&drawn)[0].contains("7718:1:4"));
+    assert!(looks(&drawn)[1].starts_with(":0:") && !looks(&drawn)[1].contains("7718"));
+}
+
+#[test]
+fn a_flash_tells_one_value_from_the_next() {
+    let source = "{hp inset 12 flash} {hp flash}";
+    let hurt = calm().has("hp", gauge(1, 900));
+    let (before, after) = (paged(source, &calm()), paged(source, &hurt));
+    let values = |ansi: &str| -> Vec<(String, String)> {
+        looks(ansi)
+            .iter()
+            .filter(|look| !look.is_empty())
+            .map(|look| {
+                let part: Vec<&str> = look.split([':', ';']).collect();
+                (part[2].to_string(), part[3].to_string())
+            })
+            .collect()
+    };
+    assert_eq!(values(&before), values(&paged(source, &calm())));
+    for ((id, value), (now_id, now)) in values(&before).iter().zip(values(&after)) {
+        assert_eq!(*id, now_id);
+        assert_ne!(*value, now);
+    }
+}
+
 /// The Script view keeps its own list of these words, in `scriptWords.ts`.
 /// Its test holds that list to this one.
 #[test]
@@ -650,6 +806,7 @@ fn the_words_the_editor_knows_are_the_words_of_the_language() {
         "colors": words::COLORS.iter().map(|(word, _)| *word).collect::<Vec<_>>(),
         "looks": words::LOOKS.iter().map(|(word, _)| *word).collect::<Vec<_>>(),
         "styles": words::STYLES,
+        "formats": words::FORMATS,
         "lines": words::KINDS.iter().map(|(word, _)| *word).collect::<Vec<_>>(),
         "scales": ["by-fullness", "by-tenths", "by-game"],
     });

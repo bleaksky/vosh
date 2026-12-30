@@ -212,6 +212,7 @@ pub fn draw(request: &BlocksRequest, live: &dyn Values, now: NaiveDateTime) -> B
     brush.all(&request.script.units, &mut blocks);
     let options = RenderOptions {
         cols: request.cols,
+        page: true,
         ..RenderOptions::default()
     };
     let most_rows = Preview::ALL
@@ -303,6 +304,10 @@ impl Brush<'_> {
 
     fn render(&mut self, unit: &Unit, moment: usize) -> Rendered {
         self.script.units = vec![unit.clone()];
-        render_script(&self.script, self.moments[moment], RenderOptions::default())
+        let options = RenderOptions {
+            page: true,
+            ..RenderOptions::default()
+        };
+        render_script(&self.script, self.moments[moment], options)
     }
 }

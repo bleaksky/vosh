@@ -3505,6 +3505,9 @@ body.is-arranging-drag * {
 
 .panel-vitals-text-left {
   min-width: 0;
+  /* The room of a glow, which would end at the edge of the row. */
+  margin: -12px;
+  padding: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }

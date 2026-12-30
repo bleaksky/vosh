@@ -8,10 +8,18 @@ import { cx } from '../../ui';
 
 type LineKind = 'double' | 'curly' | 'dotted' | 'dashed';
 
-const FLAGS: readonly (readonly [StyleFlag, string])[] = [
-  ['dim', 'Dim'],
+type GlowKind = 'soft' | 'strong';
+
+/** The looks that stand behind the letters. A block has one of them. */
+const GROUNDS: readonly (readonly [StyleFlag, string])[] = [
   ['reverse', 'Reverse'],
-  ['blink', 'Blink'],
+  ['tint', 'Tint'],
+  ['pill', 'Pill'],
+];
+
+const GLOWS: readonly (readonly [GlowKind, string])[] = [
+  ['soft', 'Glow'],
+  ['strong', 'Strong glow'],
 ];
 
 const LINES: readonly (readonly [LineKind, string])[] = [
@@ -26,19 +34,28 @@ const CSS_LINE = { double: 'double', curly: 'wavy', dotted: 'dotted', dashed: 'd
 interface StylesMenuProps {
   st: ScriptPaint;
   onFlag: (flag: StyleFlag) => void;
+  onGlow: (glow: GlowKind) => void;
   onLine: (kind: LineKind) => void;
   inks: InkTools;
   onLineInk: (ink: string, run?: string) => void;
 }
 
-export function StylesMenu({ st, onFlag, onLine, inks, onLineInk }: StylesMenuProps) {
+export function StylesMenu({ st, onFlag, onGlow, onLine, inks, onLineInk }: StylesMenuProps) {
   const { open, setOpen, button, menu, onKeyDown } = useMenu();
-  const some = st.dim || st.reverse || st.blink || st.underline?.kind;
+  const some =
+    st.dim ||
+    st.reverse ||
+    st.tint ||
+    st.pill ||
+    st.glow ||
+    st.blink ||
+    st.flash ||
+    st.underline?.kind;
   const item = (
     role: string,
     on: boolean,
     label: string,
-    look: React.CSSProperties,
+    look: React.CSSProperties | string,
     act: () => void,
   ) => (
     <button
@@ -50,9 +67,15 @@ export function StylesMenu({ st, onFlag, onLine, inks, onLineInk }: StylesMenuPr
       onClick={act}
     >
       <i className="pb-tick">{on ? '✓' : ''}</i>
-      <span style={look}>{label}</span>
+      {typeof look === 'string' ? (
+        <span className={look}>{label}</span>
+      ) : (
+        <span style={look}>{label}</span>
+      )}
     </button>
   );
+  const check = (flag: StyleFlag, label: string) =>
+    item('menuitemcheckbox', !!st[flag], label, `pb-say-${flag}`, () => onFlag(flag));
   return (
     <>
       <button
@@ -74,9 +97,19 @@ export function StylesMenu({ st, onFlag, onLine, inks, onLineInk }: StylesMenuPr
           aria-label="More styles"
           onKeyDown={onKeyDown}
         >
-          {FLAGS.map(([flag, label]) =>
-            item('menuitemcheckbox', !!st[flag], label, flagLook(flag), () => onFlag(flag)),
+          {check('dim', 'Dim')}
+          {GROUNDS.map(([flag, label]) =>
+            item('menuitemradio', !!st[flag], label, `pb-say-${flag}`, () => onFlag(flag)),
           )}
+          <hr />
+          {GLOWS.map(([glow, label]) =>
+            item('menuitemradio', st.glow === glow, label, `fx-glow is-${glow}`, () =>
+              onGlow(glow),
+            ),
+          )}
+          <hr />
+          {check('blink', 'Blink')}
+          {check('flash', 'Flash')}
           <hr />
           {LINES.map(([kind, label]) =>
             item(
@@ -103,10 +136,4 @@ export function StylesMenu({ st, onFlag, onLine, inks, onLineInk }: StylesMenuPr
       )}
     </>
   );
-}
-
-function flagLook(flag: StyleFlag): React.CSSProperties {
-  if (flag === 'dim') return { opacity: 0.55 };
-  if (flag === 'reverse') return { background: 'var(--pb-fg)', color: 'var(--xterm-bg)' };
-  return {};
 }

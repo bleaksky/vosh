@@ -51,6 +51,7 @@ pub fn draw(
     let options = RenderOptions {
         placeholders: false,
         cols,
+        page: true,
     };
     let (rendered, fight) = text.render_reading(live, options, &reads_fight);
     let full = at_full(live);

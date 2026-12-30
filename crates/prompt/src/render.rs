@@ -20,6 +20,7 @@
 // Bar widths are capped at 80, so the float math is exact.
 #![allow(clippy::cast_precision_loss)]
 
+mod fx;
 mod script;
 mod sgr;
 
@@ -36,6 +37,8 @@ use crate::values::format::{
     h_band, how_full, how_full_text, p_band, step_color, tank_bar_cells, Band, Resolved, Value,
 };
 use crate::values::Values;
+
+use fx::Fx;
 
 /// Ends every non-empty render, so an unclosed color never bleeds into the
 /// game output that follows.
@@ -61,6 +64,10 @@ pub struct RenderOptions {
     /// pushes the rest of its row against. None for a render no terminal
     /// shows, such as a sample, where the push is one space.
     pub cols: Option<usize>,
+    /// The page draws it, so the looks no terminal has ride along (`fx`).
+    /// A prompt in the text of the terminal draws without them, and round
+    /// ends as reverse.
+    pub page: bool,
 }
 
 /// A color in a span. The webview resolves palette indexes through the
@@ -152,6 +159,9 @@ struct Writer {
     marks: Vec<bool>,
     /// What the piece being written sets with its own codes.
     own: Own,
+    /// The look no terminal has in effect, None while the page does not
+    /// draw this.
+    fx: Option<Fx>,
 }
 
 impl Writer {
@@ -168,7 +178,26 @@ impl Writer {
             push: None,
             marks: vec![false],
             own: Own::default(),
+            fx: None,
         }
+    }
+
+    /// Set the look no terminal has.
+    fn set_fx(&mut self, to: Fx) {
+        if self.fx.is_some_and(|fx| fx != to) {
+            self.fx = Some(to);
+            self.out.push_str("\x1b[");
+            self.out.push_str(&to.params());
+            self.out.push('m');
+        }
+    }
+
+    /// Write cells a bar has not filled.
+    fn unlit(&mut self, write: impl FnOnce(&mut Self)) {
+        let before = self.fx.unwrap_or_default();
+        self.set_fx(before.unlit());
+        write(self);
+        self.set_fx(before);
     }
 
     /// A `%{right}` drawn at the cursor, whose span `span` is. Only the
@@ -337,7 +366,7 @@ impl Writer {
     fn dim(&mut self, s: &str) {
         let before = self.state;
         self.sgr(DIM_FG);
-        self.text(s, false);
+        self.unlit(|w| w.text(s, false));
         self.restore(before);
     }
 
@@ -818,7 +847,7 @@ fn write_pair(
     let rest = width.saturating_sub(filled);
     if rest > 0 {
         w.sgr(DIM_FG);
-        w.text(&empty.repeat(rest), false);
+        w.unlit(|w| w.text(&empty.repeat(rest), false));
     }
     w.restore(before);
 }
@@ -836,7 +865,7 @@ fn write_spark(w: &mut Writer, past: &[f64], cells: usize, fill: Option<&str>) {
     let pad = cells - (past.len() - start);
     if pad > 0 {
         w.sgr(DIM_FG);
-        w.text(&SPARK_STEPS[0].to_string().repeat(pad), false);
+        w.unlit(|w| w.text(&SPARK_STEPS[0].to_string().repeat(pad), false));
         w.restore(before);
     }
     let shown: Vec<(char, String)> = past[start..]
@@ -862,8 +891,14 @@ fn write_marks(w: &mut Writer, cells: &[(char, bool)], fill: &str) {
     let before = w.state;
     for run in cells.chunk_by(|a, b| a.1 == b.1) {
         w.restore(before);
-        w.sgr(if run[0].1 { fill } else { DIM_FG });
-        w.text(&run.iter().map(|&(c, _)| c).collect::<String>(), false);
+        let marks = run.iter().map(|&(c, _)| c).collect::<String>();
+        if run[0].1 {
+            w.sgr(fill);
+            w.text(&marks, false);
+        } else {
+            w.sgr(DIM_FG);
+            w.unlit(|w| w.text(&marks, false));
+        }
     }
     w.restore(before);
 }
@@ -892,7 +927,7 @@ fn write_smooth(w: &mut Writer, fraction: Option<f64>, width: usize, fill: &str)
             w.text(eighth, false);
             rest -= 1;
         }
-        w.text(&" ".repeat(rest), false);
+        w.unlit(|w| w.text(&" ".repeat(rest), false));
     }
     w.restore(before);
 }
@@ -923,7 +958,7 @@ fn write_inset(w: &mut Writer, value: &Value, fraction: Option<f64>, width: usiz
     }
     if filled < cells {
         w.sgr(TRACK);
-        w.text(&row[filled..].iter().collect::<String>(), false);
+        w.unlit(|w| w.text(&row[filled..].iter().collect::<String>(), false));
     }
     w.restore(before);
 }

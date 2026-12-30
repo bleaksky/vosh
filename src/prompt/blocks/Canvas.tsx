@@ -4,7 +4,7 @@ import { cx } from '../../ui';
 import type { BandEnv } from '../../terminal/bandCells';
 import { Drawn } from './Drawn';
 import { useEditorWords } from './editorKind';
-import { textStyle } from './textLook';
+import { textLook, type TextLook } from './textLook';
 import { pathKey, unitKey } from './places';
 import { nameOf, sayTest } from './say';
 import { arms, samePath, type Path, type Place, type Range } from './tree';
@@ -84,12 +84,17 @@ function Lines({ list, path, ...rest }: LinesProps) {
     const picked = isPicked(i) && 'is-picked';
     switch (unit.t) {
       case 'text': {
-        const style = textStyle(unit.st, drawn.get(unit)?.ansi ?? '', env);
+        const look = textLook(unit.st, drawn.get(unit)?.ansi ?? '', env);
         const gap = !/\S/.test(unit.s) && 'is-gap';
         line.push(
-          <span key={i} className={cx('pb-block is-text', gap, picked)} style={style} {...at}>
+          <span
+            key={i}
+            className={cx('pb-block is-text', gap, picked, look.className)}
+            style={look.style}
+            {...at}
+          >
             <span>
-              <Dotted text={unit.s} />
+              <Dotted text={unit.s} letters={look.letters} />
             </span>
           </span>,
         );
@@ -168,7 +173,14 @@ function NotSentDot() {
 }
 
 /** Spaces as faint dots, so you see each one. */
-function Dotted({ text }: { text: string }) {
+function Dotted({ text, letters }: { text: string; letters: TextLook['letters'] }) {
+  if (letters) {
+    return [...text].map((ch, i) => (
+      <span key={i} className={ch === ' ' ? 'pb-dot' : undefined} style={{ color: letters[i] }}>
+        {ch === ' ' ? '·' : ch}
+      </span>
+    ));
+  }
   return (
     <>
       {text.split(/( )/).map((part, i) =>

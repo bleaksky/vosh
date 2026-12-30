@@ -8,8 +8,8 @@ use serde::Serialize;
 use crate::design::{takes_param, BAR_MAX_WIDTH};
 use crate::values::{self, CATALOG};
 
-use super::{field_of, words, Arm, Cmp, Def, Expr, Fun, Ink, Line, Op, Paint, Scale, Script};
-use super::{Test, Unit, Val};
+use super::{field_of, words, Arm, Cmp, Def, Expr, Fun, Glow, Ink, Line, Op, Paint, Scale};
+use super::{Script, Test, Unit, Val};
 
 /// How many tests, brackets or signs can sit in each other.
 const MAX_NEST: usize = 64;
@@ -616,7 +616,12 @@ impl<'a> Reader<'a> {
         };
         self.i += 1;
         let of = match self.word() {
-            Some(word) if !words::reserved(word) && self.scope.script.block(word).is_none() => {
+            Some(word)
+                if !words::reserved(word)
+                    && !words::FORMATS.contains(&word)
+                    && word != words::TO
+                    && self.scope.script.block(word).is_none() =>
+            {
                 let word = word.to_string();
                 let at = self.here();
                 self.i += 1;
@@ -630,10 +635,59 @@ impl<'a> Reader<'a> {
         Ok(Some(Ink::By(scale, of)))
     }
 
+    /// The second color of a gradient at the cursor, `to #ffcc00`.
+    fn second_ink(&mut self) -> Read<Option<Ink>> {
+        if self.word() != Some(words::TO) || self.scope.script.block(words::TO).is_some() {
+            return Ok(None);
+        }
+        let at = self.here();
+        self.i += 1;
+        match self.fixed_ink() {
+            None => oops("Write a color after to, such as gold or #ffcc00.", at),
+            ink => Ok(ink),
+        }
+    }
+
+    /// Take a look no terminal has at the cursor, `tint`, `glow strong`.
+    fn format(&mut self, st: &mut Paint) -> bool {
+        let Some(word) = self.word().map(str::to_string) else {
+            return false;
+        };
+        if !words::FORMATS.contains(&word.as_str()) || self.scope.script.block(&word).is_some() {
+            return false;
+        }
+        self.i += 1;
+        match word.as_str() {
+            "tint" => st.tint = true,
+            "pill" => st.pill = true,
+            "flash" => st.flash = true,
+            _ => {
+                let strong = self.take_word(words::STRONG);
+                st.glow = Some(if strong { Glow::Strong } else { Glow::Soft });
+            }
+        }
+        true
+    }
+
     /// Take a color or a style at the cursor.
     fn style(&mut self, st: &mut Paint) -> Read<bool> {
+        let from = self.here();
+        if !self.look_word(st)? {
+            return Ok(false);
+        }
+        if usize::from(st.reverse) + usize::from(st.tint) + usize::from(st.pill) > 1 {
+            return oops("Use only one of reverse, tint and pill.", from);
+        }
+        Ok(true)
+    }
+
+    fn look_word(&mut self, st: &mut Paint) -> Read<bool> {
         if let Some(ink) = self.ink()? {
             st.fg = Some(ink);
+            st.fg_to = self.second_ink()?;
+            return Ok(true);
+        }
+        if self.format(st) {
             return Ok(true);
         }
         let at = self.here();
@@ -647,6 +701,7 @@ impl<'a> Reader<'a> {
                     return oops("Write a color after on.", at);
                 };
                 st.bg = Some(ink);
+                st.bg_to = self.second_ink()?;
                 return Ok(true);
             }
             "underline" => {
@@ -756,7 +811,7 @@ impl<'a> Reader<'a> {
                 _ => None,
             });
             let mut all: Vec<&str> = blocks.collect();
-            for word in words::after_a_value() {
+            for word in words::after_a_value().chain(words::FORMATS) {
                 all.push(word);
             }
             let hint = near(&word, all.into_iter());
@@ -986,7 +1041,8 @@ impl Body<'_> {
     }
 }
 
-/// Add a unit, and join text to the text before it in the same look.
+/// Add a unit, and join text to the text before it in the same look, unless
+/// that look has ends of its own.
 pub(super) fn push(list: &mut Vec<Unit>, unit: Unit) {
     if let Unit::Text { s, st } = &unit {
         if s.is_empty() {
@@ -997,7 +1053,7 @@ pub(super) fn push(list: &mut Vec<Unit>, unit: Unit) {
             st: look,
         }) = list.last_mut()
         {
-            if look == st {
+            if look == st && !st.has_ends() {
                 before.push_str(s);
                 return;
             }

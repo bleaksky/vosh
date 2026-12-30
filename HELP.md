@@ -1419,9 +1419,14 @@ Click a block to see its settings. `Cmd+B`, `Cmd+I`, and `Cmd+U` on macOS make i
 - `Maximum length` sets how many characters of a long text show.
 - `Text before and after` adds text around a value, such as brackets. That text hides when the value is empty.
 - `Color` and `Background` take a color of your theme. For a color of your own, click `Color wheel`, or type a hex color such as `#d75f5f`.
+- `Gradient` goes from the color to a second one across the value. Click it under `Color` or `Background`, and then pick the `Second color`.
 - `By how full` changes the color as the value goes down. It shows for a value with a maximum, such as your Health. `5 steps` goes from green to red in five colors, and `10 steps` has a color for each tenth.
 - `Style` has bold, italic, underlined, and struck through text. `More` has the other styles, such as dim text and a curly underline.
+- `Tint` and `Pill`, under `More`, put the color of the value behind it. A tint is faint. A pill has round ends.
+- `Glow` and `Strong glow` put a light around the value in its own color. `Flash` lights the value for a moment when it changes.
 - `Use the game color` shows a value in its color from the game. The button is there only for the few values that have one, such as Exits.
+
+A gradient, a tint, a pill, a glow, and a flash show only in a pinned prompt and in your vitals text. Choose where your prompt shows at 4.7 tells you how to pin your prompt.
 
 #### Show a block only when you need it
 
@@ -2189,8 +2194,10 @@ A plugin can add values of its own. They show at the end of the list.
 | `{hp red}`                 | Uses a color of your theme. The colors are `red`, `orange`, `gold`, `green`, `cyan`, `blue`, `purple`, `gray`, `light-gray`, `white`, and `black`. |
 | `{hp bright-red}`          | Uses the bright color. It works with red, gold, green, cyan, blue, and purple.                                                                     |
 | `{hp plain}`               | Uses the text color of your terminal.                                                                                                              |
-| `{hp #d75f5f}`             | Uses a hex color.                                                                                                                                  |
+| `{hp #d75f5f}`             | Uses a hex color. You can use one in each place that takes a color.                                                                                |
+| `{hp red to gold}`         | Goes from red to gold across the value. This is a gradient.                                                                                        |
 | `{hp on blue}`             | Puts a blue background behind the value.                                                                                                           |
+| `{hp on blue to #dda9d8}`  | Does the same with the background.                                                                                                                 |
 | `{hp by-fullness}`         | Goes from green to red in five steps as your Health goes down.                                                                                     |
 | `{hp by-tenths}`           | Does the same in ten steps.                                                                                                                        |
 | `{"hp" by-fullness hp}`    | Gives the text the same color as your Health.                                                                                                      |
@@ -2201,10 +2208,19 @@ A plugin can add values of its own. They show at the end of the list.
 | `{hp dim}`                 | Makes the value darker.                                                                                                                            |
 | `{hp blink}`               | Makes the value blink.                                                                                                                             |
 | `{hp reverse}`             | Puts the color of the value behind it.                                                                                                             |
+| `{hp tint}`                | Puts a faint shade of its color behind the value.                                                                                                  |
+| `{hp pill}`                | Puts the color of the value behind it, with round ends.                                                                                            |
+| `{hp glow}`                | Puts a light around the value in its own color.                                                                                                    |
+| `{hp glow strong}`         | Makes the light brighter.                                                                                                                          |
+| `{hp flash}`               | Lights the value for a moment when it changes.                                                                                                     |
 | `{hp underline}`           | Puts a line under the value.                                                                                                                       |
 | `{hp underline curly red}` | Puts a curly red line under it. The line can also be `double`, `dotted`, or `dashed`.                                                              |
 
 A color applies only to its own value or text. A gain or a loss is green or red until you give it a color.
+
+You can use only one of `reverse`, `tint`, and `pill` on a value.
+
+A gradient, a tint, a pill, a glow, and a flash show only in a pinned prompt and in your vitals text. In other places, a gradient shows its first color, and a pill shows as `reverse`.
 
 #### Tests
 

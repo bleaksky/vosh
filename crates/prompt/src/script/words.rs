@@ -62,6 +62,18 @@ pub(super) const STYLES: [&str; 7] = [
     "reverse",
 ];
 
+/// The looks no terminal has, in the order a script writes them. A block,
+/// a rule or an input of yours can have one of these names, since scripts
+/// from before them may, and then the word is yours.
+pub(super) const FORMATS: [&str; 4] = ["tint", "pill", "glow", "flash"];
+
+/// The word between the two colors of a gradient. A name of yours can be
+/// this word too.
+pub(super) const TO: &str = "to";
+
+/// The word after `glow` for a strong one.
+pub(super) const STRONG: &str = "strong";
+
 /// The kinds of underline after `underline`. A single line has no word.
 pub(super) const KINDS: [(&str, UnderlineStyle); 4] = [
     ("double", UnderlineStyle::Double),
@@ -127,7 +139,7 @@ pub(super) fn plain_word(f: &Fun) -> Option<&'static str> {
         .map(|(name, _)| *name)
 }
 
-/// Every word that can follow a value, for "Did you mean".
+/// Every word that can follow a value and that no name of yours can be.
 pub(super) fn after_a_value() -> impl Iterator<Item = &'static str> {
     WITH.into_iter()
         .chain(PLAIN.iter().map(|(name, _)| *name))

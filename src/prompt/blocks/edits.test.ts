@@ -16,17 +16,20 @@ import {
   setAround,
   setElse,
   setInk,
+  setInkTo,
   setTest,
   setUnderlineInk,
   setWhen,
   setWidth,
   setLook,
   setWords,
+  sharedLook,
   splitBlock,
   throughBlock,
   toggleFlag,
   toggleFlip,
   toggleGameColor,
+  toggleGlow,
   toggleUnderline,
   withForm,
   ownBlocks,
@@ -140,6 +143,37 @@ describe('the look', () => {
     expect(looks(curly)[1]).toEqual({ underline: { kind: 'curly', ink: 'red' } });
     expect(looks(toggleUnderline(curly, 'curly'))[1]).toEqual({});
     expect(looks(toggleFlag(at([val('hp')]), 'underline'))).toEqual([{ underline: {} }]);
+  });
+
+  it('has one of reverse, tint and pill, and one glow, in any mix', () => {
+    const one = () => at([text('a', { reverse: true })]);
+    const pill = toggleFlag(toggleFlag(one(), 'tint'), 'pill');
+    expect(looks(pill)).toEqual([{ pill: true }]);
+    const soft = toggleGlow(pill, 'soft');
+    expect(looks(soft)).toEqual([{ pill: true, glow: 'soft' }]);
+    const strong = toggleGlow(toggleFlag(soft, 'flash'), 'strong');
+    expect(looks(strong)).toEqual([{ pill: true, flash: true, glow: 'strong' }]);
+    expect(looks(toggleGlow(strong, 'strong'))).toEqual([{ pill: true, flash: true }]);
+  });
+
+  it('runs a color to a second one, and stops with the color', () => {
+    const plain = setInkTo(both(), 'fg', 'purple');
+    expect(looks(plain)[1]).toEqual({ fg: 'plain', fg_to: 'purple' });
+    const hex = setInkTo(setInk(plain, 'fg', '#9abbf8'), 'fg', '#dda9d8');
+    expect(looks(hex)[1]).toEqual({ fg: '#9abbf8', fg_to: '#dda9d8' });
+    expect(sharedLook(picked(hex))).toMatchObject({ fg: '#9abbf8', fgTo: '#dda9d8', bgTo: '' });
+    expect(looks(setInkTo(hex, 'fg', ''))[1]).toEqual({ fg: '#9abbf8' });
+    expect(looks(setInk(hex, 'fg', ''))[1]).toEqual({});
+  });
+
+  it('keeps two pills side by side apart', () => {
+    const pills = at([text('a', { pill: true }), text('b', { pill: true })], 0, 2);
+    expect(looks(toggleFlag(pills, 'bold'))).toEqual([
+      { pill: true, bold: true },
+      { pill: true, bold: true },
+    ]);
+    const plain = at([text('a', { dim: true }), text('b', { dim: true })], 0, 2);
+    expect(toggleFlag(plain, 'bold').script.l).toHaveLength(1);
   });
 });
 

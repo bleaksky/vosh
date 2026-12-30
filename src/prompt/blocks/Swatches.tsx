@@ -107,7 +107,13 @@ export function Swatches({
         <i>{over ?? sayInk(ink, side)}</i>
       </em>
       <div className="pb-swatches is-names">
-        {swatch('', sayInk('', side), 'var(--xterm-bg)', side === 'fg' ? 'A' : '∅')}
+        {side !== 'bgTo' &&
+          swatch(
+            side === 'fgTo' ? 'plain' : '',
+            sayInk('', side),
+            'var(--xterm-bg)',
+            side.startsWith('fg') ? 'A' : '∅',
+          )}
         {NAMES.map((name) => swatch(name, sayInk(name, side), `var(--pb-c-${name})`))}
       </div>
       <div className="pb-own">

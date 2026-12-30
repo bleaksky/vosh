@@ -4,7 +4,17 @@
 // with the key you press. The backend says whether a script reads.
 
 import type { Script, ScriptProblem } from '../../ipc/promptScript';
-import { COLORS, FUNS, isColor, KEYWORDS, LINES, LOOKS, SAYS, STYLES } from './scriptWords';
+import {
+  COLORS,
+  FORMATS,
+  FUNS,
+  isColor,
+  KEYWORDS,
+  LINES,
+  LOOKS,
+  SAYS,
+  STYLES,
+} from './scriptWords';
 import type { ValueInfo } from './values';
 import { valueInfo } from './values';
 
@@ -57,6 +67,8 @@ const looks = new Set<string>([
   'by-tenths',
   'by-game',
 ]);
+/** The words a block of yours can have for a name. */
+const formats = new Set<string>([...FORMATS, 'strong', 'to']);
 /** The words that mean something only where a tag starts. */
 const heads = new Set(['if', 'else', 'end', 'right', 'new-line', 'block', 'rule']);
 
@@ -164,6 +176,7 @@ function toneOf(word: string, first: boolean, test: boolean, { blocks, rules }: 
   if (test && words.has(word)) return 'key';
   if (!first && word === 'on') return 'key';
   if (!first && !test && (looks.has(word) || isColor(word))) return 'fun';
+  if (!first && !test && formats.has(word) && !blocks.has(word)) return 'fun';
   return blocks.has(word) || rules.has(word) ? 'own' : 'name';
 }
 
@@ -334,23 +347,37 @@ function offers(lead: string, names: Names, values: readonly ValueInfo[]): Named
   const info = valueInfo(name.replace(/%$/, ''));
   const full = info?.type === 'gauge' || info?.type === 'share';
   const list = (some: readonly string[], says: string) => some.map((word) => ({ word, says }));
-  const last = /([\w-]+)\s*(?:\d+\s*)?$/.exec(lead)?.[1];
+  const last = /(#?[\w-]+)\s*(?:\d+\s*)?$/.exec(lead)?.[1];
+  // A color comes next, and nothing else.
+  const wantsInk = last === 'on' || last === 'to';
+  const isInk =
+    last !== undefined &&
+    (isColor(last) || last.startsWith('#')) &&
+    !/\bto\s+#?[\w-]+\s*$/.test(lead);
   return [
     ...(last === 'bar' ? list(LOOKS, 'bar') : []),
     ...(last === 'underline' ? list(LINES, 'underline') : []),
-    ...(last === 'on' ? [] : own(true)),
-    ...(last === 'on'
+    ...(last === 'glow' ? [{ word: 'strong', says: SAYS.strong }] : []),
+    ...(isInk ? [{ word: 'to', says: SAYS.to }] : []),
+    ...(wantsInk ? [] : own(true)),
+    ...(wantsInk
       ? []
       : Object.entries(FUNS)
           .filter(([, fun]) => fun.fits(info, pct))
           .map(([word, fun]) => ({ word, says: fun.says }))),
-    ...(full
+    ...(full && last !== 'to'
       ? [
           { word: 'by-fullness', says: 'five steps of color' },
           { word: 'by-tenths', says: 'ten steps of color' },
         ]
       : []),
     ...list(COLORS, 'color'),
-    ...(last === 'on' ? [] : [...list(STYLES, 'style'), { word: 'on', says: 'background color' }]),
+    ...(wantsInk
+      ? []
+      : [
+          ...list(STYLES, 'style'),
+          ...FORMATS.map((word) => ({ word, says: SAYS[word] })),
+          { word: 'on', says: 'background color' },
+        ]),
   ];
 }

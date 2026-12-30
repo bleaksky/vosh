@@ -1,0 +1,86 @@
+/* The looks no terminal has, on a piece of the pinned prompt, of your
+   vitals text and of the prompt editor (terminal/TextRuns.tsx).
+
+   A glow is the light of the letters, or of the fill of the cells they
+   stand on. With Text glow in Settings a piece takes the stronger of the
+   two, so a soft one gives way to Strong. */
+.fx-glow {
+  text-shadow: 0 0 4px color-mix(in srgb, currentColor 75%, transparent);
+}
+
+:root .fx-glow.is-strong,
+:root[data-text-glow='strong'] .fx-glow {
+  text-shadow:
+    0 0 2px color-mix(in srgb, currentColor 80%, transparent),
+    0 0 9px currentColor;
+}
+
+/* A lit tick is a box of its own (PromptDock.tsx). */
+.prompt-band-tick.is-lit.fx-glow {
+  box-shadow: 0 0 4px color-mix(in srgb, currentColor 75%, transparent);
+}
+
+:root .prompt-band-tick.is-lit.fx-glow.is-strong,
+:root[data-text-glow='strong'] .prompt-band-tick.is-lit.fx-glow {
+  box-shadow:
+    0 0 2px color-mix(in srgb, currentColor 80%, transparent),
+    0 0 9px currentColor;
+}
+
+.fx-lit {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--fx-fill) 65%, transparent);
+}
+
+.fx-lit.is-strong {
+  box-shadow:
+    0 0 3px color-mix(in srgb, var(--fx-fill) 80%, transparent),
+    0 0 12px color-mix(in srgb, var(--fx-fill) 75%, transparent);
+}
+
+/* Letters with a gradient show it through them. */
+.fx-ink {
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+/* A flash is a sheet of light between the fill and the letters, which
+   fades. cellFx.ts knows how long it takes. */
+.fx-flash {
+  z-index: 0;
+}
+
+.fx-flash:not(.prompt-band-ground) {
+  position: relative;
+}
+
+.fx-flash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--fx-flash);
+  opacity: 0;
+  pointer-events: none;
+  animation: fx-flash 0.9s ease-out;
+}
+
+@keyframes fx-flash {
+  0%,
+  12% {
+    opacity: 1;
+  }
+}
+
+/* With less motion it holds still at a pale strength, then goes. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-flash::before {
+    animation: fx-flash-still 0.9s steps(1, end);
+  }
+}
+
+@keyframes fx-flash-still {
+  0% {
+    opacity: 0.56;
+  }
+}

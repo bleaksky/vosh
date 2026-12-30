@@ -268,7 +268,7 @@ export function toggleGameColor(tree: Tree): Tree {
   return setValue(tree, (val) => {
     const off = val.fns.filter((f) => f.n !== 'game-color');
     if (off.length !== val.fns.length) return { ...val, fns: off };
-    const { fg: _, ...st } = val.st;
+    const { fg: _, fg_to: __, ...st } = val.st;
     const worded: ScriptFun[] = off.some((f) => f.n === 'game') ? off : [{ n: 'game' }, ...off];
     return { ...val, st, fns: [...worded, { n: 'game-color' }] };
   });
@@ -276,7 +276,19 @@ export function toggleGameColor(tree: Tree): Tree {
 
 // The look.
 
-export type StyleFlag = 'bold' | 'italic' | 'strike' | 'blink' | 'dim' | 'reverse';
+export type StyleFlag =
+  | 'bold'
+  | 'italic'
+  | 'strike'
+  | 'blink'
+  | 'dim'
+  | 'reverse'
+  | 'tint'
+  | 'pill'
+  | 'flash';
+
+/** The looks that stand behind the letters. A block has one of them. */
+const GROUNDS: readonly StyleFlag[] = ['reverse', 'tint', 'pill'];
 
 /** The look the picked blocks share: null for a color that differs. */
 export interface SharedLook {
@@ -284,19 +296,30 @@ export interface SharedLook {
   st: ScriptPaint;
   fg: string | null;
   bg: string | null;
+  /** The second color of a gradient, empty with none. */
+  fgTo: string | null;
+  bgTo: string | null;
 }
 
 export function sharedLook(units: readonly ScriptUnit[]): SharedLook {
   let look: SharedLook | null = null;
   eachDrawn(units, ({ st }) => {
     if (!look) {
-      look = { st, fg: st.fg ?? '', bg: st.bg ?? '' };
+      look = {
+        st,
+        fg: st.fg ?? '',
+        bg: st.bg ?? '',
+        fgTo: st.fg_to ?? '',
+        bgTo: st.bg_to ?? '',
+      };
       return;
     }
     if ((st.fg ?? '') !== look.fg) look.fg = null;
     if ((st.bg ?? '') !== look.bg) look.bg = null;
+    if ((st.fg_to ?? '') !== look.fgTo) look.fgTo = null;
+    if ((st.bg_to ?? '') !== look.bgTo) look.bgTo = null;
   });
-  return look ?? { st: {}, fg: '', bg: '' };
+  return look ?? { st: {}, fg: '', bg: '', fgTo: '', bgTo: '' };
 }
 
 function paintPicked(tree: Tree, fn: (st: ScriptPaint) => ScriptPaint): Tree {
@@ -313,13 +336,40 @@ export function setInk(tree: Tree, side: 'fg' | 'bg', ink: string): Tree {
   return change(tree, (w) =>
     eachDrawn(w.picked, (unit) => {
       const { [side]: _, ...rest } = unit.st;
-      unit.st = ink ? { ...rest, [side]: ink } : rest;
+      if (ink) {
+        unit.st = { ...rest, [side]: ink };
+      } else {
+        // With no color a gradient has nothing to start from.
+        const { [TO[side]]: __, ...bare } = rest;
+        unit.st = bare;
+      }
       // Your color takes the place of the game's.
       if (side === 'fg' && unit.t === 'val') {
         unit.fns = unit.fns.filter((f) => f.n !== 'game-color');
       }
     }),
   );
+}
+
+const TO = { fg: 'fg_to', bg: 'bg_to' } as const;
+
+/** Run the color of the picked blocks to a second one, or with no ink
+ *  back to one color. */
+export function setInkTo(tree: Tree, side: 'fg' | 'bg', ink: string): Tree {
+  return paintPicked(tree, (st) => {
+    const { [TO[side]]: _, ...rest } = st;
+    if (!ink) return rest;
+    return { ...rest, [side]: rest[side] ?? 'plain', [TO[side]]: ink };
+  });
+}
+
+/** Glow the picked blocks, or stop when all of them glow this way. */
+export function toggleGlow(tree: Tree, glow: 'soft' | 'strong'): Tree {
+  let all = true;
+  eachDrawn(new Work(tree, false).picked, (unit) => {
+    all = all && unit.st.glow === glow;
+  });
+  return paintPicked(tree, ({ glow: _, ...rest }) => (all ? rest : { ...rest, glow }));
 }
 
 /** Turn a style on for every picked block, or off when all have it. */
@@ -334,8 +384,13 @@ export function toggleFlag(tree: Tree, flag: StyleFlag | 'underline'): Tree {
     if (all) return rest;
     return flag === 'underline'
       ? { ...rest, underline: (now as ScriptPaint['underline']) ?? {} }
-      : { ...rest, [flag]: true };
+      : { ...(GROUNDS.includes(flag) ? noGround(rest) : rest), [flag]: true };
   });
+}
+
+function noGround(st: ScriptPaint): ScriptPaint {
+  const { reverse: _, tint: __, pill: ___, ...rest } = st;
+  return rest;
 }
 
 /** Underline with a kind of line, or take the underline off when every
