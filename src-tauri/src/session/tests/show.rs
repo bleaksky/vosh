@@ -626,8 +626,10 @@ fn pinned_screens_are_the_same_at_every_split_on_the_native_grid() {
         for draw in [true, false] {
             let mut session = Session::new(showing(profile(prompt, HP, draw), PromptShow::Pinned));
             // The rows match. A read that ends partway through a prompt
-            // paints that part, and the next read erases it, so while you
-            // wait the cursor can sit a row lower than after one read.
+            // paints that part once its wait is over, and the next read
+            // erases it, so there the text can end on empty rows. A cut
+            // anywhere before the prompt leaves none, see
+            // the_text_ends_on_its_last_line_however_the_reads_cut_a_reply.
             for columns in [40, 12] {
                 let whole = grid_screen(&replay(&mut session, &bytes, &[]), columns).0;
                 for at in cuts(&bytes) {
@@ -638,6 +640,69 @@ fn pinned_screens_are_the_same_at_every_split_on_the_native_grid() {
                     );
                 }
             }
+        }
+    }
+}
+
+/// A look as the game writes it: the room, its exits, the map's packet,
+/// the empty line, the packets that come before each prompt, the prompt
+/// and its GA. The second number is where the prompt starts.
+fn look_reply() -> (Vec<u8>, usize) {
+    let packet = |bytes: &mut Vec<u8>, body: &str| {
+        bytes.extend([255, 250, 201]);
+        bytes.extend_from_slice(body.as_bytes());
+        bytes.extend([255, 240]);
+    };
+    let mut bytes = b"\x1b[1;33mThe Bank of Aabahran\x1b[0m\n\r  Marble counters line the hall.\n\r\n\r[Exits: south]\n\r".to_vec();
+    packet(&mut bytes, r#"Map.Tiles {"r":1,"g":[]}"#);
+    packet(&mut bytes, "Room.Chars []");
+    bytes.extend_from_slice(b"\n\r");
+    packet(&mut bytes, r#"Char.Vitals {"hp":1020,"maxhp":1020}"#);
+    packet(&mut bytes, r#"Char.State {"state":"standing"}"#);
+    let prompt = bytes.len();
+    bytes.extend_from_slice(b"[1020/1020hp 800/800mn 930/930mv]\n\r\xff\xf9");
+    (bytes, prompt)
+}
+
+#[test]
+fn the_text_ends_on_its_last_line_however_the_reads_cut_a_reply() {
+    use vosh_prompt::PromptShow;
+    let (reply, prompt) = look_reply();
+    let mut session = Session::new(showing(profile(CODES, HP, true), PromptShow::Pinned));
+    // Your prompt, a look, and a second look after your echo.
+    let mut play = |at: &[usize]| {
+        session.restart();
+        let mut grid = crate::native::grid::TermGrid::new(60, 40);
+        grid.session_output(&session.read(&wire_fixture("quiet")).out);
+        let mut ends = Vec::new();
+        for _ in 0..2 {
+            let _ = session.send("look");
+            grid.local_write(b"look\r\n");
+            session.local_write();
+            for read in vosh_prompt::testkit::reads(&reply, at) {
+                grid.session_output(&session.read(read).out);
+            }
+            ends.push(grid.cursor());
+        }
+        (rows_of(&grid), ends)
+    };
+    let whole = play(&[]);
+    let exits = whole.0.len() - 1;
+    assert_eq!(whole.0[exits], "[Exits: south]");
+    assert_eq!(whole.1[1].0, i32::try_from(exits).expect("a row"));
+    let before: Vec<usize> = cuts(&reply).into_iter().filter(|&c| c <= prompt).collect();
+    for (i, &first) in before.iter().enumerate() {
+        assert_eq!(play(&[first]), whole, "cut after {first}");
+        // The empty line in a read of its own, and every cut near it.
+        for &second in before[i + 1..]
+            .iter()
+            .filter(|_| i % 5 == 0 || first > prompt / 2)
+        {
+            assert_eq!(
+                play(&[first, second]),
+                whole,
+                "cut after {first} and {second}"
+            );
         }
     }
 }
@@ -813,7 +878,63 @@ fn pinned_splits() -> serde_json::Value {
             }));
         }
     }
+    streams.push(look_splits());
     serde_json::json!({ "streams": streams })
+}
+
+/// The payloads of your prompt and then [`look_reply`], whole and cut at
+/// every place before its prompt, with the row the text ends on, which is
+/// the exits at every cut.
+fn look_splits() -> serde_json::Value {
+    let (reply, prompt) = look_reply();
+    let start = wire_fixture("quiet");
+    let mut session = Session::new(showing(
+        profile(CODES, HP, true),
+        vosh_prompt::PromptShow::Pinned,
+    ));
+    let mut play = |at: &[usize]| {
+        session.restart();
+        let mut reads = vec![session.read(&start)];
+        for read in vosh_prompt::testkit::reads(&reply, at) {
+            reads.push(session.read(read));
+        }
+        reads
+    };
+    let whole = play(&[]);
+    let mut screens = serde_json::Map::new();
+    let mut ends = serde_json::Map::new();
+    for columns in [40, 12] {
+        let (rows, cursor) = grid_screen(&whole, columns);
+        screens.insert(columns.to_string(), serde_json::json!(rows));
+        ends.insert(columns.to_string(), serde_json::json!(cursor.0));
+    }
+    let mut splits = vec![Vec::new()];
+    splits.extend(
+        cuts(&reply)
+            .into_iter()
+            .filter(|&at| at <= prompt)
+            .map(|at| vec![at]),
+    );
+    let payloads: Vec<Vec<serde_json::Value>> = splits
+        .iter()
+        .map(|at| {
+            play(at)
+                .iter()
+                .filter(|read| !read.out.is_empty())
+                .map(|read| {
+                    serde_json::to_value(OutputPayload::from_output(&read.out))
+                        .expect("it serializes")
+                })
+                .collect()
+        })
+        .collect();
+    serde_json::json!({
+        "name": "look-after-a-prompt",
+        "draw": true,
+        "screens": screens,
+        "ends": ends,
+        "splits": payloads,
+    })
 }
 
 /// The file the webview test reads: the JSON of [`pinned_splits`],

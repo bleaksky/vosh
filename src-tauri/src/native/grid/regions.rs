@@ -228,7 +228,9 @@ impl TermGrid {
                         self.feed_marked(text.as_bytes());
                     }
                 }
-                if self.pending_hold.is_empty() {
+                // A region erased whole takes the line ends held after it
+                // along.
+                if replace.bytes.is_empty() || self.pending_hold.is_empty() {
                     self.pending_hold.clone_from(&replace.tail);
                 }
             } else if replace.fresh && !replace.bytes.is_empty() {

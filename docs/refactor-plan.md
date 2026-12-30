@@ -3052,6 +3052,10 @@ You asked on December 28 for a way to reverse a bar, so the bar of the next leve
 
 You reported on December 28 that your new vitals text put each word on a row of its own and pushed the panes up. When you changed the style from `Ticks` to `Text`, the panel went on watching the section that `Ticks` had drawn. That section was off the page, so it measured 0 px wide, and the text broke at every space. A row with a `{right}` never wraps, so those rows looked fine. Now the panel watches the section on screen. A test makes the same change of style, and it fails on the old code. A run of the page in a hidden browser drew the rows you saw before the fix, and whole rows after it. It was built that day on fix/vitals-text-width, went into main on your word and ships in 0.99.14. Your check of it waits.
 
+#### December 29. A fix to empty rows above a pinned prompt
+
+You reported on December 29 that a `look` left more room above your pinned prompt than a move did, and that `brief` seemed to matter. The game sends a reply in blocks of up to 4096 bytes. Its packets, the map with them, sit between the empty line under the exits and the prompt. The text of a room moves the place where a block ends. When a block ended before the prompt, Vosh had drawn the line end after the exits and the empty line by the time the prompt came, so two empty rows showed until your next command. Now, while your prompt is pinned, each read holds the line ends it ends on, and the next read adds its own after them. Nothing waits, and nothing is drawn twice. The tests that cut a reply at every place compared the rows but not the row the text ends on. A new one does, on the Mac grid and in xterm, and it fails on the old code. It was built that day on fix/pinned-split-reply, passed your check in the dev window on December 30, and went into main on your word that day.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

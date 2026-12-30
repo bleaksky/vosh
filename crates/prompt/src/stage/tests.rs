@@ -992,6 +992,131 @@ fn the_end_of_a_read_keeps_the_swallow_however_often_it_is_told() {
     assert!(!stage.swallows());
 }
 
+/// A stage with a prompt pinned after `room`, ready for the next read.
+fn stage_after_a_pin() -> Stage {
+    let mut stage = pinned_stage();
+    let mut out = Output::new(false);
+    out.text(b"room\r\n\r\n");
+    pin_prompt(&mut stage, &mut out);
+    stage.finish(&mut out);
+    stage
+}
+
+#[test]
+fn line_ends_wait_from_read_to_read_until_the_prompt_comes() {
+    let mut stage = stage_after_a_pin();
+    let mut first = Output::new(false);
+    stage.line(&mut first, b"exits", "exits", None, b"exits\r\n");
+    // Each read finishes its output twice.
+    stage.finish(&mut first);
+    stage.finish(&mut first);
+    assert_eq!(first.bytes, b"exits");
+    assert_eq!(first.hold, b"\r\n");
+    // A read of packets alone writes nothing.
+    let mut packets = Output::new(false);
+    stage.finish(&mut packets);
+    assert!(packets.is_empty());
+    // The empty line comes in a read of its own. Each renderer keeps the
+    // longer hold, so this one holds both line ends.
+    let mut blank = Output::new(false);
+    stage.line(&mut blank, b"", "", None, b"\r\n");
+    stage.finish(&mut blank);
+    stage.finish(&mut blank);
+    let leftover = &blank.bytes;
+    assert!(leftover.is_empty(), "{leftover:?}");
+    assert_eq!(blank.hold, b"\r\n\r\n");
+    let mut last = Output::new(false);
+    pin_prompt(&mut stage, &mut last);
+    stage.finish(&mut last);
+    assert!(last.bytes.is_empty() && last.hold.is_empty());
+    assert!(stage.swallows());
+}
+
+#[test]
+fn text_after_waiting_line_ends_writes_only_its_own() {
+    let mut stage = stage_after_a_pin();
+    let mut first = Output::new(false);
+    stage.line(&mut first, b"exits", "exits", None, b"exits\r\n");
+    stage.finish(&mut first);
+    // The renderer writes the first line end before these bytes.
+    let mut next = Output::new(false);
+    stage.line(&mut next, b"", "", None, b"\r\n");
+    stage.finish(&mut next);
+    assert_eq!(next.hold, b"\r\n\r\n");
+    stage.line(&mut next, b"tell", "tell", None, b"tell\r\n");
+    stage.finish(&mut next);
+    assert_eq!(next.bytes, b"\r\ntell");
+    assert_eq!(next.hold, b"\r\n");
+}
+
+#[test]
+fn your_echo_between_two_reads_writes_the_line_ends_that_waited() {
+    let mut stage = stage_after_a_pin();
+    let mut first = Output::new(false);
+    stage.line(&mut first, b"exits", "exits", None, b"exits\r\n");
+    stage.finish(&mut first);
+    stage.local_write(first.id());
+    let mut next = Output::new(false);
+    stage.line(&mut next, b"", "", None, b"\r\n");
+    pin_prompt(&mut stage, &mut next);
+    stage.finish(&mut next);
+    let leftover = &next.bytes;
+    assert!(leftover.is_empty(), "{leftover:?}");
+    assert_eq!(next.hold, b"\r\n", "the first went out before your echo");
+}
+
+#[test]
+fn in_the_text_a_read_ends_with_its_line_ends() {
+    let mut stage = stage(JAMES, false);
+    let mut out = Output::new(false);
+    stage.line(&mut out, b"exits", "exits", None, b"exits\r\n");
+    stage.finish(&mut out);
+    assert_eq!(out.bytes, b"exits\r\n");
+    let leftover = &out.hold;
+    assert!(leftover.is_empty(), "{leftover:?}");
+}
+
+#[test]
+fn a_room_row_colored_again_leaves_out_the_line_end_that_waits() {
+    let row = |stage: &mut Stage| {
+        let mut first = Output::new(false);
+        let shown = Some(b"Orla is here.".to_vec());
+        stage.recolorable_line(
+            &mut first,
+            b"Orla is here.",
+            "Orla is here.",
+            1,
+            Vec::new(),
+            shown,
+        );
+        stage.finish(&mut first);
+        assert_eq!(first.hold, b"\r\n");
+    };
+    let mut stage = stage_after_a_pin();
+    row(&mut stage);
+    let mut next = Output::new(false);
+    let red = b"\x1b[91mOrla is here.\x1b[0m".to_vec();
+    assert!(stage.recolor(&mut next, 1, Some(red.clone())).is_some());
+    stage.line(&mut next, b"", "", None, b"\r\n");
+    pin_prompt(&mut stage, &mut next);
+    stage.finish(&mut next);
+    let replace = next.replace.as_ref().expect("the row goes again");
+    assert_eq!(replace.bytes, red);
+    assert_eq!(replace.tail, b"\r\n");
+    assert_eq!(next.hold, b"\r\n\r\n");
+
+    // A trigger hides the row, so its line end goes too.
+    let mut stage = stage_after_a_pin();
+    row(&mut stage);
+    let mut next = Output::new(false);
+    assert!(stage.recolor(&mut next, 1, None).is_some());
+    stage.finish(&mut next);
+    let replace = next.replace.as_ref().expect("the row goes");
+    assert!(replace.bytes.is_empty() && replace.tail.is_empty());
+    let leftover = &next.hold;
+    assert!(leftover.is_empty(), "{leftover:?}");
+}
+
 #[test]
 fn a_pulse_of_hidden_lines_moves_nothing() {
     let mut stage = pinned_stage();
@@ -1120,8 +1245,8 @@ fn a_painted_start_of_a_pinned_prompt_is_erased_unless_closed() {
     );
     let leftover = &second.bytes;
     assert!(leftover.is_empty(), "{leftover:?}");
-    // Echoes a Prompts trigger wrote take the painted region's place,
-    // line end and all, since a replace is written whole.
+    // Echoes a Prompts trigger wrote take the painted region's place, and
+    // their line end waits as the replace's tail.
     let mut third = Output::new(false);
     let painted = stage.paint_partial(&mut third, b"[1020", None);
     let mut fourth = Output::new(false);
@@ -1137,12 +1262,13 @@ fn a_painted_start_of_a_pinned_prompt_is_erased_unless_closed() {
         fourth.replace,
         Some(Replace {
             gen: 2,
-            bytes: b"low on mana\r\n".to_vec(),
+            bytes: b"low on mana".to_vec(),
             fresh: true,
             above: None,
-            tail: Vec::new(),
+            tail: b"\r\n".to_vec(),
         })
     );
+    assert_eq!(fourth.hold, b"\r\n");
     // After other output the painted start is closed, so it stays.
     let mut fifth = Output::new(false);
     let painted = stage.paint_partial(&mut fifth, b"[1020", None);

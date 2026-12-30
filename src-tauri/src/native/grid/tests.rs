@@ -1813,6 +1813,24 @@ fn your_echo_keeps_its_mark_on_the_row_held_line_ends_start() {
 }
 
 #[test]
+fn a_region_erased_whole_takes_the_line_end_that_waits_after_it_along() {
+    // A trigger hides the only row of a room, whose line end waited.
+    let mut grid = TermGrid::new(40, 6);
+    let mut row = Output::new(false);
+    row.bytes = b"[Exits: south]\r\n\x1b]7717;o;1\x07Orla is here.".to_vec();
+    row.hold = b"\r\n".to_vec();
+    grid.session_output(&row);
+    let mut hidden = Output::new(false);
+    hidden.replace(1, Vec::new(), false);
+    grid.session_output(&hidden);
+    let mut next = Output::new(false);
+    next.bytes = b"You are hungry.".to_vec();
+    grid.session_output(&next);
+    assert_eq!(grid.row_string(0).trim_end(), "[Exits: south]");
+    assert_eq!(grid.row_string(1).trim_end(), "You are hungry.");
+}
+
+#[test]
 fn your_echo_keeps_its_mark_on_the_row_a_pinned_prompt_left() {
     for (how, send) in sends() {
         let mut g = TermGrid::new(40, 10);

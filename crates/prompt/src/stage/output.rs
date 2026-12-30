@@ -78,6 +78,14 @@ pub struct Output {
     /// anything before it: whatever this output writes later takes it
     /// back first.
     pub hold: Vec<u8>,
+    /// How many bytes at the start of `hold` each renderer already keeps
+    /// back from an earlier output, or as the tail of this output's
+    /// replace. Bytes written after them leave them out, since a renderer
+    /// writes what it holds first.
+    pub(super) carried: usize,
+    /// What this output had written when it pinned a prompt last (see
+    /// [`Output::written`]), so the stage can tell line ends after it.
+    pub(super) pinned_at: Option<usize>,
     /// While your prompt shows pinned, whether the row the pinned prompt
     /// would have held is still where the next thing lands once this
     /// output is written, so each renderer drops the line end that would
@@ -215,9 +223,10 @@ impl Output {
     /// Put the held line ends back at the end of the bytes, since
     /// something is about to be written after them.
     fn unhold(&mut self) {
+        let carried = std::mem::take(&mut self.carried);
         if !self.hold.is_empty() {
             let hold = std::mem::take(&mut self.hold);
-            self.bytes.extend(hold);
+            self.bytes.extend_from_slice(&hold[carried..]);
         }
     }
 
@@ -247,14 +256,39 @@ impl Output {
     }
 
     /// Keep back the line ends this output ends on, the ones a pinned
-    /// prompt's row would have followed.
+    /// prompt's row would have followed. With no other bytes, the line
+    /// ends a fresh replace ends on wait too, as its tail. Doing it again
+    /// changes nothing.
     pub(super) fn hold_tail(&mut self) {
         self.unpreview();
+        let before = self.hold[..self.carried].to_vec();
         self.unhold();
         let at = trailing_line_ends(&self.bytes);
         if at < self.bytes.len() {
             self.hold = self.bytes.split_off(at);
         }
+        if !self.bytes.is_empty() {
+            return;
+        }
+        if !before.is_empty() {
+            self.carry(&before);
+        } else if let Some(replace) = self.replace.as_mut() {
+            if replace.fresh && replace.above.is_none() && replace.tail.is_empty() {
+                let at = trailing_line_ends(&replace.bytes);
+                if at > 0 {
+                    replace.tail = replace.bytes.split_off(at);
+                    let tail = replace.tail.clone();
+                    self.carry(&tail);
+                }
+            }
+        }
+    }
+
+    /// Each renderer already holds `before` back, so this output, which
+    /// writes nothing at the cursor but line ends, holds its own after it.
+    pub(super) fn carry(&mut self, before: &[u8]) {
+        self.hold.splice(0..0, before.iter().copied());
+        self.carried += before.len();
     }
 
     /// Write bytes that are not a region, such as a line as the Line
@@ -337,11 +371,11 @@ impl Output {
     }
 
     /// How much this output wrote to the text at the cursor, its bytes and
-    /// the line ends it holds back together. Holding line ends back moves
+    /// the line ends of its own it holds back together. Holding line ends back moves
     /// them and leaves this the same, so only a new write or a rewrite
     /// changes it.
     pub(super) fn written(&self) -> usize {
-        self.bytes.len() + self.hold.len()
+        self.bytes.len() + self.hold.len() - self.carried
     }
 
     /// Write `bytes` in place of everything this output wrote from `at`
@@ -349,6 +383,7 @@ impl Output {
     /// lines this output wrote last does when the next line joins it.
     pub(super) fn rewrite_from(&mut self, at: usize, bytes: &[u8]) {
         self.hold.clear();
+        self.carried = 0;
         self.bytes.truncate(at);
         self.push(bytes);
         self.closed = true;
