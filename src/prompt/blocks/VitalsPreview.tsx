@@ -1,7 +1,9 @@
 import { useMemo, type CSSProperties } from 'react';
 import type { PieceCell } from '../../panel/vitalsTextFit';
-import { TextRuns } from '../../panel/VitalsText';
 import type { BandEnv } from '../../terminal/bandCells';
+import type { Flashes } from '../../terminal/cellFx';
+import { TextRuns } from '../../terminal/TextRuns';
+import { useFlashes } from '../../terminal/useFlashes';
 import { cx } from '../../ui';
 import type { VitalsNotice } from '../vitalsNotice';
 import type { Drawing } from './drawing';
@@ -39,6 +41,11 @@ interface VitalsPreviewProps extends PicksProps {
 export function VitalsPreview({ drawing, view, env, ...picks }: VitalsPreviewProps) {
   const { cols, family } = view;
   const drawn = useMemo(() => drawing && vitalsRows(drawing, cols), [drawing, cols]);
+  const flashes = useFlashes(
+    drawing,
+    () => drawn?.rows.flatMap(({ left, right }) => (right ? [...left, right] : left)) ?? [],
+    { all: true },
+  );
   const style = {
     '--pb-rows': drawn?.most ?? 1,
     fontFamily: family,
@@ -51,7 +58,7 @@ export function VitalsPreview({ drawing, view, env, ...picks }: VitalsPreviewPro
         {drawn?.rows.length === 0 && (
           <span className="pb-see-none">Your text shows nothing here.</span>
         )}
-        {drawn && <VitalsRowsView rows={drawn.rows} env={env} picks={picks} />}
+        {drawn && <VitalsRowsView rows={drawn.rows} env={env} flashes={flashes} picks={picks} />}
       </div>
       {cols !== null && (
         <div className="pb-see-as">
@@ -70,14 +77,20 @@ export function VitalsPreview({ drawing, view, env, ...picks }: VitalsPreviewPro
 export function VitalsRowsView({
   rows,
   env,
+  flashes,
   picks,
 }: {
   rows: readonly VitalsRow[];
   env: BandEnv;
+  flashes?: Flashes | undefined;
   picks?: PicksProps;
 }) {
   const side = (cells: PieceCell[]) =>
-    picks ? <Parts cells={cells} env={env} {...picks} /> : <TextRuns cells={cells} env={env} />;
+    picks ? (
+      <Parts cells={cells} env={env} flashes={flashes} {...picks} />
+    ) : (
+      <TextRuns cells={cells} env={env} />
+    );
   return rows.map(({ left, right }, i) => (
     <div key={i} className="pb-vitals-row">
       {left.map((cells, n) => (
@@ -93,10 +106,11 @@ export function VitalsRowsView({
 function Parts({
   cells,
   env,
+  flashes,
   keys,
   picked,
   onPick,
-}: { cells: PieceCell[]; env: BandEnv } & PicksProps) {
+}: { cells: PieceCell[]; env: BandEnv; flashes?: Flashes | undefined } & PicksProps) {
   const parts: { piece: number | undefined; cells: PieceCell[] }[] = [];
   for (const cell of cells) {
     const last = parts[parts.length - 1];
@@ -105,7 +119,9 @@ function Parts({
   }
   return parts.map(({ piece, cells: own }, i) => {
     const key = piece === undefined ? undefined : keys[piece];
-    if (piece === undefined || !key) return <TextRuns key={i} cells={own} env={env} />;
+    if (piece === undefined || !key) {
+      return <TextRuns key={i} cells={own} env={env} flashes={flashes} />;
+    }
     return (
       <span
         key={i}
@@ -117,7 +133,7 @@ function Parts({
         data-piece={key}
         onClick={() => onPick(piece)}
       >
-        <TextRuns cells={own} env={env} />
+        <TextRuns cells={own} env={env} flashes={flashes} />
       </span>
     );
   });

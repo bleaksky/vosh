@@ -5,6 +5,8 @@
 // their colors the way the active renderer does, so a pinned prompt looks
 // as it would in the text.
 
+import { startFx, type CellFx } from './cellFx';
+
 /** A color as SGR sets it. `named` is 30 to 37 and 90 to 97 (and their
  *  backgrounds), which bold can brighten. `indexed` is 38;5;n. */
 export type CellColor =
@@ -28,6 +30,9 @@ export interface CellAttrs {
   hidden: boolean;
   /** SGR 5. The rapid blink of SGR 6 draws steady, as xterm draws it. */
   blink: boolean;
+  /** A look no terminal has, which the prompt engine sends. SGR 0 keeps
+   *  it, since the game's own words can hold one. */
+  fx?: CellFx | undefined;
 }
 
 export interface Cell {
@@ -119,7 +124,7 @@ function extendedColor(params: number[], at: number): [CellColor | null, number]
  *  separated sub parameters of each, for 4:x underline styles. */
 export function applySgr(prev: CellAttrs, params: number[], sub: number[][]): CellAttrs {
   const a: CellAttrs = { ...prev };
-  if (params.length === 0) return { ...PLAIN };
+  if (params.length === 0) return a.fx ? { ...PLAIN, fx: a.fx } : { ...PLAIN };
   let i = 0;
   while (i < params.length) {
     const p = params[i];
@@ -210,12 +215,26 @@ export function applySgr(prev: CellAttrs, params: number[], sub: number[][]): Ce
         if (subs.length === 0) i += used;
         break;
       }
+      case p === 7717:
+        a.fx = startFx(subs);
+        break;
+      case p >= 7718 && p <= 7720:
+        if (a.fx) a.fx = { ...a.fx, [FX_COLORS[p - 7718]]: fxColor(subs) };
+        break;
       default:
         break;
     }
     i += 1;
   }
   return a;
+}
+
+const FX_COLORS = ['fgTo', 'bgTo', 'ink'] as const;
+
+/** A color of a look no terminal has: `1:n` for a named one, `5:n`,
+ *  `2:r:g:b`, or `0` for the terminal's text. */
+function fxColor(subs: number[]): CellColor | null {
+  return subs[0] === 1 ? { kind: 'named', n: subs[1] & 15 } : extendedColor(subs, 0)[0];
 }
 
 /** `2::r:g:b` has an empty color space id before the channels. */

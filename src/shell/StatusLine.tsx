@@ -40,7 +40,10 @@ import {
   type ShownVital,
   type VitalTone,
 } from '../panel/vitalsView';
-import { TextRuns, type TextColors } from '../panel/VitalsText';
+import type { TextColors } from '../panel/VitalsText';
+import type { Flashes } from '../terminal/cellFx';
+import { TextRuns } from '../terminal/TextRuns';
+import { useFlashes } from '../terminal/useFlashes';
 import { vitalsTextPieces, LINE_COLS } from '../panel/vitalsTextFit';
 import { daylightTint, isDaytime } from './daylight';
 import { formatGameTime } from './gameTime';
@@ -350,7 +353,8 @@ function useLineText(active: boolean, watch: boolean, colors: TextColors): LineT
     () => (active && rendered ? vitalsTextPieces(rendered) : null),
     [active, rendered],
   );
-  return pieces && rendered ? { pieces, fight: rendered.fight.some(Boolean), env } : null;
+  const flashes = useFlashes(pieces, () => pieces ?? [], { source: session });
+  return pieces && rendered ? { pieces, fight: rendered.fight.some(Boolean), env, flashes } : null;
 }
 
 /** Your vitals text on the line: its pieces, whether a row reads your
@@ -359,6 +363,7 @@ export interface LineText {
   pieces: Cell[][];
   fight: boolean;
   env: BandEnv;
+  flashes?: Flashes | undefined;
 }
 
 export interface StatusVitalsProps {
@@ -467,7 +472,7 @@ function VitalsTextItem({ text }: { text: LineText }) {
     <span className="shell-status-text" style={{ color: text.env.fg }}>
       {text.pieces.map((cells, i) => (
         <span key={i} className="shell-status-text-piece">
-          <TextRuns cells={cells} env={text.env} />
+          <TextRuns cells={cells} env={text.env} flashes={text.flashes} />
         </span>
       ))}
     </span>
