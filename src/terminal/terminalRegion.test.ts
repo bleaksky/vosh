@@ -1017,6 +1017,16 @@ describe('a run of repeated lines the session collapses', () => {
     ).toBe(true);
   });
 
+  it('drops the line end that waits after a region erased whole', async () => {
+    // A trigger hides the only row of a room, whose line end waited.
+    const { term, writer } = setup();
+    writer.output({ text: `[Exits: south]\r\n${mark(1)}Orla is here.`, hold: '\r\n' });
+    writer.output(replace(1, '', false));
+    writer.output({ text: 'You are hungry.' });
+    await parsed(writer);
+    expect(screen(term)).toEqual(['[Exits: south]', 'You are hungry.']);
+  });
+
   it('keeps what you read where it is while the run goes on below', async () => {
     const { term, writer } = setup(40, 5);
     const history = Array.from({ length: 20 }, (_, i) =>

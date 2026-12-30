@@ -47,6 +47,9 @@ pub(super) struct Recolor {
     /// What that output had written at the cursor right after them (see
     /// [`Output::written`]), so anything written later shows.
     end: usize,
+    /// Each renderer holds back the line ends the region ends on, since
+    /// your prompt shows pinned, so the rows go again without them.
+    held: bool,
 }
 
 /// A row [`Stage::recolor`] wrote again: how the line showed and how it
@@ -103,6 +106,7 @@ impl Stage {
                 rows: Vec::new(),
                 output: out.id.0,
                 end: 0,
+                held: false,
             });
         }
         if let Some(r) = self.recolor.as_mut() {
@@ -147,7 +151,17 @@ impl Stage {
         for row in &r.rows {
             row.bytes(&mut bytes);
         }
+        let mut tail = Vec::new();
+        if r.held && bytes.ends_with(b"\r\n") {
+            tail = bytes.split_off(bytes.len() - 2);
+        } else if r.held && bytes.is_empty() {
+            // The held line end goes with the rows it ended.
+            self.tail = None;
+        }
         out.replace(r.gen, bytes, false);
+        if let Some(replace) = out.replace.as_mut() {
+            replace.tail = tail;
+        }
         let after = r.rows[at + 1..]
             .iter()
             .filter(|row| row.shown.is_some())
@@ -165,10 +179,11 @@ impl Stage {
     /// does output from elsewhere before a later output. A replace counts
     /// as text, so the rows are colored again at most once.
     pub(super) fn settle_recolor(&mut self, out: &Output) {
-        let Some(r) = self.recolor.as_ref() else {
+        let Some(r) = self.recolor.as_mut() else {
             return;
         };
         let ended = if r.output == out.id.0 {
+            r.held = !out.hold.is_empty();
             out.written() != r.end
         } else {
             out.other || out.writes_text()

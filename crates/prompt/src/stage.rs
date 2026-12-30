@@ -36,7 +36,7 @@
 //! Where your prompt shows (`[prompt] show`) decides the rest. In the
 //! text, the stage writes as described above. Pinned, a recognized prompt
 //! leaves the text: the output carries it in [`Output::pin`] for the band
-//! above the command line, the line ends before it wait in
+//! above the command line, the line ends each read ends on wait in
 //! [`Output::hold`] until the next write lands, and the empty line your
 //! next unasked text starts with writes nothing, so the text keeps the
 //! rows it would have kept minus the prompt's own. Lifted, each prompt
@@ -98,7 +98,7 @@ use crate::design::FieldRef;
 use crate::render::{SgrState, Span};
 
 use blocks::OpenLift;
-use pinning::{PinnedShown, Swallow};
+use pinning::{PinnedShown, Swallow, Tail};
 use reading::{HeldRegion, Hides};
 use recolor::Recolor;
 use repeats::Run;
@@ -173,6 +173,9 @@ pub struct Stage {
     /// The next empty line writes nothing, since the pinned prompt's row
     /// it would have ended is not in the text.
     swallow: Option<Swallow>,
+    /// The line ends each renderer holds back while your prompt shows
+    /// pinned (see [`Stage::hold_ends`]).
+    tail: Option<Tail>,
     /// The lift the open row carries, set with every open row.
     open_lift: Option<OpenLift>,
     /// The lines the open row's prompt shows as sent right above its
@@ -414,6 +417,10 @@ impl Stage {
         if self.recolor.as_ref().is_some_and(|r| r.output <= after) {
             self.recolor = None;
         }
+        // Each renderer wrote the line ends it held before the text.
+        if self.tail.as_ref().is_some_and(|tail| tail.output <= after) {
+            self.tail = None;
+        }
     }
 
     /// True when the stage finished output newer than `after` with
@@ -435,6 +442,7 @@ impl Stage {
     /// read.
     pub fn finish(&mut self, out: &mut Output) {
         self.sync(out);
+        self.hold_ends(out, false);
         self.seal(out);
         self.note_sent(out);
     }

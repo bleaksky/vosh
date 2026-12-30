@@ -17,6 +17,8 @@ interface Stream {
   name: string;
   draw: boolean;
   screens: Record<string, string[]>;
+  /** The row the text ends on, when every cut has to end on it. */
+  ends?: Record<string, number>;
   splits: OutputPayload[][];
 }
 
@@ -42,8 +44,11 @@ function screen(term: Terminal): string[] {
 }
 
 /** Replay `payloads` into `term`, reset to a blank screen with a new
- *  writer and word wrap, and return its screen. */
-async function replay(term: Terminal, payloads: OutputPayload[]): Promise<string[]> {
+ *  writer and word wrap, and return its screen and the row it ends on. */
+async function replay(
+  term: Terminal,
+  payloads: OutputPayload[],
+): Promise<{ rows: string[]; end: number }> {
   term.reset();
   const writer = new RegionWriter(term);
   const shaper = new OutputShaper(term.cols);
@@ -53,14 +58,16 @@ async function replay(term: Terminal, payloads: OutputPayload[]): Promise<string
   }
   await new Promise<void>((resolve) => writer.whenParsed(resolve));
   const rows = screen(term);
+  const end = term.buffer.active.cursorY;
   writer.dispose();
-  return rows;
+  return { rows, end };
 }
 
 describe('pinned prompts, replayed into xterm at every split', () => {
   it('shows the native grid screen at every cut, 40 and 12 wide', async () => {
     const streams = await loadStreams();
     expect(streams.map((s) => s.name)).toContain('three-fight-pulses');
+    expect(streams.some((s) => s.ends)).toBe(true);
     let replays = 0;
     for (const stream of streams) {
       for (const cols of [40, 12]) {
@@ -68,7 +75,7 @@ describe('pinned prompts, replayed into xterm at every split', () => {
         // xterm parses on a timer, so the replays run side by side, each
         // lane on its own terminal.
         const lanes = 16;
-        const got: string[][] = [];
+        const got: { rows: string[]; end: number }[] = [];
         await Promise.all(
           Array.from({ length: lanes }, async (_, lane) => {
             const term = new Terminal({ cols, rows: 60, scrollback: 100, allowProposedApi: true });
@@ -78,8 +85,10 @@ describe('pinned prompts, replayed into xterm at every split', () => {
             term.dispose();
           }),
         );
-        for (const [i, rows] of got.entries()) {
-          expect(rows, `${stream.name} draw ${stream.draw} ${cols} wide, split ${i}`).toEqual(want);
+        for (const [i, { rows, end }] of got.entries()) {
+          const label = `${stream.name} draw ${stream.draw} ${cols} wide, split ${i}`;
+          expect(rows, label).toEqual(want);
+          if (stream.ends) expect(end, label).toBe(stream.ends[String(cols)]);
           replays++;
         }
       }

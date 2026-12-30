@@ -588,7 +588,10 @@ export class RegionWriter {
         const text = above && replace.above ? replace.above.text : replace.text;
         this.write(from.escape + text);
         if (text.length === 0) this.erased?.(from.row, from.col);
-        if (this.pendingHold.length === 0 && replace.tail) this.pendingHold = replace.tail;
+        // A region erased whole takes the line ends held after it along.
+        if (replace.text.length === 0 || this.pendingHold.length === 0) {
+          this.pendingHold = replace.tail ?? '';
+        }
       } else if (replace.fresh && replace.text.length > 0) {
         // Held line ends end their row, which xterm has not parsed yet.
         const held = this.writeHold();

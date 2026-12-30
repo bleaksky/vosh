@@ -43,6 +43,18 @@ impl Swallow {
     }
 }
 
+/// The line ends each renderer holds back since `output`, the last output
+/// that wrote any, while your prompt shows pinned. A reply can come in
+/// more than one read, so the line ends the next one brings go after them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Tail {
+    pub(super) output: u64,
+    bytes: Vec<u8>,
+    /// A prompt pinned after them, so the empty line of a pulse that shows
+    /// nothing never stacks on them.
+    pinned: bool,
+}
+
 /// A prompt pinned with drawing off, after Prompts triggers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct PinnedShown {
@@ -150,13 +162,65 @@ impl Stage {
             Some(gen) => out.replace(gen, before.to_vec(), !before.is_empty()),
             None => out.text(before),
         }
-        out.hold_tail();
+        self.hold_ends(out, true);
         self.open = None;
         self.swallow = (block.final_line().end != End::SettledLine).then(|| Swallow::at(out));
         out.row_open = self.swallow.is_some();
         self.set_band(out, body, spans);
         self.shown_as = PromptShow::Pinned;
         self.note_recognized(block);
+    }
+
+    /// Keep back the line ends `out` ends on, `pins` when a prompt pins
+    /// right after them. A reply can come in two reads, cut before its
+    /// prompt, so while your prompt shows pinned each read keeps them back
+    /// and the text never ends on empty rows. An output that brings line
+    /// ends alone holds the ones each renderer holds since an earlier read
+    /// before its own.
+    pub(super) fn hold_ends(&mut self, out: &mut Output, pins: bool) {
+        let id = out.id.0;
+        // Output from elsewhere landed after the line ends an earlier
+        // output left, so each renderer wrote them.
+        if out.other && self.tail.as_ref().is_some_and(|t| t.output != id) {
+            self.tail = None;
+        }
+        if !pins && (self.shown_as != PromptShow::Pinned || self.pinned.is_none()) {
+            self.tail = None;
+            return;
+        }
+        // The held top lines of a prompt show as a region the next read
+        // replaces whole, line ends included.
+        if !pins && !self.held.is_empty() {
+            self.tail = None;
+            return;
+        }
+        out.hold_tail();
+        self.hold_run(out);
+        if pins {
+            out.pinned_at = Some(out.written());
+        }
+        let after_pin = out.pinned_at == Some(out.written());
+        let wrote = !out.bytes.is_empty();
+        if !wrote && out.carried == 0 && !out.hold.is_empty() {
+            if let Some(tail) = self.tail.as_ref().filter(|t| t.output != id) {
+                if !(after_pin && tail.pinned) {
+                    out.carry(&tail.bytes);
+                }
+            }
+        }
+        let shorter = |tail: &Tail| tail.bytes.len() >= out.hold.len();
+        if !wrote && self.tail.as_ref().is_some_and(shorter) {
+            // Nothing new waits, but a prompt may have pinned after it.
+            if let Some(tail) = self.tail.as_mut() {
+                tail.pinned |= after_pin;
+            }
+        } else {
+            self.tail = (!out.hold.is_empty()).then(|| Tail {
+                output: id,
+                bytes: out.hold.clone(),
+                pinned: after_pin,
+            });
+        }
     }
 
     /// Put `body` on the band, with the pieces of the design it shows.

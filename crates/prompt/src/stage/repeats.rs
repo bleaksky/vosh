@@ -252,6 +252,20 @@ impl Stage {
         }
     }
 
+    /// Note the line end `out` holds back after a run its replace wrote.
+    pub(super) fn hold_run(&mut self, out: &Output) {
+        let Some(run) = self.run.as_mut() else {
+            return;
+        };
+        if run.output == out.id.0
+            && run.after.is_none()
+            && run.place == RunPlace::Replace
+            && out.written() == run.end
+        {
+            run.held = out.replace.as_ref().map_or(0, |r| r.tail.len());
+        }
+    }
+
     /// True when the run of repeated lines, and the region after it if
     /// any, is still the last thing written as of `out`: nothing came after
     /// it in the output that wrote it, or `out` is a later output that has
