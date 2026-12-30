@@ -79,6 +79,12 @@ export function sameLook(p: ScriptPaint, q: ScriptPaint): boolean {
   return flat(p) === flat(q);
 }
 
+/** A look that draws where a block starts and stops, so two blocks side
+ *  by side are not one. */
+function hasEnds(st: ScriptPaint): boolean {
+  return !!(st.pill || st.fg_to || st.bg_to);
+}
+
 /** Every text and value in `units`, the ones inside each `if` too. */
 export function eachDrawn(
   units: readonly ScriptUnit[],
@@ -88,6 +94,18 @@ export function eachDrawn(
     if (unit.t === 'if') for (const list of arms(unit)) eachDrawn(list, visit);
     else if (unit.t === 'text' || unit.t === 'val') visit(unit);
   }
+}
+
+/** A piece of the prompt or of a saved block has a look that no terminal
+ *  has, so it shows only on the page. */
+export function hasPageLook({ defs = [], l }: Script): boolean {
+  let found = false;
+  for (const units of [l, ...defs.flatMap((def) => (def.d === 'block' ? [def.l] : []))]) {
+    eachDrawn(units, ({ st }) => {
+      found ||= !!(st.glow || st.flash || st.tint || st.pill || st.fg_to || st.bg_to);
+    });
+  }
+  return found;
 }
 
 /** Every unit with its place, each before the units inside it, which is
@@ -238,7 +256,11 @@ export class Work {
     const after: number[] = [];
     list.forEach((unit) => {
       const last = out[out.length - 1];
-      if (unit.t === 'text' && last?.t === 'text' && (!unit.s || sameLook(last.st, unit.st))) {
+      if (
+        unit.t === 'text' &&
+        last?.t === 'text' &&
+        (!unit.s || (sameLook(last.st, unit.st) && !hasEnds(unit.st)))
+      ) {
         to.push(out.length - 1);
         after.push(last.s.length);
         last.s += unit.s;

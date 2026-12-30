@@ -1,7 +1,7 @@
 import { Fragment, memo, useMemo } from 'react';
-import { bandRuns, type BandEnv, type BandRun } from '../../terminal/bandCells';
+import { bandRuns, type BandEnv } from '../../terminal/bandCells';
 import { parseSgrCells } from '../../terminal/sgrCells';
-import { lookStyle } from './textLook';
+import { Runs } from '../../terminal/TextRuns';
 
 // What the backend drew, as text on the page in the colors and the font
 // of the terminal.
@@ -16,13 +16,6 @@ const useRows = (ansi: string, env: BandEnv) =>
     () => parseSgrCells(ansi).map((row) => bandRuns(row, env, Number.POSITIVE_INFINITY)),
     [ansi, env],
   );
-
-const Runs = ({ runs }: { runs: readonly BandRun[] }) =>
-  runs.map((run) => (
-    <span key={run.col} style={lookStyle(run.look)}>
-      {run.text}
-    </span>
-  ));
 
 /** A block, in one line. */
 export const Drawn = memo(function Drawn({ ansi, env }: DrawnProps) {

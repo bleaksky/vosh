@@ -27,6 +27,8 @@ interface PreviewProps {
   gameCols: number | null;
   /** It shows on the fill of its band. */
   onBand: boolean;
+  /** It has looks that show only on a pinned prompt, and it is not one. */
+  needsPin: boolean;
   /** The place of each unit, by its count. */
   keys: readonly string[];
   /** The units you picked, by their count. */
@@ -44,6 +46,7 @@ export function Preview({
   mostRows,
   gameCols,
   onBand,
+  needsPin,
   keys,
   picked,
   onPick,
@@ -119,6 +122,11 @@ export function Preview({
       {over > 0 && (
         <p className="pb-see-long">
           {`Your prompt is ${over} character${over === 1 ? '' : 's'} too long for your game window.`}
+        </p>
+      )}
+      {needsPin && (
+        <p className="pb-see-long">
+          Glow, flash, tint, pill and gradient show in the game only while your prompt is pinned.
         </p>
       )}
     </div>

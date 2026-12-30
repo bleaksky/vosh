@@ -7,8 +7,9 @@ import { normalizeHexColor } from '../../ui/colorText';
 import { PALETTE } from './scriptWords';
 import { eachDrawn } from './tree';
 
-/** What a color is for: the text, the background or an underline. */
-export type InkSide = 'fg' | 'bg' | 'line';
+/** What a color is for: the text, the background, the second color of a
+ *  gradient of either, or an underline. */
+export type InkSide = 'fg' | 'bg' | 'fgTo' | 'bgTo' | 'line';
 
 /** The one color of a script with no slot on the terminal's palette. */
 export const ORANGE = '#d7875f';
@@ -19,6 +20,8 @@ const USED_MAX = 12;
 const NONE: Record<InkSide, string> = {
   fg: 'Your terminal text',
   bg: 'None',
+  fgTo: 'Your terminal text',
+  bgTo: 'None',
   line: 'Same as the text',
 };
 
@@ -40,7 +43,7 @@ export function inkHex(ink: string | null, side: InkSide, env: BandEnv): string 
   if (ink?.startsWith('#')) return ink;
   if (ink === 'orange') return ORANGE;
   const named = ink !== null && Object.hasOwn(PALETTE, ink) ? env.palette[PALETTE[ink]] : null;
-  return normalizeHexColor(named ?? (side === 'bg' ? env.bg : env.fg)) ?? '#000000';
+  return normalizeHexColor(named ?? (side.startsWith('bg') ? env.bg : env.fg)) ?? '#000000';
 }
 
 /** The hex colors a prompt and its saved blocks use, the most used first. */
@@ -48,7 +51,7 @@ export function usedInks(script: Script): string[] {
   const times = new Map<string, number>();
   const count = (units: readonly ScriptUnit[]) =>
     eachDrawn(units, ({ st }) => {
-      for (const ink of [st.fg, st.bg, st.underline?.ink]) {
+      for (const ink of [st.fg, st.fg_to, st.bg, st.bg_to, st.underline?.ink]) {
         if (ink?.startsWith('#')) times.set(ink, (times.get(ink) ?? 0) + 1);
       }
     });
@@ -58,6 +61,11 @@ export function usedInks(script: Script): string[] {
     .sort(([, p], [, q]) => q - p)
     .slice(0, USED_MAX)
     .map(([ink]) => ink);
+}
+
+/** The color a gradient from `ink` runs to at first. */
+export function firstTo(ink: string | null): string {
+  return ink === 'purple' || ink === 'magenta' ? 'blue' : 'purple';
 }
 
 let runs = 0;
