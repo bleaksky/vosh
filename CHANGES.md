@@ -2,6 +2,22 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.15, December 30, 2026
+
+New looks for your prompt, and no empty rows above a pinned one.
+
+### New
+
+- `Glow`, `Strong glow`, `Flash`, `Tint` and `Pill` are new styles for your prompt and your vitals text. Find them under `More` in `Edit the prompt`. A flash lights a value for a moment when it changes.
+- `Gradient` goes from one color to a second one, in the text or in the background. Click it under `Color` or `Background`. Both can be hex colors.
+- In a prompt script, the words are `glow`, `glow strong`, `flash`, `tint` and `pill`. For a gradient, write `to` and a second color after the first, as in `{mana blue to purple}`.
+- These looks show in a pinned prompt and in your vitals text. In other places, a pill shows as `Reverse` and a gradient shows its first color.
+- A prompt script takes a short hex color, such as `#f80`.
+
+### Fixed
+
+- No empty rows show above a pinned prompt after a long reply, such as a `look`. Before this, two could show when the reply came in two parts.
+
 ## 0.99.14, December 28, 2026
 
 A fix for your vitals text in the panel.

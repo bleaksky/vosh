@@ -3058,7 +3058,7 @@ You reported on December 29 that a `look` left more room above your pinned promp
 
 #### December 30. PF1, new looks for the prompt
 
-You asked for glow in the prompt on December 30, looked at a mockup of it with other looks, and approved glow, strong glow, flash, tint, pill and gradient, with a hex color in each place that takes a color. Pulse waits for a second batch. PF1 was built that day on feat/prompt-formats, passed your check in the dev window that day, and went into main on your word.
+You asked for glow in the prompt on December 30, looked at a mockup of it with other looks, and approved glow, strong glow, flash, tint, pill and gradient, with a hex color in each place that takes a color. Pulse waits for a second batch. PF1 was built that day on feat/prompt-formats, passed your check in the dev window that day, went into main on your word, and ships in 0.99.15.
 
 - In the script the words are `glow`, `glow strong`, `flash`, `tint` and `pill`, and `to` with a second color, as in `{hp #9abbf8 to #dda9d8}` or `{hp on blue to purple}`. A block or a rule of yours that already has one of these names stays yours. A value takes only one of `reverse`, `tint` and `pill`.
 - In Blocks, `More` lists the new styles, and `Gradient` under `Color` and `Background` adds a `Second color` with the theme colors, the wheel and the hex field.
