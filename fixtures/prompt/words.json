@@ -22,6 +22,12 @@
     "magenta",
     "grey"
   ],
+  "formats": [
+    "tint",
+    "pill",
+    "glow",
+    "flash"
+  ],
   "functions": [
     "bar",
     "spark",

@@ -461,6 +461,7 @@ pub(crate) fn render_all(p: &Profile, c: &Connection, requests: &[RenderRequest]
             let options = RenderOptions {
                 placeholders: request.placeholders,
                 cols: request.cols,
+                page: false,
             };
             let design = Design::read(request.script.as_deref(), &request.template);
             let overrides = PromptPreview {

@@ -8,6 +8,8 @@
 //! {hp bar 10 ticks}        a value in a form ([`Fun`])
 //! {hp red on blue bold}    a color, a background and styles ([`Paint`])
 //! {hp by-fullness}         a color by how full the value is
+//! {hp red to #ffcc00}      a gradient, on the background too
+//! {"HP" red pill glow}     looks no terminal has, which only the page draws
 //! {"text" red}             text in a color
 //! {maxhp - hp}             math, with spaces around the sign
 //! {target or "nobody"}     text for when there is no value
@@ -376,8 +378,14 @@ impl Look {
 pub struct Paint {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fg: Option<Ink>,
+    /// The color a gradient of the text runs to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fg_to: Option<Ink>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bg: Option<Ink>,
+    /// The color a gradient of the background runs to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bg_to: Option<Ink>,
     #[serde(skip_serializing_if = "is_false")]
     pub bold: bool,
     #[serde(skip_serializing_if = "is_false")]
@@ -392,21 +400,62 @@ pub struct Paint {
     pub dim: bool,
     #[serde(skip_serializing_if = "is_false")]
     pub reverse: bool,
+    /// A pale background in the color of the text.
+    #[serde(skip_serializing_if = "is_false")]
+    pub tint: bool,
+    /// Reverse with round ends.
+    #[serde(skip_serializing_if = "is_false")]
+    pub pill: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub glow: Option<Glow>,
+    /// It lights up for a moment when its value changes.
+    #[serde(skip_serializing_if = "is_false")]
+    pub flash: bool,
+}
+
+/// How strong a glow is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Glow {
+    Soft,
+    Strong,
 }
 
 impl Paint {
+    /// It has one of the three grounds a piece takes one of.
+    pub(crate) fn ground(&self) -> bool {
+        self.reverse || self.tint || self.pill
+    }
+
+    /// It looks different where the piece starts and stops, so two pieces
+    /// side by side are not one.
+    pub(crate) fn has_ends(&self) -> bool {
+        self.pill || self.fg_to.is_some() || self.bg_to.is_some()
+    }
+
     /// This look over `under`, the look of the part around it.
     pub(crate) fn over(&self, under: &Paint) -> Paint {
+        // A color takes the place of the whole of the one under it, the
+        // end of its gradient too, and so does a ground.
+        let text = if self.fg.is_some() { self } else { under };
+        let back = if self.bg.is_some() { self } else { under };
+        let ground = if self.ground() { self } else { under };
         Paint {
-            fg: self.fg.clone().or_else(|| under.fg.clone()),
-            bg: self.bg.clone().or_else(|| under.bg.clone()),
+            fg: text.fg.clone(),
+            fg_to: text.fg_to.clone(),
+            bg: back.bg.clone(),
+            bg_to: back.bg_to.clone(),
             bold: self.bold || under.bold,
             italic: self.italic || under.italic,
             underline: self.underline.clone().or_else(|| under.underline.clone()),
             strike: self.strike || under.strike,
             blink: self.blink || under.blink,
             dim: self.dim || under.dim,
-            reverse: self.reverse || under.reverse,
+            reverse: ground.reverse,
+            tint: ground.tint,
+            pill: ground.pill,
+            glow: self.glow.or(under.glow),
+            flash: self.flash || under.flash,
         }
     }
 }
@@ -488,6 +537,9 @@ impl Ink {
     /// The ink a color word names, `red` or `#d75f5f`.
     pub(crate) fn from_word(word: &str) -> Option<Self> {
         if let Some(hex) = word.strip_prefix('#') {
+            // Each digit of the short form, `#f00`, stands for two.
+            let long: String = hex.chars().flat_map(|c| [c, c]).collect();
+            let hex = if hex.len() == 3 { &long } else { hex };
             let byte = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
             return (hex.len() == 6 && hex.is_ascii())
                 .then(|| Some(Ink::Rgb(byte(0)?, byte(2)?, byte(4)?)))

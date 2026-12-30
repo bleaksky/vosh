@@ -327,6 +327,7 @@ impl PromptEngine {
         crate::render::RenderOptions {
             placeholders,
             cols: self.cols,
+            page: self.show() == crate::config::PromptShow::Pinned,
         }
     }
 

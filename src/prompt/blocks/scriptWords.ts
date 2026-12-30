@@ -19,6 +19,10 @@ export const COLORS = [
 
 export const STYLES = ['bold', 'italic', 'underline', 'strike', 'blink', 'dim', 'reverse'] as const;
 
+/** The looks no terminal has. A block of yours can have one of these
+ *  names, and then the word is yours. */
+export const FORMATS = ['tint', 'pill', 'glow', 'flash'] as const;
+
 export const LINES = ['double', 'curly', 'dotted', 'dashed'] as const;
 
 export const LOOKS = [
@@ -72,6 +76,12 @@ export const SAYS: Readonly<Record<string, string>> = {
   'by-fullness': 'colors it by how full it is, in five steps',
   'by-tenths': 'colors it by how full it is, in ten steps',
   'by-game': 'uses the color of the game',
+  tint: 'puts a pale background in its color behind it',
+  pill: 'fills it with its color and makes the ends round',
+  glow: 'puts a soft light around it',
+  flash: 'makes it light up when its value changes',
+  strong: 'makes the glow stronger',
+  to: 'makes a gradient to the next color',
 };
 
 interface FunInfo {

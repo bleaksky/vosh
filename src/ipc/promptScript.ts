@@ -31,7 +31,10 @@ export type ScriptUnderline = 'single' | 'double' | 'curly' | 'dotted' | 'dashed
  *  how full a value is, `by-fullness` or `by-tenths hp`. */
 export interface ScriptPaint {
   fg?: string;
+  /** The color a gradient of the text runs to. */
+  fg_to?: string;
   bg?: string;
+  bg_to?: string;
   bold?: boolean;
   italic?: boolean;
   underline?: { kind?: Exclude<ScriptUnderline, 'single'>; ink?: string };
@@ -39,6 +42,10 @@ export interface ScriptPaint {
   blink?: boolean;
   dim?: boolean;
   reverse?: boolean;
+  tint?: boolean;
+  pill?: boolean;
+  glow?: 'soft' | 'strong';
+  flash?: boolean;
 }
 
 /** A word after a value that changes how it draws. */

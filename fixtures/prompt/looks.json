@@ -1,0 +1,22 @@
+[
+  {
+    "ansi": "\u001b[1;31m\u001b[7717:1:1:0mHP\u001b[22;39m\u001b[7717mx\u001b[0m",
+    "script": "{\"HP\" red bold glow}x"
+  },
+  {
+    "ansi": "\u001b[7717:19:1:3620154580;7718:1:4;7720:1:2m\u001b[32m\u001b[7m  850/900  \u001b[27;39m\u001b[4;58:5:8m\u001b[7717:16:1:3620154580;7720:1:2m \u001b[7717:19:1:3620154580;7718:1:4;7720:1:2m\u001b[24;59m\u001b[0m",
+    "script": "{hp inset 12 green to blue glow strong flash}"
+  },
+  {
+    "ansi": "\u001b[38;2;255;170;0m\u001b[7717:4:1:0mforest\u001b[0m",
+    "script": "{terrain #ffaa00 tint}"
+  },
+  {
+    "ansi": "\u001b[7;36m\u001b[7717:8:1:0m ON \u001b[7717m\u001b[7717:8:65:0m ON \u001b[0m",
+    "script": "{\" ON \" cyan pill}{\" ON \" cyan pill}"
+  },
+  {
+    "ansi": "\u001b[48;2;0;0;0m\u001b[7717:0:1:0;7719:2:255:255:255mabc\u001b[0m",
+    "script": "{\"abc\" on #000000 to #ffffff}"
+  }
+]
