@@ -3056,6 +3056,18 @@ You reported on December 28 that your new vitals text put each word on a row of 
 
 You reported on December 29 that a `look` left more room above your pinned prompt than a move did, and that `brief` seemed to matter. The game sends a reply in blocks of up to 4096 bytes. Its packets, the map with them, sit between the empty line under the exits and the prompt. The text of a room moves the place where a block ends. When a block ended before the prompt, Vosh had drawn the line end after the exits and the empty line by the time the prompt came, so two empty rows showed until your next command. Now, while your prompt is pinned, each read holds the line ends it ends on, and the next read adds its own after them. Nothing waits, and nothing is drawn twice. The tests that cut a reply at every place compared the rows but not the row the text ends on. A new one does, on the Mac grid and in xterm, and it fails on the old code. It was built that day on fix/pinned-split-reply, passed your check in the dev window on December 30, and went into main on your word that day.
 
+#### December 30. PF1, new looks for the prompt
+
+You asked for glow in the prompt on December 30, looked at a mockup of it with other looks, and approved glow, strong glow, flash, tint, pill and gradient, with a hex color in each place that takes a color. Pulse waits for a second batch. PF1 is built on feat/prompt-formats, and your check of it waits.
+
+- In the script the words are `glow`, `glow strong`, `flash`, `tint` and `pill`, and `to` with a second color, as in `{hp #9abbf8 to #dda9d8}` or `{hp on blue to purple}`. A block or a rule of yours that already has one of these names stays yours. A value takes only one of `reverse`, `tint` and `pill`.
+- In Blocks, `More` lists the new styles, and `Gradient` under `Color` and `Background` adds a `Second color` with the theme colors, the wheel and the hex field.
+- A terminal has no code for these looks, so the engine sends codes of its own that only the page reads, and only for a pinned prompt, your vitals text and the editor. A prompt in the text or on a raised band gets none of them, and a test holds the text of the game to that. There a pill shows as `reverse` and a gradient as its first color. The editor says so while your prompt is not pinned.
+- A value flashes when it changes. Plain text, and a change such as `{hp_change}`, also flash as they first show.
+- A tint is see through, so it mixes with the band behind a prompt.
+- The engine draws your own prompt in the same time as main, 11 microseconds. The page draws the pinned band in 54 microseconds against 77 on main, since cells of one look are worked out once, and in 67 with looks on every part.
+- The numbers in an inset bar take a hex color in the script. Blocks has no picker for them, as before.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
