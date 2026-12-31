@@ -8,7 +8,7 @@ import { HelpWindow } from './help/HelpWindow';
 import { PromptWindow } from './prompt/PromptWindow';
 import { VitalsTextWindow } from './prompt/VitalsTextWindow';
 import { SnoopWindow } from './shell/SnoopWindow';
-import { crashNotice } from './shell/crashNotice';
+import { crashNotice, onlyResized } from './shell/crashNotice';
 import './styles/index.css';
 
 // Tag the document with the host OS so CSS can apply per-platform
@@ -43,7 +43,10 @@ document.documentElement.dataset.platform = platform;
 // of the command line, counts the errors that follow, and closes
 // (src/shell/crashNotice.ts).
 const crash = crashNotice(document);
-window.addEventListener('error', (e) => crash.show('uncaught error', e.error ?? e.message));
+window.addEventListener('error', (e) => {
+  if (onlyResized(e.message)) console.warn(e.message);
+  else crash.show('uncaught error', e.error ?? e.message);
+});
 window.addEventListener('unhandledrejection', (e) => crash.show('unhandled rejection', e.reason));
 
 // One frontend bundle, multiple windows: the main window loads MainWindow;

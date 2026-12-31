@@ -41,6 +41,11 @@ export function errorText(label: string, detail: unknown): string {
   return `${label}: ${err}`.trimEnd();
 }
 
+/** Whether an error event says only that a size changed as the browser
+ *  measured it. The browser measures again on the next frame, so nothing
+ *  broke, and it needs no notice. Chromium and WebKit word it apart. */
+export const onlyResized = (message: string): boolean => /^ResizeObserver loop /.test(message);
+
 export interface CrashNotice {
   /** Show `detail` under `label`, or count it into the notice that shows. */
   show(label: string, detail: unknown): void;
