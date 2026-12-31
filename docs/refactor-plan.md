@@ -3134,7 +3134,7 @@ LL1 was built December 31 on feat/lost-link, and you said it works in the dev wi
 - An update of your vitals takes 1.9 to 2.0 ms in the development build in headless Chrome, and 1.8 to 1.9 ms on main.
 - Checked in headless Chrome beside the board, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with vitals in the status line and a pane in the sidebar.
 
-You asked for FL1 on December 31. It was built that day on feat/first-launch, and waits for your check.
+You asked for FL1 on December 31. It was built that day on feat/first-launch, and went into main on your word that day with DF1 and QT1.
 
 - While you are not connected, Get started stands in the middle of the terminal. Until your first connect it reads `Welcome to Vosh`, with `Connect` and `Play another game…` at its top and the other steps under them.
 - A step opens its page in the same place. While you are connected, the list opens above the command line as before, so it never covers the game text.
@@ -3142,9 +3142,9 @@ You asked for FL1 on December 31. It was built that day on feat/first-launch, an
 - The panes step reads `Add the Group pane` when you have the Chat pane, and `Add the Chat and Group panes` when you do not. The Group pane finishes it.
 - The empty panes say what they show, such as `Your map shows here after you log in.` The map pane no longer names `Map.Tiles`. The group, stats and staff panes and the filtered chat pane took the same words, which the board leaves out. For another game, the map pane reads `Your map shows here if this game sends one.`
 - The text of your empty vitals wraps, so it is not cut at panel size 16.
-- Checked in headless Chrome beside the board, at 1280, 900 and 700 px wide, at panel size 16, in Triad and in Rubric. The app window waits for your check.
+- Checked in headless Chrome beside the board, at 1280, 900 and 700 px wide, at panel size 16, in Triad and in Rubric. Your look at it in the app window waits.
 
-You asked for the next item on December 31, before your check of FL1. DF1 was built that day on feat/new-install-defaults, on top of FL1, and waits for your check.
+You asked for the next item on December 31, before your check of FL1. DF1 was built that day on feat/new-install-defaults, on top of FL1, and went into main on your word that day. Your look at it in the app window waits.
 
 - A new install shows the map, the chat, your affects and your vitals, with health in the green of your theme and mana in its blue. Vosh writes both into the first profile of a new install.
 - Your profiles do not change. A profile that saved no layout still shows the map over your affects, and vitals with no color stay that way.
@@ -3152,7 +3152,7 @@ You asked for the next item on December 31, before your check of FL1. DF1 was bu
 - `Earlier layouts` starts empty on a new install, since the layout Vosh wrote is not one you had before.
 - Checked in headless Chrome with sample play, at 1600, 1280, 900 and 700 px wide, at panel size 16, in a fight with low health, and in Triad, Rubric, Obsidian Ember, Vellum, Nord, Foxberry and Phosphor. In a window of 900 by 620 at panel size 16, the chat has room for about one line.
 
-You asked for QT1 on December 31, before your check of FL1 and DF1. QT1 was built that day on feat/quiet-text, on top of DF1 and with main merged in, and waits for your check.
+You asked for QT1 on December 31, before your check of FL1 and DF1. QT1 was built that day on feat/quiet-text, on top of DF1 and with main merged in. You said it looks good, and on your word FL1, DF1 and QT1 went into main that day. Your look at it in the app window waits.
 
 - The quietest gray reads at 4.5 to 1 in every built in theme, on the panel, on menus and in the command line band. It read at about 3.1 to 1 before. It stays under the brighter gray, though the two are closer now. A theme of your own that sets this gray keeps it.
 - Nord, Foxberry and Foxberry Night set that gray by hand, so each has a new one at its own hue. A comparison with the code before showed that no other color of a built in theme changed.
