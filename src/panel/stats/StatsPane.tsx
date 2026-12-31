@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import type { StatsStyle } from '../../ipc/uiConfig';
 import { useGiveWay } from '../../lib/useGiveWay';
 import { useStatsStyle } from '../../stores/config/statsStyleStore';
@@ -134,14 +134,23 @@ function anyCut(node: HTMLElement): boolean {
   );
 }
 
-/** Whether a row of Readout's segments cannot fit even at a pixel
- *  each. Its two steps drop the max and then the segments, which helps
- *  the segments only, so a name cut short never sets them off. A wide
- *  game face once cut Pierce by a pixel, and every bar went with it. */
+/** The narrowest a Readout segment draws before the max gives way. */
+const THIN_SEGMENT_PX = 4;
+
+/** Whether Readout's stat bars need more room. Its two steps drop the
+ *  max and then the segments, which helps the segments only, so a name
+ *  cut short never sets them off. A wide game face once cut Pierce by a
+ *  pixel, and every bar went with it. The first step comes when a
+ *  segment would draw under 4 px, and the second only when the bars
+ *  cannot fit at a pixel a segment. */
 function segmentsCut(node: HTMLElement): boolean {
-  return [...node.querySelectorAll<HTMLElement>('.pane-stats-segs[data-fit]')].some(
-    (el) => el.scrollWidth > el.clientWidth,
-  );
+  const bars = [...node.querySelectorAll<HTMLElement>('.pane-stats-segs[data-fit]')];
+  if (bars.some((el) => el.scrollWidth > el.clientWidth)) return true;
+  if (node.classList.contains('is-bare')) return false;
+  return bars.some((el) => {
+    const seg = el.firstElementChild;
+    return seg instanceof HTMLElement && seg.getBoundingClientRect().width < THIN_SEGMENT_PX;
+  });
 }
 
 /** The armor classes the packet carries, in the score sheet's order. */
@@ -427,6 +436,17 @@ function ShareSegments({ pct, tone }: { pct: number; tone: string }) {
   );
 }
 
+/** How many segments the longest stat bar has, past its max too. */
+function mostSegments(stats: Stats): number {
+  return Math.max(
+    1,
+    ...STAT_KEYS.map((k) => {
+      const s = stats.stats[k];
+      return s ? Math.max(0, s.max - 3) + s.over : 0;
+    }),
+  );
+}
+
 function Readout({ stats }: { stats: Stats }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const level = useGiveWay(ref, 2, useWidthKey(stats), segmentsCut);
@@ -434,8 +454,11 @@ function Readout({ stats }: { stats: Stats }) {
   const { luck, hitroll, hitrollPct, damroll } = stats;
   const armor = armorRows(stats);
   const saves = saveRows(stats);
+  // Every stat bar shares the column count of the longest, so a
+  // segment is as wide in each row and a bar's length shows its room.
+  const most = { '--segs-most': mostSegments(stats) } as CSSProperties;
   return (
-    <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`}>
+    <div ref={ref} className={`pane-body pane-stats-body pane-stats-readout${fit}`} style={most}>
       <Rule>Attributes</Rule>
       <ul className="pane-stats-readout-list">
         {STAT_KEYS.map((k) => {
