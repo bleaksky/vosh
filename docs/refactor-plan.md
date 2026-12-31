@@ -2900,7 +2900,7 @@ Two fixes to the prompt editor, from your report on 0.99.8 that day.
 
 #### December 22. A fix to the Readout bars in a narrow Stats pane
 
-You said on December 22 that the Stats pane did not look like the mockup. Your pane is about 240 px wide and the mockup drew 360 px, and each Readout bar shrank its own segments to fit. The fix was built that day on fix/readout-segs. It was left out of 0.99.11 to 0.99.15 by mistake, and went into main on your word on December 31. Your check of it in the app waits.
+You said on December 22 that the Stats pane did not look like the mockup. Your pane is about 240 px wide and the mockup drew 360 px, and each Readout bar shrank its own segments to fit. The fix was built that day on fix/readout-segs. It was left out of 0.99.11 to 0.99.15 by mistake, went into main on your word on December 31, and ships in 0.99.16. Your check of it in the app waits.
 
 - Every stat bar uses one segment width, so a longer bar means more room to grow.
 - Once a segment would draw under 4 px, Readout drops the max and closes the gaps to 1 px, which you picked that day.
@@ -3152,7 +3152,7 @@ You asked for the next item on December 31, before your check of FL1. DF1 was bu
 - `Earlier layouts` starts empty on a new install, since the layout Vosh wrote is not one you had before.
 - Checked in headless Chrome with sample play, at 1600, 1280, 900 and 700 px wide, at panel size 16, in a fight with low health, and in Triad, Rubric, Obsidian Ember, Vellum, Nord, Foxberry and Phosphor. In a window of 900 by 620 at panel size 16, the chat has room for about one line.
 
-You asked for QT1 on December 31, before your check of FL1 and DF1. QT1 was built that day on feat/quiet-text, on top of DF1 and with main merged in. You said it looks good, and on your word FL1, DF1 and QT1 went into main that day. Your look at it in the app window waits.
+You asked for QT1 on December 31, before your check of FL1 and DF1. QT1 was built that day on feat/quiet-text, on top of DF1 and with main merged in. You said it looks good, and on your word FL1, DF1 and QT1 went into main that day. All six items, VT1 to QT1, ship in 0.99.16. Your look at QT1 in the app window waits.
 
 - The quietest gray reads at 4.5 to 1 in every built in theme, on the panel, on menus and in the command line band. It read at about 3.1 to 1 before. It stays under the brighter gray, though the two are closer now. A theme of your own that sets this gray keeps it.
 - Nord, Foxberry and Foxberry Night set that gray by hand, so each has a new one at its own hue. A comparison with the code before showed that no other color of a built in theme changed.

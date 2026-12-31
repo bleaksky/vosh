@@ -2,6 +2,35 @@
 
 What changed in each version of Vosh, with the newest version first.
 
+## 0.99.16, December 31, 2026
+
+Your vitals in a pane of their own, a lost connection that keeps your last values, and small text you can read.
+
+### New
+
+- Your vitals are a pane with a title and a menu. You can move it, fold it, close it, make it taller, or put it in the sidebar.
+- `Health first`, `Full bars` and `One chart` are three new looks for your vitals. In each of them, a vital that gets low turns red.
+- The `Vitals` page in Settings shows your vitals at its top. Click one to change only that one. You can set its meter, size, width, number, color, warnings, and a chart of its last minute.
+- `Start from a design…` on that page shows twelve looks with your own vitals in them. The other looks are now meters that you can pick for each vital.
+- When the connection stops, the panes keep your last values and dim them. One line at the bottom tells you what happened, with `Connect now` and `Cancel`.
+- Vosh welcomes you in the middle of the window on its first launch, with `Connect` at the top of the steps.
+
+### Changed
+
+- Small gray text is easier to read. If you made a theme that sets this gray, it keeps your color.
+- On the map, the room you are in is a solid block in the accent color.
+- A new install starts with Chat in the panel, green health, blue mana, and the `Health first` look. Your profiles keep what they have. A reset of the panel or of the `Vitals` page gives you the new ones.
+- Two limits for each vital take the place of `Warn before you run low`. If you had it on, your limits are 67% and 34%.
+- An empty pane tells you in plain words what it shows.
+
+### Fixed
+
+- On Windows and Linux, the history in the split scrollback holds still while you move the divider and while the game prints new lines. A page key after a scroll stops on the correct line.
+- On Windows and Linux, you can drag the scrollbar up while the game prints new lines. The split opens where you let go.
+- With large text in the panel, the row under the map shows the exits as letters when the words do not fit. Before this, it cut them off.
+- In a narrow Stats pane, all the bars in `Readout` use the same block width, and the blocks stay wide enough to see.
+- The title no longer stays on `Connecting` after you cancel a try.
+
 ## 0.99.15, December 30, 2026
 
 New looks for your prompt, and no empty rows above a pinned one.
