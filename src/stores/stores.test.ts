@@ -987,6 +987,7 @@ describe('stores on the event bus', () => {
       hit: false,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     });
     const sent = {
       style: 'gauges',
@@ -1003,6 +1004,7 @@ describe('stores on the event bus', () => {
       hit: true,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     };
     fire('vosh://vitals-options-changed', sent);
     const heard = s.vitalsOptions.getVitalsOptions();
@@ -1035,6 +1037,7 @@ describe('stores on the event bus', () => {
       hit: false,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     });
   });
 });

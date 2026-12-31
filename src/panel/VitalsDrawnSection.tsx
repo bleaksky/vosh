@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import type { VitalsGlyphs, VitalsValues } from '../ipc/uiConfigVitals';
+import type { VitalsGlyphs } from '../ipc/uiConfigVitals';
 import type { Fight } from '../stores/gmcp/combatStore';
 import type { VitalSample } from '../stores/gmcp/vitalsStore';
 import { VitalsBands } from './VitalsBands';
@@ -39,7 +39,6 @@ export function DrawnSection({
   mine,
   fight,
   history,
-  values,
   flame,
   glyphs = 'blocks',
   ...props
@@ -54,8 +53,6 @@ export function DrawnSection({
   fight: Fight | null;
   /** Your last Char.Vitals, oldest first, which Traces draws. */
   history: readonly VitalSample[];
-  /** The Values form, which the column styles write their figures in. */
-  values: VitalsValues;
   /** The color the Candles flame burns in (vitalsFlame). */
   flame: string | undefined;
   /** The glyphs Blocks draws its bars with. */
@@ -97,22 +94,22 @@ export function DrawnSection({
       under = fit.fit === 'under';
       break;
     case 'slats':
-      body = <VitalsSlats {...props} values={values} />;
+      body = <VitalsSlats {...props} />;
       height = slatsHeight(size);
       cols = true;
       break;
     case 'dials':
-      body = <VitalsDials {...props} values={values} fit={fit.fit} />;
+      body = <VitalsDials {...props} fit={fit.fit} />;
       height = dialsHeight(size, fit.fit);
       cols = true;
       break;
     case 'vials':
-      body = <VitalsVials {...props} values={values} fit={fit.fit} />;
+      body = <VitalsVials {...props} fit={fit.fit} />;
       height = vialsHeight(size, fit.fit);
       cols = true;
       break;
     case 'orbs':
-      body = <VitalsOrbs {...props} values={values} fit={fit.fit} />;
+      body = <VitalsOrbs {...props} fit={fit.fit} />;
       height = orbsHeight(size, fit.fit);
       cols = true;
       break;

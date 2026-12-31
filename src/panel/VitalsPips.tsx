@@ -1,5 +1,5 @@
 import { VitalsMarks, type MarkedVitalsProps } from './VitalsMarks';
-import { hitFill, type HitViews } from './vitalsHit';
+import { hitFill, type HitView, type HitViews } from './vitalsHit';
 import { pipLights, type PipLight, type PipsFit } from './vitalsMarksFit';
 
 // Pips: ten 6 px discs beside each value, one
@@ -22,19 +22,30 @@ export function VitalsPips({
       {...props}
       kind="pips"
       under={fit === 'under'}
-      mark={(row) => {
-        // A disc cannot drain, so the pale ones go as the drain starts.
-        const { fill, ghost, draining } = hitFill(row.pct, hits[row.key]);
-        const pale = ghost === null || draining ? null : pipLights(ghost, count);
-        return (
-          <span className="vitals-pips" aria-hidden="true">
-            {pipLights(fill, count).map((light, i) => (
-              <span key={i} className={pipClass(light, pale?.[i] ?? 'off')} />
-            ))}
-          </span>
-        );
-      }}
+      mark={(row) => <PipRow pct={row.pct} hit={hits[row.key]} count={count} />}
     />
+  );
+}
+
+/** `count` discs lit up to `pct`. */
+export function PipRow({
+  pct,
+  hit,
+  count,
+}: {
+  pct: number | null;
+  hit: HitView | undefined;
+  count: number;
+}) {
+  // A disc cannot drain, so the pale ones go as the drain starts.
+  const { fill, ghost, draining } = hitFill(pct, hit);
+  const pale = ghost === null || draining ? null : pipLights(ghost, count);
+  return (
+    <span className="vitals-pips" aria-hidden="true">
+      {pipLights(fill, count).map((light, i) => (
+        <span key={i} className={pipClass(light, pale?.[i] ?? 'off')} />
+      ))}
+    </span>
   );
 }
 

@@ -5,7 +5,7 @@ import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import type { VitalSample, Vitals } from '../stores/gmcp/vitalsStore';
 import { PaneTextSizeContext } from './paneTextSize';
 import type { LookFit } from './vitalsFit';
-import { VitalsBlock, type VitalsBlockProps } from './VitalsFooter';
+import { VitalsBlock, type VitalsBlockProps } from './VitalsBlock';
 import type { HitViews } from './vitalsHit';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));

@@ -1,13 +1,8 @@
-import type { Vital, VitalsValues } from '../ipc/uiConfigVitals';
-import { vitalPercent, type VitalSample } from '../stores/gmcp/vitalsStore';
+import type { Vital } from '../ipc/uiConfigVitals';
+import type { VitalSample } from '../stores/gmcp/vitalsStore';
 import { textPx } from './paneTextSize';
-import {
-  FOOTER_INSETS,
-  ledgerFigure,
-  type LedgerFigure,
-  type MeasureText,
-} from './vitalsLedgerFit';
-import { maxOf, thirdsTone, VITAL_LABELS, type ShownVital, type VitalTone } from './vitalsView';
+import { FOOTER_INSETS, widestFigure, type MeasureText } from './vitalsLedgerFit';
+import { maxOf, VITAL_LABELS, type ShownVital } from './vitalsView';
 
 // What Health first, Full bars and One chart (VitalsLooks.tsx) work out:
 // how each fits the panel's width, the height it holds while it waits
@@ -54,12 +49,11 @@ export function healthFirstFit(
   width: number,
   size: number,
   rows: readonly ShownVital[],
-  values: VitalsValues,
   measure: MeasureText,
 ): HealthFirstFit {
   const [lead, ...rest] = rows;
   if (!lead) return { max: true, pair: true };
-  const figure = widestFigure(values, lead);
+  const figure = widestFigure(lead);
   const large =
     measure(`${figure.current} `, textPx(LEAD_PX, size), 600) +
     measure(figure.max ?? '', textPx(LEAD_MAX_PX, size), 400);
@@ -90,23 +84,18 @@ export function oneChartFit(
   width: number,
   size: number,
   rows: readonly ShownVital[],
-  values: VitalsValues,
   measure: MeasureText,
 ): 'beside' | 'under' {
   const count = Math.max(1, rows.length);
   const column = (width - FOOTER_INSETS - COLUMN_GAP * (count - 1)) / count;
   return rows.every((row) => {
-    const figure = widestFigure(values, row);
+    const figure = widestFigure(row);
     if (figure.max === null) return true;
     const current = measure(figure.current, textPx(CHART_FIGURE_PX, size), 600);
     return current + MAX_GAP + measure(figure.max, textPx(CHART_MAX_PX, size), 400) <= column;
   })
     ? 'beside'
     : 'under';
-}
-
-function widestFigure(values: VitalsValues, row: ShownVital): LedgerFigure {
-  return ledgerFigure(values, row.max, row.max, row.tone === 'hidden');
 }
 
 function labelled(
@@ -147,13 +136,6 @@ export function fullBarsHeight(size: number, count: number): number {
 export function oneChartHeight(size: number, fit: 'beside' | 'under' = 'beside'): number {
   const under = fit === 'under' ? textPx(15, size) : 0;
   return pads(size) + 4 + ONE_CHART_H + 7 + textPx(15, size) + textPx(23, size) + under + 3 + 3;
-}
-
-/** A vital's tone in these looks. Each shows a low vital in red under
- *  one third, with Warn before you run low off too. */
-export function lookTone(row: Pick<ShownVital, 'tone' | 'current' | 'max'>): VitalTone {
-  if (row.tone !== 'quiet' || row.max <= 0) return row.tone;
-  return thirdsTone(vitalPercent(row.current, row.max)) === 'danger' ? 'danger' : 'quiet';
 }
 
 /** How much time a chart shows. */

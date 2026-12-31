@@ -47,7 +47,7 @@ export function VitalsCandles({
   );
 }
 
-function Candle({ pct, hit }: { pct: number | null; hit: HitView | undefined }) {
+export function Candle({ pct, hit }: { pct: number | null; hit: HitView | undefined }) {
   const { fill, ghost, draining } = hitFill(pct, hit);
   return (
     <span className="vitals-candle">

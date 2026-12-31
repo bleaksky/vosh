@@ -31,7 +31,7 @@ import {
 import { panelFontFamily } from '../../panel/panelFont';
 import { resolvePanelSize } from '../../panel/panelSize';
 import { PaneTextSizeContext } from '../../panel/paneTextSize';
-import { VitalsBlock } from '../../panel/VitalsFooter';
+import { VitalsBlock } from '../../panel/VitalsBlock';
 import { vitalsFitOf } from '../../panel/vitalsFit';
 import { VitalsTextBlock } from '../../panel/VitalsText';
 import { textRows, type TextLine } from '../../panel/vitalsTextFit';
@@ -394,7 +394,7 @@ function StyleTile({
   measureGame: MeasureText;
 }): ReactNode {
   const rows = shownRows(vitals, vitalsOn(options.order, options.off), options);
-  const fit = vitalsFitOf(style, width, size, rows, null, options.values, measure, measureGame);
+  const fit = vitalsFitOf(style, width, size, rows, null, measure, measureGame);
   return (
     <VitalsBlock
       vitals={vitals}

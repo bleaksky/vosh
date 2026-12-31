@@ -23,7 +23,11 @@ export function VitalsFightChart({
   const foe = opponentHealth(combat);
   const you = rounds.at(-1)?.you ?? null;
   return (
-    <section className="panel-vitals vitals-fight" aria-label={`Fight with ${combat.name}`}>
+    <section
+      className="panel-vitals vitals-fight"
+      aria-label={`Fight with ${combat.name}`}
+      data-vital="opponent"
+    >
       <div className="vitals-fight-line">
         <span className="vitals-fight-who">You</span>
         <span className="vitals-fight-pct">{you === null ? '?' : `${you}%`}</span>

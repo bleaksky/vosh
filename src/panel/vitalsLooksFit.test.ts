@@ -8,7 +8,6 @@ import {
   healthFirstHeight,
   healthsOf,
   linePath,
-  lookTone,
   minuteOf,
   oneChartFit,
   oneChartHeight,
@@ -23,6 +22,7 @@ const row = (key: ShownVital['key'], current: number, max: number): ShownVital =
   widest: `${max} / ${max}`,
   pct: (current / max) * 100,
   tone: 'quiet',
+  values: 'current-max',
 });
 const ROWS = [row('hp', 612, 704), row('mana', 801, 934), row('move', 412, 430)];
 // Every character about half its size wide, as the panel face draws.
@@ -35,31 +35,32 @@ const hp = (at: number, value: number): VitalSample => ({
 
 describe('how the looks fit', () => {
   it('keeps the max and two to a row at the stock width', () => {
-    expect(healthFirstFit(300, 12, ROWS, 'current-max', measure)).toEqual({
+    expect(healthFirstFit(300, 12, ROWS, measure)).toEqual({
       max: true,
       pair: true,
     });
     expect(fullBarsFit(300, 12, ROWS, measure)).toBe('full');
-    expect(oneChartFit(300, 12, ROWS, 'current-max', measure)).toBe('beside');
+    expect(oneChartFit(300, 12, ROWS, measure)).toBe('beside');
   });
 
   it('gives up the max, the pair and the line as the panel gets tight', () => {
     const big = ROWS.map((r) => row(r.key, 10_009, 10_009));
-    expect(healthFirstFit(240, 16, big, 'current-max', measure)).toEqual({
+    expect(healthFirstFit(240, 16, big, measure)).toEqual({
       max: false,
       pair: false,
     });
     expect(fullBarsFit(180, 16, big, measure)).toBe('current');
-    expect(oneChartFit(300, 16, ROWS, 'current-max', measure)).toBe('under');
+    expect(oneChartFit(300, 16, ROWS, measure)).toBe('under');
     // A form with no max has nothing to drop.
-    expect(oneChartFit(300, 16, ROWS, 'percent', measure)).toBe('beside');
+    const percents = ROWS.map((r): ShownVital => ({ ...r, values: 'percent' }));
+    expect(oneChartFit(300, 16, percents, measure)).toBe('beside');
   });
 
   it('measures each vital at its max, so a hit moves nothing', () => {
     const hurt = [{ ...ROWS[0], current: 9, value: '9 / 704' }, ROWS[1], ROWS[2]];
     for (const width of [200, 240, 300, 420]) {
-      expect(healthFirstFit(width, 14, hurt, 'current-max', measure)).toEqual(
-        healthFirstFit(width, 14, ROWS, 'current-max', measure),
+      expect(healthFirstFit(width, 14, hurt, measure)).toEqual(
+        healthFirstFit(width, 14, ROWS, measure),
       );
     }
   });
@@ -70,20 +71,6 @@ describe('how the looks fit', () => {
     expect(fullBarsHeight(12, 3)).toBe(111);
     expect(oneChartHeight(12)).toBe(157);
     expect(healthFirstHeight(12, 0)).toBe(0);
-  });
-});
-
-describe('lookTone', () => {
-  it('turns a vital red under one third with the warning off', () => {
-    expect(lookTone({ ...row('hp', 148, 704) })).toBe('danger');
-    expect(lookTone({ ...row('hp', 239, 704) })).toBe('quiet');
-    expect(lookTone({ ...row('mana', 389, 934) })).toBe('quiet');
-  });
-
-  it('keeps yellow, a hidden vital and one with no max as they are', () => {
-    expect(lookTone({ ...row('hp', 389, 704), tone: 'warn' })).toBe('warn');
-    expect(lookTone({ ...row('hp', 0, 704), tone: 'hidden' })).toBe('hidden');
-    expect(lookTone({ tone: 'quiet', current: 0, max: 0 })).toBe('quiet');
   });
 });
 

@@ -11,6 +11,7 @@ export function Glass({
   className,
   width,
   height,
+  scale = 1,
   shape,
   level,
   gone,
@@ -20,6 +21,8 @@ export function Glass({
   className: string;
   width: number;
   height: number;
+  /** How much larger than its own size it draws. */
+  scale?: number;
   /** The vessel's outline, which clips everything inside. */
   shape: (props: { className?: string }) => ReactNode;
   /** Where the surface stands, or null for an empty vessel. */
@@ -34,8 +37,8 @@ export function Glass({
   return (
     <svg
       className={className}
-      width={width}
-      height={height}
+      width={round(width * scale)}
+      height={round(height * scale)}
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
     >

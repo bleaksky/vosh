@@ -4,7 +4,7 @@ import lament from '../../../fixtures/gmcp/aabahran/lament.json';
 import { TimersView } from '../../panel/affects/AffectsTimers';
 import { GroupPaneView } from '../../panel/group/GroupPane';
 import { PaneLeafContext } from '../../panel/paneActions';
-import { VitalsBlock } from '../../panel/VitalsFooter';
+import { VitalsBlock } from '../../panel/VitalsBlock';
 import type { PaneLeaf } from '../../panel/paneLayout';
 import { DEFAULT_VITALS_OPTIONS } from '../../ipc/uiConfigVitals';
 import { aabahranPacket } from '../../test/aabahranGmcp';

@@ -1,8 +1,10 @@
 import { getUiConfig } from '../../ipc/uiConfig';
 import {
   DEFAULT_VITALS_OPTIONS,
+  normalizeVitalsEach,
   subscribeVitalsOptionsChanged,
   vitalsOptionsOf,
+  type VitalsEach,
   type VitalsPicks,
   type VitalsOptions,
 } from '../../ipc/uiConfigVitals';
@@ -23,6 +25,10 @@ function sameColors(a: VitalsPicks, b: VitalsPicks): boolean {
 
 const is = <T>(a: T, b: T): boolean => a === b;
 
+/** Both hold only plain values the normalizer writes in one order. */
+const sameEach = (a: VitalsEach, b: VitalsEach): boolean =>
+  a === b || JSON.stringify(normalizeVitalsEach(a)) === JSON.stringify(normalizeVitalsEach(b));
+
 /** How each choice compares. One the store does not compare would wait
  *  on screen until another choice changes, so each choice has its line
  *  here, and a new one does not compile without it. */
@@ -42,6 +48,7 @@ const SAME: { [K in keyof VitalsOptions]: (a: VitalsOptions[K], b: VitalsOptions
     hit: is,
     by_fill: is,
     glyphs: is,
+    each: sameEach,
   };
 
 function sameChoice<K extends keyof VitalsOptions>(

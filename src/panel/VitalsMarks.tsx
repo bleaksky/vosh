@@ -69,7 +69,7 @@ export function MarkRow({
   children: ReactNode;
 }) {
   return (
-    <div {...toneProps(row.tone, ink, 'vitals-mark-row')}>
+    <div data-vital={row.key} {...toneProps(row.tone, ink, 'vitals-mark-row')}>
       <span className="vitals-mark-label">{VITAL_LABELS[row.key]}</span>
       {children}
       <MarkValue value={row.value} widest={row.widest} />
@@ -94,6 +94,7 @@ function MarkedOpponent({ combat }: { combat: CombatOpponent }) {
   return (
     <div
       className={`vitals-mark-row vitals-mark-opponent vitals-tone is-foe${health.hidden ? ' is-hidden' : ''}`}
+      data-vital="opponent"
     >
       <span className="vitals-mark-label">{combat.name}</span>
       <MarkValue value={health.value} widest={widestOpponentHealth(health)} />

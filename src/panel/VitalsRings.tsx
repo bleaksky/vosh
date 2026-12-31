@@ -74,7 +74,11 @@ export function VitalsRings({
           </svg>
           <div className="vitals-rings-legend">
             {rows.map((row) => (
-              <div key={row.key} {...toneProps(row.tone, inks[row.key], 'vitals-ring-row')}>
+              <div
+                key={row.key}
+                data-vital={row.key}
+                {...toneProps(row.tone, inks[row.key], 'vitals-ring-row')}
+              >
                 <span className="vitals-mark-label">
                   <i className="vitals-ring-key" />
                   {fit === 'labels' ? (

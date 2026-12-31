@@ -27,6 +27,7 @@ import { CHAT_COLORS_CHANGED, UI_CONFIG_REPLACED, WRITING_ASK_POST_CHANGED } fro
 import { THEME_PREFS_FIELDS, type CustomTheme, type ThemeChoice } from './theme';
 import {
   normalizeVitalsColors,
+  normalizeVitalsEach,
   normalizeVitalsGlyphs,
   normalizeVitalsHex,
   normalizeVitalsDensity,
@@ -44,6 +45,7 @@ import {
   type Vital,
   type VitalOff,
   type VitalsColors,
+  type VitalsEach,
   type VitalsGlyphs,
   type VitalsHex,
   type VitalsDensity,
@@ -352,6 +354,8 @@ export interface UiConfig {
   vitals_by_fill: boolean;
   /** The glyphs Blocks draws its bars with. */
   vitals_glyphs: VitalsGlyphs;
+  /** What you changed for one vital alone. */
+  vitals_each: VitalsEach;
   /** The style your 0.7 vitals grew into, which the gallery marks
    *  Yours in 0.7, or null when they give no clue. Read only, nothing
    *  saves it. */
@@ -750,6 +754,7 @@ export interface RawUiConfig {
   vitals_hit?: boolean;
   vitals_by_fill?: boolean;
   vitals_glyphs?: string;
+  vitals_each?: unknown;
   vitals_legacy_style?: string | null;
   vitals_legacy_text?: unknown;
   chip_style?: string;
@@ -951,6 +956,7 @@ export function normalizeUiConfig(raw: RawUiConfig): UiConfig {
     vitals_hit: cfg.vitals_hit === true,
     vitals_by_fill: cfg.vitals_by_fill === true,
     vitals_glyphs: normalizeVitalsGlyphs(cfg.vitals_glyphs),
+    vitals_each: normalizeVitalsEach(cfg.vitals_each),
     vitals_legacy_style: VITALS_STYLES.find((style) => style === cfg.vitals_legacy_style) ?? null,
     vitals_legacy_text:
       typeof cfg.vitals_legacy_text === 'string' && cfg.vitals_legacy_text !== ''

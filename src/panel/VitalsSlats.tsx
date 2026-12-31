@@ -1,10 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import type { VitalsValues } from '../ipc/uiConfigVitals';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import { Columns, DrawnVitals, type DrawnVitalsProps } from './VitalsDrawn';
 import { hitFill, type HitView } from './vitalsHit';
-import { ledgerFigure } from './vitalsLedgerFit';
-import { capSlat, SLAT_GAP, SLAT_HEIGHT, slatMarks } from './vitalsSlatsFit';
+import { rowFigure } from './vitalsLedgerFit';
+import { capSlat, SLAT_GAP, SLAT_HEIGHT, slatMarks, SLATS } from './vitalsSlatsFit';
 import { opponentHealth, VITAL_LABELS } from './vitalsView';
 
 // Slats, a look in the family of instruments. Each vital stands as a
@@ -18,15 +17,7 @@ import { opponentHealth, VITAL_LABELS } from './vitalsView';
 /** How long the cap holds your recent high before it sinks. */
 export const CAP_HOLD = 2000;
 
-export function VitalsSlats({
-  rows,
-  waiting,
-  combat,
-  place,
-  inks,
-  hits,
-  values,
-}: DrawnVitalsProps & { values: VitalsValues }) {
+export function VitalsSlats({ rows, waiting, combat, place, inks, hits }: DrawnVitalsProps) {
   return (
     <DrawnVitals kind="slats" waiting={waiting} place={place} foe={null}>
       <Columns
@@ -34,7 +25,7 @@ export function VitalsSlats({
         inks={inks}
         cell={(row) => (
           <SlatColumn
-            value={ledgerFigure(values, row.current, row.max, row.tone === 'hidden').current}
+            value={rowFigure(row).current}
             label={VITAL_LABELS[row.key]}
             pct={row.pct}
             hit={hits[row.key]}
@@ -50,7 +41,10 @@ export function VitalsSlats({
 function FoeColumn({ combat, hit }: { combat: CombatOpponent; hit: HitView | undefined }) {
   const health = opponentHealth(combat);
   return (
-    <div className={`vitals-col vitals-tone is-foe${health.hidden ? ' is-hidden' : ''}`}>
+    <div
+      className={`vitals-col vitals-tone is-foe${health.hidden ? ' is-hidden' : ''}`}
+      data-vital="opponent"
+    >
       <SlatColumn value={health.value} label={combat.name} pct={health.pct} hit={hit} />
     </div>
   );
@@ -67,34 +61,46 @@ function SlatColumn({
   pct: number | null;
   hit: HitView | undefined;
 }) {
-  const { fill, ghost, draining } = hitFill(pct, hit);
-  const high = useRecentHigh(fill);
-  const slats = slatMarks(fill, ghost !== null && !draining ? ghost : null);
-  const cap = capSlat(fill, high);
   return (
     <div className="vitals-slats">
       <span className="vitals-slats-value">{value}</span>
-      <span className="vitals-slats-column" aria-hidden="true">
-        {slats.map((slat, i) => (
-          <i
-            key={i}
-            className={`vitals-slat is-${slat.state}`}
-            style={
-              slat.state === 'lit'
-                ? ({ '--slat-a': slat.alpha.toFixed(2) } as CSSProperties)
-                : undefined
-            }
-          />
-        ))}
-        {cap >= 0 && (
-          <b
-            className="vitals-slats-cap"
-            style={{ bottom: `${cap * (SLAT_HEIGHT + SLAT_GAP)}px` }}
-          />
-        )}
-      </span>
+      <SlatStack pct={pct} hit={hit} />
       <span className="vitals-slats-label">{label}</span>
     </div>
+  );
+}
+
+/** A column of `count` slats with its cap. */
+export function SlatStack({
+  pct,
+  hit,
+  count = SLATS,
+}: {
+  pct: number | null;
+  hit: HitView | undefined;
+  count?: number;
+}) {
+  const { fill, ghost, draining } = hitFill(pct, hit);
+  const high = useRecentHigh(fill);
+  const slats = slatMarks(fill, ghost !== null && !draining ? ghost : null, count);
+  const cap = capSlat(fill, high, count);
+  return (
+    <span className="vitals-slats-column" aria-hidden="true">
+      {slats.map((slat, i) => (
+        <i
+          key={i}
+          className={`vitals-slat is-${slat.state}`}
+          style={
+            slat.state === 'lit'
+              ? ({ '--slat-a': slat.alpha.toFixed(2) } as CSSProperties)
+              : undefined
+          }
+        />
+      ))}
+      {cap >= 0 && (
+        <b className="vitals-slats-cap" style={{ bottom: `${cap * (SLAT_HEIGHT + SLAT_GAP)}px` }} />
+      )}
+    </span>
   );
 }
 

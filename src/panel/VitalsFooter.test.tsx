@@ -1,16 +1,16 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_VITALS_OPTIONS,
   type VitalsDensity,
   type VitalsOptions,
 } from '../ipc/uiConfigVitals';
+import { renderUnmarked } from '../test/renderUnmarked';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import type { Vitals } from '../stores/gmcp/vitalsStore';
 import panelCss from '../styles/panel.css?raw';
 import { PaneTextSizeContext } from './paneTextSize';
 import type { VitalsLineFit } from './vitalsLine';
-import { VitalsBlock } from './VitalsFooter';
+import { VitalsBlock } from './VitalsBlock';
 import type { VitalsFit } from './vitalsFit';
 
 // The stores behind VitalsFooter reach the Tauri bridge. VitalsBlock,
@@ -60,7 +60,7 @@ function draw(
     combat?: CombatOpponent | null;
   } = {},
 ): string {
-  return renderToStaticMarkup(
+  return renderUnmarked(
     <VitalsBlock
       vitals={vitals}
       combat={combat}
@@ -117,7 +117,7 @@ function rule(selector: string): string {
 describe('VitalsBlock', () => {
   it('keeps only the opponent row while your pinned prompt hides your vitals', () => {
     const only = (combat: CombatOpponent | null) =>
-      renderToStaticMarkup(
+      renderUnmarked(
         <VitalsBlock
           vitals={FIGHT}
           combat={combat}
@@ -347,7 +347,7 @@ describe('VitalsBlock', () => {
       '344 / 800',
       '870 / 930',
     ]);
-    const only = renderToStaticMarkup(
+    const only = renderUnmarked(
       <VitalsBlock
         vitals={FIGHT}
         combat={GUARD}
@@ -376,7 +376,7 @@ describe('VitalsBlock', () => {
       ['rows', 'rows'],
       ['line', 'labels'],
     ] as const) {
-      const html = renderToStaticMarkup(
+      const html = renderUnmarked(
         <VitalsBlock
           vitals={FIGHT}
           combat={GUARD}
@@ -409,7 +409,7 @@ describe('VitalsBlock', () => {
 
   it('scales the rows and the space round them with your panel size, the meter as it is', () => {
     const at = (size: number, meter: VitalsOptions['meter']) =>
-      renderToStaticMarkup(
+      renderUnmarked(
         <PaneTextSizeContext.Provider value={size}>
           <VitalsBlock
             vitals={FIGHT}

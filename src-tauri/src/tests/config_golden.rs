@@ -466,6 +466,7 @@ fn full_ui() -> UiConfig {
         vitals_hit: false,
         vitals_by_fill: false,
         vitals_glyphs: "blocks".into(),
+        vitals_each: BTreeMap::new(),
         moons_position: "before-time".into(),
         chip_style: "icon_value".into(),
         status_style: "strip".into(),

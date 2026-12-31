@@ -184,6 +184,7 @@ describe('vitals options', () => {
       hit: false,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     });
     expect(normalizeVitalsOptions(null)).toEqual(DEFAULT_VITALS_OPTIONS);
     expect(
@@ -217,6 +218,7 @@ describe('vitals options', () => {
       hit: false,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     });
     expect(normalizeVitalsOptions({ hide_when_pinned: false }).hide_when_pinned).toBe(false);
     expect(normalizeVitalsOptions({ by_fill: true, glyphs: 'braille_thin' })).toMatchObject({

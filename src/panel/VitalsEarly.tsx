@@ -52,7 +52,11 @@ export function VitalsClassic(props: EarlyProps) {
   return (
     <EarlyRows {...props} kind="classic">
       {(row) => (
-        <div key={row.key} {...toneProps(row.tone, props.inks[row.key], 'vitals-early-row')}>
+        <div
+          key={row.key}
+          data-vital={row.key}
+          {...toneProps(row.tone, props.inks[row.key], 'vitals-early-row')}
+        >
           <span className="vitals-early-label" title={VITAL_LABELS[row.key]}>
             {VITAL_SHORT[row.key]}
           </span>
@@ -74,7 +78,11 @@ export function VitalsInset({
       {(row) => {
         const change = changes[row.key];
         return (
-          <div key={row.key} {...toneProps(row.tone, props.inks[row.key], 'vitals-early-row')}>
+          <div
+            key={row.key}
+            data-vital={row.key}
+            {...toneProps(row.tone, props.inks[row.key], 'vitals-early-row')}
+          >
             <span className="vitals-early-label" title={VITAL_LABELS[row.key]}>
               {VITAL_SHORT[row.key]}
             </span>
@@ -174,7 +182,10 @@ function Track({
 function EarlyOpponent({ combat }: { combat: CombatOpponent }) {
   const health = opponentHealth(combat);
   return (
-    <div className={`vitals-early-foe vitals-tone is-foe${health.hidden ? ' is-hidden' : ''}`}>
+    <div
+      className={`vitals-early-foe vitals-tone is-foe${health.hidden ? ' is-hidden' : ''}`}
+      data-vital="opponent"
+    >
       <span className="vitals-early-name">{combat.name}</span>
       <span className="vitals-early-value">{health.value}</span>
     </div>

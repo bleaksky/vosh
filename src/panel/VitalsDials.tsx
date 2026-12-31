@@ -1,4 +1,3 @@
-import type { VitalsValues } from '../ipc/uiConfigVitals';
 import {
   Columns,
   DrawnOpponent,
@@ -8,7 +7,7 @@ import {
 } from './VitalsDrawn';
 import { DIAL, DIAL_NARROW, type ColumnFit } from './vitalsDrawnFit';
 import { hitFill, type HitView } from './vitalsHit';
-import { ledgerFigure } from './vitalsLedgerFit';
+import { rowFigure } from './vitalsLedgerFit';
 import { VITAL_LABELS } from './vitalsView';
 
 // Dials: one open 270 degree arc for
@@ -28,9 +27,8 @@ export function VitalsDials({
   place,
   inks,
   hits,
-  values,
   fit,
-}: DrawnVitalsProps & { values: VitalsValues; fit: ColumnFit }) {
+}: DrawnVitalsProps & { fit: ColumnFit }) {
   const size = fit === 'narrow' ? DIAL_NARROW : DIAL;
   const foe = combat && (
     <DrawnOpponent
@@ -48,7 +46,7 @@ export function VitalsDials({
         inks={inks}
         cell={(row) => {
           const hidden = row.tone === 'hidden';
-          const figure = ledgerFigure(values, row.current, row.max, hidden);
+          const figure = rowFigure(row);
           return (
             <>
               <span className="vitals-caps">{VITAL_LABELS[row.key]}</span>
@@ -76,7 +74,15 @@ function arcPath(size: number): string {
   return `M${at(135)} A${r} ${r} 0 1 1 ${at(45)}`;
 }
 
-function Dial({ size, pct, hit }: { size: number; pct: number | null; hit: HitView | undefined }) {
+export function Dial({
+  size,
+  pct,
+  hit,
+}: {
+  size: number;
+  pct: number | null;
+  hit: HitView | undefined;
+}) {
   const { fill, ghost, draining } = hitFill(pct, hit);
   const d = arcPath(size);
   return (

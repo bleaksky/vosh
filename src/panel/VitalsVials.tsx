@@ -1,10 +1,9 @@
-import type { VitalsValues } from '../ipc/uiConfigVitals';
 import { HitGhost } from './HitGhost';
 import { Columns, DrawnOpponent, DrawnVitals, type DrawnVitalsProps } from './VitalsDrawn';
 import { VIAL_HEIGHT, VIAL_WIDTH, type ColumnFit } from './vitalsDrawnFit';
 import { Glass } from './VitalsGlass';
 import { hitFill, type HitView } from './vitalsHit';
-import { ledgerFigure } from './vitalsLedgerFit';
+import { rowFigure } from './vitalsLedgerFit';
 import { VITAL_LABELS } from './vitalsView';
 
 // Vials: a small vial for each vital, 18
@@ -33,9 +32,8 @@ export function VitalsVials({
   place,
   inks,
   hits,
-  values,
   fit,
-}: DrawnVitalsProps & { values: VitalsValues; fit: ColumnFit }) {
+}: DrawnVitalsProps & { fit: ColumnFit }) {
   const narrow = fit === 'narrow';
   const foe = combat && (
     <DrawnOpponent
@@ -52,7 +50,7 @@ export function VitalsVials({
         rows={rows}
         inks={inks}
         cell={(row) => {
-          const figure = ledgerFigure(values, row.current, row.max, row.tone === 'hidden');
+          const figure = rowFigure(row);
           const caps = <span className="vitals-caps">{VITAL_LABELS[row.key]}</span>;
           return (
             <div className={`vitals-vial${narrow ? ' is-narrow' : ''}`}>
@@ -76,13 +74,23 @@ export function VitalsVials({
 /** Where the liquid stands at `pct` percent, in px from the top. */
 const levelAt = (pct: number) => FOOT - (pct / 100) * (FOOT - SHOULDER);
 
-function Vial({ pct, hit }: { pct: number | null; hit: HitView | undefined }) {
+/** A vial, `height` px tall at the shape of the full one. */
+export function Vial({
+  pct,
+  hit,
+  height = VIAL_HEIGHT,
+}: {
+  pct: number | null;
+  hit: HitView | undefined;
+  height?: number;
+}) {
   const { fill, ghost, draining } = hitFill(pct, hit);
   return (
     <Glass
       className="vitals-vial-glass"
       width={VIAL_WIDTH}
       height={VIAL_HEIGHT}
+      scale={height / VIAL_HEIGHT}
       shape={(props) => <path {...props} d={VIAL} />}
       level={fill === null ? null : levelAt(fill)}
       gone={ghost === null ? null : levelAt(ghost)}

@@ -2331,6 +2331,219 @@ body.is-arranging-drag * {
   margin-top: 3px;
 }
 
+/* One vital changed alone (VitalsBuilt.tsx, VitalCell.tsx). Your vitals
+   stand in rows of six parts. Two halves keep the pads of Health first,
+   and a row with a third keeps the columns of One chart, 10 apart. A
+   style of the panel drops its own line and pads inside a row. */
+.panel-vitals-built {
+  min-height: 0;
+  padding: calc(round(8px * var(--mud-scale), 1px) - 1px) 0 12px;
+  font-size: var(--mud-text);
+  line-height: var(--mud-line);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.vitals-built-row.is-halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vitals-built-row.is-mixed {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 10px;
+  padding: 7px 12px 2px 18px;
+}
+
+.vitals-built-part {
+  min-width: 0;
+}
+
+.vitals-built-part > .panel-vitals,
+.vitals-built-foe > .panel-vitals {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top: 0;
+}
+
+.is-mixed > .vitals-built-part.is-style {
+  margin: 0 -12px 0 -18px;
+}
+
+.vitals-built-foe {
+  padding: 3px 0;
+}
+
+.vitals-built-foe.is-bottom {
+  padding-top: 9px;
+}
+
+.vitals-built-waiting {
+  position: relative;
+}
+
+.vitals-built-waiting > .panel-vitals-empty {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 0 12px 0 18px;
+}
+
+.vitals-built-held {
+  visibility: hidden;
+}
+
+.vitals-cell {
+  --vital-soft: color-mix(in oklab, var(--vital-mark) 20%, transparent);
+  --vital-rim: color-mix(in oklab, var(--vital-mark) 55%, transparent);
+  padding: 6px 12px 2px 18px;
+}
+
+.vitals-cell.is-medium,
+.vitals-cell.is-large {
+  padding: 4px 12px 9px 18px;
+}
+
+.is-halves > .vitals-built-part:nth-child(2) > .vitals-cell {
+  padding-left: 6px;
+}
+
+.is-mixed > .vitals-built-part > .vitals-cell {
+  padding: 0;
+}
+
+.vitals-cell.is-low:is(.is-medium, .is-large) {
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
+}
+
+.is-mixed .vitals-cell.is-low:is(.is-medium, .is-large) {
+  border-radius: 1px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger) 20%, transparent);
+}
+
+.vitals-look-line.is-stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* A medium number, and the small name over it in a third of a row, are
+   the figure and the name of One chart. */
+.vitals-cell.is-medium .vitals-lead-figure {
+  padding-bottom: 0;
+  font-size: round(19px * var(--mud-scale), 1px);
+  line-height: round(23px * var(--mud-scale), 1px);
+}
+
+.vitals-cell.is-medium .vitals-lead-figure > .vitals-look-max {
+  font-size: round(11px * var(--mud-scale), 1px);
+  line-height: round(15px * var(--mud-scale), 1px);
+}
+
+.vitals-cell.is-medium > .vitals-cell-text > .vitals-lead-now {
+  margin-bottom: 4px;
+}
+
+.vitals-cell.is-w-third:not(.is-small) .vitals-look-name {
+  font-size: round(11px * var(--mud-scale), 1px);
+  line-height: round(15px * var(--mud-scale), 1px);
+}
+
+.vitals-lead-figure.is-under {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.vitals-lead-chart.is-fixed {
+  height: 36px;
+}
+
+.vitals-cell-chart {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 3px 0 5px;
+  overflow: visible;
+}
+
+.vitals-cell-mark.is-line > .vitals-look-meter,
+.vitals-cell-mark.is-bar > .vitals-look-meter {
+  height: 3px;
+}
+
+.vitals-cell.is-large > .vitals-cell-mark.is-line > .vitals-look-meter {
+  height: 4px;
+}
+
+.vitals-cell-mark.is-bar > .vitals-look-meter,
+.vitals-cell-mark.is-bar .vitals-look-fill {
+  height: 10px;
+  border-radius: 3px;
+}
+
+.vitals-cell-mark:is(.is-ticks, .is-dashes, .is-pips, .is-ladder) {
+  padding-top: 2px;
+}
+
+.vitals-cell-mark.is-blocks {
+  font-family: var(--font-panel-game);
+  font-variant-ligatures: none;
+}
+
+.vitals-cell-mark.is-candle > .vitals-candle {
+  height: 16px;
+}
+
+/* A round meter beside the text, or over the number in a third of a row
+   as Orbs stands it. */
+.vitals-cell.is-beside {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+}
+
+.vitals-cell.is-beside > .vitals-cell-chart {
+  grid-column: 1 / -1;
+  margin: 7px 0 2px;
+}
+
+.vitals-cell.is-beside .vitals-lead-now {
+  margin-bottom: 0;
+}
+
+.vitals-cell.is-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vitals-cell.is-over .vitals-look-line,
+.vitals-cell.is-over .vitals-lead-now,
+.vitals-cell.is-over .vitals-lead-figure.is-under {
+  justify-content: center;
+  align-items: center;
+}
+
+.vitals-cell:is(.is-beside, .is-over) > .vitals-cell-mark {
+  flex: none;
+}
+
+.vitals-cell:is(.is-beside, .is-over) > .vitals-cell-mark > svg {
+  display: block;
+  margin: 0;
+  overflow: visible;
+}
+
+.vitals-cell.is-over > .vitals-cell-mark {
+  margin: round(5px * var(--mud-scale), 1px) 0;
+}
+
+.vitals-cell-mark.is-slats {
+  width: 36px;
+}
+
 /* Ledger. Columns under the pane label recipe, 10 px caps as MAP and
    AFFECTS head their panes, the figure at --vitals-figure, round(16 px
    x scale) until vitalsLedger.ts steps it down, the max at the caps

@@ -11,6 +11,7 @@ const row = (key: ShownVital['key'], current: number, max: number): ShownVital =
   widest: `${max} / ${max}`,
   pct: (current * 100) / max,
   tone: 'quiet',
+  values: 'current-max',
 });
 
 const draw = (combat: Parameters<typeof VitalsSlats>[0]['combat'] = null) =>
@@ -22,7 +23,6 @@ const draw = (combat: Parameters<typeof VitalsSlats>[0]['combat'] = null) =>
       place="top"
       inks={{}}
       hits={{}}
-      values="current-max"
     />,
   );
 

@@ -1,8 +1,7 @@
-import type { VitalsValues } from '../ipc/uiConfigVitals';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import { earlyFit, type EarlyFit } from './vitalsEarlyFit';
 import { vitalsLineFit, type VitalsLineFit } from './vitalsLine';
-import { ledgerFigure, ledgerFit, type LedgerFit, type MeasureText } from './vitalsLedgerFit';
+import { ledgerFit, widestFigure, type LedgerFit, type MeasureText } from './vitalsLedgerFit';
 import { gaugesFit, pipsFit, type GaugesFit, type PipsFit } from './vitalsMarksFit';
 import {
   dialsFit,
@@ -84,16 +83,15 @@ export function vitalsFitOf(
   size: number,
   rows: readonly ShownVital[],
   combat: CombatOpponent | null,
-  values: VitalsValues,
   measure: MeasureText,
   measureGame: MeasureText,
 ): VitalsFit {
   if (style === 'health_first') {
-    return { style, fit: healthFirstFit(width, size, rows, values, measure) };
+    return { style, fit: healthFirstFit(width, size, rows, measure) };
   }
   if (style === 'full_bars') return { style, fit: fullBarsFit(width, size, rows, measure) };
   if (style === 'one_chart') {
-    return { style, fit: oneChartFit(width, size, rows, values, measure) };
+    return { style, fit: oneChartFit(width, size, rows, measure) };
   }
   if (style === 'line') {
     const items = rows.map((row) => ({
@@ -103,7 +101,7 @@ export function vitalsFitOf(
     return { style, fit: rows.length === 0 ? 'rows' : vitalsLineFit(width, items) };
   }
   if (style === 'ledger') {
-    const widest = rows.map((row) => ledgerFigure(values, row.max, row.max, row.tone === 'hidden'));
+    const widest = rows.map(widestFigure);
     return { style, fit: ledgerFit(width, size, widest, measure) };
   }
   if (style === 'classic' || style === 'inset') {
@@ -134,7 +132,7 @@ export function vitalsFitOf(
   if (style === 'vials' || style === 'orbs') {
     const widest = rows.map((row) => ({
       label: VITAL_LABELS[row.key],
-      figure: ledgerFigure(values, row.max, row.max, row.tone === 'hidden'),
+      figure: widestFigure(row),
     }));
     return style === 'vials'
       ? { style, fit: vialsFit(width, size, widest, measure) }

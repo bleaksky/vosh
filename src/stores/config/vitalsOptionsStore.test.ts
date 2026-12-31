@@ -57,6 +57,7 @@ const OTHER: VitalsOptions = {
   hit: true,
   by_fill: true,
   glyphs: 'braille',
+  each: { mana: { meter: 'orb' } },
 };
 
 beforeEach(() => {

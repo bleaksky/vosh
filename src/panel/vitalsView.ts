@@ -17,6 +17,7 @@ import { ANSI_SLOTS } from '../theme/baseAnsi';
 import type { ChromeTokens } from '../theme/chrome';
 import { liftAtHue, mix, parseHex, toHex } from '../theme/color';
 import type { XtermPalette } from '../theme/themes';
+import { limitsOf, type VitalLimits } from './vitalTraits';
 
 // How your vitals read in the panel footer and in the status line, from
 // the rows under Settings, Vitals. Values picks
@@ -36,19 +37,20 @@ export function thirdsTone(pct: number): VitalTone {
   return 'danger';
 }
 
-/** A vital's tone. With Warn before you run low off it turns danger
- *  only while the vitals store's low latch holds (under 20 percent,
- *  until it climbs back to 25). With it on it follows the thirds. A
- *  vital with no max stays quiet either way. */
+/** A vital's tone under its limits (limitsOf), by whole percent. While
+ *  they hold, danger follows the vitals store's low latch in place of the
+ *  red limit, under 20 percent until it climbs back to 25. A vital with
+ *  no max stays quiet. */
 export function vitalTone(
   current: number,
   max: number,
   low: boolean,
-  warnThirds: boolean,
+  limits: VitalLimits,
 ): VitalTone {
-  if (!warnThirds) return low ? 'danger' : 'quiet';
   if (max <= 0) return 'quiet';
-  return thirdsTone(vitalPercent(current, max));
+  const pct = vitalPercent(current, max);
+  if (limits.holds ? low : pct < limits.low) return 'danger';
+  return pct < limits.warn ? 'warn' : 'quiet';
 }
 
 /** A vital's value in the form Values asks for: `186 / 1020`, `186`,
@@ -214,7 +216,9 @@ export interface ShownVital {
   key: Vital;
   current: number;
   max: number;
-  /** The value in its Values form. */
+  /** The form its number takes. */
+  values: VitalsValues;
+  /** The value in that form. */
   value: string;
   /** The widest the value reads, the vital at its max (widestVital). */
   widest: string;
@@ -223,13 +227,13 @@ export interface ShownVital {
   tone: VitalTone;
 }
 
+/** The choices a row of a vital reads: the form of its number and its
+ *  limits. */
+export type RowOptions = Pick<VitalsOptions, 'values' | 'warn_thirds' | 'style' | 'each'>;
+
 /** The vitals the footer draws (shownVitals), each in the Values form
  *  and the tone `options` ask for (vitalRows). */
-export function shownRows(
-  vitals: Vitals,
-  on: readonly Vital[],
-  options: Pick<VitalsOptions, 'values' | 'warn_thirds'>,
-): ShownVital[] {
+export function shownRows(vitals: Vitals, on: readonly Vital[], options: RowOptions): ShownVital[] {
   return vitalRows(vitals, shownVitals(vitals, on), options);
 }
 
@@ -240,22 +244,20 @@ export function shownRows(
 export function vitalRows(
   vitals: Vitals,
   keys: readonly Vital[],
-  options: Pick<VitalsOptions, 'values' | 'warn_thirds'>,
+  options: RowOptions,
 ): ShownVital[] {
   return keys.map((key) => {
     const current = vitals[key];
     const max = vitals[maxOf(key)];
-    const widest = widestVital(options.values, max, vitals.hidden);
+    const values = options.each[key]?.values ?? options.values;
+    const base = { key, current, max, values, widest: widestVital(values, max, vitals.hidden) };
     return vitals.hidden
-      ? { key, current, max, value: hiddenVital(options.values), widest, pct: null, tone: 'hidden' }
+      ? { ...base, value: hiddenVital(values), pct: null, tone: 'hidden' }
       : {
-          key,
-          current,
-          max,
-          value: formatVital(options.values, current, max),
-          widest,
+          ...base,
+          value: formatVital(values, current, max),
           pct: meterFill(current, max),
-          tone: vitalTone(current, max, vitals.low[key], options.warn_thirds),
+          tone: vitalTone(current, max, vitals.low[key], limitsOf(options, key)),
         };
   });
 }

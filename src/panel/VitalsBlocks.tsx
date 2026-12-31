@@ -58,7 +58,7 @@ export function VitalsBlocks({
   );
 }
 
-function BlockBar({
+export function BlockBar({
   pct,
   hit,
   glyphs,
