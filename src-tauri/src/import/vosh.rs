@@ -510,7 +510,13 @@ mod tests {
                 timers: 1,
                 tick: true,
                 variables: 2,
-                panes: vec!["map".into(), "chat".into(), "group".into(), "stats".into()],
+                panes: vec![
+                    "map".into(),
+                    "chat".into(),
+                    "group".into(),
+                    "vitals".into(),
+                    "stats".into(),
+                ],
                 runs_lua: vec![
                     lua(LuaItemKind::Trigger, "tells"),
                     lua(LuaItemKind::Alias, "heal")
@@ -590,7 +596,7 @@ mod tests {
         let view = preview(&set, "Default profile.toml", &blank, false).unwrap();
         assert_eq!(view.name.as_deref(), Some("Default"));
         assert!(!view.tick);
-        assert_eq!(view.panes, ["map", "affects"]);
+        assert_eq!(view.panes, ["map", "affects", "vitals"]);
         assert!(view.runs_lua.is_empty() && view.plugins.is_empty());
 
         // A name the profile rule refuses leaves the name for you to type.

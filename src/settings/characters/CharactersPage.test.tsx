@@ -311,7 +311,7 @@ describe('Panel layout under Characters', () => {
     expect(saved?.args?.profile).toBe('Healer');
     const layout = saved?.args?.layout as ReturnType<typeof defaultLayout>;
     expect(layout.sidebar.children.map((c) => c.id)).toEqual(['map']);
-    expect(layout.root.children.map((c) => c.id)).toEqual(['affects']);
+    expect(layout.root.children.map((c) => c.id)).toEqual(['affects', 'vitals']);
   });
 });
 

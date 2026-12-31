@@ -26,6 +26,7 @@ import {
   distribute,
   dragSizes,
   fitsPanel,
+  isGone,
   groupMinH,
   layoutPanes,
   minExtent,
@@ -34,11 +35,18 @@ import {
   paneFloorH,
   paneMinH,
   paneWidth,
+  treeAfterDrag,
   unfolded,
   weightsAfterDrag,
 } from './paneGeometry';
 
 const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** The stock tree without its Vitals pane, whose own cases follow. */
+const stock = (): PaneSplit => {
+  const { root } = defaultLayout();
+  return { ...root, children: root.children.slice(0, 2) };
+};
 
 describe('distribute', () => {
   it('splits into whole pixels that sum to the total', () => {
@@ -69,6 +77,7 @@ describe('PANE_MIN_H', () => {
     expect(PANE_MIN_H).toEqual({
       map: 180,
       affects: 160,
+      vitals: 116,
       group: 94,
       stats: 160,
       history: 116,
@@ -151,13 +160,13 @@ describe('affectsMinIn', () => {
   const twenty = rowsOf(...times(8, 'present'), 'harmful', ...times(11, 'untracked'));
 
   it('counts two columns for the Affects pane across the whole panel', () => {
-    expect(affectsMinIn(defaultLayout().root, 494, twenty)).toBe(affectsMinH(twenty, 2));
+    expect(affectsMinIn(stock(), 494, twenty)).toBe(affectsMinH(twenty, 2));
   });
 
   it('counts one column once Split right leaves the pane narrow', () => {
     // The pane draws one column at 247 px, so its minimum holds all
     // eight slots, the hairline, faerie fire, and the count.
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     expect(affectsMinIn(tree, 494, twenty)).toBe(28 + 8 * 22 + 9 + 2 * 22);
     const { leaves } = layoutPanes(tree, 494, 664, { affects: affectsMinIn(tree, 494, twenty) });
     const affects = leaves.find((l) => l.leaf.pane === 'affects');
@@ -257,7 +266,7 @@ describe('countdownMinH', () => {
   });
 
   it('follows the style the pane draws', () => {
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     expect(affectsMinIn(tree, 494, rows(thirty), 'countdown')).toBe(28 + 6 * 23);
     expect(affectsMinIn(tree, 494, rows(thirty), 'timers')).toBe(affectsMinH(rows(thirty), 1));
   });
@@ -283,22 +292,22 @@ describe('chipsMinH', () => {
   });
 
   it('follows the style the pane draws, packed to its own width', () => {
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     expect(affectsMinIn(tree, 494, rows(thirty), 'chips')).toBe(204);
-    expect(affectsMinIn(defaultLayout().root, 494, rows(thirty), 'chips')).toBe(160);
+    expect(affectsMinIn(stock(), 494, rows(thirty), 'chips')).toBe(160);
     // Draining chips packs the same chips, so it holds the same lines.
     expect(affectsMinIn(tree, 494, rows(thirty), 'chips_drain')).toBe(204);
-    expect(affectsMinIn(defaultLayout().root, 494, rows(thirty), 'chips_drain')).toBe(160);
+    expect(affectsMinIn(stock(), 494, rows(thirty), 'chips_drain')).toBe(160);
   });
 });
 
 describe('paneWidth', () => {
   it('reads the width a pane gets, whatever the heights', () => {
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     expect(paneWidth(tree, 494, 'affects')).toBe(247);
     expect(paneWidth(tree, 494, 'group')).toBe(246);
-    expect(paneWidth(defaultLayout().root, 494, 'affects')).toBe(494);
-    expect(paneWidth(defaultLayout().root, 494, 'chat')).toBeNull();
+    expect(paneWidth(stock(), 494, 'affects')).toBe(494);
+    expect(paneWidth(stock(), 494, 'chat')).toBeNull();
   });
 });
 
@@ -314,7 +323,7 @@ describe('groupMinH', () => {
 
 describe('minExtent', () => {
   it('adds up a stack and takes the tallest of a row', () => {
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     // map, then affects beside group, with a 1 px handle between.
     expect(minExtent(tree, 'column')).toBe(180 + 1 + 160);
     expect(minExtent(tree, 'row')).toBe(120 + 1 + 120);
@@ -330,13 +339,13 @@ describe('minExtent', () => {
 
 describe('fitsPanel', () => {
   it('holds a panel that has room for every minimum', () => {
-    const root = defaultLayout().root;
+    const root = stock();
     expect(fitsPanel(root, 300, 341)).toBe(true);
     expect(fitsPanel(root, 300, 340)).toBe(false);
   });
 
   it('refuses a third pane side by side in the stock width', () => {
-    const two = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const two = splitPane(stock(), 'affects', 'row', paneRef('group'));
     expect(fitsPanel(two, 300, 664)).toBe(true);
     const three = splitPane(two, 'group', 'row', paneRef('chat'));
     expect(fitsPanel(three, 300, 664)).toBe(false);
@@ -391,7 +400,7 @@ describe('layoutPanes', () => {
   it('stacks the default map over affects with a 1 px handle between', () => {
     // The approved boards at 1280 by 800: the Map pane from y 32 to
     // 380, the line, then the Affects pane down to the vitals at 696.
-    const { leaves, handles } = layoutPanes(defaultLayout().root, 300, 664);
+    const { leaves, handles } = layoutPanes(stock(), 300, 664);
     expect(leaves.map((l) => l.leaf.pane)).toEqual(['map', 'affects']);
     expect(leaves[0].rect).toEqual({ x: 0, y: 0, w: 300, h: 348 });
     expect(handles).toHaveLength(1);
@@ -406,7 +415,7 @@ describe('layoutPanes', () => {
   });
 
   it('sets a split right pane beside its sibling inside the stack', () => {
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     const { leaves, handles } = layoutPanes(tree, 440, 664);
     const byPane = Object.fromEntries(leaves.map((l) => [l.leaf.pane, l.rect]));
     expect(byPane.map).toEqual({ x: 0, y: 0, w: 440, h: 348 });
@@ -417,7 +426,7 @@ describe('layoutPanes', () => {
   });
 
   it('keeps a light pane at its minimum on a tall panel', () => {
-    const root = { ...defaultLayout().root };
+    const root = { ...stock() };
     root.children = [
       { ...root.children[0], weight: 0.95 },
       { ...root.children[1], weight: 0.05 },
@@ -429,7 +438,7 @@ describe('layoutPanes', () => {
   });
 
   it('stacks without overlap when the panel is too short for every minimum', () => {
-    const tree = addPane(addPane(defaultLayout().root, paneRef('group')), paneRef('chat'));
+    const tree = addPane(addPane(stock(), paneRef('group')), paneRef('chat'));
     const { leaves } = layoutPanes(tree, 300, 400);
     const rects = leaves.map((l) => l.rect);
     for (let i = 1; i < rects.length; i += 1) {
@@ -447,7 +456,7 @@ describe('layoutPanes', () => {
   it('keeps every harmful affect and every group member in view after adding panes', () => {
     // Add Group, then Chat, at 1280 by 800, with the slots in a fight
     // and four group members.
-    const tree = addPane(addPane(defaultLayout().root, paneRef('group')), paneRef('chat'));
+    const tree = addPane(addPane(stock(), paneRef('group')), paneRef('chat'));
     const mins = { affects: affectsMinH(FIGHT_AFFECTS), group: groupMinH(4) };
     const { leaves } = layoutPanes(tree, 300, 664, mins);
     const h = Object.fromEntries(leaves.map((l) => [l.leaf.pane, l.rect.h]));
@@ -554,7 +563,7 @@ describe('at your panel size', () => {
   });
 
   it('lays every pane out at its minimum at 16 px, and at its floor on a short panel', () => {
-    const tree = addPane(addPane(defaultLayout().root, paneRef('group')), paneRef('chat'));
+    const tree = addPane(addPane(stock(), paneRef('group')), paneRef('chat'));
     const tall = layoutPanes(tree, 300, 900, {}, 16);
     for (const { leaf, rect } of tall.leaves) {
       expect(rect.h, leaf.pane).toBeGreaterThanOrEqual(paneMinH(leaf.pane, 16));
@@ -576,10 +585,83 @@ describe('at your panel size', () => {
     expect(affectsStyleMinH(FIGHT_AFFECTS, 400, 'timers', FIXED_MEASURE, 16)).toBe(
       affectsMinH(FIGHT_AFFECTS, 1, 16),
     );
-    const tree = splitPane(defaultLayout().root, 'affects', 'row', paneRef('group'));
+    const tree = splitPane(stock(), 'affects', 'row', paneRef('group'));
     expect(affectsMinIn(tree, 494, rows(thirty), 'countdown', FIXED_MEASURE, 16)).toBe(
       countdownMinH(rows(thirty), 1, 16),
     );
+  });
+});
+
+describe('the Vitals pane', () => {
+  const root = () => defaultLayout().root;
+  const heights = (tree: PaneSplit, height: number, vitals?: number) =>
+    Object.fromEntries(
+      layoutPanes(tree, 300, height, vitals === undefined ? {} : { vitals }).leaves.map((l) => [
+        l.leaf.pane,
+        l.rect.h,
+      ]),
+    );
+
+  it('takes the height your vitals ask for, and the panes over it share the rest', () => {
+    expect(heights(root(), 768, 103)).toEqual({ map: 348, affects: 315, vitals: 103 });
+    // Your opponent joins them in a fight.
+    expect(heights(root(), 768, 131).vitals).toBe(131);
+  });
+
+  it('keeps every row of your vitals on a panel too short for every pane', () => {
+    expect(heights(root(), 300, 103).vitals).toBe(103);
+  });
+
+  it('goes with its handle while it has nothing to show', () => {
+    const { leaves, handles } = layoutPanes(root(), 300, 664, { vitals: 0 });
+    expect(leaves.map((l) => l.rect.h)).toEqual([348, 315, 0]);
+    expect(handles).toHaveLength(1);
+    expect(isGone(root().children[2], { vitals: 0 })).toBe(true);
+    expect(isGone(root().children[0], { vitals: 0 })).toBe(false);
+  });
+
+  it('leaves the panes beside it one handle while it is gone between them', () => {
+    const tree = sanitize({
+      split: 'column',
+      children: [
+        { pane: 'map', weight: 0.5 },
+        { pane: 'vitals', weight: 0.0001 },
+        { pane: 'affects', weight: 0.5 },
+      ],
+    });
+    const { handles } = layoutPanes(tree, 300, 601, { vitals: 0 });
+    expect(handles).toHaveLength(1);
+    expect(handles[0]).toMatchObject({ index: 0, next: 2 });
+    const sizes = dragSizes(handles[0].sizes, 0, 50, 180, 160, 2);
+    const after = treeAfterDrag(tree, handles[0], sizes, { vitals: 0 });
+    const next = layoutPanes(after, 300, 601, { vitals: 0 }).leaves.map((l) => l.rect.h);
+    expect(next).toEqual([350, 0, 250]);
+  });
+
+  it('stays as tall as you drag it, and hugs again when you drag it back', () => {
+    const mins = { vitals: 103 };
+    const drag = (tree: PaneSplit, by: number) => {
+      const handle = layoutPanes(tree, 300, 768, mins).handles[1];
+      const sizes = dragSizes(handle.sizes, 1, by, handle.mins[1], handle.mins[2]);
+      return treeAfterDrag(tree, handle, sizes, mins);
+    };
+    const tall = drag(root(), -60);
+    expect(tall.children[2]).toMatchObject({ props: { tall: 'on' } });
+    expect(heights(tall, 768, 103)).toEqual({ map: 348, affects: 255, vitals: 163 });
+    const back = drag(tall, 60);
+    expect(back.children[2]).toMatchObject({ props: {} });
+    expect(heights(back, 768, 103)).toEqual({ map: 348, affects: 315, vitals: 103 });
+    // The shares of the panes over it hold on a taller window.
+    expect(heights(back, 868, 103).vitals).toBe(103);
+  });
+
+  it('leaves the vitals hugging when you drag a line between other panes', () => {
+    const mins = { vitals: 103 };
+    const handle = layoutPanes(root(), 300, 768, mins).handles[0];
+    const sizes = dragSizes(handle.sizes, 0, 40, handle.mins[0], handle.mins[1]);
+    const after = treeAfterDrag(root(), handle, sizes, mins);
+    expect(after.children[2]).toMatchObject({ props: {} });
+    expect(heights(after, 768, 103)).toEqual({ map: 388, affects: 275, vitals: 103 });
   });
 });
 

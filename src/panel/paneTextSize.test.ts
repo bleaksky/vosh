@@ -183,6 +183,13 @@ const SCALED: [string, string, string, string][] = [
   ['.pane-countdown-dash', 'height', '2px', '3px'],
   ['.history-body', 'padding', '6px 12px 18px 18px', '6px 12px 24px 18px'],
   ['.history-axis', 'font-size', '10px', '13px'],
+  ['.pane-vitals-body > div > .panel-vitals:first-child', 'margin-top', '-8px', '-11px'],
+  [
+    '.pane-vitals-body > div > .vitals-fight:first-child, .pane-vitals-body > div > .panel-vitals-text:not(.is-empty):first-child',
+    'margin-top',
+    '-6px',
+    '-8px',
+  ],
   ['.vitals-fight-line', 'font-size', '11px', '15px'],
   ['.vitals-fight-line', 'line-height', '15px', '20px'],
   ['.history-axis', 'line-height', '12px', '16px'],

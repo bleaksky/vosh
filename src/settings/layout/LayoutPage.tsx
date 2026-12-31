@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AFFECTS_MARKER_LABELS, AFFECTS_STYLE_LABELS } from '../../panel/affects/affectsDisplay';
 import APP_SHORTCUTS from '../../lib/appShortcuts.json';
 import { PANEL_WIDTH_MAX, panelWidthFloor } from '../../panel/paneLayout';
+import { showVitalsPane } from '../../panel/paneActions';
 import { statusFollows } from '../../panel/vitalsView';
 import { ariaKeyshortcuts, isMacPlatform, shortcutKeys, shortcutLabel } from '../../lib/shortcuts';
 import { profileDisplayName } from '../../lib/characterProfiles';
@@ -393,7 +394,10 @@ export function VitalsSection({
           <Segmented
             options={PLACES}
             value={config.vitals_place}
-            onChange={(place) => update({ vitals_place: place, ...statusFollows(style, place) })}
+            onChange={(place) => {
+              update({ vitals_place: place, ...statusFollows(style, place) });
+              if (place === 'panel') showVitalsPane();
+            }}
           />
         </Row>
         {config.vitals_place === 'status' && (

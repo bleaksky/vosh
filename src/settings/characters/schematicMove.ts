@@ -45,7 +45,7 @@ const inside = (r: SchematicRect, x: number, y: number) =>
 
 /** Where the pane `dragging` lands with the pointer at `x`, `y`: against
  *  the pane under it, alone in an empty box, or nowhere, as over its own
- *  pane, a line between panes or Vitals. */
+ *  pane or a line between panes. */
 export function dropAt(
   boxes: readonly SchematicBox[],
   x: number,

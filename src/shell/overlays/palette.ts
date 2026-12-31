@@ -200,6 +200,7 @@ const PROMPT_SHOW_ROWS: { show: PromptShow; title: string }[] = [
 const PANE_TITLES: Record<OfferedPaneType, string> = {
   map: 'Show map',
   affects: 'Show affects',
+  vitals: 'Show vitals',
   group: 'Show group',
   stats: 'Show stats',
   history: 'Show history',

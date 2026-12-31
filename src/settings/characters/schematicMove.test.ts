@@ -4,7 +4,6 @@ import { paneLabel } from '../../panel/paneTypes';
 import {
   SCHEMATIC_HEIGHT,
   SCHEMATIC_WIDTH,
-  VITALS_LINE,
   paneSchematic,
   sidebarSchematic,
 } from './paneSchematic';
@@ -33,7 +32,7 @@ function boxes(layout: PaneLayout): SchematicBox[] {
     {
       tree: 'panel',
       x: 124,
-      bottom: VITALS_LINE,
+      bottom: SCHEMATIC_HEIGHT,
       drawing: paneSchematic(layout.root, paneLabel, 'Maren'),
     },
   ];
@@ -44,10 +43,10 @@ describe('dropAt', () => {
   const b = boxes(layout);
 
   it('lands above a pane in its top half and below it in its bottom half', () => {
-    // Map and Affects share the panel evenly, so Map fills rows 0 to 44.
+    // Map and Affects share the panel evenly, so Map fills rows 0 to 54.
     expect(dropAt(b, 200, 10, 'stats')).toEqual({
       drop: { tree: 'panel', at: 'map', edge: 'before' },
-      wash: { x: 124, y: 0, width: SCHEMATIC_WIDTH, height: 22.5 },
+      wash: { x: 124, y: 0, width: SCHEMATIC_WIDTH, height: 27.5 },
       line: { x: 124, y: 0, width: SCHEMATIC_WIDTH, height: 2 },
     });
     expect(dropAt(b, 200, 40, 'stats')?.drop).toEqual({
@@ -56,7 +55,7 @@ describe('dropAt', () => {
       edge: 'after',
     });
     // The line below straddles the line between Map and Affects.
-    expect(dropAt(b, 200, 40, 'stats')?.line.y).toBe(44);
+    expect(dropAt(b, 200, 40, 'stats')?.line.y).toBe(54);
   });
 
   it('lands in the sidebar beside its pane, the line inside the box at its foot', () => {
@@ -65,9 +64,8 @@ describe('dropAt', () => {
     expect(below?.line.y).toBe(SCHEMATIC_HEIGHT - 2);
   });
 
-  it('lands nowhere over the pane on its way, over Vitals, or between the boxes', () => {
+  it('lands nowhere over the pane on its way or between the boxes', () => {
     expect(dropAt(b, 200, 10, 'map')).toBeNull();
-    expect(dropAt(b, 200, 100, 'stats')).toBeNull();
     expect(dropAt(b, 118, 40, 'stats')).toBeNull();
   });
 

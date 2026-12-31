@@ -27,8 +27,8 @@ pub(crate) struct DockEntryPersist {
 /// `PANE_TYPES` in src/panel/paneLayout.ts. `writing` is the writing
 /// card pinned to the panel, which only the card's pin adds. A build
 /// from before it drops the leaf as an unknown type and loads the rest.
-pub(crate) const PANE_TYPES: [&str; 8] = [
-    "map", "affects", "group", "stats", "history", "chat", "imm", "writing",
+pub(crate) const PANE_TYPES: [&str; 9] = [
+    "map", "affects", "vitals", "group", "stats", "history", "chat", "imm", "writing",
 ];
 
 /// How many Chat panes the panel holds. Mirrored by `CHAT_PANES_MAX`
@@ -42,8 +42,15 @@ const CHAT_PANES_MAX: usize = 4;
 /// pane whose plugin is not running can still name itself.
 pub(crate) const LUA_PANE: &str = "lua";
 
-/// Schema version written into every saved pane layout.
-pub(crate) const PANE_LAYOUT_VERSION: u32 = 1;
+/// Schema version written into every saved pane layout. Version 2 made
+/// the vitals a pane. A layout saved before it gains the Vitals pane at
+/// the foot of the panel, where they were pinned, and one saved since
+/// keeps the pane closed once you close it. A build from before it drops
+/// the leaf and writes version 1, so the pane comes back with the next
+/// newer build. Mirrored by `PANE_LAYOUT_VERSION` in
+/// src/panel/paneLayout.ts.
+pub(crate) const PANE_LAYOUT_VERSION: u32 = 2;
+const VITALS_PANE_VERSION: u32 = 2;
 
 /// Bounds for the panel width in CSS pixels, so a hand edit or a
 /// runaway drag cannot hide the terminal or collapse the panel.
@@ -60,8 +67,7 @@ const PANE_MAX_WEIGHT: f64 = 1_000_000.0;
 
 /// The side panel for one profile: whether it shows, how wide
 /// it is, and the tree of panes inside it, and the tree of panes in the
-/// sidebar across from it. The vitals footer is pinned below the
-/// panel's tree and is not part of it.
+/// sidebar across from it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub(crate) struct PaneLayoutPersist {
     #[serde(default = "default_pane_layout_version")]
@@ -72,7 +78,7 @@ pub(crate) struct PaneLayoutPersist {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub panel_width: Option<u32>,
     /// Always a split after `sanitize`. An empty root is valid and
-    /// means the panel shows only the pinned vitals.
+    /// means the panel shows no pane.
     #[serde(default = "default_pane_root")]
     pub root: PaneNode,
     /// The panes in the sidebar across from the panel, under the
@@ -116,7 +122,8 @@ pub(crate) struct PaneNode {
     /// Per-pane settings. A Chat pane keeps `channel`, the channel it
     /// shows, and `rest`, set while it shows Everything else, the
     /// channels no other Chat pane shows. A Lua pane keeps `plugin`,
-    /// `id` and `title`.
+    /// `id` and `title`. A Vitals pane keeps `tall` once you drag it
+    /// taller than your vitals, and hugs them without it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub props: BTreeMap<String, String>,
     /// A pane folded down to its header, which keeps its place. Only a
@@ -133,17 +140,22 @@ fn default_pane_weight() -> f64 {
     1.0
 }
 
-/// The map's share of the stock layout, over affects. At 1280 by 800
-/// this gives the Map pane 348 px and the Affects pane 315 px.
+/// The map's share of the stock layout, over affects. The Vitals pane
+/// under them hugs, so the two share what it leaves.
 const DEFAULT_MAP_WEIGHT: f64 = 0.525;
 const DEFAULT_AFFECTS_WEIGHT: f64 = 0.475;
+
+/// The weight a Vitals pane that hugs your vitals is saved with, which
+/// nothing reads. It is small enough to leave the shares beside it as
+/// they are.
+const HUG_WEIGHT: f64 = 0.0001;
 
 /// The sidebar with no panes, the stock one.
 fn empty_sidebar() -> PaneNode {
     PaneNode::split("sidebar", "column", Vec::new())
 }
 
-/// Map above affects, the stock layout.
+/// Map above affects above vitals, the stock layout.
 fn default_pane_root() -> PaneNode {
     PaneNode::split(
         "root",
@@ -151,8 +163,36 @@ fn default_pane_root() -> PaneNode {
         vec![
             PaneNode::leaf("map", DEFAULT_MAP_WEIGHT),
             PaneNode::leaf("affects", DEFAULT_AFFECTS_WEIGHT),
+            PaneNode::leaf("vitals", HUG_WEIGHT),
         ],
     )
+}
+
+/// `root` with a Vitals pane at its foot, under everything the panel
+/// showed, as the vitals were pinned. Mirrored by `withVitals` in
+/// src/panel/paneLayout.ts.
+fn with_vitals(mut root: PaneNode) -> PaneNode {
+    let vitals = PaneNode {
+        id: String::new(),
+        ..PaneNode::leaf("vitals", HUG_WEIGHT)
+    };
+    if root.pane.is_none() && split_dir(root.split.as_deref()) == "column" {
+        root.children.push(vitals);
+        return root;
+    }
+    let id = if root.pane.is_none() {
+        std::mem::take(&mut root.id)
+    } else {
+        String::new()
+    };
+    root.weight = 1.0;
+    PaneNode::split(&id, "column", vec![root, vitals])
+}
+
+/// Whether a raw tree holds a Vitals pane.
+fn has_vitals(node: &PaneNode) -> bool {
+    node.pane.as_deref().and_then(pane_type) == Some("vitals")
+        || node.children.iter().any(has_vitals)
 }
 
 /// Where each old dock panel sat on a fresh install, as
@@ -217,7 +257,7 @@ impl PaneNode {
 }
 
 impl PaneLayoutPersist {
-    /// Map above affects with the panel open.
+    /// Map above affects above vitals with the panel open.
     pub(crate) fn default_layout() -> Self {
         Self {
             version: PANE_LAYOUT_VERSION,
@@ -229,7 +269,7 @@ impl PaneLayoutPersist {
         }
     }
 
-    /// This panel with the stock map over affects tree and an empty
+    /// This panel with the stock map, affects and vitals and an empty
     /// sidebar, keeping whether the panel shows and how wide it is. What
     /// Reset to default puts back.
     pub(crate) fn with_default_tree(&self) -> Self {
@@ -248,7 +288,8 @@ impl PaneLayoutPersist {
     /// a move in Settings > Characters saves.
     pub(crate) fn with_trees(&self, trees: &Self) -> Self {
         let mut out = Self {
-            version: PANE_LAYOUT_VERSION,
+            // An earlier layout can be from before the vitals were a pane.
+            version: trees.version,
             panel_open: self.panel_open,
             panel_width: self.panel_width,
             root: trees.root.clone(),
@@ -263,9 +304,9 @@ impl PaneLayoutPersist {
     /// the profile opens with panes. Mirrors how the old
     /// frontend read a dock layout: unknown ids and bad zones are
     /// skipped, and ids the list never mentions take their old default
-    /// placement. Vitals is pinned now, the room strip moved into the
-    /// map pane, and the combat target moved into the vitals footer, so
-    /// those three never become panes. An empty list (a fresh install,
+    /// placement. The room strip moved into the map pane and the combat
+    /// target into the vitals, so those two never become panes, and the
+    /// vitals go to the foot whatever their old place. An empty list (a fresh install,
     /// or someone who never customized) gives the default layout.
     pub(crate) fn from_dock(entries: &[DockEntryPersist]) -> Self {
         if entries.is_empty() {
@@ -305,7 +346,7 @@ impl PaneLayoutPersist {
             .any(|&(id, zone, align)| id == "vitals" && old_zone_rank(zone, align).is_some());
         let mut shown: Vec<(u8, &str)> = placed
             .iter()
-            .filter(|(id, _, _)| PANE_TYPES.contains(id))
+            .filter(|(id, _, _)| *id != "vitals" && PANE_TYPES.contains(id))
             .filter_map(|&(id, zone, align)| old_zone_rank(zone, align).map(|rank| (rank, id)))
             .collect();
         // Stable, so panes sharing a zone keep their saved order.
@@ -320,7 +361,8 @@ impl PaneLayoutPersist {
             .collect();
 
         let mut layout = Self {
-            version: PANE_LAYOUT_VERSION,
+            // Sanitize adds the vitals at the foot.
+            version: VITALS_PANE_VERSION - 1,
             panel_open: !children.is_empty() || vitals_shown,
             panel_width: None,
             root: PaneNode::split("root", "column", children),
@@ -341,19 +383,24 @@ impl PaneLayoutPersist {
     /// places), and the root is always a split. The sidebar's tree
     /// follows the same rules after the panel's, so a pane the panel
     /// shows drops out of the sidebar, an id stays unique across both,
-    /// and the writing card never sits in the sidebar. The same rules
+    /// and the writing card never sits in the sidebar. A layout from
+    /// before the vitals were a pane gains one ([`with_vitals`]). The same rules
     /// run in `sanitizeLayout` in src/panel/paneLayout.ts, and both are
     /// checked against fixtures/pane-layout/sanitize.json.
     pub(crate) fn sanitize(&mut self) {
+        let old = self.version < VITALS_PANE_VERSION;
         self.version = PANE_LAYOUT_VERSION;
         self.panel_width = self
             .panel_width
             .map(|w| w.clamp(PANEL_WIDTH_MIN, PANEL_WIDTH_MAX));
-        let root = std::mem::replace(
+        let mut root = std::mem::replace(
             &mut self.root,
             PaneNode::split("root", "column", Vec::new()),
         );
         let sidebar = std::mem::replace(&mut self.sidebar, empty_sidebar());
+        if old && !has_vitals(&root) && !has_vitals(&sidebar) {
+            root = with_vitals(root);
+        }
         let mut sanitizer = TreeSanitizer::new(&[&root, &sidebar]);
         self.root = sanitizer.root(root, "root");
         sanitizer.writing = false;
@@ -693,14 +740,13 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn default_layout_is_map_over_affects() {
+    fn default_layout_is_map_over_affects_over_vitals() {
         let layout = PaneLayoutPersist::default_layout();
         assert!(layout.panel_open);
         assert_eq!(layout.panel_width, None);
         assert_eq!(layout.root.split.as_deref(), Some("column"));
-        assert_eq!(leaf_panes(&layout.root), ["map", "affects"]);
-        // The stock split, 348 px over 315 px of the 663 px the two
-        // panes share at 1280 by 800.
+        assert_eq!(leaf_panes(&layout.root), ["map", "affects", "vitals"]);
+        // The two over your vitals share what those leave.
         assert!(close(layout.root.children[0].weight, 0.525));
         assert!(close(layout.root.children[1].weight, 0.475));
         // Already canonical, so a sanitize pass leaves it alone.
@@ -730,8 +776,22 @@ pub(crate) mod tests {
         let moved = custom_layout().with_trees(&trees);
         assert_eq!(moved.panel_open, custom_layout().panel_open);
         assert_eq!(moved.panel_width, custom_layout().panel_width);
-        assert_eq!(leaf_panes(&moved.root), ["map", "affects"]);
+        assert_eq!(leaf_panes(&moved.root), ["map", "affects", "vitals"]);
         assert_eq!(leaf_panes(&moved.sidebar), ["group"]);
+    }
+
+    #[test]
+    fn an_earlier_layout_from_before_the_vitals_pane_gains_it() {
+        let mut trees = PaneLayoutPersist::default_layout();
+        trees.root.children.pop();
+        // You closed the pane, and that comes back as it was.
+        let closed = custom_layout().with_trees(&trees);
+        assert_eq!(leaf_panes(&closed.root), ["map", "affects"]);
+        // A build from before the pane saved this one.
+        trees.version = 1;
+        let old = custom_layout().with_trees(&trees);
+        assert_eq!(leaf_panes(&old.root), ["map", "affects", "vitals"]);
+        assert_eq!(old.version, PANE_LAYOUT_VERSION);
     }
 
     #[test]
@@ -743,7 +803,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn from_dock_keeps_right_order_and_drops_vitals_roomstrip_combat_hidden() {
+    fn from_dock_keeps_right_order_over_the_vitals_and_drops_roomstrip_combat_hidden() {
         let entries = dock(&[
             ("vitals", "right", Some("bottom")),
             ("affects", "right", Some("bottom")),
@@ -758,13 +818,13 @@ pub(crate) mod tests {
         assert!(layout.panel_open);
         assert_eq!(
             leaf_panes(&layout.root),
-            ["map", "affects", "group", "chat"]
+            ["map", "affects", "group", "chat", "vitals"]
         );
         // Affects gets the largest share under the map so its rows show.
         let weights: Vec<f64> = layout.root.children.iter().map(|n| n.weight).collect();
         assert!(close(weights[0], 0.45));
         assert!(close(weights[1], 0.3));
-        assert!(weights[2..].iter().all(|w| close(*w, 0.125)));
+        assert!(weights[2..4].iter().all(|w| close(*w, 0.125)));
         // Ids are the pane types, so every read of the same dock layout
         // hands the frontend the same ids.
         assert_eq!(layout.root.children[0].id, "map");
@@ -778,10 +838,10 @@ pub(crate) mod tests {
             ("chat", "right", None),
             ("affects", "hidden", None),
         ]));
-        assert_eq!(leaf_panes(&layout.root), ["map", "group", "chat"]);
+        assert_eq!(leaf_panes(&layout.root), ["map", "group", "chat", "vitals"]);
         let weights: Vec<f64> = layout.root.children.iter().map(|n| n.weight).collect();
         assert!(close(weights[0], 0.45));
-        assert!(weights[1..].iter().all(|w| close(*w, 0.275)));
+        assert!(weights[1..3].iter().all(|w| close(*w, 0.275)));
     }
 
     #[test]
@@ -793,7 +853,7 @@ pub(crate) mod tests {
         let layout = PaneLayoutPersist::from_dock(&dock(&[("chat", "right", None)]));
         assert_eq!(
             leaf_panes(&layout.root),
-            ["map", "group", "chat", "affects"]
+            ["map", "group", "chat", "affects", "vitals"]
         );
     }
 
@@ -805,7 +865,7 @@ pub(crate) mod tests {
             ("map", "top", None),
             ("affects", "hidden", None),
         ]));
-        assert_eq!(leaf_panes(&layout.root), ["map", "group"]);
+        assert_eq!(leaf_panes(&layout.root), ["map", "group", "vitals"]);
         assert!(close(layout.root.children[0].weight, 0.525));
         assert!(close(layout.root.children[1].weight, 0.475));
     }
@@ -825,12 +885,11 @@ pub(crate) mod tests {
         let entries: Vec<_> = ids.iter().map(|id| (*id, "hidden", None)).collect();
         let layout = PaneLayoutPersist::from_dock(&dock(&entries));
         assert!(!layout.panel_open);
-        let leftover = &layout.root.children;
-        assert!(leftover.is_empty(), "{leftover:?}");
+        assert_eq!(leaf_panes(&layout.root), ["vitals"]);
     }
 
     #[test]
-    fn from_dock_vitals_alone_keeps_the_panel_open_with_no_panes() {
+    fn from_dock_vitals_alone_keeps_the_panel_open() {
         let entries = dock(&[
             ("map", "hidden", None),
             ("group", "hidden", None),
@@ -839,8 +898,7 @@ pub(crate) mod tests {
         ]);
         let layout = PaneLayoutPersist::from_dock(&entries);
         assert!(layout.panel_open);
-        let leftover = &layout.root.children;
-        assert!(leftover.is_empty(), "{leftover:?}");
+        assert_eq!(leaf_panes(&layout.root), ["vitals"]);
         assert_eq!(layout.root.split.as_deref(), Some("column"));
     }
 
@@ -890,14 +948,17 @@ pub(crate) mod tests {
         assert_eq!(parsed.ui.pane_layout(), layout);
         assert_eq!(
             leaf_panes(&parsed.ui.pane_layout().root),
-            ["map", "affects", "writing"]
+            ["map", "affects", "vitals", "writing"]
         );
         // A build that does not know a pane type drops its leaf and keeps
         // the others, the way a build from before the writing pane reads
         // a profile with one.
         let later = text.replace("\"writing\"", "\"someday\"");
         let older = ProfileConfig::from_toml(&later).unwrap();
-        assert_eq!(leaf_panes(&older.ui.pane_layout().root), ["map", "affects"]);
+        assert_eq!(
+            leaf_panes(&older.ui.pane_layout().root),
+            ["map", "affects", "vitals"]
+        );
     }
 
     #[test]
@@ -919,7 +980,7 @@ pub(crate) mod tests {
         };
         assert_eq!(
             leaf_panes(&ui.pane_layout().root),
-            ["group", "map", "affects"]
+            ["group", "map", "affects", "vitals"]
         );
         ui.panes = Some(custom_layout());
         assert_eq!(ui.pane_layout(), custom_layout());

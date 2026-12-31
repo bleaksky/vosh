@@ -1,4 +1,4 @@
-/* The panel: split panes over pinned vitals, and the floating pane
+/* The panel: split panes, your vitals one of them, and the floating pane
    menus. Colors are tokens only. Dense rows are 22 px, pane headers 28
    px, text starts at x 18, and a row with a status marker puts the 8 px
    marker at x 18 and its text at x 34, all at a 12 px panel. Every pane
@@ -578,8 +578,7 @@
 /* In arrange mode every pane dims under a tile you pick up anywhere:
    the raised ground at 72%, the floating edge, a grip, the pane's name
    and Put away. The pane a drag holds shows as the slot it would land
-   in, washed in the accent inside a dashed accent edge. The vitals
-   dim, since they stay at the panel's foot. frame.css holds the card,
+   in, washed in the accent inside a dashed accent edge. frame.css holds the card,
    the shelf and the tile under the pointer. */
 .pane.is-arranging > :not(.arrange-tile) {
   opacity: 0.22;
@@ -704,12 +703,6 @@
   font-size: round(12px * var(--mud-scale), 1px);
   line-height: round(17px * var(--mud-scale), 1px);
   color: var(--tertiary);
-}
-
-.panel-host.is-arranging .panel-vitals,
-.panel-host.is-arranging .panel-vitals-text {
-  opacity: 0.3;
-  pointer-events: none;
 }
 
 body.is-arranging-drag,
@@ -1714,7 +1707,28 @@ body.is-arranging-drag * {
   color: var(--warn);
 }
 
-/* ── Vitals, pinned under the panes ──────────────────────────────── */
+/* ── Vitals ──────────────────────────────────────────────────────── */
+
+/* The Vitals pane. Its header stands where the line and the space over
+   your vitals were, so what comes first under it takes those back: the
+   1 px line goes clear and the pad above moves up under the header. The
+   gallery in Settings draws the same sections with their line. */
+.pane-vitals-body > div {
+  display: flow-root;
+}
+
+.pane-vitals-body > div > :first-child {
+  border-top-color: transparent;
+}
+
+.pane-vitals-body > div > .panel-vitals:first-child {
+  margin-top: round(-8px * var(--mud-scale), 1px);
+}
+
+.pane-vitals-body > div > .vitals-fight:first-child,
+.pane-vitals-body > div > .panel-vitals-text:not(.is-empty):first-child {
+  margin-top: round(-6px * var(--mud-scale), 1px);
+}
 
 /* 8 above, 28 per row, 11 below, and a 1 px line on top. The empty
    state keeps the three row height so logging in moves nothing. The

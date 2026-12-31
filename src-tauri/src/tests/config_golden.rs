@@ -1452,7 +1452,7 @@ fn a_dock_layout_with_no_panes_still_loads_its_panel() {
     assert_eq!(
         config.ui.pane_layout(),
         PaneLayoutPersist {
-            version: 1,
+            version: 2,
             panel_open: true,
             panel_width: None,
             root: PaneNode {
@@ -1460,7 +1460,13 @@ fn a_dock_layout_with_no_panes_still_loads_its_panel() {
                 pane: None,
                 split: Some("column".into()),
                 weight: 1.0,
-                children: vec![leaf("map", 0.45), leaf("group", 0.25), leaf("affects", 0.3)],
+                children: vec![
+                    leaf("map", 0.45),
+                    leaf("group", 0.25),
+                    leaf("affects", 0.3),
+                    // Your vitals were pinned under the panes.
+                    leaf("vitals", 0.0001),
+                ],
                 props: BTreeMap::new(),
                 folded: false,
             },

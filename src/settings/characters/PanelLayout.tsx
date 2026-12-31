@@ -20,7 +20,6 @@ import {
   SCHEMATIC_HEIGHT,
   SCHEMATIC_WIDTH,
   SIDEBAR_SCHEMATIC_WIDTH,
-  VITALS_LINE,
   paneSchematic,
   sidebarSchematic,
   type SchematicRect,
@@ -119,7 +118,7 @@ export function PanelLayout({
         bottom: SCHEMATIC_HEIGHT,
         drawing: sidebar,
       },
-      { tree: 'panel', x: at('panel', SCHEMATIC_WIDTH), bottom: VITALS_LINE, drawing: panel },
+      { tree: 'panel', x: at('panel', SCHEMATIC_WIDTH), bottom: SCHEMATIC_HEIGHT, drawing: panel },
     ];
   }, [panel, sidebar, panelSide, width]);
 

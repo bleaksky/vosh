@@ -15,7 +15,11 @@ import {
   PANE_HEADER_PX,
   PANE_MIN_H,
   PANE_ROW_PX,
+  findNode,
+  hugs,
   isLeaf,
+  setTall,
+  setWeights,
   type PaneKind,
   type PaneLeaf,
   type PaneNode,
@@ -43,6 +47,12 @@ export { PANE_MIN_H };
 // lightest ones come up short and scroll inside their own box. No two
 // boxes ever overlap.
 //
+// A Vitals pane that hugs takes its minimum down a column, the height
+// the pane measures for your vitals (VitalsPane.tsx), and no more. It
+// keeps that on a short panel too, since your vitals are what you read
+// in a fight. A minimum of 0 says the pane has nothing to show, so it
+// takes no room and has no line beside it.
+//
 // Every pane draws at your panel size (paneTextSize.ts), so every
 // minimum, and the floor on a short panel, counts the header and the
 // rows at that size.
@@ -63,8 +73,10 @@ export interface LeafBox {
 export interface HandleBox {
   /** The split whose children the handle sits between. */
   parentId: string;
-  /** The handle sits after child `index` and before child `index + 1`. */
+  /** The handle sits after child `index` and before child `next`, the
+   *  one after it unless that one shows nothing. */
   index: number;
+  next: number;
   /** The parent's direction. A `column` handle is a horizontal line
    *  you drag up and down, a `row` handle a vertical one. */
   dir: SplitDir;
@@ -113,6 +125,7 @@ export type PaneMins = Partial<Record<PaneKind, number>>;
 export function paneMinH(pane: PaneKind, size: number = PANE_TEXT_PX): number {
   const text = paneText(size);
   if (pane === 'affects') return text.header + 6 * text.affectsRow;
+  if (pane === 'vitals') return text.header + 4 * text.row;
   if (pane === 'stats') return text.header + 6 * text.row;
   if (pane === 'history') return text.header + 4 * text.row;
   if (pane === 'group' || pane === 'imm' || pane === 'lua') return text.header + 3 * text.row;
@@ -248,12 +261,21 @@ export function minExtent(
     if (dir === 'row') return MIN_PANE_W;
     if (node.folded) return paneText(size).header;
     const min = mins[node.pane] ?? paneMinH(node.pane, size);
-    return floor ? Math.min(paneFloorH(size), min) : min;
+    return floor && !hugs(node) ? Math.min(paneFloorH(size), min) : min;
   }
-  const parts = node.children.map((c) => minExtent(c, dir, floor, mins, size));
+  const parts = node.children
+    .filter((c) => !isGone(c, mins))
+    .map((c) => minExtent(c, dir, floor, mins, size));
   if (parts.length === 0) return 0;
   if (node.split !== dir) return Math.max(...parts);
   return parts.reduce((acc, p) => acc + p, 0) + HANDLE_PX * (parts.length - 1);
+}
+
+/** Whether `node` shows nothing now, a pane whose minimum is 0 or a
+ *  split of such panes, so it takes no room. */
+export function isGone(node: PaneNode, mins: PaneMins): boolean {
+  if (isLeaf(node)) return mins[node.pane] === 0;
+  return node.children.length > 0 && node.children.every((c) => isGone(c, mins));
 }
 
 /** True when a `width` by `height` panel holds every pane of the tree
@@ -381,19 +403,32 @@ export function layoutPanes(
 
 /** The width `pane` gets in a `width` wide panel, or null when the
  *  tree does not hold it. Row splits share the width by weight and
- *  MIN_PANE_W alone, so no minimum height moves it, and PanelHost
- *  reads it before it knows those. */
-export function paneWidth(root: PaneSplit, width: number, pane: PaneType): number | null {
-  const box = layoutPanes(root, width, 0).leaves.find((l) => l.leaf.pane === pane);
+ *  MIN_PANE_W alone, so no minimum height moves it but a 0 in `mins`,
+ *  and PanelHost reads it before it knows the others. */
+export function paneWidth(
+  root: PaneSplit,
+  width: number,
+  pane: PaneType,
+  mins: PaneMins = {},
+): number | null {
+  const box = layoutPanes(root, width, 0, mins).leaves.find((l) => l.leaf.pane === pane);
   return box ? box.rect.w : null;
 }
 
 /** The height `node` keeps in a column while every pane in it is
- *  folded: a header each down a column, one header across a row. Null
- *  while any pane in it is open, so it shares the column by weight. */
-export function foldedHeight(node: PaneNode, size: number = PANE_TEXT_PX): number | null {
+ *  folded: a header each down a column, one header across a row. 0 while
+ *  it shows nothing. Null while any pane in it is open, so it shares the
+ *  column by weight. */
+export function foldedHeight(
+  node: PaneNode,
+  size: number = PANE_TEXT_PX,
+  mins: PaneMins = {},
+): number | null {
+  if (isGone(node, mins)) return 0;
   if (isLeaf(node)) return node.folded ? paneText(size).header : null;
-  const parts = node.children.map((c) => foldedHeight(c, size));
+  const parts = node.children
+    .filter((c) => !isGone(c, mins))
+    .map((c) => foldedHeight(c, size, mins));
   if (parts.length === 0 || parts.some((p) => p === null)) return null;
   const heights = parts as number[];
   return node.split === 'row'
@@ -404,16 +439,50 @@ export function foldedHeight(node: PaneNode, size: number = PANE_TEXT_PX): numbe
 /** The weights a drag of the lines between `parent`'s children leaves,
  *  from their new pixel `sizes`. An open child takes its size. A folded
  *  one keeps its share beside the open ones, since its size is only its
- *  header, so it opens again as large as it was. */
-export function weightsAfterDrag(parent: PaneNode, sizes: readonly number[]): number[] {
+ *  header, so it opens again as large as it was, and so does one that
+ *  hugs or shows nothing. */
+export function weightsAfterDrag(
+  parent: PaneNode,
+  sizes: readonly number[],
+  mins: PaneMins = {},
+): number[] {
   if (isLeaf(parent) || parent.children.length !== sizes.length)
     return sizes.map((x) => Math.max(1, x));
-  const folded = parent.children.map((c) => foldedHeight(c) !== null);
+  const folded = parent.children.map(
+    (c) => (parent.split === 'column' && hugs(c)) || foldedHeight(c, undefined, mins) !== null,
+  );
   if (!folded.some(Boolean)) return sizes.map((x) => Math.max(1, x));
   const openSizes = sum(sizes.filter((_, i) => !folded[i]));
   const openWeights = sum(parent.children.filter((_, i) => !folded[i]).map((c) => c.weight));
   const scale = openWeights > 0 ? openSizes / openWeights : 1;
-  return parent.children.map((c, i) => Math.max(1, folded[i] ? c.weight * scale : sizes[i]));
+  return parent.children.map((c, i) =>
+    folded[i] ? Math.max(1e-4, c.weight * scale) : Math.max(1, sizes[i]),
+  );
+}
+
+/** `tree` after a drag of `handle` leaves its split's children at the
+ *  pixel `sizes`. A Vitals pane on either side that ends taller than its
+ *  vitals keeps the height you gave it, and one back at their height hugs
+ *  them again. */
+export function treeAfterDrag(
+  tree: PaneSplit,
+  handle: Pick<HandleBox, 'parentId' | 'index' | 'next' | 'mins'>,
+  sizes: readonly number[],
+  mins: PaneMins = {},
+): PaneSplit {
+  const before = findNode(tree, handle.parentId);
+  if (before === null || isLeaf(before)) return tree;
+  let next = tree;
+  if (before.split === 'column') {
+    for (const i of [handle.index, handle.next]) {
+      const child = before.children[i];
+      if (child) next = setTall(next, child.id, (sizes[i] ?? 0) > (handle.mins[i] ?? 0));
+    }
+  }
+  const parent = findNode(next, handle.parentId);
+  return parent === null
+    ? next
+    : setWeights(next, handle.parentId, weightsAfterDrag(parent, sizes, mins));
 }
 
 /** The tree with every pane open, as arrange mode lays it out. */
@@ -438,13 +507,21 @@ function place(node: PaneNode, rect: Rect, out: PaneGeometry, mins: PaneMins, si
   const childMins = node.children.map((c) => minExtent(c, node.split, false, mins, size));
   // Down a column a folded pane keeps its header's height, and the open
   // ones share the rest by weight. With every pane folded, the space
-  // under the last header stays empty.
-  const fixed = vertical ? node.children.map((c) => foldedHeight(c, size)) : [];
-  const free = node.children.map((_, i) => fixed[i] === undefined || fixed[i] === null);
-  const room = Math.max(0, axis - HANDLE_PX * (n - 1) - sum(fixed.map((f) => f ?? 0)));
+  // under the last header stays empty. A child that shows nothing takes
+  // none either way.
+  const gone = node.children.map((c) => isGone(c, mins));
+  const shown = gone.filter((g) => !g).length;
+  const fixed = node.children.map((c, i) =>
+    gone[i] ? 0 : vertical ? foldedHeight(c, size, mins) : null,
+  );
+  const free = fixed.map((f) => f === null);
+  const room = Math.max(
+    0,
+    axis - HANDLE_PX * Math.max(0, shown - 1) - sum(fixed.map((f) => f ?? 0)),
+  );
   const openSizes = allocate(
     free.some(Boolean) ? room : 0,
-    node.children.filter((_, i) => free[i]).map((c) => c.weight),
+    node.children.filter((_, i) => free[i]).map((c) => (vertical && hugs(c) ? 0 : c.weight)),
     childMins.filter((_, i) => free[i]),
     node.children.filter((_, i) => free[i]).map((c) => minExtent(c, node.split, true, mins, size)),
   );
@@ -452,33 +529,41 @@ function place(node: PaneNode, rect: Rect, out: PaneGeometry, mins: PaneMins, si
   const sizes = node.children.map((_, i) => (free[i] ? openSizes[open++] : (fixed[i] ?? 0)));
   let at = vertical ? rect.y : rect.x;
   node.children.forEach((child, i) => {
+    // A pane with nothing to show keeps the width it would draw at, so it
+    // can measure when it has something again.
+    if (gone[i]) {
+      place(child, { ...rect, ...(vertical ? { y: at } : {}), h: 0 }, out, mins, size);
+      return;
+    }
     const extent = sizes[i];
     const box: Rect = vertical
       ? { x: rect.x, y: at, w: rect.w, h: extent }
       : { x: at, y: rect.y, w: extent, h: rect.h };
     place(child, box, out, mins, size);
     at += extent;
-    if (i < n - 1) {
+    const next = gone.findIndex((g, j) => j > i && !g);
+    if (next !== -1) {
       out.handles.push({
         parentId: node.id,
         index: i,
+        next,
         dir: node.split,
         rect: vertical
           ? { x: rect.x, y: at, w: rect.w, h: HANDLE_PX }
           : { x: at, y: rect.y, w: HANDLE_PX, h: rect.h },
         sizes,
         mins: childMins,
-        ...(!free[i] || !free[i + 1] ? { inert: true as const } : {}),
+        ...(!free[i] || !free[next] ? { inert: true as const } : {}),
       });
       at += HANDLE_PX;
     }
   });
 }
 
-/** New child sizes after dragging the handle after child `index` by
- *  `delta` pixels. The two neighbours trade space, the one before the
- *  handle keeping at least `minBefore` and the one after at least
- *  `minAfter`, and every other child keeps its size. Returns the input
+/** New child sizes after dragging the handle between the children
+ *  `index` and `next` by `delta` pixels. The two neighbours trade space,
+ *  the one before the handle keeping at least `minBefore` and the one
+ *  after at least `minAfter`, and every other child keeps its size. Returns the input
  *  when the pair has no room to give, as on a panel too short for
  *  every minimum. */
 export function dragSizes(
@@ -487,15 +572,16 @@ export function dragSizes(
   delta: number,
   minBefore: number,
   minAfter: number = minBefore,
+  next = index + 1,
 ): number[] {
   const a = sizes[index];
-  const b = sizes[index + 1];
+  const b = sizes[next];
   if (a === undefined || b === undefined) return sizes.slice();
   const pair = a + b;
   if (pair < minBefore + minAfter) return sizes.slice();
   const nextA = Math.min(pair - minAfter, Math.max(minBefore, Math.round(a + delta)));
   const out = sizes.slice();
   out[index] = nextA;
-  out[index + 1] = pair - nextA;
+  out[next] = pair - nextA;
   return out;
 }

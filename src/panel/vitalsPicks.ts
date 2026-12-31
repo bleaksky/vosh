@@ -1,3 +1,5 @@
+import { openSettingsTab } from '../lib/settingsLink';
+import { formatSettingsTarget } from '../lib/settingsNav';
 import { setUiFields, type UiFields } from '../ipc/uiConfig';
 import {
   VITALS_FIGHTS,
@@ -54,6 +56,11 @@ export function pickVitalsValues(values: VitalsValues): Promise<void> {
   return pickVitals({ vitals_values: values }, { values });
 }
 
+/** Show your vitals in the panel again, from the status line. */
+export function keepVitalsInPanel(): Promise<void> {
+  return pickVitals({ vitals_place: 'panel' }, { place: 'panel' });
+}
+
 /** Each way your opponent shows, as the vitals menu and Settings name it. */
 export const VITALS_FIGHT_LABELS: Readonly<Record<VitalsFight, string>> = {
   row: 'Row',
@@ -77,3 +84,17 @@ export function keepVitalsWhilePinned(): Promise<void> {
 export function pickVitalsFight(fight: VitalsFight): Promise<void> {
   return pickVitals({ vitals_fight: fight }, { fight });
 }
+
+/** The submenus of the vitals menu. */
+export type VitalsSubmenu = 'style' | 'values' | 'opponent';
+
+/** Each submenu's row, as both menus write it. */
+export const VITALS_SUBMENU_LABELS: Readonly<Record<VitalsSubmenu, string>> = {
+  style: 'Style',
+  values: 'Values',
+  opponent: 'Opponent',
+};
+
+/** Open your vitals in Settings. */
+export const openVitalsSettings = () =>
+  openSettingsTab(formatSettingsTarget({ group: 'vitals', section: 'customize-vitals' }));

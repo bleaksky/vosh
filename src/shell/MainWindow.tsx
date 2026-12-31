@@ -43,7 +43,7 @@ import { CommandPalette } from './overlays/CommandPalette';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CoachRing } from '../ui/CoachRing';
 import { requestSessionMenu } from '../lib/appMenu';
-import { allPanes } from '../panel/paneLayout';
+import { allPanes, type PaneSplit } from '../panel/paneLayout';
 import {
   getSelected,
   move,
@@ -85,6 +85,13 @@ import { GlowFilters } from '../theme/GlowFilters';
 import { useTextGlow } from '../theme/useTextGlow';
 import { Glass } from '../theme/useGlass';
 
+/** The paneKey of each pane `tree` draws. The Vitals pane draws nothing
+ *  while your vitals are in the status line. */
+function drawnPanes(tree: PaneSplit, vitalsInLine: boolean): string[] {
+  const all = allPanes(tree);
+  return vitalsInLine ? all.filter((key) => key !== 'vitals') : all;
+}
+
 // Hide or show the panel. When focus sat on the title band's toggle or
 // inside the panel, the caret goes back to the command line: a hidden
 // panel is inert and would drop focus to the body, and a toggle button
@@ -124,10 +131,7 @@ function MainWindow() {
   // can land in either.
   const arranging = useArranging() !== null;
   const panelOpen = arranging || (panelLayout?.panel_open ?? true);
-  // The status line carries your vitals with the panel hidden, or with
-  // Show your vitals in on Status line.
-  const vitalsPlace = useVitalsOptions().place;
-  const lineShowsVitals = !panelOpen || vitalsPlace === 'status';
+  const vitalsInLine = useVitalsOptions().place === 'status';
   // Read your prompt shows in the palette while the reader is on.
   const readerOn = useScreenReader().screen_reader;
   // The sidebar hands the caret back to the command line as it goes. It
@@ -144,8 +148,8 @@ function MainWindow() {
   // The panes the sidebar shows now, for the View menu's checks and the
   // palette's Show and Hide rows.
   const sidebarPanes = useMemo(
-    () => (sessionsShown && panelLayout ? allPanes(panelLayout.sidebar) : []),
-    [sessionsShown, panelLayout],
+    () => (sessionsShown && panelLayout ? drawnPanes(panelLayout.sidebar, vitalsInLine) : []),
+    [sessionsShown, panelLayout, vitalsInLine],
   );
   // Rename the session… names the selected session in its row while the
   // sidebar shows, and in the session popover's own form while it
@@ -168,7 +172,15 @@ function MainWindow() {
   const dockShows = promptPinned && cellSize !== null && dockShown > 0;
   const dockLent = dockShows ? lentRows(dockShown) : 0;
   const panelWidth = panelWidthOf(panelLayout);
-  const shownPanes = useMemo(() => (panelLayout ? allPanes(panelLayout.root) : []), [panelLayout]);
+  const shownPanes = useMemo(
+    () => (panelLayout ? drawnPanes(panelLayout.root, vitalsInLine) : []),
+    [panelLayout, vitalsInLine],
+  );
+  // The status line carries your vitals with Show your vitals in on
+  // Status line, and while the column that holds their pane is hidden.
+  const vitalsAside = panelLayout !== null && allPanes(panelLayout.sidebar).includes('vitals');
+  const lineShowsVitals =
+    vitalsInLine || (!sidebarPanes.includes('vitals') && (!panelOpen || vitalsAside));
   // Each opened session's live terminal, the selected session's, which
   // the find bar, the split, the menus and the prompt card reach, and
   // what the window writes into them.
@@ -550,7 +562,12 @@ function MainWindow() {
       ) : (
         <div className="shell-sessions-top shell-sidebar-top" data-tauri-drag-region />
       )}
-      <SidebarPanes textSize={panelTextPx} hint={sessions.length >= 2} />
+      <SidebarPanes
+        promptShow={promptShow}
+        textSize={panelTextPx}
+        textColors={textColors}
+        hint={sessions.length >= 2}
+      />
     </div>
   );
 
