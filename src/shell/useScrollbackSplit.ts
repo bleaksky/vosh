@@ -11,9 +11,16 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { nativeSurfaceScroll } from '../ipc/nativeSurface';
+import { LiveBar, listenLiveBar } from '../terminal/liveBar';
 import { noteReader } from '../terminal/readerBusy';
 import { SmoothScroll } from '../terminal/smoothScroll';
-import { listenSplitDrag, SplitDrag } from '../terminal/splitDrag';
+import {
+  lineShift,
+  listenSplitDrag,
+  matchRow,
+  SplitDrag,
+  type LineMark,
+} from '../terminal/splitDrag';
 import type { FindOptions, TerminalHandle } from '../terminal/terminalHandle';
 import { nativeSurfaceEnabled } from '../terminal/terminalRenderer';
 
@@ -121,6 +128,19 @@ function placeAtDivider(history: TerminalHandle, live: TerminalHandle | null) {
   if (back > 0) history.scrollLines(-back);
 }
 
+// Put the history pane so the line on the live pane's row `row` is its
+// first. The panes need not hold the same rows, so it finds the line by its
+// text, near where the row should be.
+function placeAtLine(history: TerminalHandle, live: TerminalHandle, row: number) {
+  const at = matchRow(
+    (r) => live.lineText(r),
+    (r) => history.lineText(r),
+    row,
+    Math.max(0, row - lineShift(history.bufferView(), live.bufferView())),
+  );
+  history.scrollLines(at - history.bufferView().viewportY);
+}
+
 // The history pane mounts hidden this long after a session shows, at the
 // next idle moment, and stays while the session shows. Loading it takes the
 // whole scrollback: about 0.7 s for 100,000 lines on a fast Mac and longer on
@@ -145,14 +165,31 @@ function whenIdle(task: () => void): () => void {
 // loads its scrollback in slices before it shows the pane anyway.
 const LOADING_FRAMES = 600;
 
-// Page back once more when a PageUp opened the split, after the history
-// pane sits at the divider. The load callback and the frame
-// poll both position the pane, and the poll comes last and positions it
-// from its bottom, so only the poll takes the page for good.
-function pageOnOpen(pending: { current: boolean }, history: TerminalHandle, take: boolean) {
-  if (!pending.current) return;
-  if (take) pending.current = false;
-  history.scrollPages(-1);
+/** Where the split opens other than at the divider: a page further back,
+ *  for a PageUp that opened it, or with a line of the live pane at its top,
+ *  for a drag of the live pane's scrollbar. */
+type OpenAt = 'page' | LineMark;
+
+// Move on to where the split opens, after the history pane sits at the
+// divider. The load callback and the frame poll both position the pane, and
+// the poll comes last and positions it from its bottom, so only the poll
+// takes the place for good.
+function moveOnOpen(
+  pending: { current: OpenAt | null },
+  history: TerminalHandle,
+  live: TerminalHandle | null,
+  take: boolean,
+) {
+  const at = pending.current;
+  if (at === null) return;
+  if (at === 'page') history.scrollPages(-1);
+  else if (live) placeAtLine(history, live, at.isDisposed ? 0 : at.line);
+  if (take) dropOpenAt(pending);
+}
+
+function dropOpenAt(pending: { current: OpenAt | null }) {
+  if (pending.current !== 'page') pending.current?.dispose();
+  pending.current = null;
 }
 
 export function useScrollbackSplit({
@@ -215,9 +252,10 @@ export function useScrollbackSplit({
   // since findNext on an empty buffer would silently return no match.
   const [historyReady, setHistoryReady] = useState(false);
   // A PageUp that opened the split also pages, once the history pane
-  // sits at the live pane's top. The wheel, Mod+\ and find open it with
-  // no motion and leave this false.
-  const pendingPageRef = useRef(false);
+  // sits at the live pane's top, and a drag of the live pane's scrollbar
+  // opens it where you let go. The wheel, Mod+\ and find open it with no
+  // motion and leave this null.
+  const openAtRef = useRef<OpenAt | null>(null);
   // A find match waiting for the history pane, by session.
   const pendingFindRef = useRef(
     new Map<number, { query: string; opts: FindOptions; direction: 'next' | 'previous' }>(),
@@ -289,9 +327,13 @@ export function useScrollbackSplit({
           placeAtDivider(h, termRef.current);
           // This positions the pane from its bottom, after any load
           // callback, so it takes the page for good.
-          pageOnOpen(pendingPageRef, h, true);
-          setHistoryReady(true);
-          repaintBurst();
+          moveOnOpen(openAtRef, h, termRef.current, true);
+          // xterm draws the rows it scrolled to on the next frame, so the
+          // pane shows then. This frame it would show the rows it held.
+          raf = requestAnimationFrame(() => {
+            setHistoryReady(true);
+            repaintBurst();
+          });
           return;
         }
       }
@@ -306,9 +348,9 @@ export function useScrollbackSplit({
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(repaintRaf);
-      // The split closed or another session shows, so a page still
+      // The split closed or another session shows, so a place still
       // waiting has nothing to land in.
-      pendingPageRef.current = false;
+      dropOpenAt(openAtRef);
     };
   }, [splitOpen, session, historyTermRef, termRef]);
 
@@ -384,6 +426,29 @@ export function useScrollbackSplit({
       splitDragRef.current = null;
     };
   }, [termRef, historyTermRef, setSplitOpen]);
+
+  // A drag of the live pane's scrollbar (src/terminal/liveBar.ts). The live
+  // pane stays where the drag left it until the history shows over it, so
+  // the text at the top never leaves the screen.
+  const liveBarRef = useRef<LiveBar | null>(null);
+  useEffect(() => {
+    const bar = new LiveBar(
+      () => termRef.current,
+      (row) => {
+        openAtRef.current = termRef.current?.markLine(row) ?? null;
+        setSplitOpen(true);
+      },
+    );
+    liveBarRef.current = bar;
+    const stop = listenLiveBar(window, bar, nativeSurfaceEnabled);
+    return () => {
+      stop();
+      liveBarRef.current = null;
+    };
+  }, [termRef, setSplitOpen]);
+  useEffect(() => {
+    if (historyReady || !splitOpen) liveBarRef.current?.settle();
+  }, [historyReady, splitOpen, session]);
 
   // Wheel listener attached in capture phase with passive:false so we
   // fire BEFORE the xterm canvas inside terminal-area sees the event.
@@ -538,7 +603,7 @@ export function useScrollbackSplit({
     // so the page waits for its scrollback to land.
     if (pages < 0) {
       if (!splitOpen) {
-        pendingPageRef.current = true;
+        openAtRef.current = 'page';
         setSplitOpen(true);
         return;
       }
@@ -576,7 +641,7 @@ export function useScrollbackSplit({
     const h = historyTermRef.current;
     if (h) {
       placeAtDivider(h, termRef.current);
-      pageOnOpen(pendingPageRef, h, false);
+      moveOnOpen(openAtRef, h, termRef.current, false);
     }
     setHistoryReady(true);
   };

@@ -17,11 +17,26 @@ import {
 vi.mock('../ipc/nativeSurface', () => ({ nativeSurfaceScroll: () => Promise.resolve() }));
 vi.mock('../terminal/terminalRenderer', () => ({ nativeSurfaceEnabled: () => false }));
 vi.mock('../terminal/readerBusy', () => ({ noteReader: () => {} }));
-vi.mock('../terminal/splitDrag', () => ({
+vi.mock('../terminal/splitDrag', async (original) => ({
+  ...(await original<typeof import('../terminal/splitDrag')>()),
   SplitDrag: class {
     historyBottomed() {}
   },
   listenSplitDrag: () => () => {},
+}));
+
+// The live pane's scrollbar opens the split at a row of the live pane.
+const bar = vi.hoisted(() => ({ openAt: (_row: number): void => {}, settled: 0 }));
+vi.mock('../terminal/liveBar', () => ({
+  LiveBar: class {
+    constructor(_live: unknown, openAt: (row: number) => void) {
+      bar.openAt = openAt;
+    }
+    settle() {
+      bar.settled += 1;
+    }
+  },
+  listenLiveBar: () => () => {},
 }));
 
 const LIVE_ROWS = 24;
@@ -60,7 +75,8 @@ function history(): TerminalHandle {
     slideScreen: (slide: { pos: number } | null) => {
       if (slide) calls.push(`slideScreen(${slide.pos})`);
     },
-    bufferView: () => ({ viewportY: historyAtBottom ? 200 : 100, baseY: 200 }),
+    bufferView: () => ({ viewportY: historyAtBottom ? 200 : 100, baseY: 200, cursorY: 9 }),
+    lineText: (row: number) => `line ${row}`,
     markLine: () => null,
     scrollPages: (n: number) => calls.push(`scrollPages(${n})`),
     contentSize: () => historyContent,
@@ -73,6 +89,10 @@ function history(): TerminalHandle {
 const live = {
   ...selection,
   getSize: () => ({ cols: 80, rows: LIVE_ROWS }),
+  // The live pane holds five rows more than the history, as a banner makes.
+  bufferView: () => ({ viewportY: 45, baseY: 191, cursorY: 23 }),
+  lineText: (row: number) => `line ${row - 5}`,
+  markLine: (row: number) => ({ line: row, isDisposed: false, dispose: () => {} }),
   scrollToBottom: () => {},
   grid,
 } as unknown as TerminalHandle;
@@ -231,7 +251,9 @@ describe('useScrollbackSplit', () => {
     keepHistory = true;
     await wheelUp();
     historyContent = { rows: HISTORY_ROWS, bufferLength: 200 };
-    // The frame poll reveals the pane and repaints it for a few frames.
+    // The frame poll places the pane, reveals it a frame later and repaints
+    // it for a few frames.
+    await act(async () => nextFrame());
     await act(async () => nextFrame());
     await act(async () => nextFrame());
     expect(calls.filter((c) => c === 'refresh')).toHaveLength(1);
@@ -291,6 +313,10 @@ describe('a history pane that loads in slices', () => {
     historyContent = { rows: HISTORY_ROWS, bufferLength: 900, loading: false };
     await act(async () => nextFrame());
     expect(calls.slice(0, 2)).toEqual(PLACED);
+    // xterm draws the rows it was placed at on the next frame, and the
+    // pane shows with them.
+    expect(split.historyReady).toBe(false);
+    await act(async () => nextFrame());
     expect(split.historyReady).toBe(true);
   });
 });
@@ -305,6 +331,28 @@ describe('a kept history pane', () => {
     await act(async () => split.toggleSplit());
     await act(async () => nextFrame());
     expect(calls.slice(0, 2)).toEqual(PLACED);
+    // xterm draws the rows it was placed at on the next frame, and the
+    // pane shows with them.
+    expect(split.historyReady).toBe(false);
+    await act(async () => nextFrame());
     expect(split.historyReady).toBe(true);
+  });
+});
+
+describe('a drag of the live scrollbar', () => {
+  it('opens the split with the same line on top, then lets the live pane go', async () => {
+    keepHistory = true;
+    await act(async () => bar.openAt(45));
+    expect(split.splitOpen).toBe(true);
+    historyContent = { rows: HISTORY_ROWS, bufferLength: 200 };
+    bar.settled = 0;
+    await act(async () => nextFrame());
+    // Row 45 of the live pane is row 40 of the history, 60 up from where
+    // this history stands.
+    expect(calls).toEqual([...PLACED, 'scrollLines(-60)']);
+    expect(bar.settled).toBe(0);
+    await act(async () => nextFrame());
+    expect(split.historyReady).toBe(true);
+    expect(bar.settled).toBe(1);
   });
 });

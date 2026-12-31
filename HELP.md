@@ -314,6 +314,7 @@ Scrollback opens in a split above the live terminal. You can read old output whi
 - Or press `Cmd+\` on macOS or `Ctrl+\` on Windows and Linux to open the split. Press it again to close the split. The View menu and the command palette call it `Split the terminal`.
 - The split opens at the divider. The last line of the history is the line above the first line that you see in the live tail.
 - To see how far back you are, read the count at the top right of the terminal, such as `54 / 78`.
+- On Windows and Linux, you can also drag the scrollbar of the live tail up. When you release it, the split opens at that place.
 - On Windows and Linux, the scrollbar of the history has an arrow at each end. Click an arrow to move the history one line.
 - To change the size of the split, drag the divider between the history and the live tail. The text above and below the divider does not move while you drag. To set its color, go to Settings under Layout, then Split terminal.
 - There are three ways back to live. Scroll or page down to the bottom of the history, and the split closes on its own. Or press `Esc`. Or middle click the terminal.

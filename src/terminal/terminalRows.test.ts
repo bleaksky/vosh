@@ -210,42 +210,87 @@ describe('the row cases the native grid runs too', () => {
 
 describe('holdTop', () => {
   // xterm as it stands: a resize moves the first row, and the scrollbar
-  // every scroll is measured from stays on the row from before.
-  const xterm = (bar: number, moved: number) => {
+  // every scroll is measured from stays on the row from before. A full
+  // buffer drops `dropped` lines at its top with the resize.
+  const xterm = (before: number, moved: number, bar = before, dropped = 0) => {
     const asked: number[] = [];
+    const active = { viewportY: before, baseY: 900, cursorY: 20 };
+    const marks: { line: number; isDisposed: boolean; dispose: () => void }[] = [];
     const view = {
-      buffer: { active: { viewportY: moved } },
+      buffer: { active },
       scrollLines: (n: number) => {
         asked.push(n);
         bar = Math.max(0, bar + n);
-        view.buffer.active.viewportY = bar;
+        active.viewportY = bar;
+      },
+      registerMarker: (offset: number) => {
+        const m = {
+          line: active.baseY + active.cursorY + offset,
+          isDisposed: false,
+          dispose: () => {
+            m.isDisposed = true;
+          },
+        };
+        marks.push(m);
+        return m;
       },
     };
-    return { view, asked };
+    const resize = () => {
+      active.viewportY = moved;
+      for (const m of marks) {
+        m.line -= dropped;
+        if (m.line < 0) m.dispose();
+      }
+    };
+    return { view, asked, marks, resize };
   };
 
   it('asks nothing while the pane still shows its first row', () => {
-    const { view, asked } = xterm(352, 352);
-    holdTop(view, 352);
+    const { view, asked, resize, marks } = xterm(352, 352);
+    holdTop(view, resize);
     expect(asked).toEqual([]);
+    expect(marks.every((m) => m.isDisposed)).toBe(true);
   });
 
   it('brings the first row back after a resize moved it', () => {
-    const { view, asked } = xterm(352, 377);
-    holdTop(view, 352);
+    const { view, asked, resize } = xterm(352, 377);
+    holdTop(view, resize);
     expect(view.buffer.active.viewportY).toBe(352);
     expect(asked).toEqual([-1, 1]);
   });
 
+  it('keeps the line and not its number when a full buffer drops lines', () => {
+    // The divider went up a row, and the oldest line went with it.
+    const { view, resize } = xterm(352, 352, 352, 1);
+    holdTop(view, resize);
+    expect(view.buffer.active.viewportY).toBe(351);
+  });
+
+  it('goes to the top when the resize dropped the line itself', () => {
+    const { view, resize } = xterm(2, 2, 2, 5);
+    holdTop(view, resize);
+    expect(view.buffer.active.viewportY).toBe(0);
+  });
+
   it('steps down first from the top of the buffer', () => {
-    const { view } = xterm(0, 25);
-    holdTop(view, 0);
+    const { view, resize } = xterm(0, 25);
+    holdTop(view, resize);
     expect(view.buffer.active.viewportY).toBe(0);
   });
 
   it('scrolls the rest of the way on an xterm whose scrollbar keeps up', () => {
-    const { view } = xterm(377, 377);
-    holdTop(view, 352);
+    const { view, resize } = xterm(352, 377, 377);
+    holdTop(view, resize);
     expect(view.buffer.active.viewportY).toBe(352);
+  });
+
+  it('lets its mark go when xterm takes no size yet', () => {
+    const { view, marks } = xterm(352, 352);
+    expect(() =>
+      holdTop(view, () => {
+        throw new Error('no size yet');
+      }),
+    ).toThrow('no size yet');
+    expect(marks.every((m) => m.isDisposed)).toBe(true);
   });
 });

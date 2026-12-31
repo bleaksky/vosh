@@ -12,7 +12,7 @@ import { solidFindMarks } from '../theme/findMarks';
 import { getCurrentThemeId } from '../theme/theme';
 import { findTheme } from '../theme/themes';
 import type { PaneSizer } from './paneSizer';
-import { screenShift, type Slide } from './smoothScroll';
+import { ScreenSlide, type Slide } from './smoothScroll';
 import type { BufferView, LineMark } from './splitDrag';
 import type { RegionWriter } from './terminalRegion';
 import { nativeSurfaceEnabled } from './terminalRenderer';
@@ -50,6 +50,9 @@ export interface TerminalHandle {
   slideScreen: (slide: Slide | null) => void;
   /** Jump the viewport to the live tail. */
   scrollToBottom: () => void;
+  /** Let the live pane leave its newest rows, true while you hold its
+   *  scrollbar, or bring it back to them and keep it there. */
+  leaveTail: (away: boolean) => void;
   /** True when the viewport is anchored at the live tail (no scrollback offset). */
   isAtBottom: () => boolean;
   /** Current cols × rows the pane shows. */
@@ -158,6 +161,8 @@ export interface HandleParts {
   gone(): boolean;
   /** True while the pane still writes its scrollback in slices. */
   loading(): boolean;
+  /** Whether the live pane may leave its newest rows. */
+  leaveTail(away: boolean): void;
 }
 
 // The ground under the text as #rrggbb. While the pane lifts your prompt
@@ -209,28 +214,29 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     session,
     gone,
     loading,
+    leaveTail,
   } = parts;
-  // The slide the screen shows (slideScreen) and the buffer row at the
-  // top of what xterm drew last. xterm draws a scroll on the next frame,
-  // so the shift counts from the rows it drew and comes again each time
-  // it draws, in the frame it draws in. Once the rows drawn sit on the
-  // slide, it ends, so a later scroll or trimmed history starts unshifted.
-  let slide: Slide | null = null;
-  let drawnTop = term.buffer.active.viewportY;
-  const placeScreen = () => {
-    const screen = host?.querySelector<HTMLElement>('.xterm-screen');
-    if (!screen) return null;
-    const px = slide ? screenShift(drawnTop, slide) : 0;
-    // Whole device pixels, so the text keeps its edges.
-    const dpr = window.devicePixelRatio || 1;
-    const at = Math.round(px * dpr) / dpr;
-    screen.style.transform = at === 0 ? '' : `translateY(${at}px)`;
-    return at;
+  const markLine = (row: number): LineMark | null => {
+    const buffer = term.buffer.active;
+    if (buffer.type !== 'normal') return null;
+    return term.registerMarker(Math.max(0, row) - (buffer.baseY + buffer.cursorY)) ?? null;
   };
-  term.onRender(() => {
-    drawnTop = term.buffer.active.viewportY;
-    if (slide && placeScreen() === 0) slide = null;
+  // xterm draws a scroll on the next frame, so the slide counts from the
+  // rows it drew and comes again each time it draws, in the frame it draws
+  // in (src/terminal/smoothScroll.ts).
+  const screenSlide = new ScreenSlide({
+    viewportY: () => term.buffer.active.viewportY,
+    mark: markLine,
+    shift: (px) => {
+      const screen = host?.querySelector<HTMLElement>('.xterm-screen');
+      // Whole device pixels, so the text keeps its edges.
+      const dpr = window.devicePixelRatio || 1;
+      const at = Math.round(px * dpr) / dpr;
+      if (screen) screen.style.transform = at === 0 ? '' : `translateY(${at}px)`;
+      return at;
+    },
   });
+  term.onRender(() => screenSlide.drew());
   // A host can hold the handle of a pane that already went, as the split
   // holds its history pane's for a frame or a promise past its close.
   // xterm's renderer is gone then, and a refresh or a scroll asked of it
@@ -281,11 +287,9 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     clear: live(() => term.clear(), undefined),
     scrollPages: live((n: number) => term.scrollPages(n), undefined),
     scrollLines: live((n: number) => term.scrollLines(n), undefined),
-    slideScreen: live((next: Slide | null) => {
-      slide = next;
-      placeScreen();
-    }, undefined),
+    slideScreen: live((next: Slide | null) => screenSlide.show(next), undefined),
     scrollToBottom: live(() => term.scrollToBottom(), undefined),
+    leaveTail: live(leaveTail, undefined),
     refresh: live(() => {
       if (term.rows > 0) term.refresh(0, term.rows - 1);
     }, undefined),
@@ -360,11 +364,7 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
         cursorY: buffer.cursorY,
       };
     },
-    markLine: live((row: number): LineMark | null => {
-      const buffer = term.buffer.active;
-      if (buffer.type !== 'normal') return null;
-      return term.registerMarker(Math.max(0, row) - (buffer.baseY + buffer.cursorY)) ?? null;
-    }, null),
+    markLine: live(markLine, null),
     lineText: (row) => term.buffer.active.getLine(row)?.translateToString(true) ?? null,
     selectAll: live(() => term.selectAll(), undefined),
     onSelectionChange: (cb) => {

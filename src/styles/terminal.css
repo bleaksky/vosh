@@ -121,6 +121,13 @@
   overflow: clip;
 }
 
+/* The live pane keeps to its newest rows under the history, so its own
+   scrollbar has nowhere to go while the split is open. The history has
+   the one that scrolls (src/terminal/liveBar.ts). */
+.terminal-area-split .terminal-pane-live .xterm-scrollbar {
+  display: none;
+}
+
 /* Hide the history pane content while it primes (mounts, loads
    scrollback, snaps to its target position). Without this the user
    sees the just-loaded live tail for one frame before

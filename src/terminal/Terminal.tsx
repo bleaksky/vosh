@@ -297,6 +297,12 @@ export function Terminal({
     });
     washRef.current = washFieldsFor(getCurrentThemeId(), themeTerminalColorsRef.current);
     const fields = () => washRef.current;
+    // The live pane follows its newest rows, but not while you hold its
+    // scrollbar (src/terminal/liveBar.ts).
+    let away = false;
+    const followTail = () => {
+      if (!away) keepTail(term);
+    };
     const washed = () => washWidthRef.current.painted(term.cols);
 
     // Every write to this xterm goes through one ordered writer, which
@@ -305,7 +311,16 @@ export function Terminal({
     // resize goes through it too, so xterm takes a size only once it has
     // parsed what it holds. A copy that fills anew from the scrollback
     // gets a writer of its own (see the mirror below).
-    let writer = new RegionWriter(term);
+    //
+    // The history pane keeps its first row through a change of rows, so its
+    // text holds still while the divider moves. A new width wraps the lines
+    // anew, and no row is the same one then.
+    const resizeTerm = (cols: number, rows: number) => {
+      const resize = () => term.resize(cols, rows);
+      if (quietRef.current && cols === term.cols && rows !== term.rows) holdTop(term, resize);
+      else resize();
+    };
+    let writer = new RegionWriter(term, resizeTerm);
     // The writer leaves your mark out after a prompt that ends in >, so
     // it holds the mark the command line echoes with, now and after each
     // Settings save or profile switch.
@@ -380,17 +395,7 @@ export function Terminal({
       fit,
       sizer,
       host,
-      // The history pane keeps its first row through a change of rows,
-      // so its text holds still while the divider moves. A new width
-      // wraps the lines anew, and no row is the same one then.
-      resize: (cols, rows) => {
-        const top =
-          quietRef.current && cols === term.cols && rows !== term.rows
-            ? term.buffer.active.viewportY
-            : null;
-        writer.resize(cols, rows);
-        if (top !== null) holdTop(term, top);
-      },
+      resize: (cols, rows) => writer.resize(cols, rows),
       lent: () => lentRef.current,
       anchor: () => anchorRef.current,
       quiet: () => quietRef.current,
@@ -599,7 +604,7 @@ export function Terminal({
       if (sliced || held) held = [];
       if (sliced) loading = true;
       writer.dispose();
-      writer = new RegionWriter(term);
+      writer = new RegionWriter(term, resizeTerm);
       writer.setEchoMark(echoMarkNow());
       if (lifts) writer.onErase((row, col) => lifts.dropFrom(row, col));
       writer.local('\x1bc');
@@ -611,7 +616,7 @@ export function Terminal({
           term.scrollToLine(top);
         } else {
           padToBottom();
-          keepTail(term);
+          followTail();
         }
         loading = false;
         release();
@@ -775,7 +780,7 @@ export function Terminal({
         // the new bottom row before any subsequent content writes.
         mirror.write(() => {
           padToBottom();
-          keepTail(term);
+          followTail();
         });
       }
     });
@@ -813,7 +818,7 @@ export function Terminal({
         // nothing, since a resize may have left xterm's scrollbar a
         // frame behind (src/terminal/terminalRows.ts).
         if (!quietRef.current) {
-          mirror.write(() => keepTail(term));
+          mirror.write(() => followTail());
         }
       }
       // Feed the decoded text into the recent-names cache so Tab
@@ -887,6 +892,10 @@ export function Terminal({
       session,
       gone: () => gone,
       loading: () => loading,
+      leaveTail: (next) => {
+        away = next;
+        followTail();
+      },
     });
     onReadyRef.current?.(handle);
 
