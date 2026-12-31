@@ -5,9 +5,9 @@ import { createSessionStore } from '../sessionStore';
 // Countdown meter and the Grouped chips). The backend decides full
 // (src-tauri/src/affects/full.rs) and sends the whole map on
 // vosh://affect-full-changed whenever it changes, for each session.
-// Seeded from affect_full_get the first time a window shows a session,
-// and emptied on that session's disconnect, as the backend empties its
-// own.
+// Seeded from affect_full_get the first time a window shows a session.
+// The backend empties its own as the link ends, and the page keeps the
+// last ones with the affects they measure, until the next login.
 
 const EMPTY: AffectFulls = Object.freeze({});
 
@@ -32,6 +32,7 @@ function nextFulls(fulls: AffectFulls, raw: unknown): AffectFulls {
 
 const store = createSessionStore<AffectFulls>({
   state: EMPTY,
+  keeps: 'login',
   events: [
     (apply) =>
       subscribeAffectFullChanged((raw, session) =>

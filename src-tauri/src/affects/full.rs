@@ -612,15 +612,11 @@ pub(crate) fn connect<R: tauri::Runtime>(app: &AppHandle<R>, session: &Session) 
     }
 }
 
-/// The connection of `session` ended: write its map, then clear it.
-pub(crate) fn disconnect<R: tauri::Runtime>(
-    app: &AppHandle<R>,
-    state: &SharedState,
-    session: &Session,
-) {
-    if session.affect_full.disconnect(&state.affect_file) {
-        session.emit_data(app, AFFECT_FULL_CHANGED, &FullMap::new());
-    }
+/// The connection of `session` ended: write its map, then clear it. The
+/// page keeps the last map it heard with the affects it dims, until the
+/// next login.
+pub(crate) fn disconnect(state: &SharedState, session: &Session) {
+    session.affect_full.disconnect(&state.affect_file);
 }
 
 #[cfg(test)]

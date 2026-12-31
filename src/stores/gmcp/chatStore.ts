@@ -1,11 +1,5 @@
-import {
-  onConnectAsked,
-  onReconnect,
-  onRouted,
-  type ReconnectPayload,
-  type RoutedPayload,
-  type StatePayload,
-} from '../../ipc/session';
+import { onRouted, type RoutedPayload } from '../../ipc/session';
+import { subscribeLinkEnds, type LinkEnd } from '../session/linkEnds';
 import { createSessionStore } from '../sessionStore';
 
 /** Which way a tell went. Aabahran marks a tell you receive
@@ -119,89 +113,35 @@ function append(lines: ChatLine[], line: ChatLine | null): ChatLine[] {
   return lines.length >= MAX_LINES ? [...lines.slice(1), line] : [...lines, line];
 }
 
-/** Where a session's chat lines came from, as its connection dialed. */
-interface World {
-  host: string;
-  port: number;
-}
+const NO_LINES: ChatLine[] = [];
 
-/** A session's chat lines and the world they came from, null until the
- *  page sees the session dial, whether a series of redials runs, and
- *  whether a Connect you chose has yet to dial. */
-interface ChatState {
-  lines: ChatLine[];
-  world: World | null;
-  redialing: boolean;
-  connectAsked: boolean;
-}
-
-const EMPTY: ChatState = { lines: [], world: null, redialing: false, connectAsked: false };
-
-/** The state with `line` added. */
-function addLine(state: ChatState, line: ChatLine | null): ChatState {
-  const lines = append(state.lines, line);
-  return lines === state.lines ? state : { ...state, lines };
-}
-
-/** The state after a change in the connection. Your Disconnect, which
- *  carries no reason, empties the lines, and so does a dial to another
- *  world. A drop keeps them, and so does a try of a redial that fails,
- *  which carries no reason either, so the tells you got stay through
- *  every try. A Connect you choose while the link runs ends that link
- *  with no reason too, and keeps them until its dial says where it
- *  goes. Lines heard before the page saw the session dial stay through
- *  its next dial, since their world is unknown. */
-function onConnection(state: ChatState, payload: StatePayload): ChatState {
-  if (payload.kind === 'disconnected') {
-    if (payload.reason !== null) {
-      // A Connect that failed to dial says why, and has no dial to come.
-      return state.connectAsked ? { ...state, connectAsked: false } : state;
-    }
-    return state.redialing || state.connectAsked ? state : EMPTY;
-  }
-  const dialed = state.connectAsked ? { ...state, connectAsked: false } : state;
-  const { host, port } = payload;
-  const { world } = dialed;
-  if (world?.host === host && world.port === port) return dialed;
-  const elsewhere = payload.kind === 'connecting' && world !== null;
-  return { ...dialed, lines: elsewhere ? [] : dialed.lines, world: { host, port } };
-}
-
-/** The state as you choose Connect, before the backend ends the link. */
-function onConnect(state: ChatState): ChatState {
-  return state.connectAsked ? state : { ...state, connectAsked: true };
-}
-
-/** The state after a step of a redial. A series runs from its first
- *  wait or dial until a try reaches the game, the tries run out, or it
- *  is cancelled. */
-function onRedial(state: ChatState, payload: ReconnectPayload): ChatState {
-  const redialing =
-    payload.kind === 'waiting' || payload.kind === 'dialing' || payload.kind === 'failed';
-  return redialing === state.redialing ? state : { ...state, redialing };
+/** The lines after an end of the link. Your Disconnect and a dial to
+ *  another world empty them. A drop keeps them, and so do a quit and
+ *  every login after it, so the tells you got stay. */
+function onLinkEnd(lines: ChatLine[], end: LinkEnd): ChatLine[] {
+  const goes = end.kind === 'moved' || (end.kind === 'over' && end.by === null);
+  return goes && lines.length > 0 ? NO_LINES : lines;
 }
 
 // The most recent MAX_LINES chat lines of each session, from the channel
 // packages and the lines triggers route. ChatPane reads the selected
 // session's here, so closing and reopening the pane keeps the history.
 // A session's lines go with its slot when it closes.
-const store = createSessionStore<ChatState, ChatLine[]>({
-  state: EMPTY,
+const store = createSessionStore<ChatLine[]>({
+  state: NO_LINES,
   packages: {
-    'Comm.Channel': (state, data) => addLine(state, parseCommChannel(data)),
-    'Comm.Channel.Text': (state, data) => addLine(state, parseCommChannel(data)),
+    'Comm.Channel': (lines, data) => append(lines, parseCommChannel(data)),
+    'Comm.Channel.Text': (lines, data) => append(lines, parseCommChannel(data)),
   },
-  connection: onConnection,
+  connection: (lines) => lines,
   events: [
     (apply) =>
       onRouted((payload, session) =>
-        apply(session, (state) => addLine(state, parseRoutedLine(payload))),
+        apply(session, (lines) => append(lines, parseRoutedLine(payload))),
       ),
     (apply) =>
-      onReconnect((payload, session) => apply(session, (state) => onRedial(state, payload))),
-    (apply) => onConnectAsked((session) => apply(session, onConnect)),
+      subscribeLinkEnds((session, end) => apply(session, (lines) => onLinkEnd(lines, end))),
   ],
-  view: (state) => state.lines,
 });
 
 export const startChatStore = store.start;

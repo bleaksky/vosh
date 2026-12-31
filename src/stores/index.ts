@@ -28,6 +28,7 @@ import { startInputModeStore } from './session/inputModeStore';
 import { startLuaPanesStore } from './session/luaPanesStore';
 import { startPinnedPromptStore } from './session/pinnedPromptStore';
 import { startPluginRowsStore } from './session/pluginRowsStore';
+import { startLostLinkStore } from './session/lostLinkStore';
 import { startReconnectStore } from './session/reconnectStore';
 import { startRoomStore } from './gmcp/roomStore';
 import { startReaderStore } from './session/readerStore';
@@ -65,6 +66,7 @@ export function startStores(): void {
   startConnectionStore();
   startSessionRowStore();
   startReconnectStore();
+  startLostLinkStore();
   startAlertNoticeStore();
   // Then the hidden state, so every store that ORs it in finds it
   // listening.

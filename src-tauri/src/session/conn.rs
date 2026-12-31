@@ -796,13 +796,12 @@ pub(super) async fn io_loop<R: tauri::Runtime>(
             .emit(&conn.app, events::ROUND_TRIP, &RoundTripPayload::of(None));
     }
     let _ = conn.stream.shutdown().await;
-    // The affects, vitals and combat go stale with the session, as the
-    // affects and vitals stores on the page drop theirs on the
-    // disconnected state below.
+    // The affects, vitals and combat go stale with the session. The page
+    // keeps its last ones, dimmed, until the next login.
     // The affect fulls are written for the next login, then cleared.
     conn.session.last_packages.clear();
     let shared = conn.app.state::<crate::app::state::SharedState>();
-    crate::affects::full::disconnect(&conn.app, shared.inner(), &conn.session);
+    crate::affects::full::disconnect(shared.inner(), &conn.session);
     // Reset password mode on disconnect so the next session starts with
     // a normal-text input even if the server bailed mid-password-prompt.
     emit_input_mode(&conn.app, &conn.session, false);

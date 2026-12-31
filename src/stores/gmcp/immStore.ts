@@ -144,12 +144,13 @@ function normalize(data: unknown): ImmQueues {
   };
 }
 
-// No `connection`, so a disconnect brings back the zero state. Stale
-// duty counts are worse than none. The next login gets a fresh
-// snapshot, and a mortal alt should not inherit the imm board from the
-// previous character.
+// A link that stops leaves the last counts, which the pane dims, since
+// they are then out of date. The next login starts from the zero state
+// and gets a fresh snapshot, so a mortal alt never inherits the imm
+// board from the previous character.
 const store = createSessionStore<ImmState>({
   state: { queues: ZERO_QUEUES, received: false, strikes: ZERO_STRIKES },
+  keeps: 'login',
   packages: {
     'Imm.Queues': (state, data) => {
       const queues = normalize(data);

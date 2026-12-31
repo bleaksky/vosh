@@ -108,6 +108,7 @@ const EMPTY: AffectsState = { list: null, hidden: false };
 const store = createSessionStore<AffectsState>({
   state: EMPTY,
   packages: { 'Char.Affects': (_, data) => parseAffectsPacket(data) },
+  keeps: 'login',
   snapshot: {
     ask: affectsSnapshotGet,
     take: (state, data) => (data == null ? state : parseAffectsPacket(data)),

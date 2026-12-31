@@ -9,6 +9,7 @@ import {
   vitalPercent,
   type Vitals,
 } from '../stores/gmcp/vitalsStore';
+import { lostLinkOf, subscribeLostLinkOf } from '../stores/session/lostLinkStore';
 import { rowLook, useSessionRow, type SessionRowState } from '../stores/session/sessionRowStore';
 
 // The second line of a session's row. While you play it reads the room
@@ -132,7 +133,9 @@ export function useMinuteClock(): number {
 const both = <T>(get: () => T): [() => T, () => T] => [get, get];
 
 /** What a session shows on its row and its card: its row state, room,
- *  fight and vitals, and the minute clock. */
+ *  fight and vitals, and the minute clock. The fight and the vitals are
+ *  null while they are from before its link stopped, since a row and a
+ *  card have no dim look for them. */
 export interface SessionView {
   state: SessionRowState;
   room: RoomInfoBase | null;
@@ -145,8 +148,11 @@ export interface SessionView {
 export function useSessionView(session: number): SessionView {
   const state = useSessionRow(session);
   const room = useSyncExternalStore(subscribeRoomOf, ...both(() => getRoomOf(session)));
-  const combat = useSyncExternalStore(subscribeCombatOf, ...both(() => getCombatOf(session)));
-  const vitals = useSyncExternalStore(subscribeVitalsOf, ...both(() => getVitalsOf(session)));
+  const lost = useSyncExternalStore(subscribeLostLinkOf, ...both(() => lostLinkOf(session).lost));
+  const lastCombat = useSyncExternalStore(subscribeCombatOf, ...both(() => getCombatOf(session)));
+  const lastVitals = useSyncExternalStore(subscribeVitalsOf, ...both(() => getVitalsOf(session)));
+  const combat = lost ? null : lastCombat;
+  const vitals = lost ? null : lastVitals;
   const now = useMinuteClock();
   return useMemo(() => ({ state, room, combat, vitals, now }), [state, room, combat, vitals, now]);
 }

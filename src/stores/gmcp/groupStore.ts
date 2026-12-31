@@ -121,6 +121,7 @@ const store = createSessionStore<GroupState>({
     'Char.Status': takeName,
     'Char.Name': takeName,
   },
+  keeps: 'login',
   // The view reads the session's flags in the hidden store, so each
   // report that moves them runs the view again.
   events: [(apply) => subscribeHiddenOf((session) => apply(session, (state) => state))],

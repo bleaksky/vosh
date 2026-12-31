@@ -113,6 +113,7 @@ export function withHidden(
 const store = createSessionStore<CombatOpponent | null>({
   state: null,
   packages: { 'Char.Combat': (_, data) => parseCombat(data) },
+  keeps: 'login',
   // The view reads the session's flags in the hidden store, so each
   // report that moves them runs the view again.
   events: [(apply) => subscribeHiddenOf((session) => apply(session, (sent) => sent))],
@@ -182,6 +183,7 @@ function valuesOf(session: number): VitalValues | null {
 
 const fights = createSessionStore<Fight | null>({
   state: null,
+  keeps: 'login',
   events: [
     (apply) =>
       subscribeCombatOf((session) =>

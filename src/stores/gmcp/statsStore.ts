@@ -5,7 +5,8 @@ import { asNumber } from '../store';
 // The numbers on your score sheet, from Char.Stats. Aabahran sends it at
 // login and on a prompt after one of them moved (gmcp.c,
 // gmcp_send_stats), so a window that opens later asks the backend for
-// the last one. A disconnect puts the pane back to waiting.
+// the last one. A link that stops leaves your last ones, and your
+// Disconnect puts the pane back to waiting.
 
 /** The five stats, in the score sheet's order. */
 export const STAT_KEYS = ['str', 'int', 'wis', 'dex', 'con'] as const;
@@ -113,6 +114,7 @@ export function parseStats(data: unknown): Stats | null {
 const store = createSessionStore<Stats | null>({
   state: null,
   packages: { 'Char.Stats': (state, data) => parseStats(data) ?? state },
+  keeps: 'login',
   snapshot: {
     ask: statsSnapshotGet,
     take: (state, data) => parseStats(data) ?? state,

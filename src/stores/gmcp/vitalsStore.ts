@@ -38,8 +38,11 @@ const LEDGER_LOW_EXIT = 25;
 //
 // The store also keeps the last 60 Char.Vitals the game showed, each
 // with the time it came, for the Traces style. A hidden packet stays
-// out of it, and a disconnect empties it, so it starts over at each
-// login and never reaches the disk.
+// out of it, and it starts over at each login and never reaches the
+// disk.
+//
+// A link that stops leaves your last vitals and their history as they
+// were, which the panes dim, until the next login (linkEnds.ts).
 
 export interface VitalValues {
   hp: number;
@@ -259,16 +262,14 @@ function show(state: VitalsState): VitalsState {
   return shown === last ? state : { ...state, shown };
 }
 
-/** Nothing heard yet from a session, hidden as the backend says now.
- *  `last` is what the session's panes read before, which they keep when
- *  the empty state shows the same. */
-function empty(session: number, last: Vitals | null = null): VitalsState {
+/** Nothing heard yet from a session, hidden as the backend says now. */
+function empty(session: number): VitalsState {
   return show({
     packet: null,
     vars: {},
     held: {},
     hiddenByBackend: getHiddenOf(session).vitals,
-    shown: last,
+    shown: null,
     history: NO_HISTORY,
   });
 }
@@ -282,8 +283,7 @@ const store = createSessionStore<VitalsState, Vitals | null>({
       return show({ ...next, history: nextHistory(state.history, next.packet.values, Date.now()) });
     },
   },
-  connection: (state, { kind, session }) =>
-    kind === 'disconnected' ? empty(session, state.shown) : state,
+  keeps: 'login',
   events: [
     (apply) =>
       onPromptVars((payload, session) =>
