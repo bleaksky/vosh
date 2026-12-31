@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { enabledPresetIds } from '../../automation/automationRecords';
 import { PRESETS, type Preset } from '../../automation/presets';
 import type { PromptShowState } from '../../ipc/prompt';
@@ -37,8 +45,11 @@ import { OpenPresets, PresetsStep } from './PresetsStep';
 import { switchPresets } from './switchPresets';
 import { TellSample } from './TellSample';
 
-// The Get started card, on the prompt card's recipe where the prompt
-// card sits, since the two never show together. It is a region with no
+// The Get started card, on the prompt card's recipe. While you are not
+// connected it stands in the middle of the terminal, and until your
+// first connect it welcomes you with Connect at its top and the other
+// steps under it. While you play it sits where the prompt card does, off
+// the game's text, since the two never show together. It is a region with no
 // scrim and no focus trap, so the name you type at the login prompt
 // still goes to the command line. Inside, the arrows move through
 // the steps, Enter opens one, Space flips a switch, and Esc folds the
@@ -62,6 +73,8 @@ interface Props {
   host: PromptCardHost;
   cell: CellSize | null;
   show: PromptShowState | null;
+  /** The card opened with no link, so it stands in the middle. */
+  centered: boolean;
   /** Fold the card and open what a step is about. */
   onShowMe: (step: StepId) => void;
   focusInput: () => void;
@@ -80,11 +93,34 @@ const SHOWS: readonly StepId[] = ['panes', 'affects', 'prompt'];
 
 /** What the hint under the header says. */
 function hint(host: string, all: boolean): string {
-  if (all) return 'Every step is done. Settings changes any of it.';
+  if (all) return 'You did all the steps. You can change all of this in Settings.';
   if (onForsakenLands(host)) {
-    return 'Vosh starts plain, with every preset off. Each step shows one thing and what it does. Play when you like, and the list waits.';
+    return 'Vosh starts with all presets off. Each step adds one thing. You can do the steps at any time.';
   }
-  return `Vosh's presets and its Affects, Chat, and Group panes are made for The Forsaken Lands, so on ${host.trim()} this list keeps to two steps.`;
+  return `The presets and the Affects, Chat, and Group panes are for The Forsaken Lands. For ${host.trim()}, this list has two steps.`;
+}
+
+/** The terminal area, from the window's left and top, which the card in
+ *  the middle stands in. Null until it is measured. */
+function useAreaBox(host: PromptCardHost, on: boolean): CSSProperties | null {
+  const [box, setBox] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    const area = on ? host.area() : null;
+    if (!area) return;
+    const measure = () => {
+      const { left, top, width, height } = area.getBoundingClientRect();
+      setBox({ left, top, width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [host, on]);
+  return box;
 }
 
 export function GetStartedCard({
@@ -94,6 +130,7 @@ export function GetStartedCard({
   host,
   cell,
   show,
+  centered,
   onShowMe,
   focusInput,
   folding,
@@ -105,16 +142,16 @@ export function GetStartedCard({
   const anchor = useCardPlace(host, cell, show);
   const row = cell?.height ?? 17.5;
   const world = view.target.host;
-  const steps = stepsFor(view.target);
+  const box = useAreaBox(host, centered);
+  const steps = stepsFor(view.target, facts.panes);
   const done = view.saved?.done ?? [];
   const page = steps.find((step) => step.id === view.page) ?? null;
+  const welcome = centered && !done.includes('connect');
 
   // A reader hears the card once it is up, and where to find it again.
   const [said, setSaid] = useState('');
   useEffect(() => {
-    setSaid(
-      'Get started is open above the command line. Find it again with Get started in the palette.',
-    );
+    setSaid('Get started is open. You can open it again in Help or the command palette.');
   }, []);
 
   // React 18 has no inert prop, so the ref sets it.
@@ -147,17 +184,25 @@ export function GetStartedCard({
       Show me
     </Button>
   );
+  const connect = (
+    <Button
+      variant="primary"
+      aria-keyshortcuts={ariaKeyshortcuts(APP_SHORTCUTS.connect)}
+      onClick={play.connect}
+    >
+      Connect
+    </Button>
+  );
+  const another = <Button onClick={() => void openNewSession()}>Play another game…</Button>;
   const connectButtons = (
     <>
-      <Button onClick={() => void openNewSession()}>New session…</Button>
+      {another}
       <span className="pc-spacer" />
-      <Button variant="primary" onClick={play.connect}>
-        Connect
-      </Button>
+      {connect}
     </>
   );
 
-  return (
+  const card = (
     <section
       ref={section}
       className={cx('pc-card st-controls', folding && 'is-folding')}
@@ -167,12 +212,16 @@ export function GetStartedCard({
       onAnimationEnd={(event) => {
         if (folding && event.target === event.currentTarget) onFolded();
       }}
-      style={{
-        left: anchor?.left ?? 12,
-        bottom: anchor ? anchor.bottom - row : 0,
-        maxHeight: anchor ? anchor.maxHeight + row : undefined,
-        visibility: anchor ? 'visible' : 'hidden',
-      }}
+      style={
+        centered
+          ? undefined
+          : {
+              left: anchor?.left ?? 12,
+              bottom: anchor ? anchor.bottom - row : 0,
+              maxHeight: anchor ? anchor.maxHeight + row : undefined,
+              visibility: anchor ? 'visible' : 'hidden',
+            }
+      }
     >
       {page ? (
         <StepPage
@@ -195,6 +244,14 @@ export function GetStartedCard({
           play={play}
           showMe={showMe}
           connectButtons={connectButtons}
+          welcome={
+            welcome && (
+              <Welcome world={steps[0].title} onClose={close}>
+                {connect}
+                {another}
+              </Welcome>
+            )
+          }
           onClose={close}
         />
       )}
@@ -202,6 +259,36 @@ export function GetStartedCard({
         {said}
       </p>
     </section>
+  );
+  if (!centered) return card;
+  return (
+    <div className="gs-center" style={box ?? { visibility: 'hidden' }}>
+      {card}
+    </div>
+  );
+}
+
+/** The top of the card until your first connect. */
+function Welcome({
+  world,
+  onClose,
+  children,
+}: {
+  /** The connect step's title, which names the world. */
+  world: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <div className="gs-welcome">
+        <h2>Welcome to Vosh</h2>
+        <p>{world}. Then log in, or make a character.</p>
+        <div className="gs-welcome-buttons">{children}</div>
+        <IconButton label="Close" icon={<CloseIcon />} onClick={onClose} />
+      </div>
+      <div className="pc-rule" aria-hidden="true" />
+    </>
   );
 }
 
@@ -240,7 +327,8 @@ function Foot({ children }: { children: ReactNode }) {
 }
 
 /** The list of steps, and with every step done the summary, each meta
- *  read live. */
+ *  read live. Under the welcome it holds the steps after Connect, and a
+ *  click on one opens its page, so it needs no foot. */
 function StepList({
   steps,
   done,
@@ -249,6 +337,7 @@ function StepList({
   play,
   showMe,
   connectButtons,
+  welcome,
   onClose,
 }: {
   steps: Step[];
@@ -258,19 +347,25 @@ function StepList({
   play: GetStartedPlay;
   showMe: (step: Step) => ReactNode;
   connectButtons: ReactNode;
+  /** The top of the card before your first connect, or false. */
+  welcome: ReactNode;
   onClose: () => void;
 }) {
+  const listed = welcome ? steps.filter((s) => s.id !== 'connect') : steps;
   const all = doneCount(steps, done) === steps.length;
   const first = steps.find((step) => !done.includes(step.id)) ?? steps[0];
-  const [current, setCurrent] = useState<StepId>(first.id);
+  // Under the welcome no row stands out until you reach one.
+  const [current, setCurrent] = useState<StepId | null>(welcome ? null : first.id);
   const step = steps.find((s) => s.id === current) ?? first;
   const rows = useRef(new Map<StepId, HTMLButtonElement>());
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
-    const at = steps.indexOf(step) + (event.key === 'ArrowDown' ? 1 : -1);
-    const next = steps[Math.min(steps.length - 1, Math.max(0, at))];
+    const down = event.key === 'ArrowDown';
+    const was = listed.findIndex((s) => s.id === current);
+    const at = was < 0 ? 0 : was + (down ? 1 : -1);
+    const next = listed[Math.min(listed.length - 1, Math.max(0, at))];
     setCurrent(next.id);
     rows.current.get(next.id)?.focus();
   };
@@ -310,13 +405,29 @@ function StepList({
     );
   };
 
+  if (welcome) {
+    return (
+      <>
+        {welcome}
+        <div className="pc-body is-list" onKeyDown={onKeyDown}>
+          <p className="gs-ready">
+            {listed.length === 1
+              ? 'Do this step when you are ready. You can also find it in Help.'
+              : 'Do these steps when you are ready. You can also find them in Help.'}
+          </p>
+          <ul className="gs-steps">{listed.map(row)}</ul>
+        </div>
+      </>
+    );
+  }
+
   const now = steps.filter((s) => all || !s.afterLogin);
   const later = all ? [] : steps.filter((s) => s.afterLogin);
   let foot: ReactNode;
   if (all) {
     foot = (
       <>
-        <span className="pc-foot-note">Get started stays in Help.</span>
+        <span className="pc-foot-note">You can open Get started again in Help.</span>
         <span className="pc-spacer" />
         <Button variant="primary" onClick={onClose}>
           Done
@@ -407,8 +518,8 @@ function StepPage({
     );
   }
   const waits = onForsakenLands(world)
-    ? 'Show me waits for your first room in the game.'
-    : 'Show me waits until you connect.';
+    ? 'You can click Show me after you log in.'
+    : 'You can click Show me after you connect.';
 
   return (
     <>
@@ -424,8 +535,8 @@ function StepPage({
         {step.id === 'panes' && (
           <>
             <p className="pc-copy">
-              Each new pane lands at the bottom of the panel. A pane's menu splits it, swaps it, or
-              closes it, and Vosh keeps the layout for each character.
+              Drag a pane to its place in the panel. With the menu of a pane, you can split it, swap
+              it, or close it. Vosh keeps the layout for each character.
             </p>
             <SentTells facts={facts} />
           </>

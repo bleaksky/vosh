@@ -8,6 +8,7 @@ const spy = vi.hoisted(() => ({
   showCoach: vi.fn(),
   openSettingsTab: vi.fn(),
   profile: null as string | null,
+  panes: ['map', 'affects'],
 }));
 
 vi.mock('./getStartedStore', () => ({ fold: spy.fold }));
@@ -15,6 +16,8 @@ vi.mock('../../ui/coach', async (actual) => ({
   ...(await actual<typeof import('../../ui/coach')>()),
   showCoach: spy.showCoach,
 }));
+vi.mock('../../panel/panelLayoutStore', () => ({ getPanelLayout: () => ({}) }));
+vi.mock('../../panel/paneLayout', () => ({ bothTrees: () => null, allPanes: () => spy.panes }));
 vi.mock('../../lib/settingsLink', () => ({ openSettingsTab: spy.openSettingsTab }));
 vi.mock('../../stores/session/sessionsStore', async (actual) => ({
   ...(await actual<typeof import('../../stores/session/sessionsStore')>()),
@@ -51,24 +54,28 @@ const ringLine = () =>
   (spy.showCoach.mock.calls.at(-1)?.[0] as { line: string } | undefined)?.line ?? null;
 
 describe('Show me', () => {
-  it('arranges the panes on Add Chat and Group, and rings Chat and Group on the shelf', () => {
+  it('arranges the panes on the panes step, and rings the ones you lack on the shelf', () => {
     const s = shell();
     showMe('panes', s);
     expect(spy.fold).toHaveBeenCalledTimes(1);
     expect(s.arrange).toHaveBeenCalledTimes(1);
     expect(s.openTerminalMenu).not.toHaveBeenCalled();
     expect(dispatched).toEqual([]);
-    expect(ringLine()).toBe('Drag Chat or Group onto the panel, then press Done.');
+    expect(ringLine()).toBe('Drag Chat or Group onto the panel. Then click Done.');
+
+    spy.panes = ['map', 'chat', 'affects'];
+    showMe('panes', s);
+    expect(ringLine()).toBe('Drag Group onto the panel. Then click Done.');
   });
 
-  it('opens the terminal menu on Customize your prompt, and rings Edit the prompt…', () => {
+  it('opens the terminal menu on the prompt step, and rings Edit the prompt…', () => {
     const s = shell();
     showMe('prompt', s);
     expect(spy.fold).toHaveBeenCalledTimes(1);
     expect(s.openTerminalMenu).toHaveBeenCalledTimes(1);
     expect(s.arrange).not.toHaveBeenCalled();
     expect(dispatched).toEqual([]);
-    expect(ringLine()).toBe('Pick Edit the prompt…');
+    expect(ringLine()).toBe('Click Edit the prompt…');
   });
 
   it('opens Add affect for the profile in front on the affects step', () => {

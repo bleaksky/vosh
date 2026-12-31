@@ -1020,6 +1020,83 @@
   white-space: nowrap;
 }
 
+/* With no link the card stands in the middle of the terminal, a little
+   above the center, over the box GetStartedCard measures. Its top is
+   where the welcome puts it, 341 px tall, so a step's page opens in
+   place, and a page that needs more room takes it from above. */
+.gs-center {
+  position: fixed;
+  z-index: calc(var(--z-card) + 100);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.gs-center::before {
+  flex: 0 1000 calc((100% - 341px) * 0.3);
+  content: '';
+}
+
+.gs-center::after {
+  flex: 1 1 0;
+  content: '';
+}
+
+.gs-center > .pc-card {
+  position: relative;
+  flex: 0 1 auto;
+  width: min(520px, 100%);
+  min-height: 0;
+}
+
+.gs-center > .pc-card:not(.is-folding) {
+  pointer-events: auto;
+}
+
+/* The top of the card until your first connect. */
+.gs-welcome {
+  position: relative;
+  flex: none;
+  padding: 22px 24px 20px;
+}
+
+.gs-welcome h2 {
+  margin: 0 0 6px;
+  padding-right: 32px;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+}
+
+.gs-welcome p {
+  margin: 0 0 18px;
+  line-height: 19.5px;
+  color: var(--secondary);
+}
+
+.gs-welcome-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gs-welcome > .st-icon-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.gs-ready {
+  margin: 0;
+  padding: 0 24px 4px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tertiary);
+}
+
 /* A preset the card suggests: its name and switch, its description, and
    its sample in the box the Presets page draws. A hairline parts two. */
 .gs-sec {

@@ -9,7 +9,7 @@ const keepCaret = (event: MouseEvent) => event.preventDefault();
 // Get started folded to the corner. Connect, Esc and Show me fold the
 // card here, on the update notice recipe, and it counts what you
 // finished. Open brings the card back where you left it, and Close ends
-// Get started with the toast that Help opens it again. It lasts until
+// Get started with the toast that says where to open it again. It lasts until
 // you quit.
 export function GetStartedNotice() {
   const view = useGetStarted();

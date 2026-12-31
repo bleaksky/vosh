@@ -97,8 +97,8 @@ export function PresetsStep({ host, facts }: { host: string; facts: GetStartedFa
     <>
       <p className="pc-copy">
         {shared
-          ? 'Each switch saves at once, for every character.'
-          : 'Each switch saves to this profile at once.'}
+          ? 'A switch saves immediately, for all your characters.'
+          : 'A switch saves immediately, to this profile.'}
       </p>
       <div className="gs-sec">
         <span className="gs-sec-title">Suggested for {knownWorld(host)?.name}</span>
@@ -111,7 +111,9 @@ export function PresetsStep({ host, facts }: { host: string; facts: GetStartedFa
         </Button>
       </div>
       {config ? <Painted config={config}>{list}</Painted> : list}
-      <p className="gs-end">Settings lists every preset under Automation, Presets.</p>
+      <p className="gs-end">
+        You can find all the presets in Settings, under Automation, then Presets.
+      </p>
     </>
   );
 }

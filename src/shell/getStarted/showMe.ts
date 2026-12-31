@@ -1,4 +1,6 @@
 import { openSettingsTab } from '../../lib/settingsLink';
+import { allPanes, bothTrees } from '../../panel/paneLayout';
+import { getPanelLayout } from '../../panel/panelLayoutStore';
 import { PANE_LABELS } from '../../panel/paneTypes';
 import { profileInFront } from '../../stores/session/sessionsStore';
 import { menuRows, showCoach } from '../../ui/coach';
@@ -21,15 +23,18 @@ export interface ShowMeShell {
 export function showMe(step: StepId, shell: ShowMeShell): void {
   fold();
   if (step === 'panes') {
+    const layout = getPanelLayout();
+    const hasChat = layout !== null && allPanes(bothTrees(layout)).includes('chat');
+    const add = hasChat ? (['group'] as const) : (['chat', 'group'] as const);
     shell.arrange();
     showCoach({
       find: () =>
         Array.from(
           document.querySelectorAll<HTMLElement>(
-            '[data-shelf-pane="chat"], [data-shelf-pane="group"]',
+            add.map((pane) => `[data-shelf-pane="${pane}"]`).join(', '),
           ),
         ),
-      line: `Drag ${PANE_LABELS.chat} or ${PANE_LABELS.group} onto the panel, then press Done.`,
+      line: `Drag ${add.map((pane) => PANE_LABELS[pane]).join(' or ')} onto the panel. Then click Done.`,
     });
   } else if (step === 'affects') {
     const profile = profileInFront();
@@ -38,7 +43,7 @@ export function showMe(step: StepId, shell: ShowMeShell): void {
     shell.openTerminalMenu();
     showCoach({
       find: () => menuRows('Terminal', ['Edit the prompt…']),
-      line: 'Pick Edit the prompt…',
+      line: 'Click Edit the prompt…',
     });
   }
 }
