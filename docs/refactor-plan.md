@@ -3068,6 +3068,17 @@ You asked for glow in the prompt on December 30, looked at a mockup of it with o
 - The engine draws your own prompt in the same time as main, 11 microseconds. The page draws the pinned band in 54 microseconds against 77 on main, since cells of one look are worked out once, and in 67 with looks on every part.
 - The numbers in an inset bar take a hex color in the script. Blocks has no picker for them, as before.
 
+#### December 30. Fixes to the scrollback split on Windows and Linux
+
+You passed on a report from Windows that day. The scrollbar was no longer smooth, and it pushed the text up when it went too high. Four faults in the split on xterm fit it, and all four are fixed on fix/history-holds-still. The Mac draws its own grid and has none of them.
+
+- With a full scrollback, a divider pushed up moved the history up a line for each step. xterm keeps as many rows as the scrollback and the screen together, so it drops its oldest line for each row the pane loses. The history pane held its first row by number, and it now holds the line (`holdTop` in `src/terminal/terminalRows.ts`).
+- With a full scrollback, a wheel scroll jumped back most of a row for each line the game sent. The slide counted from a row number in the same way, and it now follows the line xterm drew (`ScreenSlide` in `src/terminal/smoothScroll.ts`).
+- After a wheel scroll, a page key or a drag of the scrollbar left the history a row too high, since the slide stayed after it came to rest.
+- A drag of the scrollbar of the live text fought the game. Each new line threw the text down to the newest rows. It now stays where you drag it, and the split opens there when you let go (`src/terminal/liveBar.ts`). The live half has no scrollbar of its own while the split is open.
+- The history shows a frame later, once xterm drew the rows it scrolled to. Before, each open showed the rows it held last for a frame.
+- Checked in headless Chrome at 100, 125 and 150 percent with a full scrollback and with room left in it, frame by frame, and once with the WebGL renderer. Your check on Windows waits.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
