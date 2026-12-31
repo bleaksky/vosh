@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { openHelpTopic } from '../lib/helpLink';
 import { Card } from './Card';
 import { cx } from './cx';
@@ -29,6 +29,8 @@ export interface SectionProps {
    *  that opens Help on this topic. */
   help?: SectionHelp;
   className?: string;
+  /** Lands on the section, for a page that measures it. */
+  sectionRef?: Ref<HTMLElement>;
   children?: ReactNode;
 }
 
@@ -42,11 +44,13 @@ export function Section({
   card = true,
   help,
   className,
+  sectionRef,
   children,
 }: SectionProps) {
   const headingId = useId();
   return (
     <section
+      ref={sectionRef}
       className={cx('st-section', className)}
       data-st-anchor={id}
       aria-labelledby={headingId}

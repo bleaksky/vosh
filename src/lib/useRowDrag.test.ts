@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPlace, keyedPlace, liftTravel, partShift } from './useRowDrag';
+import { dropPlace, liftTravel, partShift } from './useRowDrag';
 
 // Where a dragged row lands: on the slot its middle is over, among the
 // other rows, and the rows it passed step one slot toward its place.
@@ -52,26 +52,5 @@ describe('dragging a session row', () => {
       0,
     ]);
     expect([0, 1, 2].map((at) => partShift(at, 1, 1, ROW_PITCH))).toEqual([0, 0, 0]);
-  });
-});
-
-// The vitals list under What shows sets its rows 40 apart and
-// moves a vital from the keyboard a place at a time.
-
-describe('moving a vital', () => {
-  const PITCH = 40;
-
-  it('lands Moves first, as frame b3 Moves in your hand draws it', () => {
-    // Moves lifts from the third place and rises two rows.
-    expect(dropPlace(2, -2 * PITCH, 3, PITCH)).toBe(0);
-    expect([0, 1, 2].map((at) => partShift(at, 2, 0, PITCH))).toEqual([PITCH, PITCH, 0]);
-  });
-
-  it('moves a place for each arrow key and stops at the ends', () => {
-    expect(keyedPlace('ArrowUp', 2, 3)).toBe(1);
-    expect(keyedPlace('ArrowUp', 0, 3)).toBe(0);
-    expect(keyedPlace('ArrowDown', 1, 3)).toBe(2);
-    expect(keyedPlace('ArrowDown', 2, 3)).toBe(2);
-    expect(keyedPlace('Enter', 1, 3)).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import {
   replacePane,
   sanitize,
   sanitizeLayout,
+  setTall,
   setWeights,
   splitPane,
   treeOf,
@@ -85,7 +86,58 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-const root = (): PaneSplit => deepFreeze(defaultLayout().root);
+/** The stock tree without its Vitals pane, whose own cases follow. */
+const root = (): PaneSplit => {
+  const stock = defaultLayout().root;
+  return deepFreeze({ ...stock, children: stock.children.slice(0, 2) });
+};
+
+describe('the Vitals pane', () => {
+  const stock = (): PaneSplit => deepFreeze(defaultLayout().root);
+
+  it('stands at the foot of the stock panel and takes no share', () => {
+    expect(shape(stock())).toEqual({
+      column: [
+        ['map', 0.525],
+        ['affects', 0.475],
+        ['vitals', 0.0001],
+      ],
+    });
+  });
+
+  it('stays at the foot when you add a pane, and leaves the shares as they were', () => {
+    const next = addPane(stock(), paneRef('group'));
+    expect(allPanes(next)).toEqual(['map', 'affects', 'group', 'vitals']);
+    const plain = addPane(root(), paneRef('group'));
+    next.children.slice(0, 3).forEach((c, i) => {
+      expect(c.weight).toBeCloseTo(plain.children[i].weight, 3);
+    });
+  });
+
+  it('joins once, and closes for good', () => {
+    const closed = closePane(stock(), 'vitals');
+    expect(allPanes(closed)).toEqual(['map', 'affects']);
+    const layout = sanitizeLayout({ ...defaultLayout(), root: closed });
+    expect(allPanes(layout.root)).toEqual(['map', 'affects']);
+    const back = addPane(closed, paneRef('vitals'));
+    expect(allPanes(back)).toEqual(['map', 'affects', 'vitals']);
+    expect(countPanes(addPane(back, paneRef('vitals')), paneRef('vitals'))).toBe(1);
+  });
+
+  it('keeps the share of the pane it lands beside', () => {
+    const vitals: PaneLeaf = { id: 'vitals', pane: 'vitals', weight: 1, props: {} };
+    const beside = insertBeside(closePane(stock(), 'vitals'), 'map', vitals, 'after');
+    const map = beside.children.find((c) => c.id === 'map');
+    const affects = beside.children.find((c) => c.id === 'affects');
+    expect((map?.weight ?? 0) / (affects?.weight ?? 1)).toBeCloseTo(0.525 / 0.475, 2);
+  });
+
+  it('marks and clears a pane you made tall', () => {
+    const tall = setTall(stock(), 'vitals', true);
+    expect(findNode(tall, 'vitals')).toMatchObject({ props: { tall: 'on' } });
+    expect(findNode(setTall(tall, 'vitals', false), 'vitals')).toMatchObject({ props: {} });
+  });
+});
 
 describe('sanitize', () => {
   // The same cases run against PaneLayoutPersist::sanitize in Rust.

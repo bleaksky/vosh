@@ -4,7 +4,7 @@ import { DEFAULT_VITALS_OPTIONS, type VitalsOptions } from '../ipc/uiConfigVital
 import type { CombatOpponent, Fight } from '../stores/gmcp/combatStore';
 import type { Vitals } from '../stores/gmcp/vitalsStore';
 import { PaneTextSizeContext } from './paneTextSize';
-import { VitalsBlock, type VitalsBlockProps } from './VitalsFooter';
+import { VitalsBlock, type VitalsBlockProps } from './VitalsBlock';
 import { bandsHeight, ringsHeight } from './vitalsDrawnFit';
 import { marksHeight } from './vitalsMarksFit';
 import type { VitalsFit } from './vitalsFit';

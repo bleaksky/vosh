@@ -22,7 +22,7 @@ import { hitFill, type HitView } from './vitalsHit';
 // cell cannot drain. On a narrow panel each bar drops under its label
 // and value (vitalsDrawnFit.ts).
 //
-// Glyphs under What shows can trade the blocks for a pair of
+// Characters for Blocks in Settings can trade the blocks for a pair of
 // glyphs, as the June client drew its bars: a filled glyph for each lit
 // cell and an empty one for the rest, whole cells only.
 
@@ -58,7 +58,7 @@ export function VitalsBlocks({
   );
 }
 
-function BlockBar({
+export function BlockBar({
   pct,
   hit,
   glyphs,

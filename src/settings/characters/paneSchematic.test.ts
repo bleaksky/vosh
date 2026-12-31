@@ -11,30 +11,32 @@ function tree(raw: unknown): PaneSplit {
 const leaf = (pane: PaneType, weight = 1) => ({ id: pane, pane, weight });
 
 describe('paneSchematic', () => {
-  it('draws the stock map over affects tree with Vitals along the bottom', () => {
+  it('draws the stock panel with your vitals in a strip at its foot', () => {
     const s = paneSchematic(defaultLayout().root, labelFor, 'Ilsabet');
     expect(s.width).toBe(180);
     expect(s.height).toBe(110);
-    // Map takes 0.525 of the 89 rows above the Vitals line.
+    // Map takes 0.525 of the 89 rows over the strip.
     expect(s.lines).toBe('M1 47.5H179M1 89.5H179');
     expect(s.regions.map((r) => [r.pane, r.rect])).toEqual([
       ['map', { x: 0, y: 0, width: 180, height: 47 }],
       ['affects', { x: 0, y: 48, width: 180, height: 41 }],
+      ['vitals', { x: 0, y: 90, width: 180, height: 20 }],
     ]);
     expect(s.labels).toEqual([
       { x: 10, y: 16, text: 'Map', leaf: 'map' },
       { x: 10, y: 64, text: 'Affects', leaf: 'affects' },
-      { x: 10, y: 103.5, text: 'Vitals' },
+      { x: 10, y: 103.5, text: 'Vitals', leaf: 'vitals' },
     ]);
-    expect(s.ariaLabel).toBe(
-      "Ilsabet's panel. Map on top, Affects below it, Vitals along the bottom.",
-    );
+    expect(s.ariaLabel).toBe("Ilsabet's panel. Map on top, Affects below it, Vitals below it.");
   });
 
   it('matches the board when the split sits where the board draws it', () => {
     // The line sits at 43.5, a map share of 43 in 89.
     const s = paneSchematic(
-      tree({ split: 'column', children: [leaf('map', 43), leaf('affects', 46)] }),
+      tree({
+        split: 'column',
+        children: [leaf('map', 43), leaf('affects', 46), leaf('vitals', 0.0001)],
+      }),
       labelFor,
       'Ilsabet',
     );
@@ -46,24 +48,22 @@ describe('paneSchematic', () => {
     ]);
   });
 
-  it('draws side by side panes with a vertical line down to Vitals', () => {
+  it('draws side by side panes with a vertical line to the foot', () => {
     const s = paneSchematic(
       tree({ split: 'row', children: [leaf('group'), leaf('chat')] }),
       labelFor,
       'Healer',
     );
-    expect(s.lines).toBe('M90.5 1V89M1 89.5H179');
+    expect(s.lines).toBe('M90.5 1V109');
     expect(s.regions.map((r) => r.rect)).toEqual([
-      { x: 0, y: 0, width: 90, height: 89 },
-      { x: 91, y: 0, width: 89, height: 89 },
+      { x: 0, y: 0, width: 90, height: 110 },
+      { x: 91, y: 0, width: 89, height: 110 },
     ]);
-    expect(s.labels.slice(0, 2)).toEqual([
+    expect(s.labels).toEqual([
       { x: 10, y: 16, text: 'Group', leaf: 'group' },
       { x: 101, y: 16, text: 'Chat', leaf: 'chat' },
     ]);
-    expect(s.ariaLabel).toBe(
-      "Healer's panel. Group on the left, Chat on the right, Vitals along the bottom.",
-    );
+    expect(s.ariaLabel).toBe("Healer's panel. Group on the left, Chat on the right.");
   });
 
   it('draws nested splits inside their parent region', () => {
@@ -79,16 +79,14 @@ describe('paneSchematic', () => {
       labelFor,
       'Ilsabet',
     );
-    // Half of 89 rounds up to 45.
-    expect(s.lines).toBe('M1 45.5H179M90.5 46V89M1 89.5H179');
+    // Half of 110 is 55.
+    expect(s.lines).toBe('M1 55.5H179M90.5 56V109');
     expect(s.regions.map((r) => [r.pane, r.rect])).toEqual([
-      ['map', { x: 0, y: 0, width: 180, height: 45 }],
-      ['group', { x: 0, y: 46, width: 90, height: 43 }],
-      ['chat', { x: 91, y: 46, width: 89, height: 43 }],
+      ['map', { x: 0, y: 0, width: 180, height: 55 }],
+      ['group', { x: 0, y: 56, width: 90, height: 54 }],
+      ['chat', { x: 91, y: 56, width: 89, height: 54 }],
     ]);
-    expect(s.ariaLabel).toBe(
-      "Ilsabet's panel. Map on top, Group and Chat side by side below it, Vitals along the bottom.",
-    );
+    expect(s.ariaLabel).toBe("Ilsabet's panel. Map on top, Group and Chat side by side below it.");
   });
 
   it('keeps every pane at least a pixel when a share rounds to nothing', () => {
@@ -102,8 +100,8 @@ describe('paneSchematic', () => {
     );
     const heights = s.regions.map((r) => r.rect.height);
     expect(heights.every((h) => h >= 1)).toBe(true);
-    // Too short to label, so only the group and Vitals labels show.
-    expect(s.labels.map((l) => l.text)).toEqual(['Group', 'Vitals']);
+    // Too short to label, so only the group label shows.
+    expect(s.labels.map((l) => l.text)).toEqual(['Group']);
   });
 
   it('centers the label in a short row instead of leaving it out', () => {
@@ -138,9 +136,9 @@ describe('paneSchematic', () => {
       labelFor,
       'Ilsabet',
     );
-    expect(s.labels.map((l) => l.text)).toEqual(['Map', 'Affects', 'Vitals']);
+    expect(s.labels.map((l) => l.text)).toEqual(['Map', 'Affects']);
     expect(s.ariaLabel).toBe(
-      "Ilsabet's panel. Map on the left, Staff queues in the middle, Affects on the right, Vitals along the bottom.",
+      "Ilsabet's panel. Map on the left, Staff queues in the middle, Affects on the right.",
     );
   });
 
@@ -151,13 +149,13 @@ describe('paneSchematic', () => {
       'Default',
     );
     expect(empty.regions).toEqual([]);
-    expect(empty.lines).toBe('M1 89.5H179');
-    expect(empty.labels).toEqual([{ x: 10, y: 103.5, text: 'Vitals' }]);
-    expect(empty.ariaLabel).toBe("Default's panel. No panes, only Vitals along the bottom.");
+    expect(empty.lines).toBe('');
+    expect(empty.labels).toEqual([]);
+    expect(empty.ariaLabel).toBe("Default's panel holds no panes.");
 
     const single = tree({ split: 'column', children: [leaf('chat')] });
     expect(schematicSentence(single, labelFor, 'Default')).toBe(
-      "Default's panel. Chat fills the panel, Vitals along the bottom.",
+      "Default's panel. Chat fills the panel.",
     );
   });
 
@@ -167,7 +165,7 @@ describe('paneSchematic', () => {
       children: [leaf('map'), leaf('group'), leaf('chat'), leaf('affects')],
     });
     expect(schematicSentence(four, labelFor, 'Ilsabet')).toBe(
-      "Ilsabet's panel. Map on the left, Group next to it, Chat next to it, Affects on the right, Vitals along the bottom.",
+      "Ilsabet's panel. Map on the left, Group next to it, Chat next to it, Affects on the right.",
     );
     const mixed = tree({
       split: 'row',
@@ -177,13 +175,13 @@ describe('paneSchematic', () => {
       ],
     });
     expect(schematicSentence(mixed, labelFor, 'Ilsabet')).toBe(
-      "Ilsabet's panel. Map over Affects on the left, Chat on the right, Vitals along the bottom.",
+      "Ilsabet's panel. Map over Affects on the left, Chat on the right.",
     );
   });
 });
 
 describe('sidebarSchematic', () => {
-  it('fills a 112 by 110 box with the sidebar panes and no Vitals', () => {
+  it('fills a 112 by 110 box with the sidebar panes', () => {
     const s = sidebarSchematic(
       tree({ split: 'column', children: [leaf('stats'), leaf('group')] }),
       labelFor,

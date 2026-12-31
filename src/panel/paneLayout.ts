@@ -31,6 +31,7 @@ import { pendingWrites } from '../lib/pendingWrites';
 export const PANE_TYPES = [
   'map',
   'affects',
+  'vitals',
   'group',
   'stats',
   'history',
@@ -112,6 +113,9 @@ export const PANE_ROW_PX = 22;
 export const PANE_MIN_H: Record<PaneKind, number> = {
   map: 180,
   affects: PANE_HEADER_PX + 6 * PANE_ROW_PX,
+  // Three rows of vitals. It stands in until the pane has measured the
+  // look you picked (VitalsPane.tsx).
+  vitals: PANE_HEADER_PX + 4 * PANE_ROW_PX,
   group: PANE_HEADER_PX + 3 * PANE_ROW_PX,
   stats: PANE_HEADER_PX + 6 * PANE_ROW_PX,
   history: PANE_HEADER_PX + 4 * PANE_ROW_PX,
@@ -153,8 +157,7 @@ export interface PaneLayout {
   panel_open: boolean;
   /** Panel width in CSS pixels. Null means the stock 300 px. */
   panel_width: number | null;
-  /** Always a split. No children means the panel shows only the
-   *  pinned vitals. */
+  /** Always a split. No children means the panel shows no pane. */
   root: PaneSplit;
   /** The sidebar's panes, under the session list. Always a split, with
    *  no children while the sidebar holds none. */
@@ -167,7 +170,12 @@ export interface PaneLayout {
   generation?: number;
 }
 
-export const PANE_LAYOUT_VERSION = 1;
+/** Version 2 made the vitals a pane. A layout saved before it gains the
+ *  Vitals pane at the foot of the panel, where they were pinned, and one
+ *  saved since keeps the pane closed once you close it. Mirrors
+ *  PANE_LAYOUT_VERSION in src-tauri/src/profile/panes.rs. */
+export const PANE_LAYOUT_VERSION = 2;
+const VITALS_PANE_VERSION = 2;
 export const PANEL_WIDTH_MIN = 200;
 export const PANEL_WIDTH_MAX = 800;
 /** The narrowest panel Windows and Linux draw. The title band carries
@@ -189,12 +197,27 @@ export function isLeaf(node: PaneNode): node is PaneLeaf {
   return 'pane' in node;
 }
 
+/** The prop a Vitals pane keeps, as `on`, once you drag it taller than
+ *  your vitals. */
+export const TALL_PROP = 'tall';
+
+/** Whether `node` is a Vitals pane that hugs your vitals. It keeps the
+ *  height they take, whatever its weight, and the panes beside it share
+ *  the rest, until you drag it taller. */
+export function hugs(node: PaneNode): boolean {
+  return isLeaf(node) && node.pane === 'vitals' && node.props[TALL_PROP] !== 'on';
+}
+
+/** The weight a pane that hugs is saved with, which nothing reads. It is
+ *  small enough to leave the shares beside it as they are. */
+const HUG_WEIGHT = 0.0001;
+
 export function isPaneType(value: unknown): value is PaneType {
   return typeof value === 'string' && (PANE_TYPES as readonly string[]).includes(value);
 }
 
-/** Map above affects with the panel open and an empty sidebar, the
- *  stock layout. */
+/** Map above affects above vitals with the panel open and an empty
+ *  sidebar, the stock layout. */
 export function defaultLayout(): PaneLayout {
   return {
     version: PANE_LAYOUT_VERSION,
@@ -210,9 +233,8 @@ export function emptySidebar(): PaneSplit {
   return { id: 'sidebar', split: 'column', weight: 1, children: [] };
 }
 
-// The map's share of the stock layout, over affects. It gives the Map
-// pane 348 px and the Affects pane 315 px at 1280 by 800, which is
-// room for every Affects row.
+// The map's share of the stock layout, over affects. The Vitals pane
+// under them hugs, so the two share what it leaves.
 const DEFAULT_MAP_WEIGHT = 0.525;
 const DEFAULT_AFFECTS_WEIGHT = 0.475;
 
@@ -224,6 +246,7 @@ function defaultRoot(): PaneSplit {
     children: [
       { id: 'map', pane: 'map', weight: DEFAULT_MAP_WEIGHT, props: {} },
       { id: 'affects', pane: 'affects', weight: DEFAULT_AFFECTS_WEIGHT, props: {} },
+      { id: 'vitals', pane: 'vitals', weight: HUG_WEIGHT, props: {} },
     ],
   };
 }
@@ -452,7 +475,8 @@ function sanitizeRoot(ctx: SanitizeContext, rawRoot: RawNode, base: string): Pan
  *  width clamps to the panel bounds, and each tree goes through the
  *  rules of {@link sanitize}, the sidebar's after the panel's: a pane
  *  the panel shows drops out of the sidebar, an id stays unique across
- *  both, and the writing card never sits in the sidebar. */
+ *  both, and the writing card never sits in the sidebar. A layout from
+ *  before the vitals were a pane gains one (withVitals). */
 export function sanitizeLayout(raw: unknown): PaneLayout {
   const o = isRecord(raw) ? raw : {};
   const width =
@@ -467,16 +491,57 @@ export function sanitizeLayout(raw: unknown): PaneLayout {
     version: PANE_LAYOUT_VERSION,
     panel_open: typeof o.panel_open === 'boolean' ? o.panel_open : true,
     panel_width: width,
-    ...sanitizeTrees(o.root, o.sidebar),
+    ...sanitizeTrees(
+      o.root,
+      o.sidebar,
+      typeof o.version === 'number' && o.version < VITALS_PANE_VERSION,
+    ),
     ...generation,
   };
 }
 
+// Whether a raw tree holds a Vitals pane.
+function hasVitals(node: RawNode): boolean {
+  return (node.pane !== null && paneType(node.pane) === 'vitals') || node.children.some(hasVitals);
+}
+
+// `root` with a Vitals pane at its foot, under everything the panel
+// showed, as the vitals were pinned. Mirrors with_vitals in Rust.
+function withVitals(root: RawNode): RawNode {
+  const vitals: RawNode = {
+    id: '',
+    pane: 'vitals',
+    split: null,
+    weight: HUG_WEIGHT,
+    children: [],
+    props: {},
+    folded: false,
+  };
+  if (root.pane === null && splitDir(root.split) === 'column') {
+    return { ...root, children: [...root.children, vitals] };
+  }
+  return {
+    id: root.pane === null ? root.id : '',
+    pane: null,
+    split: 'column',
+    weight: 1,
+    children: [{ ...root, id: root.pane === null ? '' : root.id, weight: 1 }, vitals],
+    props: {},
+    folded: false,
+  };
+}
+
 // The panel's tree, the stock one when none came, and the sidebar's,
-// empty when none came, in one pass.
-function sanitizeTrees(root: unknown, sidebar: unknown): Pick<PaneLayout, 'root' | 'sidebar'> {
-  const rawRoot = readNode(root === undefined || root === null ? defaultRoot() : root);
+// empty when none came, in one pass. `old` says the trees come from
+// before the vitals were a pane.
+function sanitizeTrees(
+  root: unknown,
+  sidebar: unknown,
+  old = false,
+): Pick<PaneLayout, 'root' | 'sidebar'> {
+  let rawRoot = readNode(root === undefined || root === null ? defaultRoot() : root);
   const rawSide = readNode(sidebar === undefined || sidebar === null ? emptySidebar() : sidebar);
+  if (old && !hasVitals(rawRoot) && !hasVitals(rawSide)) rawRoot = withVitals(rawRoot);
   const ctx = sanitizeContext(rawRoot, rawSide);
   const cleanRoot = sanitizeRoot(ctx, rawRoot, 'root');
   ctx.writing = false;
@@ -663,6 +728,21 @@ export function setWeights(tree: PaneSplit, parentId: string, weights: number[])
   );
 }
 
+/** Say whether the Vitals pane `id` keeps the height you dragged it to,
+ *  or hugs your vitals again. Any other node leaves the tree alone. */
+export function setTall(tree: PaneSplit, id: string, tall: boolean): PaneSplit {
+  const target = findNode(tree, id);
+  if (target === null || !isLeaf(target) || target.pane !== 'vitals') return tree;
+  if (hugs(target) === !tall) return tree;
+  return sanitize(
+    mapTree(tree, id, (n) => {
+      if (!isLeaf(n)) return n;
+      const { [TALL_PROP]: _was, ...props } = n.props;
+      return { ...n, props: tall ? { ...props, [TALL_PROP]: 'on' } : props };
+    }),
+  );
+}
+
 /** Fold the leaf `id` down to its header, or open it again. Returns
  *  the input tree when nothing changes. */
 export function setFolded(tree: PaneSplit, id: string, folded: boolean): PaneSplit {
@@ -677,7 +757,8 @@ export function setFolded(tree: PaneSplit, id: string, folded: boolean): PaneSpl
   );
 }
 
-/** Add `ref` at the bottom of the panel (Add a pane). Its share
+/** Add `ref` at the bottom of the panel (Add a pane), over a Vitals pane
+ *  that hugs the foot, so your vitals stay at the foot. Its share
  *  stands to the panes already there as its reading height stands to
  *  theirs, so a short list such as Group takes a short share and the
  *  panes above keep their rows. An even share would squeeze Affects to
@@ -689,8 +770,9 @@ export function addPane(tree: PaneSplit, ref: PaneRef): PaneSplit {
   return appendLeaf(tree, freshLeaf(tree, ref));
 }
 
-/** Put `leaf` at the foot of `tree`, with the share addPane gives a new
- *  pane, keeping its id and props. */
+/** Put `leaf` at the foot of `tree`, over a Vitals pane that hugs the
+ *  foot, with the share addPane gives a new pane, keeping its id and
+ *  props. */
 export function appendLeaf(tree: PaneSplit, leaf: PaneLeaf): PaneSplit {
   const fresh = { ...leaf, weight: 1 };
   if (tree.children.length === 0) {
@@ -698,16 +780,30 @@ export function appendLeaf(tree: PaneSplit, leaf: PaneLeaf): PaneSplit {
   }
   const above: PaneNode[] =
     tree.split === 'column' ? tree.children : [{ ...tree, id: freshId(tree, 'split'), weight: 1 }];
-  const held = above.reduce((acc, c) => acc + c.weight, 0);
-  const read = above.reduce((acc, c) => acc + readingHeight(c), 0);
-  const weight =
-    held > 0 && read > 0 ? (held * PANE_MIN_H[leaf.pane]) / read : 1 / Math.max(1, above.length);
+  const last = above[above.length - 1];
+  const at = last && hugs(last) && !hugs(leaf) ? above.length - 1 : above.length;
   return sanitize({
     id: tree.id,
     split: 'column',
     weight: 1,
-    children: [...above, { ...fresh, weight }],
+    children: [
+      ...above.slice(0, at),
+      { ...fresh, weight: shareBeside(above, leaf) },
+      ...above.slice(at),
+    ],
   });
+}
+
+// The weight that gives `leaf` its share down a column beside `others`,
+// by the reading height of each. Panes that hug share nothing.
+function shareBeside(others: readonly PaneNode[], leaf: PaneLeaf): number {
+  if (hugs(leaf)) return HUG_WEIGHT;
+  const sharing = others.filter((c) => !hugs(c));
+  const held = sharing.reduce((acc, c) => acc + c.weight, 0);
+  const read = sharing.reduce((acc, c) => acc + readingHeight(c), 0);
+  return held > 0 && read > 0
+    ? (held * PANE_MIN_H[leaf.pane]) / read
+    : 1 / Math.max(1, others.length);
 }
 
 // The least height `node` reads at in a column: a pane's minimum, the
@@ -773,9 +869,10 @@ export interface PaneDrop {
 
 /** Put `leaf` against the pane `id` in `tree` on the side `edge` names.
  *  In a split of the edge's direction, a column for above and below and
- *  a row for left and right, the two halve the old share. In the other
- *  direction the pane becomes a split of the two. With `id` null or not
- *  found, `leaf` goes at the foot. */
+ *  a row for left and right, the two halve the old share, unless one of
+ *  them hugs, which takes no share. In the other direction the pane
+ *  becomes a split of the two. With `id` null or not found, `leaf` goes
+ *  at the foot. */
 export function insertBeside(
   tree: PaneSplit,
   id: string | null,
@@ -793,11 +890,14 @@ export function insertBeside(
     const hit = node.children[at];
     const children = node.children.slice();
     if (node.split === dir) {
+      const hugging = dir === 'column' && (hugs(hit) || hugs(leaf));
       const half = hit.weight / 2;
-      const pair = [
-        { ...hit, weight: half },
-        { ...leaf, weight: half },
-      ];
+      const pair = hugging
+        ? [hit, { ...leaf, weight: shareBeside(node.children, leaf) }]
+        : [
+            { ...hit, weight: half },
+            { ...leaf, weight: half },
+          ];
       children.splice(at, 1, ...(first ? pair.reverse() : pair));
     } else {
       const pair = [

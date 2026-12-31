@@ -42,7 +42,15 @@ export function VitalsLadders({
   );
 }
 
-function Ladder({ pct, peak, count }: { pct: number | null; peak: number | null; count: number }) {
+export function Ladder({
+  pct,
+  peak,
+  count,
+}: {
+  pct: number | null;
+  peak: number | null;
+  count: number;
+}) {
   const lit = litSegments(pct, count);
   const held = pct === null ? -1 : ladderPeak(peak, count);
   return (

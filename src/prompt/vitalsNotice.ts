@@ -1,5 +1,5 @@
 import type { VitalsStyle } from '../ipc/uiConfigVitals';
-import { keepVitalsWhilePinned, pickVitalsStyle } from '../panel/vitalsPicks';
+import { keepVitalsWhilePinned, pickVitalsDesign } from '../panel/vitalsPicks';
 import { VITALS_STYLE_LABELS } from '../panel/vitalsView';
 
 /** Why the game does not show all of your vitals text, and the button
@@ -18,7 +18,7 @@ export function vitalsNotice(style: VitalsStyle, hides: boolean): VitalsNotice |
     return {
       says: `Your vitals show ${inStyle(style)} now, so this text does not show in the game.`,
       button: 'Show this text',
-      onPress: () => pickVitalsStyle('text'),
+      onPress: () => pickVitalsDesign('text'),
     };
   }
   if (!hides) return null;

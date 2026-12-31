@@ -1,6 +1,6 @@
 import type { VitalsValues } from '../ipc/uiConfigVitals';
 import { textPx } from './paneTextSize';
-import { formatVital, hiddenVital } from './vitalsView';
+import { formatVital, hiddenVital, type ShownVital } from './vitalsView';
 
 // The Ledger vitals style. Your vitals
 // stand in columns, each the pane label caps over a figure of
@@ -40,6 +40,16 @@ export function ledgerFigure(
     return { current: hidden ? hiddenVital(values) : formatVital(values, current, max), max: null };
   }
   return hidden ? { current: '?', max: '/ ?' } : { current: String(current), max: `/ ${max}` };
+}
+
+/** The figure of a vital in the form of its number. */
+export function rowFigure(row: ShownVital): LedgerFigure {
+  return ledgerFigure(row.values, row.current, row.max, row.tone === 'hidden');
+}
+
+/** The widest that figure reads, the vital at its max. */
+export function widestFigure(row: ShownVital): LedgerFigure {
+  return ledgerFigure(row.values, row.max, row.max, row.tone === 'hidden');
 }
 
 /** How Ledger fits the panel: in full, without the max, with the

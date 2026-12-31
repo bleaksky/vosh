@@ -2,19 +2,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { normalizeUiConfig, type UiConfig } from '../../ipc/uiConfig';
 import { SETTINGS_ROWS } from '../settingsSearch';
-import { AffectsSection, VitalsSection } from './LayoutPage';
+import { AffectsSection } from './LayoutPage';
 
-// LayoutPage's stores reach the Tauri bridge. VitalsSection, under
+// LayoutPage's stores reach the Tauri bridge. AffectsSection, under
 // test, draws from the config it is handed and never calls it.
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));
 vi.mock('@tauri-apps/api/event', () => ({
   emit: vi.fn(() => Promise.resolve()),
   listen: vi.fn(() => Promise.resolve(() => undefined)),
-}));
-// The gallery reads the window's stores and has tests of its own
-// (VitalsGallery.test.tsx). Here it stands in as its anchor.
-vi.mock('./VitalsGallery', () => ({
-  VitalsGallery: () => <fieldset data-st-anchor="style" />,
 }));
 
 const config = (patch: Partial<UiConfig> = {}): UiConfig => ({
@@ -27,114 +22,6 @@ const config = (patch: Partial<UiConfig> = {}): UiConfig => ({
     enabled_presets: [],
   }),
   ...patch,
-});
-
-function draw(patch: Partial<UiConfig> = {}): string {
-  return renderToStaticMarkup(<VitalsSection config={config(patch)} update={() => undefined} />);
-}
-
-/** The pressed segment labels, in order. */
-const pressed = (html: string) =>
-  [...html.matchAll(/aria-pressed="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
-
-/** Whether each switch is on, in order. */
-const switches = (html: string) =>
-  [...html.matchAll(/<input[^>]*role="switch"[^>]*>/g)].map((m) => m[0].includes('checked=""'));
-
-describe('VitalsSection', () => {
-  it('draws the gallery, then Show your vitals in and the pinned switch', () => {
-    const html = draw();
-    expect(html.indexOf('data-st-anchor="style"')).toBeLessThan(html.indexOf('st-row-label'));
-    const labels = [...html.matchAll(/class="st-row-label"[^>]*>([^<]*)</g)].map((m) => m[1]);
-    expect(labels).toEqual(['Show your vitals in', 'Hide vitals while your prompt is pinned']);
-    expect(html).not.toContain('Density');
-    expect(html).toContain(
-      'Status line moves them under the terminal, in the style of the status line. The panes then use the room of the footer.',
-    );
-    expect(html).toContain(
-      'The panes use their room, and your opponent keeps its row in a fight. Turn this off if your prompt does not show your vitals.',
-    );
-    // Values, Meter and the warning sit under What shows.
-    expect(html).not.toContain('Current does not show the maximum.');
-  });
-
-  it('says under Text that only the rows reading your fight stay while your prompt is pinned', () => {
-    const html = draw({ vitals_style: 'text' });
-    expect(html).toContain(
-      'While your prompt is pinned, only the rows of your text that show your fight stay, and the panes use the rest. Turn this off if your prompt does not show your vitals.',
-    );
-  });
-
-  it('presses the defaults, the panel you had before these rows', () => {
-    const html = draw();
-    expect(pressed(html)).toEqual(['Panel']);
-    // Hiding the vitals under a pinned prompt starts on, as the
-    // recommended choice you can turn off.
-    expect(switches(html)).toEqual([true]);
-  });
-
-  it('shows the saved choices', () => {
-    const html = draw({ vitals_place: 'status', vitals_hide_when_pinned: false });
-    expect(pressed(html)).toEqual(['Status line']);
-    expect(switches(html)).toEqual([false]);
-  });
-
-  it('saves the place and the pinned switch alone', () => {
-    const update = vi.fn();
-    const element = VitalsSection({ config: config(), update });
-    // The Style section with the gallery comes first, then Where with
-    // Show your vitals in and the switch.
-    const sections = (element.props as { children: { props: { children: unknown } }[] }).children;
-    const rows = sections[1].props.children as { props: { children: unknown } }[];
-    const place = rows[0].props.children as { props: { onChange: (place: string) => void } };
-    place.props.onChange('status');
-    expect(update).toHaveBeenLastCalledWith({ vitals_place: 'status' });
-    // The status line style row, absent while your vitals sit in the
-    // panel, comes before the switch.
-    expect(rows[1]).toBe(false);
-    const toggle = rows[2].props.children as { props: { onChange: (on: boolean) => void } };
-    toggle.props.onChange(false);
-    expect(update).toHaveBeenLastCalledWith({ vitals_hide_when_pinned: false });
-  });
-
-  it('carries Classic and Inset to the status line when your vitals move there', () => {
-    const update = vi.fn();
-    type PlaceRow = { props: { children: { props: { onChange: (place: string) => void } } } };
-    const rowsOf = (patch: Partial<UiConfig>) =>
-      (
-        VitalsSection({ config: config(patch), update }).props as {
-          children: { props: { children: PlaceRow[] } }[];
-        }
-      ).children[1].props.children;
-    rowsOf({ vitals_style: 'inset' })[0].props.children.props.onChange('status');
-    expect(update).toHaveBeenLastCalledWith({ vitals_place: 'status', status_style: 'inset' });
-    rowsOf({ vitals_style: 'gauges' })[0].props.children.props.onChange('status');
-    expect(update).toHaveBeenLastCalledWith({ vitals_place: 'status' });
-  });
-
-  it('shows the status line style while your vitals sit in the status line', () => {
-    const html = draw({ vitals_place: 'status', status_style: 'classic' });
-    const labels = [...html.matchAll(/class="st-row-label"[^>]*>([^<]*)</g)].map((m) => m[1]);
-    expect(labels).toEqual([
-      'Show your vitals in',
-      'Status line style',
-      'Hide vitals while your prompt is pinned',
-    ]);
-    expect(html).toContain('When you pick Classic or Inset in the gallery, this changes too.');
-  });
-
-  it('renders every search anchor the Vitals page lists outside What shows and Color', () => {
-    const html = draw();
-    const anchors = SETTINGS_ROWS.filter(
-      (r) =>
-        r.target.group === 'vitals' &&
-        (r.target.section === undefined || r.target.section === 'where'),
-    ).map((r) => r.target.anchor);
-    expect(anchors).toEqual(['style', 'place', 'hide-pinned']);
-    for (const anchor of anchors) {
-      expect(html).toContain(`data-st-anchor="${anchor}"`);
-    }
-  });
 });
 
 function drawAffects(patch: Partial<UiConfig> = {}): string {

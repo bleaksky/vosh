@@ -2,22 +2,17 @@ import {
   useEffect,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { useEscape } from './escapeStack';
 
 // Dragging a row of a list to another place, as the sessions sidebar
-// moves a session and What shows moves a vital. A press on a row
+// moves a session. A press on a row
 // that moves 4 px lifts it. The row follows the pointer, the rows
 // between its place and where it would land part to make room, and an
 // accent line marks that place. Letting go moves the row there. A press
 // that never moves stays a click. Near the top or the bottom of the
 // list the list scrolls, so a row can travel the whole of it.
-//
-// From the keyboard, Space on a row's grip lifts it, the arrow keys move
-// it a place at a time, Space drops it and Escape puts it back.
 //
 // The drag hears the pointer on the window instead of capturing it on
 // the row, so every row lets the pointer through while one is lifted
@@ -40,8 +35,6 @@ export interface RowDrag<K> {
   to: number;
   /** How far it sits from its own place. */
   dy: number;
-  /** Lifted from the keyboard, so it moves a place at a time. */
-  keyed: boolean;
 }
 
 /** How far a row lifted from `from` may sit from its place among `count`
@@ -64,18 +57,10 @@ export function partShift(at: number, from: number, to: number, pitch: number): 
   return 0;
 }
 
-/** Where a row lifted from the keyboard lands after `key`, among `count`
- *  rows, or null for a key that does not move it. */
-export function keyedPlace(key: string, to: number, count: number): number | null {
-  if (key === 'ArrowUp') return Math.max(0, to - 1);
-  if (key === 'ArrowDown') return Math.min(count - 1, to + 1);
-  return null;
-}
-
 /**
  * The drag of a row in `list`, whose rows hold the ids of `order`, each
  * `pitch` px below the one before. `press` starts one from a row's
- * pointerdown, `keyDown` from its grip's keys, `drag` is the row in the
+ * pointerdown, `drag` is the row in the
  * air, and `dropped` says the click that follows a drop selects nothing.
  * `onMove` hears where a row landed, only when it moved.
  */
@@ -88,16 +73,13 @@ export function useRowDrag<K>(
   const [drag, setDrag] = useState<RowDrag<K> | null>(null);
   // The window listeners read the rows as they are now, since a row can
   // come or go while one is in the air.
-  const latest = useRef({ order, onMove, drag });
+  const latest = useRef({ order, onMove });
   useEffect(() => {
-    latest.current = { order, onMove, drag };
+    latest.current = { order, onMove };
   });
   const dropped = useRef(false);
   const cancel = useRef<(() => void) | null>(null);
   useEffect(() => () => cancel.current?.(), []);
-  // Escape puts a row lifted from the keyboard back, before anything
-  // under the list hears it.
-  useEscape(drag?.keyed === true, () => setDrag(null));
 
   const press = (e: ReactPointerEvent, id: K) => {
     if (e.button !== 0 || cancel.current || drag || !list.current) return;
@@ -131,7 +113,7 @@ export function useRowDrag<K>(
       if (from < 0) return end(false);
       const moved = pointerY - startY + scroller.scrollTop - startScroll;
       const dy = liftTravel(from, moved, rows.length, pitch);
-      now = { id, from, to: dropPlace(from, dy, rows.length, pitch), dy, keyed: false };
+      now = { id, from, to: dropPlace(from, dy, rows.length, pitch), dy };
       setDrag(now);
     }
     // While the pointer rests near an edge the list keeps scrolling, and
@@ -169,35 +151,5 @@ export function useRowDrag<K>(
     cancel.current = () => end(false);
   };
 
-  /** Space lifts the row `id` and drops it again, and the arrow keys
-   *  move it while it is lifted. Escape goes through the escape stack. */
-  const keyDown = (e: ReactKeyboardEvent, id: K) => {
-    if (cancel.current || e.altKey || e.ctrlKey || e.metaKey) return;
-    const { order: rows, drag: now } = latest.current;
-    const from = rows.indexOf(id);
-    if (from < 0) return;
-    if (e.key === ' ') {
-      e.preventDefault();
-      if (!now) {
-        setDrag({ id, from, to: from, dy: 0, keyed: true });
-        return;
-      }
-      if (now.id !== id) return;
-      setDrag(null);
-      if (now.to !== now.from) latest.current.onMove(id, now.to);
-      return;
-    }
-    if (now?.id !== id || !now.keyed) return;
-    const to = keyedPlace(e.key, now.to, rows.length);
-    if (to === null) return;
-    e.preventDefault();
-    setDrag({ ...now, to, dy: (to - now.from) * pitch });
-  };
-
-  /** Put a row lifted from the keyboard back, as its grip loses focus. */
-  const putBack = () => {
-    if (latest.current.drag?.keyed) setDrag(null);
-  };
-
-  return { drag, press, keyDown, putBack, dropped: () => dropped.current };
+  return { drag, press, dropped: () => dropped.current };
 }

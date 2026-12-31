@@ -44,6 +44,16 @@ vi.mock('../stores/session/pluginRowsStore', () => ({
   getPluginRows: () => [{ name: 'weather_pane', on: state.on, stopped: null }],
 }));
 
+// Where your vitals show, and each pick the actions save.
+const vitals = vi.hoisted(() => ({ place: 'panel', kept: 0 }));
+vi.mock('../stores/config/vitalsOptionsStore', () => ({ getVitalsOptions: () => vitals }));
+vi.mock('./vitalsPicks', () => ({
+  keepVitalsInPanel: () => {
+    vitals.kept += 1;
+    return Promise.resolve();
+  },
+}));
+
 // Each pane's leaf id is its type, with -2 and so on for a repeat.
 function lay(...panes: PaneType[]): void {
   layBoth(panes, []);
@@ -80,11 +90,42 @@ describe('the Writing pane', () => {
   it('is never offered, since only the card pins it', () => {
     lay('map', 'affects', 'group', 'stats', 'chat');
     expect(paneTypesToAdd(state.layout?.root ?? null)).not.toContain('writing');
-    expect(paneTypesToAdd(null)).toEqual(['map', 'affects', 'group', 'stats', 'history', 'chat']);
+    expect(paneTypesToAdd(null)).toEqual([
+      'map',
+      'affects',
+      'vitals',
+      'group',
+      'stats',
+      'history',
+      'chat',
+    ]);
   });
 });
 
 describe('togglePane', () => {
+  it('closes the Vitals pane and shows it again', () => {
+    lay('map', 'vitals');
+    togglePane('vitals');
+    expect(allPanes(state.layout!.root)).toEqual(['map']);
+    togglePane('vitals');
+    expect(allPanes(state.layout!.root)).toEqual(['map', 'vitals']);
+    expect(vitals.kept).toBe(0);
+  });
+
+  it('brings your vitals back from the status line, with their pane when you closed it', () => {
+    vitals.place = 'status';
+    lay('map', 'vitals');
+    togglePane('vitals');
+    expect(allPanes(state.layout!.root)).toEqual(['map', 'vitals']);
+    lay('map');
+    if (state.layout) state.layout = { ...state.layout, panel_open: false };
+    togglePane('vitals');
+    expect(allPanes(state.layout!.root)).toEqual(['map', 'vitals']);
+    expect(state.layout!.panel_open).toBe(true);
+    expect(vitals.kept).toBe(2);
+    vitals.place = 'panel';
+  });
+
   it('closes only the first Chat pane', () => {
     lay('map', 'chat', 'affects', 'chat');
     togglePane('chat');

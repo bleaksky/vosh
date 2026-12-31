@@ -10,10 +10,8 @@ import {
 import {
   PANE_TYPES,
   bothTrees,
-  findNode,
   isPaneType,
   leafKey,
-  setWeights,
   treeIn,
   type PaneLeaf,
   type PaneTree,
@@ -21,7 +19,6 @@ import {
 } from './paneLayout';
 import type { PromptShowState } from '../ipc/prompt';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
-import { panelVitals } from './vitalsView';
 import { AffectsPane } from './affects/AffectsPane';
 import { ChatPane } from './chat/ChatPane';
 import { GroupPane } from './group/GroupPane';
@@ -33,11 +30,13 @@ import { MapPane } from './map/MapPane';
 import { PaneLeafContext } from './paneActions';
 import {
   dragSizes,
+  isGone,
   layoutPanes,
   paneMinH,
+  treeAfterDrag,
   unfolded,
-  weightsAfterDrag,
   type HandleBox,
+  type PaneMins,
 } from './paneGeometry';
 import { getPanelLayout, setTree, usePanelLayout } from './panelLayoutStore';
 import { PaneTextSizeContext, paneTextSize } from './paneTextSize';
@@ -47,20 +46,17 @@ import { ArrangeTile } from './arrange/ArrangeTile';
 import { paneLabel } from './paneTypes';
 import { chatFilterIn, chatFilterLabel, chatLeaves } from './chat/chatFilter';
 import { usePaneMins } from './usePaneMins';
-import { VitalsFooter } from './VitalsFooter';
-import { useVitalsMenu } from './useVitalsMenu';
+import { VitalsPane } from './VitalsPane';
+import { VitalsPaneContext, type VitalsPaneHost } from './vitalsPaneHost';
 import type { TextColors } from './VitalsText';
 
-// The panel: the active profile's pane tree from the title band down,
-// then the vitals pinned at the bottom. SidebarPanes draws the sidebar's
-// tree the same way under the session list, with no vitals. While your
-// prompt shows pinned above the command line and Hide vitals while your
-// prompt is pinned is on, the vitals go and the panes take their room
-// (see panelVitals), all but your opponent's row in a fight. With Show
-// your vitals in on Status line the footer goes and the panes reach the
-// window's foot. The lines between panes are handles you drag to share
-// the space. The shell owns the panel's column, its left edge drag, and
-// its label.
+// The panel: the active profile's pane tree from the title band down.
+// SidebarPanes draws the sidebar's tree the same way under the session
+// list. The Vitals pane tells its area how tall your vitals are, and
+// takes that much until you drag it taller (VitalsPane.tsx). While it has
+// nothing to show, the panes beside it take its room. The lines between
+// panes are handles you drag to share the space. The shell owns the
+// panel's column, its left edge drag, and its label.
 //
 // Every pane renders as a flat, absolutely placed sibling keyed by its
 // leafKey: its paneKey for a pane the tree holds once, with the leaf id
@@ -82,11 +78,6 @@ import type { TextColors } from './VitalsText';
 // their box, header and all for the map, whose drawing has no list of
 // its own to scroll.
 
-// A right click anywhere on the footer, whatever its style, opens the
-// vitals menu (VitalsMenu.tsx). The footer has no header, so it takes
-// no more button.
-const FOOTER = '.panel-vitals, .panel-vitals-text';
-
 // Arrow keys move a focused handle this far, Shift for bigger steps.
 const KEY_STEP = 8;
 const KEY_STEP_BIG = 32;
@@ -94,6 +85,7 @@ const KEY_STEP_BIG = 32;
 const PANES: Record<PaneType, () => React.ReactNode> = {
   map: () => <MapPane />,
   affects: () => <AffectsPane />,
+  vitals: () => <VitalsPane />,
   group: () => <GroupPane />,
   stats: () => <StatsPane />,
   history: () => <HistoryPane />,
@@ -114,36 +106,24 @@ function domOrder(a: PaneLeaf, b: PaneLeaf): number {
   return domRank(a) - domRank(b) || (ka < kb ? -1 : ka > kb ? 1 : 0);
 }
 
-/** `promptShow` is where your prompt shows, from usePromptShow, which
- *  decides with Hide vitals while your prompt is pinned whether the
- *  vitals draw. `textSize` is your panel size in px, which every pane
- *  draws at, the terminal size when the panel follows it. `textColors`
- *  are the terminal settings the Text style of the vitals draws with. */
-export function PanelHost({
-  promptShow,
-  textSize: size,
-  textColors,
-}: {
+/** What both columns draw from. `promptShow` is where your prompt shows,
+ *  from usePromptShow, which decides with Hide vitals while your prompt
+ *  is pinned whether the vitals draw. `textSize` is your panel size in
+ *  px, which every pane draws at, the terminal size when the panel
+ *  follows it. `textColors` are the terminal settings the Text style of
+ *  the vitals draws with. */
+interface PanesProps {
   promptShow: PromptShowState | null;
   textSize?: number | undefined;
-  textColors?: TextColors;
-}) {
-  const textSize = paneTextSize(size);
-  const footer = panelVitals(promptShow, useVitalsOptions());
-  const vitalsMenu = useVitalsMenu();
+  textColors?: TextColors | undefined;
+}
 
-  const arranging = useArranging() !== null;
+export function PanelHost({ promptShow, textSize: size, textColors }: PanesProps) {
+  const textSize = paneTextSize(size);
   return (
     <PaneTextSizeContext.Provider value={textSize}>
-      <div
-        className={`panel-host${arranging ? ' is-arranging' : ''}`}
-        onContextMenu={(e) => {
-          if (e.target instanceof Element && e.target.closest(FOOTER)) vitalsMenu.open(e);
-        }}
-      >
-        <PaneArea which="panel" textSize={textSize} />
-        {footer && <VitalsFooter opponentOnly={footer === 'opponent'} textColors={textColors} />}
-        {vitalsMenu.menu}
+      <div className="panel-host">
+        <PaneArea which="panel" {...{ textSize, promptShow, textColors }} />
       </div>
     </PaneTextSizeContext.Provider>
   );
@@ -153,17 +133,16 @@ export function PanelHost({
  *  sidebar with one session. While it holds none, `hint` says how to
  *  put one there. */
 export function SidebarPanes({
+  promptShow,
   textSize: size,
+  textColors,
   hint,
-}: {
-  textSize?: number | undefined;
-  hint: boolean;
-}) {
+}: PanesProps & { hint: boolean }) {
   const textSize = paneTextSize(size);
   return (
     <PaneTextSizeContext.Provider value={textSize}>
       <div className="panel-host sidebar-panes">
-        <PaneArea which="sidebar" textSize={textSize} hint={hint} />
+        <PaneArea which="sidebar" {...{ textSize, promptShow, textColors, hint }} />
       </div>
     </PaneTextSizeContext.Provider>
   );
@@ -174,8 +153,10 @@ export function SidebarPanes({
 function PaneArea({
   which,
   textSize,
+  promptShow,
+  textColors,
   hint = false,
-}: {
+}: PanesProps & {
   which: PaneTree;
   textSize: number;
   hint?: boolean;
@@ -211,11 +192,21 @@ function PaneArea({
   const arrangingNow = view !== null;
   const root = useMemo(() => (tree && arrangingNow ? unfolded(tree) : tree), [tree, arrangingNow]);
   const all = layout ? bothTrees(layout) : null;
-  const mins = usePaneMins(root, box.w, textSize);
+  // The height the Vitals pane says it needs. While you arrange it keeps
+  // room for its tile, unless your vitals are in the status line.
+  const [vitalsH, setVitalsH] = useState<number | null>(null);
+  const inStatus = useVitalsOptions().place === 'status';
+  const vitals = vitalsH === 0 && arrangingNow && !inStatus ? null : vitalsH;
+  const vitalsHost = useMemo<VitalsPaneHost>(
+    () => ({ promptShow, textColors, onHeight: setVitalsH }),
+    [promptShow, textColors],
+  );
+  const mins = usePaneMins(root, box.w, textSize, vitals);
   const geometry = useMemo(
     () => (root ? layoutPanes(root, box.w, box.h, mins, textSize) : null),
     [root, box.w, box.h, mins, textSize],
   );
+  const empty = root !== null && root.children.every((c) => isGone(c, mins));
   const leaves = geometry ? [...geometry.leaves].sort((a, b) => domOrder(a.leaf, b.leaf)) : [];
   // With two or more Chat panes, each one's label names its filter, as
   // Chat, Tell, so a screen reader tells them apart.
@@ -233,16 +224,21 @@ function PaneArea({
           className={`pane pane-${leaf.pane}${view ? ' is-arranging' : ''}${leaf.folded ? ' is-folded' : ''}${leaf.props.glow === 'on' ? ' is-glow' : ''}${leaf.props.scan === 'on' ? ' is-scan' : ''}`}
           data-leaf={leaf.id}
           aria-label={sectionLabel(leaf)}
+          aria-hidden={mins[leaf.pane] === 0 || undefined}
           style={{
             left: rect.x,
             top: rect.y,
             width: rect.w,
             height: rect.h,
-            overflowY: rect.h < paneMinH(leaf.pane, textSize) ? 'auto' : undefined,
+            // The Vitals pane scrolls its own body, under its header.
+            overflowY:
+              leaf.pane !== 'vitals' && rect.h < paneMinH(leaf.pane, textSize) ? 'auto' : undefined,
           }}
         >
           <PaneLeafContext.Provider value={leaf}>
-            {isPaneType(leaf.pane) ? PANES[leaf.pane]() : <LuaPane />}
+            <VitalsPaneContext.Provider value={vitalsHost}>
+              {isPaneType(leaf.pane) ? PANES[leaf.pane]() : <LuaPane />}
+            </VitalsPaneContext.Provider>
           </PaneLeafContext.Provider>
           {view && (
             <ArrangeTile leaf={leaf} label={sectionLabel(leaf)} slot={view.slot === leaf.id} />
@@ -251,22 +247,22 @@ function PaneArea({
       ))}
       {!view &&
         geometry?.handles.map((h) => (
-          <PaneHandle key={`${h.parentId}:${h.index}`} handle={h} which={which} />
+          <PaneHandle key={`${h.parentId}:${h.index}`} handle={h} which={which} mins={mins} />
         ))}
-      {view && root && root.children.length === 0 && (
+      {view && empty && (
         <p className="pane-empty arrange-drop-here">
           {which === 'panel'
             ? 'Drop a pane here to show it in the panel.'
             : 'Drop a pane here to keep it beside your sessions.'}
         </p>
       )}
-      {!view && which === 'panel' && root && root.children.length === 0 && (
+      {!view && which === 'panel' && empty && (
         <p className="pane-empty panel-empty">
-          Arrange panes to show the map, your affects, your group, your stats, your health history,
-          or chat.
+          Arrange panes to show the map, your affects, your vitals, your group, your stats, your
+          health history, or chat.
         </p>
       )}
-      {!view && which === 'sidebar' && hint && root && root.children.length === 0 && (
+      {!view && which === 'sidebar' && hint && empty && (
         <p className="pane-empty panel-empty sidebar-hint">
           Arrange panes to keep one here, beside your sessions.
         </p>
@@ -327,20 +323,25 @@ function useMoreBelow(areaRef: RefObject<HTMLDivElement | null>) {
 
 /** The line between two sibling panes. Drag it, or focus it and use
  *  the arrow keys. Neither neighbour goes below its minimum. */
-function PaneHandle({ handle, which }: { handle: HandleBox; which: PaneTree }) {
+function PaneHandle({
+  handle,
+  which,
+  mins: heights,
+}: {
+  handle: HandleBox;
+  which: PaneTree;
+  mins: PaneMins;
+}) {
   const drag = useRef<{ start: number; sizes: number[] } | null>(null);
   const vertical = handle.dir === 'column';
-  const { rect, index, mins } = handle;
+  const { rect, index, next, mins } = handle;
   const resize = (sizes: number[], delta: number) =>
-    dragSizes(sizes, index, delta, mins[index], mins[index + 1]);
+    dragSizes(sizes, index, delta, mins[index], mins[next], next);
 
   const apply = (sizes: number[]) => {
     const layout = getPanelLayout();
     if (!layout) return;
-    const tree = treeIn(layout, which);
-    const parent = findNode(tree, handle.parentId);
-    if (!parent) return;
-    setTree(which, setWeights(tree, handle.parentId, weightsAfterDrag(parent, sizes)));
+    setTree(which, treeAfterDrag(treeIn(layout, which), handle, sizes, heights));
   };
 
   const coord = (e: PointerEvent) => (vertical ? e.clientY : e.clientX);
@@ -360,9 +361,7 @@ function PaneHandle({ handle, which }: { handle: HandleBox; which: PaneTree }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(
-        (handle.sizes[handle.index] /
-          Math.max(1, handle.sizes[handle.index] + handle.sizes[handle.index + 1])) *
-          100,
+        (handle.sizes[index] / Math.max(1, handle.sizes[index] + handle.sizes[next])) * 100,
       )}
       tabIndex={handle.inert ? -1 : 0}
       aria-disabled={handle.inert}

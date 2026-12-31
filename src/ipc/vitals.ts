@@ -48,7 +48,7 @@ export function drawnVitalsText(config: {
 }
 
 /** Read the last vitals and fight of a session, the selected one when it
- *  names none, so the gallery in Settings draws your numbers as it
+ *  names none, so the Vitals page in Settings draws your numbers as it
  *  opens. */
 export async function vitalsSnapshotGet(session?: number): Promise<VitalsSnapshot> {
   return invoke('vitals_snapshot_get', { session });

@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
-import type { VitalsOpponent, VitalsValues } from '../ipc/uiConfigVitals';
+import type { Vital, VitalsOpponent } from '../ipc/uiConfigVitals';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import { HitGhost } from './HitGhost';
 import { hitFill, type HitView, type HitViews } from './vitalsHit';
-import { ledgerFigure, ledgerFigurePx, type LedgerFigure, type LedgerFit } from './vitalsLedgerFit';
+import { ledgerFigurePx, rowFigure, type LedgerFigure, type LedgerFit } from './vitalsLedgerFit';
 import {
   opponentHealth,
   toneProps,
@@ -24,7 +24,6 @@ export function VitalsLedger({
   waiting,
   combat,
   place,
-  values,
   fit,
   size,
   meter,
@@ -36,7 +35,6 @@ export function VitalsLedger({
   waiting: boolean;
   combat: CombatOpponent | null;
   place: VitalsOpponent;
-  values: VitalsValues;
   fit: LedgerFit;
   size: number;
   /** Draw the line under each column, as Meter asks. */
@@ -65,8 +63,8 @@ export function VitalsLedger({
           {rows.map((row) => (
             <LedgerColumn
               key={row.key}
-              label={VITAL_LABELS[row.key]}
-              figure={ledgerFigure(values, row.current, row.max, row.tone === 'hidden')}
+              vital={row.key}
+              figure={rowFigure(row)}
               showMax={fit === 'full'}
               pct={row.pct}
               tone={row.tone}
@@ -83,7 +81,7 @@ export function VitalsLedger({
 }
 
 function LedgerColumn({
-  label,
+  vital,
   figure,
   showMax,
   pct,
@@ -92,7 +90,7 @@ function LedgerColumn({
   meter,
   hit,
 }: {
-  label: string;
+  vital: Vital;
   figure: LedgerFigure;
   showMax: boolean;
   pct: number | null;
@@ -102,8 +100,8 @@ function LedgerColumn({
   hit: HitView | undefined;
 }) {
   return (
-    <div {...toneProps(tone, ink, 'vitals-ledger-column')}>
-      <span className="vitals-ledger-label">{label}</span>
+    <div data-vital={vital} {...toneProps(tone, ink, 'vitals-ledger-column')}>
+      <span className="vitals-ledger-label">{VITAL_LABELS[vital]}</span>
       <span className="vitals-ledger-figure">
         <span className="vitals-ledger-current">{figure.current}</span>
         {showMax && figure.max !== null && <span className="vitals-ledger-max">{figure.max}</span>}
@@ -130,6 +128,7 @@ function LedgerOpponent({
   return (
     <div
       className={`vitals-ledger-opponent vitals-tone is-foe${health.hidden ? ' is-hidden' : ''}${place === 'top' ? '' : ` is-${place}`}`}
+      data-vital="opponent"
     >
       <span className="vitals-ledger-name">{combat.name}</span>
       <span className="vitals-ledger-figure">

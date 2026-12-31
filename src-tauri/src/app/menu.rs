@@ -142,9 +142,10 @@ fn shows_disconnect(state: &MenuState) -> bool {
 
 /// Pane rows in View, in the panel's order.
 #[cfg(target_os = "macos")]
-const PANE_ROWS: [(&str, &str); 7] = [
+const PANE_ROWS: [(&str, &str); 8] = [
     ("map", "Show map"),
     ("affects", "Show affects"),
+    ("vitals", "Show vitals"),
     ("group", "Show group"),
     ("stats", "Show stats"),
     ("history", "Show history"),

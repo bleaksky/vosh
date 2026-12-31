@@ -132,6 +132,8 @@ pub(crate) struct UiConfigPayload {
     pub vitals_hit: bool,
     pub vitals_by_fill: bool,
     pub vitals_glyphs: String,
+    /// What you changed for one vital alone.
+    pub vitals_each: std::collections::BTreeMap<String, crate::profile::ui::VitalOwn>,
     /// The style your 0.7 vitals grew into, `text`, `gauges`, `pips`,
     /// `line` or `rows`, which the gallery marks Yours in 0.7. Left out
     /// when they give no clue. Read only, nothing saves it.
@@ -273,6 +275,7 @@ impl UiConfigPayload {
             vitals_hit: ui.vitals_hit,
             vitals_by_fill: ui.vitals_by_fill,
             vitals_glyphs: ui.vitals_glyphs.clone(),
+            vitals_each: ui.vitals_each.clone(),
             vitals_legacy_style: ui.vitals.legacy_style(),
             vitals_legacy_text: ui.vitals.legacy_text(),
             chip_style: ui.chip_style.clone(),
@@ -429,6 +432,8 @@ pub(crate) enum UiField {
     VitalsHit(bool),
     VitalsByFill(bool),
     VitalsGlyphs(String),
+    #[serde(deserialize_with = "crate::profile::ui::deserialize_vitals_each")]
+    VitalsEach(std::collections::BTreeMap<String, crate::profile::ui::VitalOwn>),
     ChipStyle(String),
     StatusStyle(String),
     PanelSide(String),
@@ -696,6 +701,7 @@ fn apply_fields(ui: &mut crate::profile::ui::UiConfig, fields: Vec<UiField>) {
             UiField::VitalsHit(v) => ui.vitals_hit = v,
             UiField::VitalsByFill(v) => ui.vitals_by_fill = v,
             UiField::VitalsGlyphs(v) => ui.vitals_glyphs = cfg::coerce_vitals_glyphs(v),
+            UiField::VitalsEach(v) => ui.vitals_each = v,
             UiField::ChipStyle(v) => ui.chip_style = cfg::coerce_chip_style(v),
             UiField::StatusStyle(v) => ui.status_style = cfg::coerce_status_style(v),
             UiField::PanelSide(v) => ui.panel_side = cfg::coerce_panel_side(v),

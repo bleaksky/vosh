@@ -1,7 +1,5 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { openVitalsTextWindow } from '../ipc/windows';
-import { openSettingsTab } from '../lib/settingsLink';
-import { formatSettingsTarget } from '../lib/settingsNav';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
 import { submenuAt } from '../ui/menuPlacement';
 import { MenuItem, MenuSeparator, MenuSurface, type MenuCloseReason } from '../ui/MenuSurface';
@@ -9,27 +7,27 @@ import { CheckIcon, ChevronRightIcon } from '../ui/icons';
 import { openPaneSubmenu, type MenuChoice, type PaneSubmenuState } from './affects/affectsDisplay';
 import { returnToCommandLine } from './paneActions';
 import {
-  pickVitalsStyle,
+  VITALS_SUBMENU_LABELS,
+  openVitalsSettings,
+  pickVitalsDesign,
   pickVitalsValues,
-  vitalsStyleFamilies,
+  vitalsDesignFamilies,
   vitalsValuesChoices,
   vitalsFightChoices,
   pickVitalsFight,
+  type VitalsSubmenu,
 } from './vitalsPicks';
 
-// The menu a right click on your vitals opens, on the panel footer or
-// on the status line's vitals. It opens at the pointer, as the
-// terminal's menu does, with Style, Values and Opponent, each a submenu
-// with a check on your pick, Style's with a line between families of
-// styles. Edit vitals… opens the editor of your vitals text with any style,
+// The menu a right click on your vitals opens, in the Vitals pane or on
+// the status line. It opens at the pointer, as the
+// terminal's menu does, with Design, Number and Opponent, each a submenu
+// with a check on your pick, Design's with a line between families. Edit vitals… opens the editor of your vitals text with any style,
 // which says when the text does not show, and Vitals settings… opens
-// Settings at What shows. Under Text, Values goes quiet, since your text
-// writes its own values. Colors stay in Settings. A pick saves alone for
-// the profile, then tells every window, so the footer, the status line
-// and Settings follow at once. The footer and the status line take no
-// focus, so the keyboard reaches every choice in Settings.
-
-type VitalsSubmenu = 'style' | 'values' | 'opponent';
+// Settings at your vitals. Under Text, Number goes quiet, since your text
+// writes its own. Colors stay in Settings. A pick saves alone for
+// the profile, then tells every window, so the pane, the status line
+// and Settings follow at once. The more menu of the Vitals pane holds the
+// same rows (PaneMenu.tsx), which the keyboard reaches.
 
 const MENU_ID = 'vitals-menu';
 const subId = (which: VitalsSubmenu) => `${MENU_ID}-${which}`;
@@ -62,8 +60,31 @@ export function VitalsChoiceItems<T extends string>({
   );
 }
 
-const openSettingsAt = () =>
-  openSettingsTab(formatSettingsTarget({ group: 'vitals', section: 'customize-vitals' }));
+/** The choices of the submenu `which`, with a check on your pick. A line
+ *  sets each family of designs apart. */
+export function VitalsSubmenuItems({ which, done }: { which: VitalsSubmenu; done: () => void }) {
+  const options = useVitalsOptions();
+  if (which === 'number') {
+    return (
+      <VitalsChoiceItems
+        choices={vitalsValuesChoices(options)}
+        pick={pickVitalsValues}
+        done={done}
+      />
+    );
+  }
+  if (which === 'opponent') {
+    return (
+      <VitalsChoiceItems choices={vitalsFightChoices(options)} pick={pickVitalsFight} done={done} />
+    );
+  }
+  return vitalsDesignFamilies(options).map((family, i) => (
+    <Fragment key={family[0]?.value}>
+      {i > 0 && <MenuSeparator />}
+      <VitalsChoiceItems choices={family} pick={pickVitalsDesign} done={done} />
+    </Fragment>
+  ));
+}
 
 interface Props {
   /** The pointer, where the menu opens. */
@@ -87,40 +108,6 @@ export function VitalsMenu({ x, y, onClose }: Props) {
   const done = () => close('select');
   const closeSub = () => setSubOpen(null);
 
-  const submenus: Record<VitalsSubmenu, { label: string; items: () => ReactNode }> = {
-    style: {
-      label: 'Style',
-      // A line sets each family of styles apart.
-      items: () =>
-        vitalsStyleFamilies(options).map((family, i) => (
-          <Fragment key={family[0]?.value}>
-            {i > 0 && <MenuSeparator />}
-            <VitalsChoiceItems choices={family} pick={pickVitalsStyle} done={done} />
-          </Fragment>
-        )),
-    },
-    values: {
-      label: 'Values',
-      items: () => (
-        <VitalsChoiceItems
-          choices={vitalsValuesChoices(options)}
-          pick={pickVitalsValues}
-          done={done}
-        />
-      ),
-    },
-    opponent: {
-      label: 'Opponent',
-      items: () => (
-        <VitalsChoiceItems
-          choices={vitalsFightChoices(options)}
-          pick={pickVitalsFight}
-          done={done}
-        />
-      ),
-    },
-  };
-
   let sub: ReactNode = null;
   const row = subOpen ? rowRefs.current[subOpen.which] : null;
   if (subOpen && row) {
@@ -131,7 +118,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
       <MenuSurface
         key={which}
         id={subId(which)}
-        label={submenus[which].label}
+        label={VITALS_SUBMENU_LABELS[which]}
         nested
         autoFocus={subOpen.focus}
         className="menu-sub"
@@ -142,7 +129,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
           rowRefs.current[which]?.focus();
         }}
       >
-        {submenus[which].items()}
+        <VitalsSubmenuItems which={which} done={done} />
       </MenuSurface>
     );
   }
@@ -161,15 +148,15 @@ export function VitalsMenu({ x, y, onClose }: Props) {
       }}
       trailing={<ChevronRightIcon className="menu-chevron" />}
     >
-      {submenus[which].label}
+      {VITALS_SUBMENU_LABELS[which]}
     </MenuItem>
   );
 
   return (
     <>
       <MenuSurface id={MENU_ID} label="Vitals" at={{ x, y }} onClose={close}>
-        {submenuRow('style', false)}
-        {submenuRow('values', text)}
+        {submenuRow('design', false)}
+        {submenuRow('number', text)}
         {submenuRow('opponent', text)}
         <MenuSeparator />
         <MenuItem
@@ -187,7 +174,7 @@ export function VitalsMenu({ x, y, onClose }: Props) {
           onFocus={closeSub}
           onSelect={() => {
             done();
-            openSettingsAt();
+            openVitalsSettings();
           }}
         >
           Vitals settings…

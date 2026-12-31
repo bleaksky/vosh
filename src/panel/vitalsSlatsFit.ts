@@ -26,27 +26,27 @@ export interface Slat {
 /** The slats of a column for a vital at `fill` percent, from the foot up,
  *  with the part a hit took pale up to `ghost` percent. A vital above 0
  *  lights its first slat, and one the game hides lights none. */
-export function slatMarks(fill: number | null, ghost: number | null): Slat[] {
-  const lit = litSlats(fill);
-  const upTo = ghost === null ? lit : Math.max(lit, litSlats(ghost));
-  return Array.from({ length: SLATS }, (_, i) => {
+export function slatMarks(fill: number | null, ghost: number | null, count = SLATS): Slat[] {
+  const lit = litSlats(fill, count);
+  const upTo = ghost === null ? lit : Math.max(lit, litSlats(ghost, count));
+  return Array.from({ length: count }, (_, i) => {
     const state = i < lit ? 'lit' : i < upTo ? 'gone' : 'unlit';
     return { state, alpha: state === 'lit' ? SLAT_FLOOR + (1 - SLAT_FLOOR) * ((i + 1) / lit) : 1 };
   });
 }
 
-/** How many slats light for `pct` percent. */
-function litSlats(pct: number | null): number {
+/** How many of `count` slats light for `pct` percent. */
+function litSlats(pct: number | null, count: number): number {
   if (pct === null || pct <= 0) return 0;
-  return Math.min(SLATS, Math.max(1, Math.round((pct * SLATS) / 100)));
+  return Math.min(count, Math.max(1, Math.round((pct * count) / 100)));
 }
 
 /** The slat the cap sits on, from the foot, for a vital at `fill` with
  *  its recent high at `peak`, or -1 while the game hides the value. The
  *  cap never sits under your value. */
-export function capSlat(fill: number | null, peak: number | null): number {
+export function capSlat(fill: number | null, peak: number | null, count = SLATS): number {
   if (fill === null) return -1;
-  return Math.max(0, Math.max(litSlats(fill), litSlats(peak ?? fill)) - 1);
+  return Math.max(0, Math.max(litSlats(fill, count), litSlats(peak ?? fill, count)) - 1);
 }
 
 /** The footer's height for Slats, the 1 px line on top included: the

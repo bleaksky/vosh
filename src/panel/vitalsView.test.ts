@@ -79,25 +79,37 @@ describe('thirdsTone', () => {
 });
 
 describe('vitalTone', () => {
-  it('keeps the low latch while Warn before you run low is off', () => {
-    expect(vitalTone(186, 1020, true, false)).toBe('danger');
-    expect(vitalTone(344, 800, false, false)).toBe('quiet');
-    // Climbing back past 20 percent stays danger until the latch lets go.
-    expect(vitalTone(230, 1020, true, false)).toBe('danger');
+  const latch = { warn: 0, low: 20, holds: true };
+  const thirds = { warn: 67, low: 34, holds: false };
+
+  it('keeps the low mark a vital always had', () => {
+    expect(vitalTone(186, 1020, true, latch)).toBe('danger');
+    expect(vitalTone(344, 800, false, latch)).toBe('quiet');
+    // Climbing back past 20 percent stays red until the mark lets go.
+    expect(vitalTone(230, 1020, true, latch)).toBe('danger');
   });
 
-  it('follows the thirds while it is on', () => {
-    expect(vitalTone(186, 1020, true, true)).toBe('danger');
-    expect(vitalTone(344, 800, false, true)).toBe('warn');
-    expect(vitalTone(870, 930, false, true)).toBe('quiet');
+  it('follows the thirds', () => {
+    expect(vitalTone(186, 1020, true, thirds)).toBe('danger');
+    expect(vitalTone(344, 800, false, thirds)).toBe('warn');
+    expect(vitalTone(870, 930, false, thirds)).toBe('quiet');
     // 665 of 1000 reads 67 percent, the first quiet one.
-    expect(vitalTone(665, 1000, false, true)).toBe('quiet');
-    expect(vitalTone(664, 1000, false, true)).toBe('warn');
+    expect(vitalTone(665, 1000, false, thirds)).toBe('quiet');
+    expect(vitalTone(664, 1000, false, thirds)).toBe('warn');
+  });
+
+  it('follows your own limits, and 0 turns one off', () => {
+    const own = { warn: 50, low: 10, holds: false };
+    expect(vitalTone(49, 100, false, own)).toBe('warn');
+    expect(vitalTone(9, 100, false, own)).toBe('danger');
+    // The low mark of the game has no say once the limit is yours.
+    expect(vitalTone(15, 100, true, { ...own, warn: 0 })).toBe('quiet');
+    expect(vitalTone(0, 100, true, { warn: 0, low: 0, holds: false })).toBe('quiet');
   });
 
   it('keeps a vital with no max quiet', () => {
-    expect(vitalTone(0, 0, false, true)).toBe('quiet');
-    expect(vitalTone(0, 0, false, false)).toBe('quiet');
+    expect(vitalTone(0, 0, false, thirds)).toBe('quiet');
+    expect(vitalTone(0, 0, false, latch)).toBe('quiet');
   });
 });
 

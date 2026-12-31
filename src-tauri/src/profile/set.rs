@@ -225,6 +225,9 @@ pub(crate) const DEFAULT_PROFILE_NAME: &str = "default";
 /// these keys still reads.
 const NEW_INSTALL_THEME: &str = "triad";
 const NEW_INSTALL_LIGHT_THEME: &str = "rubric";
+/// The vitals style a new install starts with. A profile with no style
+/// keeps its density.
+const NEW_INSTALL_VITALS: &str = "health_first";
 
 /// Live in-memory view of the profile collection. Held in `AppState`
 /// behind a `Mutex` so commands can mutate it. The active in-memory
@@ -719,7 +722,8 @@ impl ProfileSet {
 }
 
 /// Write what a new install starts with in the app data folder `root`:
-/// global.toml on Triad, and profiles/default.toml with every preset off.
+/// global.toml on Triad, and profiles/default.toml with every preset off
+/// and your vitals in Health first.
 /// When the profile file does not save, global.toml goes too, so the
 /// folder still holds nothing of yours.
 fn write_new_install(root: &Path) -> Result<(), ProfileSetError> {
@@ -730,6 +734,7 @@ fn write_new_install(root: &Path) -> Result<(), ProfileSetError> {
     };
     let mut profile = ProfileConfig::fresh();
     profile.ui.enabled_presets = vec![PRESETS_OFF.to_string()];
+    profile.ui.vitals_style = Some(NEW_INSTALL_VITALS.to_string());
     let global_body = toml::to_string_pretty(&global)?;
     let profile_body = toml::to_string_pretty(&profile)?;
     let global_path = paths::global_path(root);
@@ -963,6 +968,17 @@ pub(crate) mod tests {
             std::fs::read_to_string(&global).unwrap(),
             "theme = \"nord\"\n"
         );
+    }
+
+    #[test]
+    fn an_empty_folder_starts_with_health_first() {
+        let dir = tempdir().unwrap();
+        ProfileSet::load_or_migrate(dir.path().to_path_buf()).unwrap();
+        let path = paths::profile_path(dir.path(), DEFAULT_PROFILE_NAME);
+        let config = ProfileConfig::load(&path).unwrap();
+        assert_eq!(config.ui.vitals_style.as_deref(), Some("health_first"));
+        // A profile with no style keeps the look it had.
+        assert_eq!(ProfileConfig::default().ui.vitals_style, None);
     }
 
     #[test]

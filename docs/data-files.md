@@ -125,6 +125,24 @@ A pane in `[ui.panes]` writes `folded = true` while it is folded down
 to its header, and nothing while it is open. Builds before 0.95.6 drop
 the key and open the pane.
 
+`version = 2` in `[ui.panes]` says the vitals are a pane. A layout with
+`version = 1`, from 0.99.15 or before, gains a `vitals` pane at the foot
+of the panel when it loads. Those builds drop that pane and write
+`version = 1`, so the next newer build adds it again. A `vitals` pane
+with `tall = "on"` among its props keeps the height you dragged it to,
+and without it the pane is as tall as your vitals.
+
+`vitals_style` in `[ui]` takes three new names, `health_first`,
+`full_bars` and `one_chart`. Older builds do not know them and draw your
+`vitals_density`.
+
+`[ui.vitals_each.hp]`, and the same for `mana` and `move`, holds what
+you changed for that vital alone. It takes `meter`, `minute`, `size`,
+`width`, `values`, `warn` and `low`, and leaves out each one that
+matches your design. A value it does not know is skipped, and the
+others still load. 0.99.15 draws your `vitals_style` for every vital
+and keeps the table in the file as it is.
+
 `[prompt]` keeps your design as a prompt script in `script`. `template`
 beside it holds the design in the old codes that the script came from,
 and a build before the script draws that one. With no `script`, or one

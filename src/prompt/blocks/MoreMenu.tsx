@@ -186,8 +186,7 @@ export function MoreMenu({
   );
 }
 
-const openVitalsSettings = () =>
-  openSettingsTab(formatSettingsTarget({ group: 'vitals', section: 'customize-vitals' }));
+const openVitalsSettings = () => openSettingsTab(formatSettingsTarget({ group: 'vitals' }));
 
 interface StartsProps {
   blocks: BlocksState;

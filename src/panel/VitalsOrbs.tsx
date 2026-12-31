@@ -1,9 +1,8 @@
-import type { VitalsValues } from '../ipc/uiConfigVitals';
 import { Columns, DrawnOpponent, DrawnVitals, type DrawnVitalsProps } from './VitalsDrawn';
 import { ORB, ORB_FOE, ORB_NARROW, type ColumnFit } from './vitalsDrawnFit';
 import { Glass } from './VitalsGlass';
 import { hitFill, type HitView } from './vitalsHit';
-import { ledgerFigure } from './vitalsLedgerFit';
+import { rowFigure } from './vitalsLedgerFit';
 import { VITAL_LABELS } from './vitalsView';
 
 // Orbs: a 44 pt circle for each vital,
@@ -23,9 +22,8 @@ export function VitalsOrbs({
   place,
   inks,
   hits,
-  values,
   fit,
-}: DrawnVitalsProps & { values: VitalsValues; fit: ColumnFit }) {
+}: DrawnVitalsProps & { fit: ColumnFit }) {
   const size = fit === 'narrow' ? ORB_NARROW : ORB;
   const foe = combat && (
     <DrawnOpponent
@@ -42,7 +40,7 @@ export function VitalsOrbs({
         rows={rows}
         inks={inks}
         cell={(row) => {
-          const figure = ledgerFigure(values, row.current, row.max, row.tone === 'hidden');
+          const figure = rowFigure(row);
           return (
             <>
               <span className="vitals-caps">{VITAL_LABELS[row.key]}</span>
@@ -61,7 +59,15 @@ export function VitalsOrbs({
   );
 }
 
-function Orb({ size, pct, hit }: { size: number; pct: number | null; hit: HitView | undefined }) {
+export function Orb({
+  size,
+  pct,
+  hit,
+}: {
+  size: number;
+  pct: number | null;
+  hit: HitView | undefined;
+}) {
   const { fill, ghost, draining } = hitFill(pct, hit);
   const c = size / 2;
   const inner = c - 1;

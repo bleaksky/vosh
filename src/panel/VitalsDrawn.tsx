@@ -51,7 +51,10 @@ export function DrawnOpponent({
   const health = opponentHealth(combat);
   const at = rows.length === 0 && !waiting ? 'alone' : place;
   return (
-    <div className={`vitals-foe vitals-tone is-foe is-${at}${health.hidden ? ' is-hidden' : ''}`}>
+    <div
+      className={`vitals-foe vitals-tone is-foe is-${at}${health.hidden ? ' is-hidden' : ''}`}
+      data-vital="opponent"
+    >
       <div className="vitals-foe-line">
         {before && (
           <span className="vitals-foe-before" aria-hidden="true">
@@ -113,7 +116,11 @@ export function Columns({
   return (
     <div className="vitals-cols">
       {rows.map((row) => (
-        <div key={row.key} {...toneProps(row.tone, inks[row.key], 'vitals-col')}>
+        <div
+          key={row.key}
+          data-vital={row.key}
+          {...toneProps(row.tone, inks[row.key], 'vitals-col')}
+        >
           {cell(row)}
         </div>
       ))}

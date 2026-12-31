@@ -18,11 +18,13 @@ import {
 import { setAffectsDisplay } from '../ipc/affects';
 import { setGroupStyle, setStatsStyle } from '../ipc/stats';
 import { profilesList } from '../ipc/profiles';
+import { openVitalsTextWindow } from '../ipc/windows';
 import { resetChatColors, setChatColor } from '../ipc/uiConfig';
 import { useAffectsDisplay } from '../stores/config/affectsDisplayStore';
 import { useChatColors } from '../stores/config/chatColorsStore';
 import { useGroupStyle } from '../stores/config/groupStyleStore';
 import { useStatsStyle } from '../stores/config/statsStyleStore';
+import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
 import { usePlayPalette } from '../theme/fitGameColors';
 import type { XtermPalette } from '../theme/themes';
 import { LUA_PANE, type PaneLeaf } from './paneLayout';
@@ -35,6 +37,8 @@ import { CheckIcon, ChevronRightIcon } from '../ui/icons';
 import { groupStyleChoices } from './group/groupView';
 import { statsStyleChoices } from './stats/statsView';
 import { paneLabel } from './paneTypes';
+import { VitalsSubmenuItems } from './VitalsMenu';
+import { openVitalsSettings, VITALS_SUBMENU_LABELS } from './vitalsPicks';
 import { enterArrangeMode } from './arrange/arrangeActions';
 
 // The more menu on every pane header: Fold the pane or Unfold the pane, then
@@ -49,7 +53,8 @@ import { enterArrangeMode } from './arrange/arrangeActions';
 // Marker goes quiet while either chip style is chosen, since chips draw
 // no marker. The hours are numbers, typed in Settings and never picked
 // in a menu. The Stats pane adds Style, its three styles with a check
-// on the current pick. The Chat pane adds Channel colors, a submenu of the eleven
+// on the current pick. The Vitals pane adds the rows of the menu a right
+// click on your vitals opens (VitalsMenu.tsx). The Chat pane adds Channel colors, a submenu of the eleven
 // channels the game sends, each opening Default and the theme's 16 ANSI
 // colors with a check on the current pick, then Reset all. A Lua pane
 // adds Edit with its plugin's name, which opens that plugin under
@@ -77,6 +82,8 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
   const display = useAffectsDisplay();
   const statsStyle = useStatsStyle();
   const groupStyle = useGroupStyle();
+  // Your vitals text writes its own values.
+  const vitalsText = useVitalsOptions().style === 'text';
   const chatColors = useChatColors();
   const palette = usePlayPalette();
   const menuId = `pane-menu-${leaf.id}`;
@@ -134,7 +141,13 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
   const pickDisplay = (patch: Parameters<typeof setAffectsDisplay>[0]) => {
     void setAffectsDisplay(patch).catch(() => undefined);
   };
+  const vitalsItems = (which: keyof typeof VITALS_SUBMENU_LABELS) => (
+    <VitalsSubmenuItems which={which} done={() => close('select')} />
+  );
   const submenus: Record<PaneSubmenu, { label: string; items: () => ReactNode }> = {
+    number: { label: VITALS_SUBMENU_LABELS.number, items: () => vitalsItems('number') },
+    opponent: { label: VITALS_SUBMENU_LABELS.opponent, items: () => vitalsItems('opponent') },
+    design: { label: VITALS_SUBMENU_LABELS.design, items: () => vitalsItems('design') },
     style: {
       label: 'Style',
       items: () =>
@@ -314,6 +327,27 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
           <>
             <MenuSeparator />
             {submenuRow('style', false)}
+          </>
+        )}
+        {leaf.pane === 'vitals' && (
+          <>
+            <MenuSeparator />
+            {submenuRow('design', false)}
+            {submenuRow('number', vitalsText)}
+            {submenuRow('opponent', vitalsText)}
+            <MenuItem
+              onHover={closeSub}
+              onFocus={closeSub}
+              onSelect={() => {
+                onClose();
+                openVitalsTextWindow();
+              }}
+            >
+              Edit vitals…
+            </MenuItem>
+            <MenuItem onHover={closeSub} onFocus={closeSub} onSelect={run(openVitalsSettings)}>
+              Vitals settings…
+            </MenuItem>
           </>
         )}
         {leaf.pane === 'affects' && (

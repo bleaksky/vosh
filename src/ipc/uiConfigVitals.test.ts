@@ -60,6 +60,9 @@ describe('vitals density', () => {
 describe('vitals style', () => {
   it('lists the styles in the order of the gallery', () => {
     expect(VITALS_STYLES).toEqual([
+      'health_first',
+      'full_bars',
+      'one_chart',
       'rows',
       'line',
       'ledger',
@@ -181,6 +184,7 @@ describe('vitals options', () => {
       hit: false,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     });
     expect(normalizeVitalsOptions(null)).toEqual(DEFAULT_VITALS_OPTIONS);
     expect(
@@ -214,6 +218,7 @@ describe('vitals options', () => {
       hit: false,
       by_fill: false,
       glyphs: 'blocks',
+      each: {},
     });
     expect(normalizeVitalsOptions({ hide_when_pinned: false }).hide_when_pinned).toBe(false);
     expect(normalizeVitalsOptions({ by_fill: true, glyphs: 'braille_thin' })).toMatchObject({
@@ -226,7 +231,7 @@ describe('vitals options', () => {
     });
   });
 
-  it('resets What shows to every vital on in todays order, and nothing above it', () => {
+  it('resets the Vitals page to every vital on in todays order, and nothing above it', () => {
     const picked = normalizeUiConfig(
       raw({
         vitals_style: 'gauges',

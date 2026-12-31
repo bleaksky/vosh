@@ -17,10 +17,11 @@ vi.mock('../stores/config/vitalsOptionsStore', () => ({
   useVitalsOptions: () => options,
 }));
 
-// No panes unless a test sets some, so only the footer can draw. The
-// footer stands in as its own section, since its stores need the
-// running app, and says the panel size it hears.
-let layout: PaneLayout | null = null;
+// The Vitals pane alone unless a test lays out more. Your vitals stand
+// in as their own section, since their stores need the running app, and
+// say the panel size they hear.
+const VITALS = sanitizeLayout({ root: { split: 'column', children: [{ pane: 'vitals' }] } });
+let layout: PaneLayout | null = VITALS;
 vi.mock('./panelLayoutStore', () => ({
   usePanelLayout: () => layout,
   getPanelLayout: () => null,
@@ -80,7 +81,7 @@ describe('PanelHost', () => {
     expect(drawsVitals({ ...PINNED, promptsOff: true }, true)).toBe(true);
   });
 
-  it('draws no footer with your vitals in the status line, so the panes reach the foot', () => {
+  it('draws no vitals in the panel with your vitals in the status line', () => {
     for (const hide of [true, false]) {
       options = { ...DEFAULT_VITALS_OPTIONS, place: 'status', hide_when_pinned: hide };
       for (const show of [PINNED, null]) {
@@ -117,7 +118,7 @@ describe('PanelHost', () => {
       root: { split: 'column', children: [lua('weather', 'Weather'), lua('tides', 'Tides')] },
     });
     const html = renderToStaticMarkup(<PanelHost promptShow={null} />);
-    layout = null;
+    layout = VITALS;
     const labels = [
       ...html.matchAll(/class="pane pane-lua" data-leaf="[^"]*" aria-label="([^"]*)"/g),
     ].map((m) => m[1]);
@@ -133,7 +134,7 @@ describe('PanelHost', () => {
       root: { split: 'column', children: [chat('chat'), chat('chat-2')] },
     });
     const html = renderToStaticMarkup(<PanelHost promptShow={null} />);
-    layout = null;
+    layout = VITALS;
     expect(html.match(/class="pane pane-chat"/g)).toHaveLength(2);
   });
 
@@ -147,7 +148,7 @@ describe('PanelHost', () => {
         },
       });
       const html = renderToStaticMarkup(<PanelHost promptShow={null} />);
-      layout = null;
+      layout = VITALS;
       return [
         ...html.matchAll(/class="pane pane-chat" data-leaf="[^"]*" aria-label="([^"]*)"/g),
       ].map((m) => m[1]);

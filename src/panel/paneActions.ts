@@ -29,6 +29,8 @@ import { getPanelLayout, updatePanelLayout } from './panelLayoutStore';
 import { chatFilterOf, chatFilterProps, chatLeaves, checkedChannels } from './chat/chatFilter';
 import { pushToast } from '../stores/toasts';
 import { profileInFront } from '../stores/session/sessionsStore';
+import { getVitalsOptions } from '../stores/config/vitalsOptionsStore';
+import { keepVitalsInPanel } from './vitalsPicks';
 
 // What a pane's menu and the palette can do to the panel and the
 // sidebar, outside arrange mode. Each action reads the store's current
@@ -177,8 +179,17 @@ export function closeHere(id: string): void {
 /** Show or hide one pane type from the palette. A pane in the sidebar
  *  closes there while `sidebarShows`, and otherwise moves to the panel
  *  to show. Showing opens the panel too, and a pane already there under
- *  a hidden panel just comes back with it. */
+ *  a hidden panel just comes back with it. Vitals in the status line come
+ *  back to their pane. */
 export function togglePane(pane: PaneType, sidebarShows = true): void {
+  if (pane === 'vitals' && getVitalsOptions().place === 'status') {
+    void keepVitalsInPanel().catch(() => undefined);
+    showVitalsPane();
+    updatePanelLayout((l) =>
+      leafIdFor(l.root, paneRef(pane)) === null || l.panel_open ? l : { ...l, panel_open: true },
+    );
+    return;
+  }
   updatePanelLayout((l) => {
     const ref = paneRef(pane);
     const aside = leafIdFor(l.sidebar, ref);
@@ -193,6 +204,16 @@ export function togglePane(pane: PaneType, sidebarShows = true): void {
     const shown = leaf !== null ? l : placeIn(l, 'panel', ref, addPane);
     return { ...shown, panel_open: true };
   });
+}
+
+/** Add the Vitals pane at the foot of the panel when you closed it, as a
+ *  pick of Panel for Show your vitals in does. */
+export function showVitalsPane(): void {
+  updatePanelLayout((l) =>
+    leafIdFor(bothTrees(l), paneRef('vitals')) === null
+      ? placeIn(l, 'panel', paneRef('vitals'), addPane)
+      : l,
+  );
 }
 
 /** Merge `patch` into the props of leaf `id`. An empty string value

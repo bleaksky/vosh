@@ -924,7 +924,7 @@ mud.on_gmcp("Char.State", function(data) state = data; draw() end)
 | `pane:set(blocks)`                  | Replaces what the pane shows.                                                                                        |
 | `{ row = { label, value } }`        | A row with a label and a value.                                                                                      |
 | `{ gauge = { label, value, max } }` | A row with a meter, like the Group pane.                                                                             |
-| `{ chart = { label, list, max } }`  | A chart of a list of numbers, oldest first, as a line over dots, like the `Traces` vitals.                           |
+| `{ chart = { label, list, max } }`  | A chart of a list of numbers, oldest first, as a line over dots, like the chart of the last minute in your vitals.   |
 | `{ digits = { label, number } }`    | A whole number from -999 to 9999 in large pixels.                                                                    |
 | `{ line = text }`                   | Terminal font text. `{red}` and `{reset}` color it.                                                                  |
 | `{ buttons = { button, ... } }`     | A row of buttons. In a narrow pane the row continues on the next line.                                               |
@@ -949,7 +949,7 @@ A bar takes the same `color`, `track`, and `text` as the thin gauge. Without `st
 
 #### Draw ticks, dashes, a chart and large digits
 
-A gauge with `style = "ticks"` shows thin ticks in place of the meter, like the `Ticks` vitals. A gauge with `style = "dashes"` shows short dashes, like the `Dashes` vitals. Both take a `color`.
+A gauge with `style = "ticks"` shows thin ticks in place of the meter, like the `Ticks` meter of your vitals. A gauge with `style = "dashes"` shows short dashes, like the `Dashes` meter. Both take a `color`.
 
 A chart shows a list of numbers, oldest first, as a line with dots under it. Vosh keeps the newest 240 numbers. The max must be more than 0. Digits show a whole number in large pixels under the label. Both take a `color`.
 
@@ -1106,13 +1106,14 @@ The menu of a heading also has `Select all in` and the name of the group, which 
 
 <!-- id: shape.arrange-panels -->
 
-The panel holds your panes. At first it is on the right side of the window. At first it shows the map over your affects. Your vitals are pinned at its foot. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
+The panel holds your panes. At first it is on the right side of the window. At first it shows the map, your affects, and your vitals, from top to bottom. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
 
 - To show or hide the panel, click the panel button at the right end of the title band. You can also press `Cmd+Shift+L` on macOS or `Ctrl+Shift+L` on Windows and Linux. Or choose `Show the panel` in the View menu or the command palette. While the panel is hidden, your vitals move to the status line.
 - To share the space between two panes, drag the line between them. You can also press `Tab` to get to a line. The arrow keys then move it 8 points, or 32 points with `Shift`.
 - To change the width of the panel, drag its inner edge, the edge next to the terminal. The width goes from 200 to 800 points. Double click the edge to go back to 300. You can also press `Tab` to get to the edge. The arrow keys then move it 8 points. Settings has the same `Width` under Layout, then Panel.
 - To show or hide one pane, use its row in the View menu or the command palette, such as `Show map`. When that pane is in the sidebar and the sidebar is hidden, the sidebar shows again.
 - To fold a pane, click its header. The pane gets as small as its header, and the other panes get its space. The header keeps its counts, such as the number of affects. Click the header again to open the pane. `Fold the pane` and `Unfold the pane` in the menu of the pane do the same.
+- The Vitals pane is as tall as your vitals. To make it taller, drag the line above it up. The charts of `Health first` and `One chart` then get taller too. When you drag the line back down, the pane is as tall as your vitals again.
 - To remove a pane, choose `Close the pane` in the menu of the pane. A message then shows with `Undo`, which puts the pane back.
 - To put the panel on the left side, go to Settings under Layout, then Panel, and set `Side` to `Left`. The sessions sidebar moves to the right side. The panel buttons in the title band move to the left end with the panel, and the sessions button moves to the right end. On macOS the window buttons stay at the top left. On Windows and Linux, minimize, maximize, and close stay at the top right. Each profile keeps its own side.
 
@@ -1121,13 +1122,13 @@ To add, move, or remove panes, use arrange mode.
 - To start arrange mode, click the layout button in the title band, the first button over the panel. Or choose `Arrange panes` in the menu of a pane, in the View menu, or in the command palette.
 - In arrange mode, the panel and the sidebar both show, and each pane becomes a tile. The terminal becomes a card with the shelf. The shelf holds the panes that do not show and the panes that you can add.
 - To move a pane, drag its tile onto a different pane. Drop it on the top half or the bottom half to put it above or below that pane. Drop it on the left or right quarter to put the two panes side by side, when the panel is wide enough for two. Drop it in an empty sidebar to put it there. While you drag, the panes move to show the result. Release the pointer to put the pane there. Press `Escape` to stop.
-- To add a pane, drag it from the shelf. Or click `Show` on its tile, which puts it at the bottom of the panel. The panes are Map, Affects, Group, Stats, Chat, and Staff queues. Staff queues comes on the shelf when the game sends it. The panes of your plugins are there too.
+- To add a pane, drag it from the shelf. Or click `Show` on its tile, which puts it at the bottom of the panel. The panes are Map, Affects, Vitals, Group, Stats, History, Chat, and Staff queues. Staff queues comes on the shelf when the game sends it. The panes of your plugins are there too.
 - Chat stays on the shelf while fewer than four Chat panes show. A new Chat pane shows `tell` at first, and the Chat pane that showed `All` changes to `Everything else`.
 - To remove a pane, drag its tile onto the shelf, or click the X at the right of its tile.
 - With the keyboard, press `Tab` to get to a tile. `Up` and `Down` move it past the pane before or after it. The arrow toward the other side moves it to the bottom of that side. `Delete` puts it on the shelf. On the shelf, `Enter` shows a pane again.
-- `Undo` goes back one step. `Start from the default` puts the map over your affects again. `Earlier layouts` lists the layouts that this character had before, and you can start from one of them.
+- `Undo` goes back one step. `Start from the default` puts back the map, your affects, and your vitals. `Earlier layouts` lists the layouts that this character had before, and you can start from one of them.
 - Click `Done` to keep the layout. Vosh saves it for the character and tells you. Click `Cancel` or press `Escape` to go back to the layout that you had. When you go to a different session, arrange mode stops and does not save.
-- Each pane shows one time across the panel and the sidebar. Up to four Chat panes show in the two together. The writing card and your vitals stay in the panel.
+- Each pane shows one time across the panel and the sidebar. Up to four Chat panes show in the two together. The writing card stays in the panel.
 
 - The sidebar button at the top left hides and shows the full sidebar. While the sidebar holds a pane, the button, the View menu, and the command palette say `Hide the sidebar` and `Show the sidebar`.
 - When the window is too narrow for the sidebar, its panes hide until the window gets wider. With two or more sessions, the sidebar button then slides in the list of sessions alone. In arrange mode, the card then tells you to make the window wider.
@@ -1197,44 +1198,85 @@ Every chat pane reads the same buffer. The pane stays at its newest line. To rea
 
 <!-- id: shape.read-vitals -->
 
-The vitals are at the bottom of the panel, under the panes. Health, Mana, and Moves each show the value with a thin meter under it. The meters stay quiet until a vital gets low. Under 20%, its value and meter turn red. They stay red until the vital goes back up to 25%. In a fight, your opponent gets a row on top with its health.
+The Vitals pane shows your Health, Mana, and Moves. At first it is at the bottom of the panel. You can move it, fold it, close it, or put it in the sidebar, as you do with other panes. In a fight, your opponent gets a row on top with its health.
 
-- Open Settings and choose Vitals.
-- Under Style, use `Kind` above the gallery to show one kind of style at a time. Choose `Rows`, `Bars`, `Instruments`, or `Text`. The gallery opens on the kind of the style you use now.
-- Choose a style from the gallery. Each tile draws your own vitals in its style, so you see the look before you choose it. Use the arrow keys to move through the styles of that kind.
-- Under `Rows`, `Rows` gives each vital a row. `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns.
-- Under `Bars`, `Classic` writes `HP 50%` before a bar, with the numbers under the bar, as the first versions of Vosh did. `Inset` writes the numbers inside the bar, with the change since the last update after it, a green ▲ for a gain and a red ▼ for a loss. `Gauges` fills a pill for each vital. `Pips` lights ten discs. `Bands` puts a bar over quiet bands that mark low and worn. `Ladders` lights a row of segments. `Blocks` draws a bar of block characters in your game font. To draw its bars with other characters, such as shade, braille, or a line, choose them in `Characters for Blocks`. `Traces` draws each vital over its last minute. `Ticks` draws a row of thin ticks under each label and value. The ticks get brighter toward your value, a taller tick marks each quarter, and the tick at your value glows. `Dashes` draws 18 short segments, and the last one fills part of the way and glows.
-- Under `Instruments`, `Dials` fills an open dial. `Rings` puts a ring for each vital inside one glyph. `Vials` fills a small vial. `Orbs` fills a round orb from the bottom up. `Candles` burns down like a candle, and the flame gets dim when you get low. `Slats` stands each vital as a column of thin slats. A bright cap stays at your highest value of the last two seconds and then goes down to your value. So after a hit, the gap under the cap shows what you lost. In a fight, your opponent gets a column at the end.
-- Under `Text`, `Text` shows your vitals the way you design them.
-- To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The panes then take the space at the foot of the panel. The status line draws your vitals in its own style. To change that style, use `Status line style`, which shows below `Show your vitals in`. When you pick `Classic`, `Inset`, `Ticks`, or `Dashes` in the gallery, the status line uses that style too.
-- Leave `Hide vitals while your prompt is pinned` on, and the panel removes its vitals while `Where your prompt shows` is `Pinned`. The panes then take their space. In a fight, your opponent keeps its row at the foot of the panel.
-- To keep the vitals, turn it off, or choose another place for your prompt. They then come back at once. They also come back while prompts are off in the game, because the band then has no prompt to show.
-- To change the order in which every style draws your vitals, drag a vital by its grip in `Vitals and their order` under What shows. With the keyboard, press Space on a grip. Move the vital with the Up and Down arrow keys. Press Space again to drop it, or Escape to put it back. To remove a vital from your vitals, turn off its switch.
-- To give a vital one of the sixteen colors of your theme, or `Default`, click its swatch. The color tints the label of the vital and its mark, never its number.
-- To give a vital a color of your own, click its swatch and choose `Custom…`. A field shows beside the swatch. Type a hex color such as `#d63b8f` in the field, or click the small swatch in the field to choose a color. This color stays the same in all themes, and Vosh shows it as you set it.
-- To keep your vitals to the colors of your theme, turn on `Theme colors only`. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
-- A color that looks like the color of a low vital says `Like low`. While `Warn before you run low` is on, a color that looks like its warning says `Like warn`. Vosh checks both as your `Color vision` under Accessibility sees them. You can still choose either one, because the number still changes color.
-- To set where the row of your opponent shows in a fight, choose `On top` or `At the bottom` beside `Your opponent`. This works in every style. To leave the row out, turn off its switch.
-- To see the fight round by round, set `Show your opponent as` to `Fight chart`, or choose it under `Opponent` in the menu of the vitals. Each round is a column. Your health stands above the line, and the health of your opponent hangs below it. The newest round is at the right and glows. Your column turns yellow under two thirds and red under one third. The chart takes the place of the row, on top or at the bottom. `Text` keeps its own line.
-- Set `Values` to `Current and max` to read `186 / 1020`. Set it to `Current` to read `186`, or to `Percent` to read `18%`.
-- Set `Meter` to `Line` for the thin meter. Set it to `Bar` for a thicker meter that is easy to read in a fight. Set it to `None` to keep only the numbers, on smaller rows. Every style from `Gauges` to `Candles` draws its own mark, so it takes no meter.
-- Turn on `Warn before you run low` to make a vital yellow under two thirds and red under one third. The Group pane shows the health of your group in the same way.
-- Turn on `Color by how full` to color each vital by how much of it is left, in place of its color. A vital is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. The colors come from your theme. The first versions of Vosh colored their bars this way. In `Compact` on the status line, the labels stay quiet, so this has no effect there.
-- `Characters for Blocks` sets the characters that `Blocks` draws each bar with. `Blocks` is the default. `Shade`, `Medium shade`, `Braille`, `Thin braille`, and `Line` each draw a full character for each lit cell and an empty one for the rest. The row shows only while `Blocks` is your style.
-- Turn on `Show each hit` to keep the part that a hit takes pale for a moment before it drains away. A heal first shows the part it gains as pale, and then the fill follows. `Ladders` also keeps the segment you were at before the hit lit for a moment.
-- `Show each hit` works in every style with a fill, and for your opponent too. `Traces` already draws each hit in its line. The status line and `Text` don't show it. When Reduce motion is on in your system settings, the pale part goes away after it holds.
-- `Reset to default` puts every vital back on in the usual order, with your opponent as a row on top. It sets `Current and max`, `Line`, and full blocks, and turns the warning, `Show each hit`, and `Color by how full` off. The button stays dim until you change something. It doesn't change your style or the place your vitals show.
-- With `Text`, your text decides all of this. So the What shows section holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
+To change your vitals, open Settings and choose Vitals. The top of the page shows your vitals as the panel draws them. They stay in view while you scroll. Every change saves when you make it.
+
+- Click a vital to change it. The rows below then change only that vital.
+- Drag a vital to move it. To put it back during the drag, press Escape. With the keyboard, press Tab until you reach the vital. Then hold Shift and press an arrow key.
+- Choose `Now`, `Low health`, or `In a fight` above your vitals to see how they look at that time. `Now` shows your own numbers. The other two show an example, and the panel does not change.
+
+#### Start from a design
+
+A design changes all your vitals at the same time. Then you can change each vital. Click `Start from a design…`, click a design, and click `Use this design`. Each tile shows your own vitals. `Cancel` goes back and changes nothing.
+
+- `Health first` shows your health in large numbers, with a chart of the last minute. The change since the last update is above the chart, a green ▲ for a gain and a red ▼ for a loss. The other vitals share a row below. If you change the order of your vitals, the first one is the large one.
+- `Full bars` puts the name and the number of each vital inside its bar. It uses the least space.
+- `One chart` shows the last minute of all your vitals in one chart, with a number for each below it. A dashed line marks one third. In a fight, the chart also shows the health of your opponent.
+- `Rows` gives each vital a row. `Gauges` fills a pill for each vital.
+- `One line` puts Health, Mana, and Moves on a single row. `Ledger` puts them in columns.
+- `Classic` writes `HP 50%` before a bar, with the numbers under the bar, as the first versions of Vosh did. `Inset` writes the numbers inside the bar, with the change since the last update after it.
+- `Dials` fills an open dial for each vital. `Rings` puts a ring for each vital inside one glyph.
+- `Text` shows your vitals the way you design them.
+
+A design replaces the meter, the chart, the size, and the width that you set for a vital. Your colors, the form of your numbers, and your limits stay.
+
+A new install starts with `Health first`. When you update Vosh, your profiles keep the look they have. Some looks from earlier versions, such as `Orbs`, are meters now. To get such a look again, choose its meter for each vital. For `Orbs`, `Vials`, and `Slats`, start from `Dials`. For the others, start from `Rows`. For `Traces`, choose the meter `None` and turn on `Show the last minute`.
+
+#### Change one vital
+
+- Turn off `Show health` to remove your health from your vitals. The other vitals have the same switch. A button such as `Show mana` then shows below your vitals. Click it to put the vital back.
+- Choose a `Meter`. The meter shows how full the vital is. `None` shows only the number.
+- `Ticks` draws a row of thin ticks. They get brighter toward your value, a taller tick marks each quarter, and the tick at your value glows. `Dashes` draws short segments, and the last one fills part of the way and glows. `Blocks` draws a bar of characters in your game font. `Pips` lights ten discs. `Ladder` lights a row of segments. `Band` puts a bar over quiet bands that mark low and worn. `Candle` burns down like a candle, and its flame gets dim when you get low.
+- `Orb` fills a round orb from the bottom up. `Vial` fills a small vial. `Slats` stacks thin slats. A bright cap stays at your highest value of the last two seconds and then goes down to your value. So after a hit, the gap under the cap shows what you lost.
+- `Characters for Blocks` shows below the meters while the vital uses `Blocks`. Choose `Blocks`, `Shade`, `Medium shade`, `Braille`, `Thin braille`, or `Line`. All vitals that use `Blocks` show these characters.
+- Turn on `Show the last minute` to add a small chart that shows how the vital changed.
+- `Size` sets the size of the number.
+- `Width` sets the part of the row that the vital uses. Two vitals at `Half` share a row, and so do three at `One third`.
+- Set `Number` to `Current and max` to read `186 / 1020`. Set it to `Current` to read `186`, or to `Percent` to read `18%`.
+- `Color` sets the color of the name and the meter, never the number. Choose `Default` or one of the sixteen colors of your theme. For a color of your own, choose `Custom…`. Then type a hex color such as `#d63b8f` in the field, or click the small swatch in the field to choose a color. This color stays the same in all themes.
+- A color that looks like the color of a low vital says `Like low`. A color that looks like the yellow of a warning says `Like warn`. Vosh checks both as your `Color vision` under Accessibility sees them. You can still choose either one, because the number still changes color.
+- `Warnings` has two limits. The vital turns yellow below the first limit and red below the second. A limit of 0 is off. The panel and the status line use the same limits.
+
+In `Health first`, `Full bars`, and `One chart`, your health turns yellow below 67%, and each vital turns red below 34%. In the other designs, a vital turns red below 20% and stays red until it goes back up to 25%. The limits you set take the place of these.
+
+#### Change your opponent
+
+Choose `In a fight` above your vitals, then click your opponent.
+
+- Turn off `Show your opponent` to leave out its name and its health.
+- To see the fight round by round, set `Show your opponent as` to `Fight chart`. Each round is a column. Your health stands above the line, and the health of your opponent hangs below it. The newest round is at the right and glows. Your column turns yellow under two thirds and red under one third.
+- `Position` puts your opponent above or below your vitals.
+
+#### Change all your vitals
+
+- Turn on `Show each hit` to keep the part that a hit takes pale for a short time before it goes away. A heal first shows the part it gains as pale, and then the fill follows. This works for your opponent too. The status line and `Text` do not show it. When Reduce motion is on in your system settings, the pale part goes away after it holds.
+- To move your vitals under the terminal, set `Show your vitals in` to `Status line`. The other panes then use the space of the Vitals pane. To put your vitals back in the panel, choose `Show vitals` in the View menu or set `Show your vitals in` to `Panel`. The status line draws your vitals in its own style. To change that style, use `Status line style`, which shows below `Show your vitals in`. When you use the design `Classic` or `Inset`, the status line takes that style too.
+- While your prompt is pinned, the panel hides your vitals, and the other panes use the space. In a fight, your opponent keeps its row. To keep the vitals, turn off `Hide vitals while your prompt is pinned`, or choose another place for your prompt. They also come back while prompts are off in the game, because the band then has no prompt to show.
+- Turn on `Color by how full` to color each vital by how much of it is left, in place of its color. A vital is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. The colors come from your theme. The `Compact` status line does not show this.
+- Turn on `Theme colors only` to keep your vitals to the colors of your theme. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
+- `Reset to default` at the top of the page puts each vital back as your design draws it, in the usual order. It also puts back your opponent and turns off the switches for colors and hits. It does not change your design or the place your vitals show. The button stays dim until you change something.
+
+#### Write your vitals as text
+
+- With the design `Text`, your text sets which vitals show, their order, their colors, and how their values show. The top of the page then holds your text and a preview of it. `Reset to default` puts back the text it started from. That is your 0.7 text if you had one on, and the text of Vosh if not.
 - `Edit…` beside your text opens the `Edit your vitals text` window. It works the same way as Edit the prompt at 4.11. Its preview is as wide as your panel, so a line ends there where it ends in the panel. Every change saves when you make it.
 - To start from a different text, click `⋯` in that window and choose `Start from a design`. The list has the text of Vosh, your earlier texts, `Bars`, `Ticks`, `Percent`, and `Start empty`. It also has your 0.7 text if you had one.
 
-To change your vitals without Settings, right click them, at the foot of the panel or on the status line. `Style` and `Values` each open a list with a check beside your current choice. A choice takes effect at once. `Style` lists the styles in the order of the gallery, with a line between each family. `Edit vitals…` opens the editor of your vitals text. You can open it with any style. With a style other than `Text`, the editor tells you that your text does not show, and `Show this text` changes the style to `Text`. When a pinned prompt hides your vitals, the editor tells you that too. `Always show your vitals` then turns off `Hide vitals while your prompt is pinned`. `Vitals settings…` opens Settings at What shows.
+#### Use the menu of your vitals
 
-With `Text`, `Values` stays dim, because your text writes its own values. The keyboard can't open this menu. But each choice in it is also in Settings, under Vitals, then Style and What shows.
+To change your vitals without Settings, right click them in the pane or on the status line. The `⋯` menu of the Vitals pane has the same choices, and you can open it with the keyboard. `Design`, `Number`, and `Opponent` each open a list with a check beside your current choice. A choice takes effect at once.
 
-Each default draws the panel you already know, so nothing changes until you choose something. One line drops the Health, Mana, and Moves labels only when they don't fit beside the values. This happens under about 360 pt with health of four digits. It keeps the values and meters. `Current` and `Percent` keep the labels, even on a narrow panel. A panel too narrow for even the values puts them in rows.
+- `Design` changes all your vitals. If it replaces something you set for one vital, a note tells you. Click `Undo` in the note to get your vitals back.
+- `Number` changes the number of each vital. With `Text`, `Number` and `Opponent` stay dim, because your text writes its own values.
+- `Edit vitals…` opens the editor of your vitals text. You can open it with any design. With a design other than `Text`, the editor tells you that your text does not show, and `Show this text` changes the design to `Text`. When a pinned prompt hides your vitals, the editor tells you that too. `Always show your vitals` then turns off `Hide vitals while your prompt is pinned`.
+- `Vitals settings…` opens the Vitals page in Settings.
 
-When you turn off `Show the panel` under Layout, your vitals move to the status line. The style of the status line sets how they look there. To choose a style, go to Settings under Layout, then Status line, and pick one in `Style`.
+`One line` drops the Health, Mana, and Moves labels only when they do not fit beside the values. This happens under about 360 pt with health of four digits. It keeps the values and meters. `Current` and `Percent` keep the labels, even on a narrow panel. A panel too narrow for even the values puts them in rows.
+
+#### Read your vitals on the status line
+
+When you hide the panel or the sidebar that holds the Vitals pane, your vitals move to the status line. The style of the status line sets how they look there. To choose a style, go to Settings under Layout, then Status line, and pick one in `Style`.
 
 - `Compact` is the default. It is a quiet line in small text. Each vital shows its label and its value, with no meter.
 - `Meters` gives your vitals, your opponent, and the tick each a part of the line that fills as wide as the value. Low health gets a stronger fill.
@@ -1244,7 +1286,7 @@ When you turn off `Show the panel` under Layout, your vitals move to the status 
 - `Inset` writes the numbers of each vital inside its bar, with the change since the last update after it.
 - `Ticks` and `Dashes` put the ticks or dashes of the panel between the label and the value of each vital, in its color.
 
-Every style follows `Values` and `Warn before you run low`. Every style but `Compact` draws each vital in the color you pick under What shows, or by how full it is when `Color by how full` is on. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, every style but `Compact` shows the room you are in. All of them but `Meters` also show your character. In `Classic`, `Inset`, `Ticks`, and `Dashes`, your vitals share the space between your character and the tick.
+Every style uses the order, the number, and the warnings that you set for each vital. Every style but `Compact` also uses its color, or colors it by how full it is when `Color by how full` is on. In a fight your opponent comes after your vitals, with its health in yellow. When the target you set is the mob you fight, the two share one item. A target on another mob keeps its own item after it. While the panel shows your vitals, every style but `Compact` shows the room you are in. All of them but `Meters` also show your character. In `Classic`, `Inset`, `Ticks`, and `Dashes`, your vitals share the space between your character and the tick.
 
 When the line is too short, things give way. In `Compact`, the name of your opponent goes first, then the labels. Then each value falls back to the current number. Then the moons, a round trip under 300 ms, and the game time go. The other styles remove one thing at a time, and each thing goes fully. First they remove your character, the area, the moons, and your target. In `Strip`, `Ticks`, and `Dashes`, the gauges and marks then get narrower. Then they remove the labels, a round trip under 300 ms, and the game time. Then each vital shows only its current number, and a slower round trip shows only its colored dot. `Inset` then removes the change after each bar. Put the pointer on the dot to read the time. Only after all of this can a long room name or the name of your opponent end in `…`. If the line is still too short, the name of your opponent goes, and its health stays in yellow. The tick always stays.
 
@@ -1307,7 +1349,7 @@ When Vosh reads your prompt, you choose where it shows. Open Settings, choose Pr
 - `Pinned` takes your prompts out of the text. It shows your newest prompt on a band above the command line. The band is only as tall as your prompt.
 - `Background of the band` sets the fill of the band of a lifted or a pinned prompt. `Theme` keeps the selected row color, `Slight tint` adds a touch of the accent color, and `Your own` takes a color you choose. `None` takes the band away, so your prompt sits on the terminal.
 - When a fight adds a row to a pinned prompt, the text above gives up its top line to make room. It gets the line back when the fight ends. So one blank line always stays between your newest line and the band, as the game leaves one before each prompt.
-- Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` under Vitals, then Where.
+- Every prompt still goes to the session log and your Prompts triggers. While your prompt is pinned, the panel hides its vitals and gives their space to the panes. Only the row of your opponent in a fight stays. To keep the vitals, turn off `Hide vitals while your prompt is pinned` in Settings under Vitals, then All vitals.
 
 The `Edit the prompt` window has the same choice. Click `⋯` there and choose a place under `Show it`.
 
@@ -1374,7 +1416,7 @@ The History pane shows your health over the last half hour. To add the pane, use
 - Two dashed lines show two thirds and one third of your health, where the vitals turn yellow and red.
 - Each point is the lowest health in five seconds. So a hit shows even when you heal right after it.
 - Vosh records your health from the time it starts, also while the pane is closed. After a disconnect, the line has a gap.
-- The `Traces` vitals fill the area under each line in the same way.
+- The charts of your vitals fill the area under each line in the same way.
 
 ### 4.11 Edit the prompt
 
@@ -1510,7 +1552,7 @@ Set a target with `tar`, and Vosh keeps it in the status line. A quick key pairs
 - Type `tar` to list the people in the room. Type `tar 2` or `tar drag` to choose one by number or by part of the name. `tarn` and `tarp` go to the next or previous person. `tarclear` clears the target.
 - Read the status line under the command line. When a target is set, it shows `Target` and the name. While you fight that target with the panel hidden, the line names it one time, with its health in yellow.
 - Look at the room. When the `Room, time, and weather colors` preset is on, the line of your target turns bright red while the room lists them.
-- Read the vitals at the foot of the panel. In a fight, your opponent gets a row on top with its health.
+- Read the Vitals pane. In a fight, your opponent gets a row on top with its health.
 - To set a quick key, type `#qkey <name> <verb>`, such as `#qkey gg backstab`. Then type `gg` as the first word of a command. Vosh sends `backstab` and your target. Vosh doesn't echo it, because the backend echoes the expansion instead.
 - Type `#qkeys` to list the quick keys. Type `#qkey clear <name>` to clear one.
 

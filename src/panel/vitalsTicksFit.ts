@@ -4,7 +4,7 @@ import { textPx } from './paneTextSize';
 // stand 2 px wide and 2 px apart across the mark, brighter toward your
 // value, taller at each quarter and tallest at your value. Dashes are
 // 18 segments 2 px apart, and the last lit one fills part of the way.
-// The status line and the gallery draw them from the same pieces.
+// The status line and Settings draw them from the same pieces.
 
 /** A tick's width and the space after it. */
 export const TICK_WIDTH = 2;

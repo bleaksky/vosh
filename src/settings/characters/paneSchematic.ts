@@ -1,4 +1,5 @@
 import {
+  hugs,
   isLeaf,
   type PaneKind,
   type PaneLeaf,
@@ -9,9 +10,9 @@ import { listJoin, possessive } from '../../lib/text';
 
 // The small drawings of a profile's panel and sidebar in Settings >
 // Characters, under Panel layout. The panel is a 180 by 110 box with a
-// 1 px ring, the profile's real pane tree split by 1 px lines in each
-// split's share, and the pinned Vitals strip along the bottom. The
-// sidebar is a 112 by 110 box drawn the same way, with no Vitals. With
+// 1 px ring and the profile's real pane tree split by 1 px lines in each
+// split's share. A Vitals pane that hugs your vitals draws as a 20 px
+// strip. The sidebar is a 112 by 110 box drawn the same way. With
 // the 12 between them the two take 304, what the card holds at the
 // narrowest Settings window. Pure, so any split shape is tested without
 // a page.
@@ -26,19 +27,16 @@ export const SCHEMATIC_WIDTH = 180;
 export const SCHEMATIC_HEIGHT = 110;
 /** The sidebar's box, narrower than the panel's as in the window. */
 export const SIDEBAR_SCHEMATIC_WIDTH = 112;
-/** The row the line over Vitals takes. Panes fill the rows above it. */
-export const VITALS_LINE = 89;
+/** The strip a Vitals pane that hugs takes down a column. */
+const HUG_H = 20;
 const LABEL_X = 10;
 const LABEL_Y = 16;
-/** Vitals label baseline, centered on the 20 px strip under its line. */
-const VITALS_LABEL_Y = 103.5;
 /** A region this tall takes its label 16 down from its top. */
 const LABEL_MIN_H = 22;
-/** A shorter region centers its label, like the Vitals strip, and one
+/** A shorter region centers its label, as the Vitals strip does, and one
  *  shorter than this shows no label. */
 const LABEL_SHORT_MIN_H = 12;
-/** From a short region's middle to the baseline of a centered label,
- *  the same offset the Vitals label takes in its 20 px strip. */
+/** From a short region's middle to the baseline of a centered label. */
 const LABEL_CENTER_DROP = 3.5;
 /** Room to keep after a label before the region's right edge. */
 const LABEL_END_PAD = 6;
@@ -65,8 +63,8 @@ export interface SchematicLabel {
   x: number;
   y: number;
   text: string;
-  /** The id of the leaf it names. Vitals has none. */
-  leaf?: string;
+  /** The id of the leaf it names. */
+  leaf: string;
 }
 
 export interface PaneSchematic {
@@ -74,27 +72,32 @@ export interface PaneSchematic {
   height: number;
   /** One rect per pane, in tree order. */
   regions: SchematicRegion[];
-  /** Path data for every split line and the line over Vitals. */
+  /** Path data for every split line. */
   lines: string;
-  /** The labels that fit, the Vitals label last. */
+  /** The labels that fit. */
   labels: SchematicLabel[];
   /** The drawing as one sentence, for the image's aria-label. */
   ariaLabel: string;
 }
 
 /** Where each line between `count` children falls along an extent from
- *  `start` to `end`, one per gap, in each child's share of `weights`.
+ *  `start` to `end`, one per gap, in each child's share of `weights`. A
+ *  null weight takes HUG_H and its line, and the others share the rest.
  *  Every child keeps at least one pixel. */
-function linePositions(weights: readonly number[], start: number, end: number): number[] {
+function linePositions(weights: readonly (number | null)[], start: number, end: number): number[] {
   const count = weights.length;
-  const total = weights.reduce((sum, w) => sum + (w > 0 ? w : 0), 0) || count;
-  const extent = end - start;
+  const sharing = weights.filter((w) => w !== null);
+  const total = sharing.reduce((sum, w) => sum + (w > 0 ? w : 0), 0) || sharing.length || 1;
+  const extent = Math.max(0, end - start - (HUG_H + 1) * (count - sharing.length));
   const out: number[] = [];
   let cumulative = 0;
+  let strips = 0;
   let previous = start - 1;
   for (let i = 0; i < count - 1; i += 1) {
-    cumulative += weights[i] > 0 ? weights[i] : total / count;
-    const want = Math.round(start + (extent * cumulative) / total);
+    const weight = weights[i];
+    if (weight === null) strips += HUG_H + 1;
+    else cumulative += weight > 0 ? weight : total / sharing.length;
+    const want = Math.round(start + strips + (extent * cumulative) / total);
     // One pixel of child before the line, and room for every child and
     // line still to come after it.
     const lowest = previous + 2;
@@ -131,8 +134,8 @@ function layout(
   }
   const kids = node.children;
   if (kids.length === 0) return;
-  const weights = kids.map((k) => k.weight);
   const across = node.split === 'row';
+  const weights = kids.map((k) => (!across && hugs(k) ? null : k.weight));
   const start = across ? rect.x : rect.y;
   const end = start + (across ? rect.width : rect.height);
   const cuts = linePositions(weights, start, end);
@@ -206,15 +209,13 @@ function rootClauses(
 }
 
 /** The drawing as a sentence, like `Ilsabet's panel. Map on top,
- *  Affects below it, Vitals along the bottom.` */
+ *  Affects below it, Vitals below it.` */
 export function schematicSentence(
   root: PaneSplit,
   labelFor: (leaf: PaneLeaf) => string,
   owner: string,
 ): string {
-  const head = `${possessive(owner)} panel.`;
-  if (root.children.length === 0) return `${head} No panes, only Vitals along the bottom.`;
-  return `${head} ${rootClauses(root, labelFor, 'panel').join(', ')}, Vitals along the bottom.`;
+  return treeSentence(root, labelFor, owner, 'panel');
 }
 
 /** The sidebar's drawing as a sentence, like `Ilsabet's sidebar. Stats
@@ -224,9 +225,18 @@ export function sidebarSentence(
   labelFor: (leaf: PaneLeaf) => string,
   owner: string,
 ): string {
-  const head = `${possessive(owner)} sidebar`;
+  return treeSentence(tree, labelFor, owner, 'sidebar');
+}
+
+function treeSentence(
+  tree: PaneSplit,
+  labelFor: (leaf: PaneLeaf) => string,
+  owner: string,
+  place: 'panel' | 'sidebar',
+): string {
+  const head = `${possessive(owner)} ${place}`;
   if (tree.children.length === 0) return `${head} holds no panes.`;
-  return `${head}. ${rootClauses(tree, labelFor, 'sidebar').join(', ')}.`;
+  return `${head}. ${rootClauses(tree, labelFor, place).join(', ')}.`;
 }
 
 /** The labels of the regions that fit. */
@@ -246,52 +256,42 @@ export function paneSchematic(
   labelFor: (leaf: PaneLeaf) => string,
   owner: string,
 ): PaneSchematic {
-  const regions: SchematicRegion[] = [];
-  const lines: string[] = [];
-  layout(
-    root,
-    { x: 0, y: 0, width: SCHEMATIC_WIDTH, height: VITALS_LINE },
-    { width: SCHEMATIC_WIDTH, bottom: VITALS_LINE },
-    labelFor,
-    regions,
-    lines,
-  );
-  lines.push(`M1 ${VITALS_LINE + 0.5}H${SCHEMATIC_WIDTH - 1}`);
-  const labels = fittedLabels(regions);
-  labels.push({ x: LABEL_X, y: VITALS_LABEL_Y, text: 'Vitals' });
-  return {
-    width: SCHEMATIC_WIDTH,
-    height: SCHEMATIC_HEIGHT,
-    regions,
-    lines: lines.join(''),
-    labels,
-    ariaLabel: schematicSentence(root, labelFor, owner),
-  };
+  return drawTree(root, SCHEMATIC_WIDTH, labelFor, schematicSentence(root, labelFor, owner));
 }
 
-/** Draw `tree`, the profile's sidebar, for `owner`. Its panes fill the
- *  whole box, and an empty sidebar draws no line and no label. */
+/** Draw `tree`, the profile's sidebar, for `owner`. An empty one draws no
+ *  line and no label. */
 export function sidebarSchematic(
   tree: PaneSplit,
   labelFor: (leaf: PaneLeaf) => string,
   owner: string,
 ): PaneSchematic {
+  return drawTree(tree, SIDEBAR_SCHEMATIC_WIDTH, labelFor, sidebarSentence(tree, labelFor, owner));
+}
+
+/** `tree` in a box `width` wide, whose panes fill it. */
+function drawTree(
+  tree: PaneSplit,
+  width: number,
+  labelFor: (leaf: PaneLeaf) => string,
+  ariaLabel: string,
+): PaneSchematic {
   const regions: SchematicRegion[] = [];
   const lines: string[] = [];
   layout(
     tree,
-    { x: 0, y: 0, width: SIDEBAR_SCHEMATIC_WIDTH, height: SCHEMATIC_HEIGHT },
-    { width: SIDEBAR_SCHEMATIC_WIDTH, bottom: SCHEMATIC_HEIGHT - 1 },
+    { x: 0, y: 0, width, height: SCHEMATIC_HEIGHT },
+    { width, bottom: SCHEMATIC_HEIGHT - 1 },
     labelFor,
     regions,
     lines,
   );
   return {
-    width: SIDEBAR_SCHEMATIC_WIDTH,
+    width,
     height: SCHEMATIC_HEIGHT,
     regions,
     lines: lines.join(''),
     labels: fittedLabels(regions),
-    ariaLabel: sidebarSentence(tree, labelFor, owner),
+    ariaLabel,
   };
 }

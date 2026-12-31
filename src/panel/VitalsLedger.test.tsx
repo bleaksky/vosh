@@ -1,10 +1,10 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_VITALS_OPTIONS, type VitalsOptions } from '../ipc/uiConfigVitals';
+import { renderUnmarked } from '../test/renderUnmarked';
 import type { CombatOpponent } from '../stores/gmcp/combatStore';
 import type { Vitals } from '../stores/gmcp/vitalsStore';
 import { PaneTextSizeContext } from './paneTextSize';
-import { VitalsBlock } from './VitalsFooter';
+import { VitalsBlock } from './VitalsBlock';
 import type { LedgerFit } from './vitalsLedgerFit';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));
@@ -66,7 +66,7 @@ function draw(
     opponentOnly?: boolean;
   } = {},
 ): string {
-  return renderToStaticMarkup(
+  return renderUnmarked(
     <PaneTextSizeContext.Provider value={size}>
       <VitalsBlock
         vitals={vitals}
@@ -199,7 +199,7 @@ describe('Ledger', () => {
   });
 
   it('colors the label and line of a vital you gave a color', () => {
-    const html = renderToStaticMarkup(
+    const html = renderUnmarked(
       <VitalsBlock
         vitals={FIGHT}
         combat={null}

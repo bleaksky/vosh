@@ -39,9 +39,12 @@ export function normalizeVitalsMeter(value: unknown): VitalsMeter {
   return value === 'bar' || value === 'none' ? value : 'line';
 }
 
-/** The styles of the gallery, in its order. Rows and One line are the
+/** The styles, in the order the 0.99 gallery had. Rows and One line are the
  *  two densities, and vitals_style holds the others. */
 export const VITALS_STYLES = [
+  'health_first',
+  'full_bars',
+  'one_chart',
   'rows',
   'line',
   'ledger',
@@ -71,6 +74,9 @@ export type VitalsStyle = (typeof VITALS_STYLES)[number];
  *  build reads a name it does not know as none and draws your density.
  *  Mirrors VITALS_STYLES in src-tauri/src/profile/ui.rs. */
 const SAVED_VITALS_STYLES = [
+  'health_first',
+  'full_bars',
+  'one_chart',
   'ledger',
   'classic',
   'inset',
@@ -224,6 +230,89 @@ function normalizeVitalsPicks(value: unknown): VitalsPicks {
   return { ...normalizeVitalsColors(value), ...normalizeVitalsHex(value) };
 }
 
+/** The meters one vital can take, in the order Settings shows them.
+ *  Mirrors VITAL_METERS in src-tauri/src/profile/ui.rs. */
+export const VITAL_METERS = [
+  'line',
+  'bar',
+  'ticks',
+  'dashes',
+  'blocks',
+  'pips',
+  'ladder',
+  'band',
+  'candle',
+  'none',
+  'dial',
+  'ring',
+  'orb',
+  'vial',
+  'slats',
+] as const;
+
+export type VitalMeter = (typeof VITAL_METERS)[number];
+
+/** The size of one vital's number. */
+export const VITAL_SIZES = ['small', 'medium', 'large'] as const;
+
+export type VitalSize = (typeof VITAL_SIZES)[number];
+
+/** The part of the row one vital uses. */
+export const VITAL_WIDTHS = ['full', 'half', 'third'] as const;
+
+export type VitalWidth = (typeof VITAL_WIDTHS)[number];
+
+/** What you changed for one vital alone. A choice left out follows the
+ *  design of all your vitals (src/panel/vitalTraits.ts). */
+export interface VitalOwn {
+  meter?: VitalMeter;
+  /** Show the last minute as a small chart. */
+  minute?: boolean;
+  size?: VitalSize;
+  width?: VitalWidth;
+  values?: VitalsValues;
+  /** The vital turns yellow below this percent, and never at 0. */
+  warn?: number;
+  /** The vital turns red below this percent, and never at 0. */
+  low?: number;
+}
+
+export type VitalsEach = Partial<Record<Vital, VitalOwn>>;
+
+/** Keep the known choices of known vitals, and drop a vital with
+ *  nothing left. */
+export function normalizeVitalsEach(value: unknown): VitalsEach {
+  const given = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const each: VitalsEach = {};
+  for (const vital of VITALS) {
+    const raw = given[vital];
+    if (!raw || typeof raw !== 'object') continue;
+    const own = normalizeVitalOwn(raw as Record<string, unknown>);
+    if (Object.keys(own).length > 0) each[vital] = own;
+  }
+  return each;
+}
+
+function normalizeVitalOwn(raw: Record<string, unknown>): VitalOwn {
+  const own: VitalOwn = {};
+  const meter = VITAL_METERS.find((m) => m === raw.meter);
+  if (meter) own.meter = meter;
+  if (typeof raw.minute === 'boolean') own.minute = raw.minute;
+  const size = VITAL_SIZES.find((s) => s === raw.size);
+  if (size) own.size = size;
+  const width = VITAL_WIDTHS.find((w) => w === raw.width);
+  if (width) own.width = width;
+  const values = VITALS_VALUES.find((v) => v === raw.values);
+  if (values) own.values = values;
+  if (isLimit(raw.warn)) own.warn = raw.warn;
+  if (isLimit(raw.low)) own.low = raw.low;
+  return own;
+}
+
+function isLimit(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;
+}
+
 /** How many earlier vitals texts Vosh keeps. */
 const VITALS_TEXT_PREVIOUS = 2;
 
@@ -266,6 +355,8 @@ export interface VitalsOptions {
   by_fill: boolean;
   /** The glyphs Blocks draws its bars with. */
   glyphs: VitalsGlyphs;
+  /** What you changed for one vital alone. */
+  each: VitalsEach;
 }
 
 /** The glyphs Blocks can draw its bars with. `blocks` fills cells and
@@ -288,7 +379,7 @@ export function normalizeVitalsGlyphs(value: unknown): VitalsGlyphs {
   return VITALS_GLYPHS.find((glyphs) => glyphs === value) ?? 'blocks';
 }
 
-/** What Reset to default under What shows puts back. Every vital
+/** What Reset to default on the Vitals page puts back. Every vital
  *  on in today's order with Default colors, your opponent on top,
  *  Current and max, Line, and the warning, Show each hit and Color by
  *  how full off, with Blocks in full blocks. Your style, where your
@@ -309,6 +400,7 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   | 'vitals_hit'
   | 'vitals_by_fill'
   | 'vitals_glyphs'
+  | 'vitals_each'
 > = {
   vitals_order: [...VITALS],
   vitals_off: [],
@@ -323,6 +415,7 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
   vitals_hit: false,
   vitals_by_fill: false,
   vitals_glyphs: 'blocks',
+  vitals_each: {},
 };
 
 /** The fields of the config VitalsOptions reads. */
@@ -343,7 +436,8 @@ type VitalsFields =
   | 'vitals_hide_when_pinned'
   | 'vitals_hit'
   | 'vitals_by_fill'
-  | 'vitals_glyphs';
+  | 'vitals_glyphs'
+  | 'vitals_each';
 
 /** The vitals options a config holds. */
 export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOptions {
@@ -362,6 +456,7 @@ export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOpt
     hit: config.vitals_hit,
     by_fill: config.vitals_by_fill,
     glyphs: config.vitals_glyphs,
+    each: config.vitals_each,
   };
 }
 
@@ -392,6 +487,7 @@ export function normalizeVitalsOptions(raw: unknown): VitalsOptions {
     hit: o.hit === true,
     by_fill: o.by_fill === true,
     glyphs: normalizeVitalsGlyphs(o.glyphs),
+    each: normalizeVitalsEach(o.each),
   };
 }
 

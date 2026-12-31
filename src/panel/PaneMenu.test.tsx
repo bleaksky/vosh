@@ -47,7 +47,18 @@ vi.mock('../stores/config/affectsDisplayStore', async () => {
 vi.mock('../stores/config/chatColorsStore', () => ({ useChatColors: () => new Map() }));
 vi.mock('../stores/config/statsStyleStore', () => ({ useStatsStyle: () => 'rows' }));
 vi.mock('../stores/config/groupStyleStore', () => ({ useGroupStyle: () => 'meters' }));
-vi.mock('../lib/settingsLink', () => ({ openSettingsTab: vi.fn() }));
+const vitals = vi.hoisted(() => ({ style: null as string | null }));
+vi.mock('../stores/config/vitalsOptionsStore', async (actual) => {
+  const { DEFAULT_VITALS_OPTIONS } = await import('../ipc/uiConfigVitals');
+  return {
+    ...(await actual<typeof import('../stores/config/vitalsOptionsStore')>()),
+    useVitalsOptions: () => ({ ...DEFAULT_VITALS_OPTIONS, style: vitals.style }),
+  };
+});
+vi.mock('../lib/settingsLink', async (actual) => ({
+  ...(await actual<typeof import('../lib/settingsLink')>()),
+  openSettingsTab: vi.fn(),
+}));
 // The layout the menu splits, none unless a test lays one out.
 const laid = vi.hoisted(() => ({ layout: null as PaneLayout | null }));
 vi.mock('./panelLayoutStore', async (actual) => ({
@@ -194,6 +205,24 @@ describe('PaneMenu', () => {
     for (const pane of ['map', 'chat'] as const) {
       expect(menuRows(menu(pane)), pane).not.toContain('Style');
     }
+  });
+
+  it('offers what a right click on your vitals does in the Vitals menu', () => {
+    const at = (html: string) => {
+      const rows = menuRows(html);
+      return rows.slice(rows.indexOf('Design'), rows.indexOf('Design') + 5);
+    };
+    expect(at(menu('vitals'))).toEqual([
+      'Design',
+      'Number',
+      'Opponent',
+      'Edit vitals…',
+      'Vitals settings…',
+    ]);
+    // Your vitals text writes its own values.
+    vitals.style = 'text';
+    expect(at(menu('vitals')).slice(0, 3)).toEqual(['Design', 'Number (off)', 'Opponent (off)']);
+    vitals.style = null;
   });
 
   it('quiets Marker for both chip styles', () => {

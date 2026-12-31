@@ -17,6 +17,7 @@ import { ANSI_SLOTS } from '../theme/baseAnsi';
 import type { ChromeTokens } from '../theme/chrome';
 import { liftAtHue, mix, parseHex, toHex } from '../theme/color';
 import type { XtermPalette } from '../theme/themes';
+import { limitsOf, type VitalLimits } from './vitalTraits';
 
 // How your vitals read in the panel footer and in the status line, from
 // the rows under Settings, Vitals. Values picks
@@ -36,19 +37,20 @@ export function thirdsTone(pct: number): VitalTone {
   return 'danger';
 }
 
-/** A vital's tone. With Warn before you run low off it turns danger
- *  only while the vitals store's low latch holds (under 20 percent,
- *  until it climbs back to 25). With it on it follows the thirds. A
- *  vital with no max stays quiet either way. */
+/** A vital's tone under its limits (limitsOf), by whole percent. While
+ *  they hold, danger follows the vitals store's low latch in place of the
+ *  red limit, under 20 percent until it climbs back to 25. A vital with
+ *  no max stays quiet. */
 export function vitalTone(
   current: number,
   max: number,
   low: boolean,
-  warnThirds: boolean,
+  limits: VitalLimits,
 ): VitalTone {
-  if (!warnThirds) return low ? 'danger' : 'quiet';
   if (max <= 0) return 'quiet';
-  return thirdsTone(vitalPercent(current, max));
+  const pct = vitalPercent(current, max);
+  if (limits.holds ? low : pct < limits.low) return 'danger';
+  return pct < limits.warn ? 'warn' : 'quiet';
 }
 
 /** A vital's value in the form Values asks for: `186 / 1020`, `186`,
@@ -118,7 +120,7 @@ export function vitalsFooterHeight(geometry: VitalsGeometry, rows: number): numb
   return 1 + geometry.padTop + rows * geometry.row + geometry.padBottom;
 }
 
-/** The vitals you left on under What shows, in your order. */
+/** The vitals you left on, in your order. */
 export function vitalsOn(order: readonly Vital[], off: readonly VitalOff[]): Vital[] {
   return order.filter((vital) => !off.includes(vital));
 }
@@ -138,8 +140,11 @@ export const VITAL_LABELS: Record<Vital, string> = { hp: 'Health', mana: 'Mana',
  *  did. */
 export const VITAL_SHORT: Record<Vital, string> = { hp: 'HP', mana: 'MN', move: 'MV' };
 
-/** Each style's name, as the gallery and the vitals menu write it. */
+/** Each style's name, as Settings and the vitals menu write it. */
 export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
+  health_first: 'Health first',
+  full_bars: 'Full bars',
+  one_chart: 'One chart',
   rows: 'Rows',
   line: 'One line',
   ledger: 'Ledger',
@@ -162,18 +167,20 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
   text: 'Text',
 };
 
-/** The styles by family, as the vitals menu sets them apart with a
- *  line: the lines, the rows with a mark, the instruments, then Text
- *  Together they are VITALS_STYLES in order. */
-export const VITALS_STYLE_FAMILIES: readonly (readonly VitalsStyle[])[] = [
-  ['rows', 'line', 'ledger'],
-  ['classic', 'inset', 'gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces', 'ticks', 'dashes'],
-  ['dials', 'rings', 'vials', 'orbs', 'candles', 'slats'],
+/** The designs you can start from, as the vitals menu sets them apart
+ *  with a line: the looks made for the pane, the rows and columns, the
+ *  instruments, then Text. The other styles draw a profile that has one,
+ *  and a meter picked for every vital gives them (vitalTraits.ts). */
+export const VITALS_DESIGN_FAMILIES: readonly (readonly VitalsStyle[])[] = [
+  ['health_first', 'full_bars', 'one_chart'],
+  ['rows', 'gauges', 'line', 'ledger', 'classic', 'inset'],
+  ['dials', 'rings'],
   ['text'],
 ];
 
-/** Each Values form's name, as What shows and the vitals menu
- *  write it. */
+export const VITALS_DESIGNS: readonly VitalsStyle[] = VITALS_DESIGN_FAMILIES.flat();
+
+/** Each form of a number, as Settings and the vitals menu write it. */
 export const VITALS_VALUES_LABELS: Readonly<Record<VitalsValues, string>> = {
   'current-max': 'Current and max',
   current: 'Current',
@@ -210,7 +217,9 @@ export interface ShownVital {
   key: Vital;
   current: number;
   max: number;
-  /** The value in its Values form. */
+  /** The form its number takes. */
+  values: VitalsValues;
+  /** The value in that form. */
   value: string;
   /** The widest the value reads, the vital at its max (widestVital). */
   widest: string;
@@ -219,13 +228,13 @@ export interface ShownVital {
   tone: VitalTone;
 }
 
+/** The choices a row of a vital reads: the form of its number and its
+ *  limits. */
+export type RowOptions = Pick<VitalsOptions, 'values' | 'warn_thirds' | 'style' | 'each'>;
+
 /** The vitals the footer draws (shownVitals), each in the Values form
  *  and the tone `options` ask for (vitalRows). */
-export function shownRows(
-  vitals: Vitals,
-  on: readonly Vital[],
-  options: Pick<VitalsOptions, 'values' | 'warn_thirds'>,
-): ShownVital[] {
+export function shownRows(vitals: Vitals, on: readonly Vital[], options: RowOptions): ShownVital[] {
   return vitalRows(vitals, shownVitals(vitals, on), options);
 }
 
@@ -236,22 +245,20 @@ export function shownRows(
 export function vitalRows(
   vitals: Vitals,
   keys: readonly Vital[],
-  options: Pick<VitalsOptions, 'values' | 'warn_thirds'>,
+  options: RowOptions,
 ): ShownVital[] {
   return keys.map((key) => {
     const current = vitals[key];
     const max = vitals[maxOf(key)];
-    const widest = widestVital(options.values, max, vitals.hidden);
+    const values = options.each[key]?.values ?? options.values;
+    const base = { key, current, max, values, widest: widestVital(values, max, vitals.hidden) };
     return vitals.hidden
-      ? { key, current, max, value: hiddenVital(options.values), widest, pct: null, tone: 'hidden' }
+      ? { ...base, value: hiddenVital(values), pct: null, tone: 'hidden' }
       : {
-          key,
-          current,
-          max,
-          value: formatVital(options.values, current, max),
-          widest,
+          ...base,
+          value: formatVital(values, current, max),
           pct: meterFill(current, max),
-          tone: vitalTone(current, max, vitals.low[key], options.warn_thirds),
+          tone: vitalTone(current, max, vitals.low[key], limitsOf(options, key)),
         };
   });
 }
@@ -304,7 +311,7 @@ export type VitalInks = Partial<Record<Vital, string>>;
 /** The ground the footer draws on, from the theme's chrome tokens. */
 export type VitalsGround = Pick<ChromeTokens, 'panel' | 'appearance'>;
 
-/** Each color you picked under What shows, the play palette's
+/** Each color you picked for a vital, the play palette's
  *  slot lifted to 3:1 on the panel at its own hue, lighter on a dark
  *  theme and darker on a light one. Numbers never take it, so every
  *  value keeps the text color. A slot or panel that does not parse as

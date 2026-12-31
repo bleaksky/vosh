@@ -7,7 +7,7 @@ import { contrast, parseHex } from '../theme/color';
 import { findTheme, themeTokens } from '../theme/themes';
 import { PaneTextSizeContext } from './paneTextSize';
 import { glyphRun, GLYPH_PAIRS } from './vitalsDrawnFit';
-import { VitalsBlock } from './VitalsFooter';
+import { VitalsBlock } from './VitalsBlock';
 import {
   changeText,
   fillColors,

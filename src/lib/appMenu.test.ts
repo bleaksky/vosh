@@ -427,6 +427,7 @@ describe('buildMenuState', () => {
     expect(state.panes.map((p) => [p.pane, p.visible])).toEqual([
       ['map', true],
       ['affects', true],
+      ['vitals', false],
       ['group', false],
       ['stats', false],
       ['history', false],

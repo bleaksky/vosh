@@ -1140,11 +1140,11 @@
   text-wrap: pretty;
 }
 
-/* The vitals Style gallery: six tiles, two a row 12 apart, as the theme
+/* The vitals designs: twelve tiles, two a row 12 apart, as the theme
    gallery lays its tiles. Each tile is 120 px of panel ground on a 1 px
-   edge, and the footer inside draws at your panel's width, scaled to
-   the tile from the center. Its name sits 8 px below it, and the
-   caption shares the theme caption. */
+   edge, and the vitals inside draw at your panel's width, scaled to
+   the tile from the center. A tile of a look made for the Vitals pane
+   grows to hold it. Its name sits 8 px below it. */
 .st-vitals-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1171,6 +1171,12 @@
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--text);
+}
+
+.st-vitals-tile:has(.panel-vitals-looks) {
+  flex: 1;
+  height: auto;
+  min-height: 120px;
 }
 
 .st-vitals-tile .st-vitals-tile-in {
@@ -1220,109 +1226,254 @@
   color: var(--tertiary);
 }
 
-/* Customize vitals. The head names the list, 10 over and 4 under. Each
-   vital is a 40 px row: the grip, the name, its color and its switch,
-   12 apart, with a hairline between rows inset 16. A vital you turned
-   off keeps its row, its name tertiary. */
-.st-block.st-vitals-head {
-  padding: 10px 16px 4px;
+/* Your vitals at the top of the Vitals page. The section stays at the top
+   as the page scrolls, up over the 8 px the page keeps clear there, on
+   the window's own ground, and drops its hint. The space the hint had
+   goes under the section, so the rows do not jump. */
+.st-vitals-top.is-kept {
+  position: sticky;
+  z-index: 6;
+  top: -8px;
+  margin: -8px -4px 0;
+  padding: 8px 4px 10px;
+  background: var(--bg);
 }
 
-.st-vitals-list {
+.st-vitals-top .st-section-actions {
+  gap: 8px;
+}
+
+.st-vitals-top.is-kept + .st-section {
+  margin-top: 6px;
+}
+
+.st-vitals-top.is-kept.is-pinned {
+  margin-bottom: 28px;
+}
+
+.st-vitals-top.is-pinned .st-vitals-hint {
+  display: none;
+}
+
+.st-block.st-vitals-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.st-vitals-room {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.st-vitals-frame {
   position: relative;
+  box-sizing: border-box;
+  flex: none;
+  min-height: 48px;
+  overflow: hidden;
+  border-radius: var(--r-row);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.st-vitals-drawn.panel-host {
+  height: auto;
+  overflow: visible;
+}
+
+.st-vitals-frame .panel-vitals {
+  border-top: 0;
+}
+
+.st-vitals-none {
+  position: absolute;
+  inset: 16px 0 auto;
+  margin: 0;
+  text-align: center;
+}
+
+/* The button over each vital. */
+.st-vitals-spot {
+  position: absolute;
   margin: 0;
   padding: 0;
-  list-style: none;
-}
-
-.st-vital {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  height: 40px;
-  padding: 6px 16px 6px 10px;
-}
-
-.st-vital + .st-vital::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  height: 1px;
-  background: var(--sep);
-}
-
-.st-vital-grip {
-  display: flex;
-  flex: none;
-  justify-content: center;
-  width: 16px;
-  margin-right: -2px;
-  border-radius: var(--r-key);
-  color: var(--tertiary);
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: none;
   cursor: grab;
   touch-action: none;
 }
 
-.st-vital-grip:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.st-vitals-spot:hover {
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-.st-vital-name {
-  flex: 1 1 auto;
+.st-vitals-spot[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.st-vitals-spot:focus-visible {
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+
+.st-vitals-frame.is-dragging .st-vitals-spot {
+  cursor: grabbing;
+}
+
+.st-vitals-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.st-vitals-hint {
+  margin: 12px 0 0;
+  white-space: normal;
+  text-align: center;
+}
+
+/* The meters of one vital, five a row. Each tile is 82 px of panel
+   ground, the meter over its name. */
+.st-block.st-meter-block {
+  padding: 10px 16px 14px;
+}
+
+.st-meters.panel-host {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  height: auto;
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.st-meter {
+  position: relative;
   min-width: 0;
-  color: var(--text);
-  font-size: 12px;
-  line-height: 16px;
 }
 
-.st-vital.is-off .st-vital-name {
-  color: var(--tertiary);
-}
-
-/* A vital's color: a 22 px swatch on the prompt card's recipe, the
-   color you picked, or a dashed ring while it takes Default. It rings in
-   the accent while its list is open, and rests at 45 percent while the
-   status line shows your vitals or the vital is off. */
-.st-vital-swatch {
-  display: block;
-  flex: none;
+.st-meter-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-key);
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px var(--key-ring);
+  height: 82px;
+  padding: 0 8px 8px;
+  border-radius: var(--r-row);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-.st-vital-swatch.is-default {
-  background: none;
+.st-theme-input:checked + .st-meter-tile {
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 0 0 2px var(--accent);
+}
+
+.st-theme-input:focus-visible + .st-meter-tile {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.st-meter-mark {
+  --vital-soft: color-mix(in oklab, var(--vital-mark) 20%, transparent);
+  --vital-rim: color-mix(in oklab, var(--vital-mark) 55%, transparent);
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.st-meter-mark > .vitals-cell-mark:not(.is-dial, .is-ring, .is-orb, .is-vial, .is-slats) {
+  flex: 0 1 84px;
+  min-width: 0;
+}
+
+.st-meter-mark svg {
+  display: block;
+  margin: 0;
+}
+
+.st-meter-number {
+  color: var(--text);
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-meter-name {
+  color: var(--secondary);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.st-theme-input:checked + .st-meter-tile .st-meter-name {
+  color: var(--text);
+}
+
+/* The two limits of a vital, a dot in the color each one brings. */
+.st-vital-limits {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-vital-limit {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--warn);
+}
+
+.st-vital-limit.is-low {
+  margin-left: 12px;
+  background: var(--danger);
+}
+
+/* The color of a vital, drawn as a select of colors. */
+.st-vital-color {
+  width: 150px;
+}
+
+.st-vital-color > .st-select-input {
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.st-vital-color > .st-select-input:disabled {
+  opacity: 0.45;
+}
+
+.st-vital-color > .st-select-swatch.is-default {
   box-shadow: none;
   outline: 1.25px dashed var(--tertiary);
   outline-offset: -1.25px;
 }
 
-.st-vital-swatch.is-open,
-.st-vital-swatch.is-default.is-open {
-  box-shadow:
-    0 0 0 2px var(--inputband),
-    0 0 0 3px var(--accent);
+/* Start from a design. */
+.st-vitals-designs-line {
+  margin: 0;
+  white-space: normal;
 }
 
-.st-vital-swatch:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.st-vital-swatch:disabled {
-  opacity: 0.45;
+.st-block.st-vitals-designs-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 14px;
 }
 
 /* The color list: the menu 232 wide, Default on a dashed ring, and
@@ -1353,51 +1504,6 @@
 
 .menu-item:focus .st-vital-color-mark {
   color: var(--secondary);
-}
-
-/* A row you lift rises off the card in the selected row color, and the
-   rows round it part to make room. The accent line marks where it
-   lands. */
-.st-vitals-list.is-dragging .st-vital {
-  transition: transform 120ms ease;
-}
-
-.st-vitals-list.is-dragging .st-vital-grip {
-  cursor: grabbing;
-}
-
-.st-vital.is-lifted {
-  z-index: 3;
-  margin: 0 8px;
-  padding-left: 2px;
-  padding-right: 8px;
-  border-radius: var(--r-row);
-  background: var(--selrow);
-  box-shadow: var(--shadow-float);
-  transition: none;
-}
-
-.st-vital.is-lifted::before,
-.st-vital.is-lifted + .st-vital::before {
-  display: none;
-}
-
-.st-vitals-drop {
-  position: absolute;
-  z-index: 4;
-  left: 16px;
-  right: 16px;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 1px;
-  background: var(--accent);
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .st-vitals-list.is-dragging .st-vital {
-    transition: none;
-  }
 }
 
 /* Under Text: the preview of Settings, Input, Prompt, your text on the

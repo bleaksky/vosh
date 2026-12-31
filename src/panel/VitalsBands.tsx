@@ -37,7 +37,11 @@ export function VitalsBands({
   return (
     <DrawnVitals kind="bands" waiting={waiting} place={place} foe={foe}>
       {rows.map((row) => (
-        <div key={row.key} {...toneProps(row.tone, inks[row.key], 'vitals-band')}>
+        <div
+          key={row.key}
+          data-vital={row.key}
+          {...toneProps(row.tone, inks[row.key], 'vitals-band')}
+        >
           <div className="vitals-band-text">
             <span className="vitals-mark-label">{VITAL_LABELS[row.key]}</span>
             <span className="vitals-mark-value">{row.value}</span>
@@ -54,7 +58,7 @@ export function VitalsBands({
 }
 
 /** The quiet bands, the bar at `pct` and the tick at `tick`. */
-function BandGraph({
+export function BandGraph({
   pct,
   hit,
   tick,

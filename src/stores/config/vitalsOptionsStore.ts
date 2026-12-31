@@ -1,8 +1,10 @@
 import { getUiConfig } from '../../ipc/uiConfig';
 import {
   DEFAULT_VITALS_OPTIONS,
+  normalizeVitalsEach,
   subscribeVitalsOptionsChanged,
   vitalsOptionsOf,
+  type VitalsEach,
   type VitalsPicks,
   type VitalsOptions,
 } from '../../ipc/uiConfigVitals';
@@ -10,8 +12,7 @@ import { createConfigStore } from './configStore';
 
 // The active profile's vitals options for the panel footer, the status
 // line and the vitals menu: your style, where your vitals show, and
-// every choice under What shows and Hide vitals while your prompt
-// is pinned, from Settings, Layout, Vitals.
+// every other choice on the Vitals page in Settings.
 
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
@@ -22,6 +23,10 @@ function sameColors(a: VitalsPicks, b: VitalsPicks): boolean {
 }
 
 const is = <T>(a: T, b: T): boolean => a === b;
+
+/** Both hold only plain values the normalizer writes in one order. */
+const sameEach = (a: VitalsEach, b: VitalsEach): boolean =>
+  a === b || JSON.stringify(normalizeVitalsEach(a)) === JSON.stringify(normalizeVitalsEach(b));
 
 /** How each choice compares. One the store does not compare would wait
  *  on screen until another choice changes, so each choice has its line
@@ -42,6 +47,7 @@ const SAME: { [K in keyof VitalsOptions]: (a: VitalsOptions[K], b: VitalsOptions
     hit: is,
     by_fill: is,
     glyphs: is,
+    each: sameEach,
   };
 
 function sameChoice<K extends keyof VitalsOptions>(

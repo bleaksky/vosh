@@ -3,7 +3,7 @@ import type { FightRound } from '../stores/gmcp/roundsStore';
 import { opponentHealth } from './vitalsView';
 
 // The fight chart, a choice for your opponent in the vitals menu and
-// under What shows. While you fight, each round is a column: your
+// in Settings. While you fight, each round is a column: your
 // health stands above a line and your opponent's hangs below it, so you
 // read who is winning by which side shrinks faster. The newest round is
 // at the right edge and glows. Older rounds go off the left edge as the
@@ -23,7 +23,11 @@ export function VitalsFightChart({
   const foe = opponentHealth(combat);
   const you = rounds.at(-1)?.you ?? null;
   return (
-    <section className="panel-vitals vitals-fight" aria-label={`Fight with ${combat.name}`}>
+    <section
+      className="panel-vitals vitals-fight"
+      aria-label={`Fight with ${combat.name}`}
+      data-vital="opponent"
+    >
       <div className="vitals-fight-line">
         <span className="vitals-fight-who">You</span>
         <span className="vitals-fight-pct">{you === null ? '?' : `${you}%`}</span>

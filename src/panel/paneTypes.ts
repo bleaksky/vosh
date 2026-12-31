@@ -23,6 +23,7 @@ import {
 export const PANE_LABELS: Record<PaneType, string> = {
   map: 'Map',
   affects: 'Affects',
+  vitals: 'Vitals',
   group: 'Group',
   stats: 'Stats',
   history: 'History',

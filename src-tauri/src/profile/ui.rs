@@ -652,6 +652,16 @@ pub(crate) struct UiConfig {
         skip_serializing_if = "is_default_vitals_glyphs"
     )]
     pub vitals_glyphs: String,
+    /// What you changed for one vital alone, over what `vitals_style`
+    /// draws for all of them. A vital left out draws as its style does.
+    /// A hand edit that names no known choice drops that choice and never
+    /// stops the profile loading.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_vitals_each",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub vitals_each: BTreeMap<String, VitalOwn>,
     /// Where the old status bar drew the moons. The status line places
     /// them itself, so nothing reads this. Every save writes back the
     /// value it loaded, so 0.7.2 keeps it on a downgrade.
@@ -2231,6 +2241,7 @@ impl Default for UiConfig {
             vitals_hit: false,
             vitals_by_fill: false,
             vitals_glyphs: default_vitals_glyphs(),
+            vitals_each: BTreeMap::new(),
             moons_position: default_moons_position(),
             chip_style: default_chip_style(),
             status_style: default_status_style(),
@@ -2535,9 +2546,28 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 18] = [
-    "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
-    "ticks", "dashes", "dials", "rings", "vials", "orbs", "candles", "slats", "text",
+pub(crate) const VITALS_STYLES: [&str; 21] = [
+    "health_first",
+    "full_bars",
+    "one_chart",
+    "ledger",
+    "classic",
+    "inset",
+    "gauges",
+    "pips",
+    "bands",
+    "ladders",
+    "blocks",
+    "traces",
+    "ticks",
+    "dashes",
+    "dials",
+    "rings",
+    "vials",
+    "orbs",
+    "candles",
+    "slats",
+    "text",
 ];
 
 /// The glyphs Blocks can draw with. Anything else saves as `blocks`.
@@ -2729,6 +2759,96 @@ where
             })
             .collect(),
     ))
+}
+
+/// The meters one vital can take.
+pub(crate) const VITAL_METERS: [&str; 15] = [
+    "line", "bar", "ticks", "dashes", "blocks", "pips", "ladder", "band", "candle", "none", "dial",
+    "ring", "orb", "vial", "slats",
+];
+
+/// The sizes of one vital's number.
+pub(crate) const VITAL_SIZES: [&str; 3] = ["small", "medium", "large"];
+
+/// The part of the row one vital uses.
+pub(crate) const VITAL_WIDTHS: [&str; 3] = ["full", "half", "third"];
+
+/// What you changed for one vital. Each choice left out follows the
+/// style of all your vitals.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub(crate) struct VitalOwn {
+    /// One of `VITAL_METERS`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meter: Option<String>,
+    /// Show the last minute as a small chart.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minute: Option<bool>,
+    /// One of `VITAL_SIZES`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+    /// One of `VITAL_WIDTHS`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<String>,
+    /// One of `VITALS_VALUES`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub values: Option<String>,
+    /// The vital turns yellow below this percent. 0 is off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub warn: Option<u8>,
+    /// The vital turns red below this percent. 0 is off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub low: Option<u8>,
+}
+
+/// Read what you changed for each vital leniently, so a hand edit never
+/// stops a profile loading. An unknown vital, an unknown choice and a
+/// value of the wrong kind drop, and so does a vital with nothing left.
+pub(crate) fn deserialize_vitals_each<'de, D>(
+    deser: D,
+) -> Result<BTreeMap<String, VitalOwn>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Choice {
+        Switch(bool),
+        Whole(i64),
+        Text(String),
+        Other(serde::de::IgnoredAny),
+    }
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Raw {
+        Table(BTreeMap<String, Choice>),
+        Other(serde::de::IgnoredAny),
+    }
+    let mut each = BTreeMap::new();
+    for (vital, raw) in BTreeMap::<String, Raw>::deserialize(deser)? {
+        let Raw::Table(choices) = raw else { continue };
+        if !VITALS.contains(&vital.as_str()) {
+            continue;
+        }
+        let mut own = VitalOwn::default();
+        for (name, choice) in choices {
+            let known = |of: &[&str], text: String| of.contains(&text.as_str()).then_some(text);
+            let limit = |pct: i64| u8::try_from(pct).ok().filter(|pct| *pct <= 100);
+            match (name.as_str(), choice) {
+                ("meter", Choice::Text(v)) => own.meter = known(&VITAL_METERS, v),
+                ("minute", Choice::Switch(v)) => own.minute = Some(v),
+                ("size", Choice::Text(v)) => own.size = known(&VITAL_SIZES, v),
+                ("width", Choice::Text(v)) => own.width = known(&VITAL_WIDTHS, v),
+                ("values", Choice::Text(v)) => own.values = known(&VITALS_VALUES, v),
+                ("warn", Choice::Whole(v)) => own.warn = limit(v),
+                ("low", Choice::Whole(v)) => own.low = limit(v),
+                _ => {}
+            }
+        }
+        if own != VitalOwn::default() {
+            each.insert(vital, own);
+        }
+    }
+    Ok(each)
 }
 
 /// Read the vitals colors leniently, so a hand edit never stops a
@@ -3698,6 +3818,27 @@ name = "haste"
         let back = through_toml(&ui);
         assert_eq!(back.vitals_hex, ui.vitals_hex);
         assert!(back.vitals_theme_only);
+
+        // What you changed for one vital keeps each known choice and
+        // drops the rest, down to a vital with nothing left.
+        assert!(!written.contains("vitals_each"), "{written}");
+        let toml = "[ui.vitals_each]\nmove = 4\n\
+                    [ui.vitals_each.hp]\nmeter = \"orb\"\nminute = true\nsize = \"large\"\n\
+                    width = \"half\"\nvalues = \"percent\"\nwarn = 60\nlow = 101\n\
+                    [ui.vitals_each.mana]\nmeter = \"hearts\"\nsize = 3\nminute = \"yes\"\n\
+                    [ui.vitals_each.opponent]\nmeter = \"bar\"\n";
+        let ui = ProfileConfig::from_toml(toml).unwrap().ui;
+        let own = VitalOwn {
+            meter: Some("orb".into()),
+            minute: Some(true),
+            size: Some("large".into()),
+            width: Some("half".into()),
+            values: Some("percent".into()),
+            warn: Some(60),
+            low: None,
+        };
+        assert_eq!(ui.vitals_each, BTreeMap::from([("hp".into(), own)]));
+        assert_eq!(through_toml(&ui).vitals_each, ui.vitals_each);
 
         assert_eq!(
             normalize_vitals_text_previous(strings(&["", "a", "a", "b", "c"])),
