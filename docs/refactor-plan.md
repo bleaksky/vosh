@@ -3112,6 +3112,7 @@ You asked for VT2 that day, before your check of VT1. It was built December 30 a
 - An update of your vitals takes 1.6 to 2.0 ms in the development build in headless Chrome, and 1.3 to 1.8 ms on main. Gauges, the largest difference, takes 0.2 to 0.3 ms more.
 - Checked in headless Chrome beside the boards, at 900 by 640 and 820 by 560, at panel size 16, in Triad and in Rubric, with the drag, the keys and Escape. You looked at it in the app window on December 31.
 - A fix from that look, built that day on feat/lost-link. The hint under your vitals went away as you scrolled, which moved the page and brought the hint back, over and over. The hint now stays, and nothing in the top part changes its height as you scroll.
+- A second fix from your look that day, on the same branch. With `Health first` or `One chart`, a vital that got shorter, such as one with the meter `None`, showed an error notice, since the pane sized its chart while the browser measured it. The pane now sizes the chart on the next frame, and it no longer ends 3 px too short. The browser message about a size that changed again no longer opens the error notice, since nothing breaks.
 
 LL1 was built December 31 on feat/lost-link, and you said it works in the dev window that day.
 
