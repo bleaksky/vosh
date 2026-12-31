@@ -92,7 +92,7 @@ describe('searchSettingsRows', () => {
     });
     // Two Accessibility rows say faint too.
     expect(inputHits('faint')).toEqual(['Show your commands dim']);
-    // Characters for Blocks under What shows names its glyphs too.
+    // Characters for Blocks under Vitals names its glyphs too.
     expect(labels('glyph')).toEqual([
       'Characters for Blocks',
       'Use the same mark in the command line',
@@ -258,23 +258,16 @@ describe('searchSettingsRows', () => {
     expect(labels('repeated')[0]).toBe('Show repeated lines once');
   });
 
-  it('finds the vitals gallery by each style', () => {
-    for (const style of [
-      'bands',
-      'ladders',
-      'blocks',
-      'traces',
-      'dials',
-      'rings',
-      'vials',
-      'orbs',
-      'candles',
-    ]) {
-      expect(labels(style), style).toContain('Style');
+  it('finds the vitals designs and meters by name', () => {
+    for (const design of ['health first', 'full bars', 'one chart', 'gauges', 'classic', 'inset']) {
+      expect(labels(design), design).toContain('Start from a design');
+    }
+    for (const meter of ['ticks', 'dashes', 'pips', 'ladder', 'band', 'candle', 'vial', 'orb']) {
+      expect(labels(meter), meter).toContain('Meter');
     }
   });
 
-  it('finds Show each hit under What shows', () => {
+  it('finds Show each hit under All vitals', () => {
     expect(labels('trail')).toEqual(['Show each hit']);
     expect(labels('hit')).toContain('Show each hit');
   });
@@ -325,16 +318,16 @@ describe('searchSettingsRows', () => {
   });
 
   it('finds the Layout and Vitals rows', () => {
-    expect(labels('vitals')).toContain('Style');
+    expect(labels('vitals')).toContain('Start from a design');
     // Two rows also say one and line in their words, and come after.
     expect(labels('one line')).toEqual([
       'Show repeated lines once',
-      'Style',
+      'Start from a design',
       'Many lines at one time',
     ]);
-    expect(labels('gauges')).toEqual(['Style']);
+    expect(labels('gauges')).toEqual(['Start from a design']);
     expect(labels('status line')).toContain('Show your vitals in');
-    const style = searchSettingsRows('pips', mac)[0];
+    const style = searchSettingsRows('inset', mac)[0];
     expect(style.target).toEqual({ group: 'vitals', anchor: 'style' });
     expect(labels('panel width')[0]).toBe('Width');
     expect(labels('divider')).toEqual(['Divider color']);
@@ -342,40 +335,36 @@ describe('searchSettingsRows', () => {
     expect(divider.target).toEqual({ group: 'layout', section: 'split', anchor: 'divider-color' });
   });
 
-  it('finds the Vitals rows the VitalsOptions board adds', () => {
-    expect(labels('vitals')).toEqual(
-      expect.arrayContaining(['Style', 'Values', 'Meter', 'Warn before you run low']),
-    );
-    expect(labels('percent')[0]).toBe('Values');
+  it('finds the rows of one vital', () => {
+    expect(labels('percent')[0]).toBe('Number');
     expect(labels('meter')[0]).toBe('Meter');
     expect(labels('bar')).toContain('Meter');
-    expect(labels('warn')[0]).toBe('Warn before you run low');
-    // Low at turns hours yellow, which holds both words too.
-    expect(labels('run low')).toEqual(['Warn before you run low', 'Low at']);
-    const targets = ['values', 'meter', 'warn-low'].map(
+    expect(labels('warn')[0]).toBe('Warnings');
+    expect(labels('last minute')[0]).toBe('Show the last minute');
+    expect(labels('order')[0]).toBe('Show each vital');
+    expect(labels('vitals color')).toContain('Color of a vital');
+    expect(labels('opponent')).toContain('Your opponent');
+    // Ledger names a vitals design and a Stats pane style.
+    expect(labels('ledger')).toEqual(['Start from a design', 'Stats style']);
+    expect(labels('vitals text')).toContain('Start from a design');
+    const targets = ['vitals-order', 'values', 'meter', 'warn-low', 'opponent-place'].map(
       (anchor) => SETTINGS_ROWS.find((r) => r.target.anchor === anchor)?.target,
     );
-    expect(targets).toEqual([
-      { group: 'vitals', section: 'customize-vitals', anchor: 'values' },
-      { group: 'vitals', section: 'customize-vitals', anchor: 'meter' },
-      { group: 'vitals', section: 'vitals-color', anchor: 'warn-low' },
-    ]);
+    expect(targets).toEqual(
+      ['vitals-order', 'values', 'meter', 'warn-low', 'opponent-place'].map((anchor) => ({
+        group: 'vitals',
+        section: 'customize-vitals',
+        anchor,
+      })),
+    );
   });
 
-  it('finds What shows by its list, its colors and your opponent', () => {
-    expect(labels('order')[0]).toBe('Vitals and their order');
-    expect(labels('vitals color')[0]).toBe('Vitals and their order');
-    expect(labels('opponent')).toContain('Your opponent');
-    expect(labels('vitals colors')).toEqual(['Vitals and their order', 'Theme colors only']);
-    // Ledger names a vitals style and a Stats pane style.
-    expect(labels('ledger')).toEqual(['Style', 'Stats style']);
-    expect(labels('vitals text')).toContain('Style');
-    const order = SETTINGS_ROWS.find((r) => r.label === 'Vitals and their order');
-    expect(order?.target).toEqual({
-      group: 'vitals',
-      section: 'customize-vitals',
-      anchor: 'vitals-order',
-    });
+  it('writes the words of the Vitals page', () => {
+    const row = (label: string) =>
+      SETTINGS_ROWS.find((r) => r.label === label && r.target.group === 'vitals');
+    expect(row('Start from a design')?.target).toEqual({ group: 'vitals', anchor: 'style' });
+    expect(row('Color by how full')?.target.section).toBe('where');
+    expect(row('Theme colors only')?.target.section).toBe('where');
   });
 
   it('finds the Stats pane style under Layout', () => {

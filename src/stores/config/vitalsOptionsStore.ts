@@ -12,8 +12,7 @@ import { createConfigStore } from './configStore';
 
 // The active profile's vitals options for the panel footer, the status
 // line and the vitals menu: your style, where your vitals show, and
-// every choice under What shows and Hide vitals while your prompt
-// is pinned, from Settings, Layout, Vitals.
+// every other choice on the Vitals page in Settings.
 
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);

@@ -119,6 +119,16 @@ export function withoutTraits(each: VitalsEach): VitalsEach {
   return kept;
 }
 
+/** `each` without a number form for any vital. */
+export function withoutValues(each: VitalsEach): VitalsEach {
+  const kept: VitalsEach = {};
+  for (const [vital, own] of Object.entries(each) as [Vital, VitalOwn][]) {
+    const { values: _values, ...rest } = own;
+    if (Object.keys(rest).length > 0) kept[vital] = rest;
+  }
+  return kept;
+}
+
 /** `each` with the choices of `change` set for `vital`. A choice given
  *  as undefined goes back to the design. */
 export function withOwn(
@@ -238,8 +248,8 @@ function styleOf(
 ): Exclude<VitalsStyle, 'text'> | null {
   // The first two draw each vital as a cell already, and One line drops
   // a name that a cell has the room for.
-  const cells = design === 'health_first' || design === 'one_chart' || design === 'line';
-  if (!cells && sameTraits(traits, base)) return design;
+  if (design === 'health_first' || design === 'one_chart') return null;
+  if (design !== 'line' && sameTraits(traits, base)) return design;
   if (traits.width !== 'full') return CAPS.includes(design) ? columnStyle(traits) : null;
   if (traits.size !== 'small') return null;
   if (traits.minute) return traits.meter === 'none' ? 'traces' : null;
@@ -260,7 +270,8 @@ export function vitalsPlan(
   keys: readonly Vital[],
 ): PlanRow[] | null {
   const design = options.style;
-  if (design === 'text') return null;
+  // Most profiles change no vital, so a look at the numbers ends here.
+  if (design === 'text' || keys.every((key) => options.each[key] === undefined)) return null;
   const drawn = keys.map((key, i) => ({
     key,
     traits: vitalTraits(options, key, i, keys.length),

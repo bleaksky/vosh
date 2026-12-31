@@ -17,7 +17,7 @@ import { fullBarsFit, healthFirstFit, oneChartFit, type HealthFirstFit } from '.
 import { opponentHealth, widestOpponentHealth, VITAL_LABELS, type ShownVital } from './vitalsView';
 
 // How each drawn style fits a footer's width, for the footer under the
-// panes and the tiles of the Style gallery in Settings.
+// panes and the designs in Settings.
 
 /** The style the footer draws, with how it fits the panel's width. */
 export type VitalsFit =

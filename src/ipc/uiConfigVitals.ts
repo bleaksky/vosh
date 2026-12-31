@@ -39,7 +39,7 @@ export function normalizeVitalsMeter(value: unknown): VitalsMeter {
   return value === 'bar' || value === 'none' ? value : 'line';
 }
 
-/** The styles of the gallery, in its order. Rows and One line are the
+/** The styles, in the order the 0.99 gallery had. Rows and One line are the
  *  two densities, and vitals_style holds the others. */
 export const VITALS_STYLES = [
   'health_first',
@@ -379,7 +379,7 @@ export function normalizeVitalsGlyphs(value: unknown): VitalsGlyphs {
   return VITALS_GLYPHS.find((glyphs) => glyphs === value) ?? 'blocks';
 }
 
-/** What Reset to default under What shows puts back. Every vital
+/** What Reset to default on the Vitals page puts back. Every vital
  *  on in today's order with Default colors, your opponent on top,
  *  Current and max, Line, and the warning, Show each hit and Color by
  *  how full off, with Blocks in full blocks. Your style, where your

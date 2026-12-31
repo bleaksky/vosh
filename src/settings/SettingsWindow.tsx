@@ -18,7 +18,6 @@ import {
   type UiFields,
 } from '../ipc/uiConfig';
 import {
-  shownStyle,
   subscribeVitalsOptionsChanged,
   subscribeVitalsTextChanged,
   vitalsTextOf,
@@ -54,13 +53,13 @@ import { applyPromptBandLook } from '../prompt/promptBandLook';
 import { Sidebar } from './Sidebar';
 import { useWindowClose } from '../lib/useWindowClose';
 import { settingsSaveHolds } from './useSettingsAutoSave';
-import { vitalsStylePick } from '../panel/vitalsView';
 import { WindowControls } from '../ui/WindowControls';
 import { ChevronRightIcon, CoachRing } from '../ui';
 import type { LeaveGuard, SettingsPageProps } from './pageTypes';
 import { GeneralPage } from './general/GeneralPage';
 import { LogsPage } from './logs/LogsPage';
 import { LayoutPage, PanesPage } from './layout/LayoutPage';
+import { VITALS_MENU_FIELDS, withVitals } from './vitals/vitalsEdit';
 import { VitalsPage } from './vitals/VitalsPage';
 import { CommandLinePage, SentPage } from './input/InputPage';
 import { PromptPage } from './prompt/PromptPage';
@@ -128,13 +127,6 @@ function clearPendingTarget() {
     // Storage unavailable. Nothing was left there.
   }
 }
-
-/** The fields the vitals menu picks. */
-const VITALS_MENU_FIELDS: readonly (keyof UiFields)[] = [
-  'vitals_style',
-  'vitals_density',
-  'vitals_values',
-];
 
 /** The fields the editor of your vitals text saves. */
 const VITALS_TEXT_FIELDS: readonly (keyof UiFields)[] = [
@@ -369,16 +361,12 @@ export function SettingsWindow() {
     );
   });
 
-  // The vitals menu picks a style or a Values form in the main window.
-  // The config copy takes them, so Layout shows the pick, and keeps
+  // The vitals menu picks a design or a number form in the main window.
+  // The config copy takes them, so Vitals shows the pick, and keeps
   // yours while this window's own save holds them.
   useTauriEvent(subscribeVitalsOptionsChanged, (options) => {
     if (settingsSaveHolds(VITALS_MENU_FIELDS)) return;
-    setConfig((prev) =>
-      prev && (shownStyle(prev) !== options.style || prev.vitals_values !== options.values)
-        ? { ...prev, ...vitalsStylePick(options.style), vitals_values: options.values }
-        : prev,
-    );
+    setConfig((prev) => prev && withVitals(prev, options));
   });
 
   // The Map pane's menu turns explore mode on or off in the main window.
@@ -390,7 +378,7 @@ export function SettingsWindow() {
   });
 
   // The editor saves your text in a window of its own. The config
-  // copy takes it, so What shows previews it, and keeps yours
+  // copy takes it, so Vitals previews it, and keeps yours
   // while this window's own save holds it.
   useTauriEvent(subscribeVitalsTextChanged, (change) => {
     if (settingsSaveHolds(VITALS_TEXT_FIELDS)) return;

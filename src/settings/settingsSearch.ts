@@ -408,93 +408,115 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     target: at('layout', 'panel', 'panes'),
   },
   {
-    label: 'Style',
-    description: 'Each tile shows your vitals in one style. Pick the style for your panel.',
+    label: 'Start from a design',
+    description:
+      'A design changes all your vitals at the same time. Then you can change each vital.',
     keywords:
-      'vitals style gallery rows one line ledger gauges pips bands ladders blocks traces dials rings vials orbs candles text look density compact health mana moves',
+      'vitals style gallery health first full bars one chart rows gauges one line ledger classic inset dials rings text look density compact mana moves',
     target: at('vitals', undefined, 'style'),
   },
   {
+    label: 'Show each vital',
+    description: 'Click a vital to change it. Drag a vital to move it.',
+    keywords: 'customize vitals order drag move reorder hide show off health mana moves',
+    target: at('vitals', 'customize-vitals', 'vitals-order'),
+  },
+  {
+    label: 'Meter',
+    description: 'The meter shows how full the vital is.',
+    keywords:
+      'vitals bar ticks dashes blocks pips ladder band candle dial ring orb vial slats gauge thick thin health mana moves',
+    target: at('vitals', 'customize-vitals', 'meter'),
+  },
+  {
+    label: 'Characters for Blocks',
+    description: 'All vitals that use Blocks show these characters.',
+    keywords: 'vitals blocks glyphs characters shade braille line bar glyphs',
+    target: at('vitals', 'customize-vitals', 'vitals-glyphs'),
+  },
+  {
+    label: 'Show the last minute',
+    description: 'A small chart shows how the vital changed.',
+    keywords: 'vitals chart trace history graph health mana moves',
+    target: at('vitals', 'customize-vitals', 'last-minute'),
+  },
+  {
+    label: 'Size of a vital',
+    description: 'The size of the number.',
+    keywords: 'vitals number big large small medium health mana moves',
+    target: at('vitals', 'customize-vitals', 'vital-size'),
+  },
+  {
+    label: 'Width of a vital',
+    description: 'The part of the row that the vital uses.',
+    keywords: 'vitals half third full column health mana moves',
+    target: at('vitals', 'customize-vitals', 'vital-width'),
+  },
+  {
+    label: 'Number',
+    description: 'Current and max, current, or percent.',
+    keywords: 'vitals values numbers max maximum percentage health mana moves',
+    target: at('vitals', 'customize-vitals', 'values'),
+  },
+  {
+    label: 'Color of a vital',
+    description: 'The color of the name and the meter.',
+    keywords: 'vitals colors colours swatch custom hex rgb health mana moves',
+    target: at('vitals', 'customize-vitals', 'vitals-color'),
+  },
+  {
+    label: 'Warnings',
+    description: 'The vital changes color below these limits. A limit of 0 is off.',
+    keywords: 'warn before you run low vitals danger thirds yellow red limit health mana moves',
+    target: at('vitals', 'customize-vitals', 'warn-low'),
+  },
+  {
+    label: 'Your opponent',
+    description: 'In a fight, you see its name and its health.',
+    keywords: 'customize vitals opponent enemy mob fight health',
+    target: at('vitals', 'customize-vitals', 'opponent'),
+  },
+  {
+    label: 'Show your opponent as',
+    description: 'A row, or a fight chart with a column for each round.',
+    keywords: 'vitals opponent fight chart rounds columns enemy mob combat row',
+    target: at('vitals', 'customize-vitals', 'opponent-fight'),
+  },
+  {
+    label: 'Position of your opponent',
+    description: 'Above or below your vitals.',
+    keywords: 'vitals opponent enemy mob top bottom fight',
+    target: at('vitals', 'customize-vitals', 'opponent-place'),
+  },
+  {
+    label: 'Show each hit',
+    description: 'After a hit, the lost part stays pale for a short time.',
+    keywords: 'vitals hit trail pale drain heal peak health mana moves',
+    target: at('vitals', 'where', 'show-each-hit'),
+  },
+  {
     label: 'Show your vitals in',
-    description:
-      'Status line moves them under the terminal, in the style of the status line. The other panes then use the space.',
+    description: 'The panel or the status line. The status line is below the terminal.',
     keywords: 'vitals place panel pane status line footer where health mana moves',
     target: at('vitals', 'where', 'place'),
   },
   {
     label: 'Hide vitals while your prompt is pinned',
-    description:
-      'The panes use their room, and your opponent keeps its row in a fight. Turn this off if your prompt does not show your vitals.',
+    description: 'The other panes then use the space.',
     keywords: 'vitals hide pinned prompt band panel footer health mana moves',
     target: at('vitals', 'where', 'hide-pinned'),
   },
   {
-    label: 'Vitals and their order',
-    description: 'Drag a vital to move it, give it a color, or turn it off.',
-    keywords:
-      'customize vitals order drag move reorder colors colours swatch hide show off reset health mana moves',
-    target: at('vitals', 'customize-vitals', 'vitals-order'),
-  },
-  {
-    label: 'Your opponent',
-    description: 'In a fight, its name and its health in the warn color, in every style.',
-    keywords: 'customize vitals opponent enemy mob fight top bottom health',
-    target: at('vitals', 'customize-vitals', 'opponent'),
-  },
-  {
-    label: 'Show your opponent as',
-    description:
-      'A row in the style of your vitals, or a fight chart with a column for each round.',
-    keywords: 'opponent fight chart rounds columns enemy mob combat row',
-    target: at('vitals', 'customize-vitals', 'opponent-fight'),
-  },
-  {
-    label: 'Values',
-    description: 'Current does not show the maximum. Percent is the same as the Group pane.',
-    keywords: 'vitals numbers current max maximum percent percentage health mana moves',
-    target: at('vitals', 'customize-vitals', 'values'),
-  },
-  {
-    label: 'Meter',
-    description: 'Bar is easier to read in a fight. None shows only the numbers.',
-    // Not `line`, which would pull Meter into a search for One line
-    // through the `one` in None.
-    keywords: 'vitals bar gauge thick thin health mana moves',
-    target: at('vitals', 'customize-vitals', 'meter'),
+    label: 'Color by how full',
+    description: 'Each vital goes from green to yellow, orange and red as it goes down.',
+    keywords: 'vitals color fill percent ramp classic health mana moves',
+    target: at('vitals', 'where', 'color-by-fill'),
   },
   {
     label: 'Theme colors only',
-    description:
-      'Your vitals use only Default and the 16 colors of your theme, so they change with the theme.',
+    description: 'Your vitals use only the 16 colors of your theme, so they change with the theme.',
     keywords: 'vitals color custom hex rgb own swatch theme health mana moves',
-    target: at('vitals', 'vitals-color', 'vitals-theme-only'),
-  },
-  {
-    label: 'Warn before you run low',
-    description:
-      'Vitals turn yellow below two thirds and red below one third, as the health of your group does.',
-    keywords: 'vitals low warning danger thirds yellow red color health mana moves',
-    target: at('vitals', 'vitals-color', 'warn-low'),
-  },
-  {
-    label: 'Show each hit',
-    description:
-      'A hit shows the part it took as pale for a short time, then that part goes away. This works in each style with a fill.',
-    keywords: 'vitals hit trail pale drain heal peak health mana moves',
-    target: at('vitals', 'vitals-color', 'show-each-hit'),
-  },
-  {
-    label: 'Color by how full',
-    description:
-      'Each vital changes from green to yellow, orange, red and dark red as it goes down, in place of its color.',
-    keywords: 'vitals color fill percent green yellow orange red ramp classic health mana moves',
-    target: at('vitals', 'vitals-color', 'color-by-fill'),
-  },
-  {
-    label: 'Characters for Blocks',
-    description: 'Blocks uses these characters for its bars.',
-    keywords: 'vitals blocks glyphs characters shade braille line bar glyphs',
-    target: at('vitals', 'customize-vitals', 'vitals-glyphs'),
+    target: at('vitals', 'where', 'vitals-theme-only'),
   },
   {
     label: 'Divider color',

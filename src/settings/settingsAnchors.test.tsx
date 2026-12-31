@@ -287,7 +287,13 @@ beforeAll(async () => {
   // A link to a preset scrolls its row into view in the list. A color
   // field reads no color, as it reads none where CSS is missing.
   vi.stubGlobal('CSS', { escape: (s: string) => s, supports: () => false });
-  Object.assign(FakeElement.prototype, { querySelector: () => null });
+  // The preview on the Vitals page reads where each vital draws, and
+  // finds none here.
+  Object.assign(FakeElement.prototype, {
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+  });
   // React DOM checks for a DOM once, when it loads, so it and the pages
   // load now.
   ({ createRoot } = await import('react-dom/client'));

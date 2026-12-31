@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { AFFECTS_MARKER_LABELS, AFFECTS_STYLE_LABELS } from '../../panel/affects/affectsDisplay';
 import APP_SHORTCUTS from '../../lib/appShortcuts.json';
 import { PANEL_WIDTH_MAX, panelWidthFloor } from '../../panel/paneLayout';
-import { showVitalsPane } from '../../panel/paneActions';
-import { statusFollows } from '../../panel/vitalsView';
 import { ariaKeyshortcuts, isMacPlatform, shortcutKeys, shortcutLabel } from '../../lib/shortcuts';
 import { profileDisplayName } from '../../lib/characterProfiles';
 import {
@@ -19,8 +17,7 @@ import {
   subscribeProfileSwitched,
   subscribeProfilesChanged,
 } from '../../ipc/profiles';
-import { normalizeStatusStyle, type UiConfig } from '../../ipc/uiConfig';
-import { shownStyle, type VitalsPlace } from '../../ipc/uiConfigVitals';
+import type { UiConfig } from '../../ipc/uiConfig';
 import { useTauriEvent } from '../../ipc/useTauriEvent';
 import {
   panelWidthOf,
@@ -33,12 +30,10 @@ import type { SettingsPageProps } from '../pageTypes';
 import { GameTimeRow } from './GameTimeRow';
 import { TickCountRow } from './TickCountRow';
 import { StatusStyleRow } from './StatusStyleRow';
-import { STATUS_STYLE_OPTIONS } from './statusStyleLabels';
 import { PanelSideRow } from './PanelSideRow';
 import { GroupStyleRow } from './GroupStyleRow';
 import { StatsStyleRow } from './StatsStyleRow';
 import { TickTimeStyleRow } from './TickTimeStyleRow';
-import { VitalsGallery } from './VitalsGallery';
 import {
   ColorField,
   Keycap,
@@ -62,8 +57,7 @@ import {
 // Status line and Split terminal save with the rest of the config. The
 // Panes page (PanesPage below) holds how the Affects and Stats panes
 // show. Each profile keeps its own, but they say how a pane shows, not
-// what a character tracks. Vitals has a page of its own, which draws
-// VitalsSection and What shows.
+// what a character tracks. Vitals has a page of its own.
 
 // The keycaps read the shortcut table the menu bar and the palette
 // read, so every place shows the same keys.
@@ -355,79 +349,5 @@ export function AffectsSection({
         />
       </Row>
     </Section>
-  );
-}
-
-const PLACES: readonly SegmentedOption<VitalsPlace>[] = [
-  { value: 'panel', label: 'Panel' },
-  { value: 'status', label: 'Status line' },
-];
-
-/** Your vitals. The Style gallery draws each style with your numbers
- *  and picks one, and Where moves them to the status line.
- *  Each default is the panel you had before these rows, so nothing
- *  changes until you pick something, except the pinned switch. It starts
- *  on and drops the vitals while your prompt is pinned above the command
- *  line, which usually shows them, and you can turn it off. What every
- *  style shares sits under What shows and Color below it. The Vitals tab
- *  draws it (VitalsPage.tsx), and it stays here beside its test. */
-export function VitalsSection({
-  config,
-  update,
-}: {
-  config: UiConfig;
-  update: (patch: Partial<UiConfig>) => void;
-}) {
-  const style = shownStyle(config);
-  const text = style === 'text';
-  return (
-    <>
-      <Section id="vitals" title="Style">
-        <VitalsGallery config={config} onPick={update} />
-      </Section>
-      <Section id="where" title="Where">
-        <Row
-          label="Show your vitals in"
-          description="Status line moves them under the terminal, in the style of the status line. The other panes then use the space."
-          anchor="place"
-        >
-          <Segmented
-            options={PLACES}
-            value={config.vitals_place}
-            onChange={(place) => {
-              update({ vitals_place: place, ...statusFollows(style, place) });
-              if (place === 'panel') showVitalsPane();
-            }}
-          />
-        </Row>
-        {config.vitals_place === 'status' && (
-          <Row
-            label="Status line style"
-            description="How the status line shows your vitals. When you pick Classic or Inset in the gallery, this changes too."
-            anchor="status-style"
-          >
-            <Select
-              options={STATUS_STYLE_OPTIONS}
-              value={config.status_style}
-              onChange={(value) => update({ status_style: normalizeStatusStyle(value) })}
-            />
-          </Row>
-        )}
-        <Row
-          label="Hide vitals while your prompt is pinned"
-          description={
-            text
-              ? 'While your prompt is pinned, only the rows of your text that show your fight stay, and the panes use the rest. Turn this off if your prompt does not show your vitals.'
-              : 'The panes use their room, and your opponent keeps its row in a fight. Turn this off if your prompt does not show your vitals.'
-          }
-          anchor="hide-pinned"
-        >
-          <Toggle
-            checked={config.vitals_hide_when_pinned}
-            onChange={(on) => update({ vitals_hide_when_pinned: on })}
-          />
-        </Row>
-      </Section>
-    </>
   );
 }

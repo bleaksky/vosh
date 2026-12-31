@@ -9,9 +9,9 @@ import { returnToCommandLine } from './paneActions';
 import {
   VITALS_SUBMENU_LABELS,
   openVitalsSettings,
-  pickVitalsStyle,
+  pickVitalsDesign,
   pickVitalsValues,
-  vitalsStyleFamilies,
+  vitalsDesignFamilies,
   vitalsValuesChoices,
   vitalsFightChoices,
   pickVitalsFight,
@@ -20,12 +20,11 @@ import {
 
 // The menu a right click on your vitals opens, in the Vitals pane or on
 // the status line. It opens at the pointer, as the
-// terminal's menu does, with Style, Values and Opponent, each a submenu
-// with a check on your pick, Style's with a line between families of
-// styles. Edit vitals… opens the editor of your vitals text with any style,
+// terminal's menu does, with Design, Number and Opponent, each a submenu
+// with a check on your pick, Design's with a line between families. Edit vitals… opens the editor of your vitals text with any style,
 // which says when the text does not show, and Vitals settings… opens
-// Settings at What shows. Under Text, Values goes quiet, since your text
-// writes its own values. Colors stay in Settings. A pick saves alone for
+// Settings at your vitals. Under Text, Number goes quiet, since your text
+// writes its own. Colors stay in Settings. A pick saves alone for
 // the profile, then tells every window, so the pane, the status line
 // and Settings follow at once. The more menu of the Vitals pane holds the
 // same rows (PaneMenu.tsx), which the keyboard reaches.
@@ -62,10 +61,10 @@ export function VitalsChoiceItems<T extends string>({
 }
 
 /** The choices of the submenu `which`, with a check on your pick. A line
- *  sets each family of styles apart. */
+ *  sets each family of designs apart. */
 export function VitalsSubmenuItems({ which, done }: { which: VitalsSubmenu; done: () => void }) {
   const options = useVitalsOptions();
-  if (which === 'values') {
+  if (which === 'number') {
     return (
       <VitalsChoiceItems
         choices={vitalsValuesChoices(options)}
@@ -79,10 +78,10 @@ export function VitalsSubmenuItems({ which, done }: { which: VitalsSubmenu; done
       <VitalsChoiceItems choices={vitalsFightChoices(options)} pick={pickVitalsFight} done={done} />
     );
   }
-  return vitalsStyleFamilies(options).map((family, i) => (
+  return vitalsDesignFamilies(options).map((family, i) => (
     <Fragment key={family[0]?.value}>
       {i > 0 && <MenuSeparator />}
-      <VitalsChoiceItems choices={family} pick={pickVitalsStyle} done={done} />
+      <VitalsChoiceItems choices={family} pick={pickVitalsDesign} done={done} />
     </Fragment>
   ));
 }
@@ -156,8 +155,8 @@ export function VitalsMenu({ x, y, onClose }: Props) {
   return (
     <>
       <MenuSurface id={MENU_ID} label="Vitals" at={{ x, y }} onClose={close}>
-        {submenuRow('style', false)}
-        {submenuRow('values', text)}
+        {submenuRow('design', false)}
+        {submenuRow('number', text)}
         {submenuRow('opponent', text)}
         <MenuSeparator />
         <MenuItem

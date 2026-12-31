@@ -5,7 +5,7 @@ import { panelFontFamily } from '../panel/panelFont';
 import { panelWidthFloor } from '../panel/paneLayout';
 import { panelWidthOf, usePanelLayout } from '../panel/panelLayoutStore';
 import { panelVitals } from '../panel/vitalsView';
-import { usePanelText } from '../settings/layout/usePanelVitals';
+import { usePanelText } from '../settings/vitals/usePanelVitals';
 import { useVitalsOptions } from '../stores/config/vitalsOptionsStore';
 import { BlocksEditor } from './blocks/BlocksEditor';
 import { vitalsDesk } from './blocks/desks';

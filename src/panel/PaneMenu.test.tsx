@@ -210,18 +210,18 @@ describe('PaneMenu', () => {
   it('offers what a right click on your vitals does in the Vitals menu', () => {
     const at = (html: string) => {
       const rows = menuRows(html);
-      return rows.slice(rows.indexOf('Style'), rows.indexOf('Style') + 5);
+      return rows.slice(rows.indexOf('Design'), rows.indexOf('Design') + 5);
     };
     expect(at(menu('vitals'))).toEqual([
-      'Style',
-      'Values',
+      'Design',
+      'Number',
       'Opponent',
       'Edit vitals…',
       'Vitals settings…',
     ]);
     // Your vitals text writes its own values.
     vitals.style = 'text';
-    expect(at(menu('vitals')).slice(0, 3)).toEqual(['Style', 'Values (off)', 'Opponent (off)']);
+    expect(at(menu('vitals')).slice(0, 3)).toEqual(['Design', 'Number (off)', 'Opponent (off)']);
     vitals.style = null;
   });
 

@@ -6,11 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STATUS_STYLE_CHANGED, VITALS_OPTIONS_CHANGED } from '../ipc/events';
 import { DEFAULT_VITALS_OPTIONS, VITALS_STYLES, type VitalsOptions } from '../ipc/uiConfigVitals';
 import { openSettingsTab } from '../lib/settingsLink';
+import { getStatusStyle } from '../stores/config/statusStyleStore';
+import { pushToast } from '../stores/toasts';
 import { VitalsChoiceItems, VitalsMenu } from './VitalsMenu';
 import {
-  pickVitalsStyle,
+  pickVitalsDesign,
   pickVitalsValues,
-  vitalsStyleFamilies,
+  vitalsDesignFamilies,
   vitalsValuesChoices,
 } from './vitalsPicks';
 
@@ -40,6 +42,12 @@ vi.mock('../ui/MenuSurface', async (actual) => ({
     return <li>{row.children}</li>;
   },
 }));
+const front = vi.hoisted(() => ({ profile: 'default' }));
+vi.mock('../stores/session/sessionsStore', async (actual) => ({
+  ...(await actual<typeof import('../stores/session/sessionsStore')>()),
+  profileInFront: () => front.profile,
+}));
+vi.mock('../stores/toasts', () => ({ pushToast: vi.fn() }));
 // The options the menu reads, the defaults unless a test picks others.
 const shown = vi.hoisted(() => ({ options: null as VitalsOptions | null }));
 vi.mock('../stores/config/vitalsOptionsStore', async () => {
@@ -50,7 +58,9 @@ vi.mock('../stores/config/vitalsOptionsStore', async () => {
 
 beforeEach(() => {
   shown.options = null;
+  front.profile = 'default';
   drawn.rows = [];
+  vi.mocked(pushToast).mockClear();
   vi.mocked(invoke).mockClear();
   vi.mocked(emit).mockClear();
   vi.mocked(openSettingsTab).mockClear();
@@ -74,20 +84,20 @@ const labels = (rows: Row[]) =>
   rows.map((row) => `${String(row.children)}${row.disabled ? ' (off)' : ''}`);
 
 /** A submenu's rows for `options`, picking with `pick`. */
-const styleRows = (options: VitalsOptions, done = () => {}) =>
+const designRows = (options: VitalsOptions, done = () => {}) =>
   rowsOf(
     <VitalsChoiceItems
-      choices={vitalsStyleFamilies(options).flat()}
-      pick={pickVitalsStyle}
+      choices={vitalsDesignFamilies(options).flat()}
+      pick={pickVitalsDesign}
       done={done}
     />,
   );
 
 describe('vitals menu', () => {
-  it('offers Style, Values, Opponent, Edit vitals and the settings', () => {
+  it('offers Design, Number, Opponent, Edit vitals and the settings', () => {
     expect(labels(menuRows(DEFAULT_VITALS_OPTIONS))).toEqual([
-      'Style',
-      'Values',
+      'Design',
+      'Number',
       'Opponent',
       'Edit vitals…',
       'Vitals settings…',
@@ -98,7 +108,7 @@ describe('vitals menu', () => {
     menuRows(DEFAULT_VITALS_OPTIONS)
       .find((row) => row.children === 'Vitals settings…')
       ?.onSelect?.();
-    expect(openSettingsTab).toHaveBeenCalledWith('vitals:customize-vitals');
+    expect(openSettingsTab).toHaveBeenCalledWith('vitals');
   });
 
   it('opens the editor of your text with any style', () => {
@@ -111,78 +121,41 @@ describe('vitals menu', () => {
     expect(openSettingsTab).not.toHaveBeenCalled();
   });
 
-  it('makes Values go quiet under Text', () => {
+  it('makes Number go quiet under Text', () => {
     const rows = menuRows({ ...DEFAULT_VITALS_OPTIONS, style: 'text' });
     expect(labels(rows)).toEqual([
-      'Style',
-      'Values (off)',
+      'Design',
+      'Number (off)',
       'Opponent (off)',
       'Edit vitals…',
       'Vitals settings…',
     ]);
   });
 
-  it('sets the styles apart by family, in the gallery order', () => {
-    const families = vitalsStyleFamilies(DEFAULT_VITALS_OPTIONS).map((family) =>
+  it('sets the twelve designs apart by family, as Settings lists them', () => {
+    const families = vitalsDesignFamilies(DEFAULT_VITALS_OPTIONS).map((family) =>
       family.map((choice) => choice.label),
     );
     expect(families).toEqual([
       ['Health first', 'Full bars', 'One chart'],
-      ['Rows', 'One line', 'Ledger'],
-      [
-        'Classic',
-        'Inset',
-        'Gauges',
-        'Pips',
-        'Bands',
-        'Ladders',
-        'Blocks',
-        'Traces',
-        'Ticks',
-        'Dashes',
-      ],
-      ['Dials', 'Rings', 'Vials', 'Orbs', 'Candles', 'Slats'],
+      ['Rows', 'Gauges', 'One line', 'Ledger', 'Classic', 'Inset'],
+      ['Dials', 'Rings'],
       ['Text'],
     ]);
-    expect(
-      vitalsStyleFamilies(DEFAULT_VITALS_OPTIONS)
-        .flat()
-        .map((choice) => choice.value),
-    ).toEqual([...VITALS_STYLES]);
+    // Each one is a style Vosh draws. A style with no design here, such
+    // as Orbs, is a meter you pick for a vital.
+    for (const choice of vitalsDesignFamilies(DEFAULT_VITALS_OPTIONS).flat()) {
+      expect(VITALS_STYLES).toContain(choice.value);
+    }
   });
 
-  it('checks your style and your Values form', () => {
+  it('checks your design and the form of your numbers', () => {
     const options: VitalsOptions = {
       ...DEFAULT_VITALS_OPTIONS,
       style: 'gauges',
       values: 'percent',
     };
-    const rows = styleRows(options);
-    expect(labels(rows)).toEqual([
-      'Health first',
-      'Full bars',
-      'One chart',
-      'Rows',
-      'One line',
-      'Ledger',
-      'Classic',
-      'Inset',
-      'Gauges',
-      'Pips',
-      'Bands',
-      'Ladders',
-      'Blocks',
-      'Traces',
-      'Ticks',
-      'Dashes',
-      'Dials',
-      'Rings',
-      'Vials',
-      'Orbs',
-      'Candles',
-      'Slats',
-      'Text',
-    ]);
+    const rows = designRows(options);
     expect(rows.filter((row) => isValidElement(row.trailing)).map((row) => row.children)).toEqual([
       'Gauges',
     ]);
@@ -193,25 +166,25 @@ describe('vitals menu', () => {
 
   it('saves a pick alone, then sends one broadcast', async () => {
     const done = vi.fn();
-    styleRows(DEFAULT_VITALS_OPTIONS, done)
-      .find((row) => row.children === 'Pips')
+    designRows(DEFAULT_VITALS_OPTIONS, done)
+      .find((row) => row.children === 'Dials')
       ?.onSelect?.();
     await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(1));
     expect(done).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith('ui_set_fields', {
-      fields: [{ field: 'vitals_style', value: 'pips' }],
+      fields: [{ field: 'vitals_style', value: 'dials' }],
       profile: null,
     });
     expect(emit).toHaveBeenCalledWith(VITALS_OPTIONS_CHANGED, {
       ...DEFAULT_VITALS_OPTIONS,
-      style: 'pips',
+      style: 'dials',
     });
   });
 
   it('sets the status line style too when Classic or Inset is picked there', async () => {
     shown.options = { ...DEFAULT_VITALS_OPTIONS, place: 'status' };
-    await pickVitalsStyle('classic');
+    await pickVitalsDesign('classic');
     expect(invoke).toHaveBeenCalledWith('ui_set_fields', {
       fields: [
         { field: 'vitals_style', value: 'classic' },
@@ -224,7 +197,7 @@ describe('vitals menu', () => {
 
   it('puts Rows back in the density and clears the style', async () => {
     shown.options = { ...DEFAULT_VITALS_OPTIONS, style: 'ledger' };
-    await pickVitalsStyle('rows');
+    await pickVitalsDesign('rows');
     expect(invoke).toHaveBeenCalledWith('ui_set_fields', {
       fields: [
         { field: 'vitals_density', value: 'rows' },
@@ -238,7 +211,7 @@ describe('vitals menu', () => {
     });
   });
 
-  it('saves a Values form the same way', async () => {
+  it('saves the form of your numbers the same way', async () => {
     await pickVitalsValues('current');
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith('ui_set_fields', {
@@ -250,5 +223,65 @@ describe('vitals menu', () => {
       ...DEFAULT_VITALS_OPTIONS,
       values: 'current',
     });
+  });
+
+  it('drops the number of your own on one vital, so all of them change', async () => {
+    const each = { hp: { values: 'percent', meter: 'orb' } } as const;
+    shown.options = { ...DEFAULT_VITALS_OPTIONS, each };
+    await pickVitalsValues('current');
+    expect(invoke).toHaveBeenCalledWith('ui_set_fields', {
+      fields: [
+        { field: 'vitals_values', value: 'current' },
+        { field: 'vitals_each', value: { hp: { meter: 'orb' } } },
+      ],
+      profile: null,
+    });
+  });
+});
+
+describe('a design over vitals you changed', () => {
+  const each = { hp: { meter: 'orb', warn: 50 }, mana: { size: 'large' } } as const;
+
+  /** The fields of the last save, by name. */
+  const saved = () => {
+    const [, args] = vi.mocked(invoke).mock.lastCall ?? [];
+    const { fields } = args as { fields: { field: string; value: unknown }[] };
+    return Object.fromEntries(fields.map(({ field, value }) => [field, value]));
+  };
+  const undo = () => vi.mocked(pushToast).mock.lastCall?.[0].action?.run();
+
+  it('replaces them, keeps your limits, and Undo brings them back', async () => {
+    shown.options = { ...DEFAULT_VITALS_OPTIONS, style: 'gauges', each };
+    await pickVitalsDesign('dials');
+    expect(saved()).toEqual({ vitals_style: 'dials', vitals_each: { hp: { warn: 50 } } });
+    expect(vi.mocked(pushToast).mock.lastCall?.[0].message).toBe('Dials changed all your vitals.');
+    undo();
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(2));
+    expect(saved()).toEqual({ vitals_style: 'gauges', vitals_each: each });
+  });
+
+  it('puts the status line style back too', async () => {
+    shown.options = { ...DEFAULT_VITALS_OPTIONS, style: 'gauges', place: 'status', each };
+    await pickVitalsDesign('classic');
+    expect(saved().status_style).toBe('classic');
+    undo();
+    await vi.waitFor(() => expect(saved().vitals_style).toBe('gauges'));
+    expect(saved().status_style).toBe(getStatusStyle());
+  });
+
+  it('leaves another profile alone once you change to it', async () => {
+    shown.options = { ...DEFAULT_VITALS_OPTIONS, style: 'gauges', each };
+    await pickVitalsDesign('dials');
+    vi.mocked(invoke).mockClear();
+    front.profile = 'ilsabet';
+    undo();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('says nothing when it replaces nothing', async () => {
+    shown.options = { ...DEFAULT_VITALS_OPTIONS, each: { hp: { warn: 50 } } };
+    await pickVitalsDesign('dials');
+    expect(saved()).toEqual({ vitals_style: 'dials' });
+    expect(pushToast).not.toHaveBeenCalled();
   });
 });

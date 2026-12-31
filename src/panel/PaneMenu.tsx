@@ -145,22 +145,21 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
     <VitalsSubmenuItems which={which} done={() => close('select')} />
   );
   const submenus: Record<PaneSubmenu, { label: string; items: () => ReactNode }> = {
-    values: { label: VITALS_SUBMENU_LABELS.values, items: () => vitalsItems('values') },
+    number: { label: VITALS_SUBMENU_LABELS.number, items: () => vitalsItems('number') },
     opponent: { label: VITALS_SUBMENU_LABELS.opponent, items: () => vitalsItems('opponent') },
+    design: { label: VITALS_SUBMENU_LABELS.design, items: () => vitalsItems('design') },
     style: {
       label: 'Style',
       items: () =>
-        leaf.pane === 'vitals'
-          ? vitalsItems('style')
-          : leaf.pane === 'stats'
-            ? choices(statsStyleChoices(statsStyle), (style) => {
-                void setStatsStyle(style).catch(() => undefined);
+        leaf.pane === 'stats'
+          ? choices(statsStyleChoices(statsStyle), (style) => {
+              void setStatsStyle(style).catch(() => undefined);
+            })
+          : leaf.pane === 'group'
+            ? choices(groupStyleChoices(groupStyle), (style) => {
+                void setGroupStyle(style).catch(() => undefined);
               })
-            : leaf.pane === 'group'
-              ? choices(groupStyleChoices(groupStyle), (style) => {
-                  void setGroupStyle(style).catch(() => undefined);
-                })
-              : choices(affectsStyleChoices(display), (style) => pickDisplay({ style })),
+            : choices(affectsStyleChoices(display), (style) => pickDisplay({ style })),
     },
     marker: {
       label: 'Marker',
@@ -333,8 +332,8 @@ export function PaneMenu({ leaf, anchor, onClose }: Props) {
         {leaf.pane === 'vitals' && (
           <>
             <MenuSeparator />
-            {submenuRow('style', false)}
-            {submenuRow('values', vitalsText)}
+            {submenuRow('design', false)}
+            {submenuRow('number', vitalsText)}
             {submenuRow('opponent', vitalsText)}
             <MenuItem
               onHover={closeSub}

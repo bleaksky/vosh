@@ -10,10 +10,14 @@ import {
   type VitalsValues,
 } from '../ipc/uiConfigVitals';
 import { broadcastStatusStyle, broadcastVitalsOptions } from '../ipc/uiConfigBroadcast';
+import { getStatusStyle } from '../stores/config/statusStyleStore';
 import { getVitalsOptions } from '../stores/config/vitalsOptionsStore';
+import { profileInFront } from '../stores/session/sessionsStore';
+import { pushToast } from '../stores/toasts';
 import type { MenuChoice } from './affects/affectsDisplay';
+import { withoutTraits, withoutValues } from './vitalTraits';
 import {
-  VITALS_STYLE_FAMILIES,
+  VITALS_DESIGN_FAMILIES,
   VITALS_STYLE_LABELS,
   VITALS_VALUES_LABELS,
   vitalsStylePick,
@@ -21,9 +25,9 @@ import {
 
 // The choices of the vitals menu (VitalsMenu.tsx) and what a pick does.
 
-/** The Style submenu's choices, a list for each family of styles. */
-export function vitalsStyleFamilies(options: VitalsOptions): MenuChoice<VitalsStyle>[][] {
-  return VITALS_STYLE_FAMILIES.map((family) =>
+/** The Design submenu's choices, a list for each family of designs. */
+export function vitalsDesignFamilies(options: VitalsOptions): MenuChoice<VitalsStyle>[][] {
+  return VITALS_DESIGN_FAMILIES.map((family) =>
     family.map((value) => ({
       value,
       label: VITALS_STYLE_LABELS[value],
@@ -48,12 +52,45 @@ async function pickVitals(fields: UiFields, change: Partial<VitalsOptions>): Pro
   if (fields.status_style) await broadcastStatusStyle(fields.status_style);
 }
 
-export function pickVitalsStyle(style: VitalsStyle): Promise<void> {
-  return pickVitals(vitalsStylePick(style, getVitalsOptions().place), { style });
+/** Start from the design `style`. It changes all your vitals, so what
+ *  you changed for one of them goes, and Undo brings it back. */
+export async function pickVitalsDesign(style: VitalsStyle): Promise<void> {
+  const was = getVitalsOptions();
+  const wasStatus = getStatusStyle();
+  const profile = profileInFront();
+  const each = withoutTraits(was.each);
+  const fields = vitalsStylePick(style, was.place);
+  if (JSON.stringify(each) === JSON.stringify(was.each)) return pickVitals(fields, { style });
+  await pickVitals({ ...fields, vitals_each: each }, { style, each });
+  pushToast({
+    kind: 'info',
+    message: `${VITALS_STYLE_LABELS[style]} changed all your vitals.`,
+    action: {
+      label: 'Undo',
+      // Only while the same profile is in front, so its vitals never
+      // land in another's.
+      run: () => {
+        if (profileInFront() !== profile) return;
+        void pickVitals(
+          {
+            ...vitalsStylePick(was.style),
+            ...(fields.status_style ? { status_style: wasStatus } : {}),
+            vitals_each: was.each,
+          },
+          { style: was.style, each: was.each },
+        ).catch(() => undefined);
+      },
+    },
+  });
 }
 
+/** Write the numbers of all your vitals in one form. */
 export function pickVitalsValues(values: VitalsValues): Promise<void> {
-  return pickVitals({ vitals_values: values }, { values });
+  const was = getVitalsOptions().each;
+  const each = withoutValues(was);
+  return JSON.stringify(each) === JSON.stringify(was)
+    ? pickVitals({ vitals_values: values }, { values })
+    : pickVitals({ vitals_values: values, vitals_each: each }, { values, each });
 }
 
 /** Show your vitals in the panel again, from the status line. */
@@ -86,15 +123,14 @@ export function pickVitalsFight(fight: VitalsFight): Promise<void> {
 }
 
 /** The submenus of the vitals menu. */
-export type VitalsSubmenu = 'style' | 'values' | 'opponent';
+export type VitalsSubmenu = 'design' | 'number' | 'opponent';
 
 /** Each submenu's row, as both menus write it. */
 export const VITALS_SUBMENU_LABELS: Readonly<Record<VitalsSubmenu, string>> = {
-  style: 'Style',
-  values: 'Values',
+  design: 'Design',
+  number: 'Number',
   opponent: 'Opponent',
 };
 
 /** Open your vitals in Settings. */
-export const openVitalsSettings = () =>
-  openSettingsTab(formatSettingsTarget({ group: 'vitals', section: 'customize-vitals' }));
+export const openVitalsSettings = () => openSettingsTab(formatSettingsTarget({ group: 'vitals' }));
