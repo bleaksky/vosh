@@ -3079,6 +3079,28 @@ You passed on a report from Windows that day. The scrollbar was no longer smooth
 - The history shows a frame later, once xterm drew the rows it scrolled to. Before, each open showed the rows it held last for a frame.
 - Checked in headless Chrome at 100, 125 and 150 percent with a full scrollback and with room left in it, frame by frame, and once with the WebGL renderer. On your word that day they went into main, with no release yet. Your check on Windows waits.
 
+#### December 30. The look before 1.0, VT1 to QT1
+
+You asked on December 30 how other clients look and what Vosh should change before 1.0, looked at mockups beside how Vosh looks now, and approved six items that day, one at a time in this order. The boards are the spec, and all their words are STE100.
+
+- VT1. Vitals become a pane, with three new looks and red low health. Health first is the look of a new install.
+- VT2. A new Vitals page in Settings, where a click on a vital changes only that one, with 12 designs and 14 meters in place of the 20 styles, and its Help page. No look goes away.
+- LL1. A lost link keeps your last values, with one line at the bottom.
+- FL1. The first launch card in the middle, and plain words in empty panes.
+- DF1. Chat from the start, green health and blue mana, for new installs only.
+- QT1. Small gray text you can read, and your room filled in on the map.
+
+VT1 was built that day on feat/vitals-pane, and your check of it waits.
+
+- The Vitals pane has a title and a menu. You can move it, fold it, close it and put it in the sidebar, and it takes glow and scan lines as other panes do. It is as tall as your vitals until you drag it taller, and a drag back makes it hug them again.
+- While your vitals are in the status line, or your pinned prompt hides them, the pane gives up its room and keeps its place.
+- A layout from an older build gains the pane once, at the foot of the panel. Layout version 2 marks that, so a pane you close stays closed. `Show vitals` in the View menu and the command palette brings it back.
+- Health first, Full bars and One chart turn a vital red under one third, with `Warn before you run low` off too, as the boards show. The other styles keep their rule, red under 20 percent. The charts of Health first and One chart grow with a taller pane.
+- Your profiles keep the style they have. Only a new install starts with Health first.
+- The gallery in Settings shows the three under `At a glance` until VT2 replaces it. The drawing of the panel under Characters shows the pane as one you can move.
+- An update of your vitals costs the same as on main, about 1.8 ms with Rows and with each new look, over 240 updates in headless Chrome.
+- Checked in headless Chrome beside the boards, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with no cut or overlapping text.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
