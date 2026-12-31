@@ -3090,7 +3090,7 @@ You asked on December 30 how other clients look and what Vosh should change befo
 - DF1. Chat from the start, green health and blue mana, for new installs only.
 - QT1. Small gray text you can read, and your room filled in on the map.
 
-VT1 was built that day on feat/vitals-pane, and your check of it waits.
+VT1 was built that day on feat/vitals-pane.
 
 - The Vitals pane has a title and a menu. You can move it, fold it, close it and put it in the sidebar, and it takes glow and scan lines as other panes do. It is as tall as your vitals until you drag it taller, and a drag back makes it hug them again.
 - While your vitals are in the status line, or your pinned prompt hides them, the pane gives up its room and keeps its place.
@@ -3101,7 +3101,7 @@ VT1 was built that day on feat/vitals-pane, and your check of it waits.
 - An update of your vitals costs the same as on main, about 1.8 ms with Rows and with each new look, over 240 updates in headless Chrome.
 - Checked in headless Chrome beside the boards, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with no cut or overlapping text.
 
-You asked for VT2 that day, before your check of VT1. It was built December 30 and 31 on feat/vitals-page, on top of VT1, and your check of both waits.
+You asked for VT2 that day, before your check of VT1. It was built December 30 and 31 on feat/vitals-page, on top of VT1. You said they look good on December 31, and on your word both went into main that day.
 
 - The Vitals page shows your vitals at the top as the panel draws them, and they stay in view while you scroll. In a window too short for that, they scroll away with the page. A click on a vital shows its rows, and a drag or Shift with an arrow key moves it.
 - Each vital can take a meter, a chart of its last minute, a size, a width, a number, a color and two warning limits of its own. Vosh saves only what differs from your design, in `[ui.vitals_each]`.
