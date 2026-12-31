@@ -50,6 +50,27 @@ const vitals = (session: number, hp: number, maxhp: number) =>
 const disconnect = (session: number) =>
   fire('session://state', { session, kind: 'disconnected', reason: null });
 
+const drop = (session: number, reason: string | null) =>
+  fire('session://state', { session, kind: 'disconnected', reason });
+const dial = (session: number, kind: 'connecting' | 'connected') =>
+  fire('session://state', {
+    session,
+    kind,
+    host: 'play.theforsakenlands.com',
+    port: 1848,
+    tls: false,
+  });
+const redial = (session: number, payload: object) =>
+  fire('session://reconnect', { session, ...payload });
+/** A character in a fight, with one spell up. */
+const playing = (session: number) => {
+  const fight = aabahranPacket('char-combat.gmcp');
+  vitals(session, 850, 900);
+  gmcp(session, 'Char.Affects', { affects: [{ kind: 'spell', name: 'armor', duration: 22 }] });
+  gmcp(session, fight.package, fight.data);
+  fire('vosh://affect-full-changed', { session, data: { armor: 24 } });
+};
+
 /** The list the app sends, with `selected` the one selected. */
 const select = (selected: number, ids = [TOLLIVER, ORLA]) =>
   fire(
@@ -74,10 +95,12 @@ async function load() {
   return {
     vitals: await import('./vitalsStore'),
     affects: await import('./affectsStore'),
+    fulls: await import('./affectFullStore'),
     chat: await import('./chatStore'),
     room: await import('./roomStore'),
     world: await import('./worldStore'),
     combat: await import('./combatStore'),
+    text: await import('../session/vitalsTextStore'),
     group: await import('./groupStore'),
   };
 }
@@ -145,6 +168,141 @@ describe('a GMCP store with two sessions', () => {
     disconnect(TOLLIVER);
     expect(s.vitals.getVitalsHistoryOf(TOLLIVER)).toEqual([]);
     expect(s.vitals.getVitalsHistoryOf(ORLA)).toHaveLength(1);
+  });
+
+  it('keeps the last values when the link stops, until the next login', async () => {
+    const s = await load();
+    playing(TOLLIVER);
+    drop(TOLLIVER, 'connection reset by server');
+    const kept = () => {
+      expect(s.vitals.getVitals()).toMatchObject({ hp: 850, maxhp: 900 });
+      expect(s.vitals.getVitalsHistoryOf(TOLLIVER)).toHaveLength(1);
+      expect(s.affects.getAffects()?.map((a) => a.name)).toEqual(['armor']);
+      expect(s.fulls.getAffectFull()).toEqual({ armor: 24 });
+      expect(s.combat.getCombat()?.name).toBe('a Blackwatch guard');
+    };
+    kept();
+    // A try that fails ends its link with no reason, and one that
+    // reaches the game waits for your login.
+    redial(TOLLIVER, { kind: 'waiting', try: 1, tries: 8, seconds: 3 });
+    redial(TOLLIVER, { kind: 'dialing', try: 1, tries: 8 });
+    dial(TOLLIVER, 'connecting');
+    drop(TOLLIVER, null);
+    redial(TOLLIVER, { kind: 'failed', try: 1, tries: 8, reason: 'no answer' });
+    kept();
+    redial(TOLLIVER, { kind: 'dialing', try: 2, tries: 8 });
+    dial(TOLLIVER, 'connecting');
+    dial(TOLLIVER, 'connected');
+    redial(TOLLIVER, { kind: 'reached', try: 2 });
+    kept();
+    // The game names you first at a login, then sends the rest.
+    gmcp(TOLLIVER, 'Char.Status', { name: 'Tolliver', level: 38 });
+    expect(s.vitals.getVitals()).toBeNull();
+    expect(s.vitals.getVitalsHistoryOf(TOLLIVER)).toEqual([]);
+    expect(s.affects.getAffects()).toBeNull();
+    expect(s.fulls.getAffectFull()).toEqual({});
+    expect(s.combat.getCombat()).toBeNull();
+    // The store that reads your name from that packet keeps it.
+    expect(s.group.getGroupState().self).toBe('Tolliver');
+    vitals(TOLLIVER, 880, 900);
+    expect(s.vitals.getVitals()).toMatchObject({ hp: 880 });
+    // A level is no login, so it clears nothing.
+    gmcp(TOLLIVER, 'Char.Status', { name: 'Tolliver', level: 39 });
+    expect(s.vitals.getVitals()).toMatchObject({ hp: 880 });
+  });
+
+  it('keeps the last vitals text, and takes no empty one while the link is down', async () => {
+    const s = await load();
+    const text = (words: string) => {
+      const drawn = { session: TOLLIVER, rows: [words] };
+      fire('session://vitals-text', drawn);
+      return drawn;
+    };
+    playing(TOLLIVER);
+    const last = text('850 of 900');
+    drop(TOLLIVER, 'connection reset by server');
+    // A footer that starts its watch now hears an empty text.
+    text('');
+    expect(s.text.getVitalsText()).toEqual(last);
+    dial(TOLLIVER, 'connected');
+    gmcp(TOLLIVER, 'Char.Status', { name: 'Tolliver', level: 38 });
+    expect(s.text.getVitalsText()).toBeNull();
+    const next = text('880 of 900');
+    expect(s.text.getVitalsText()).toEqual(next);
+  });
+
+  it('keeps the last values through a return that names nobody', async () => {
+    const s = await load();
+    playing(TOLLIVER);
+    drop(TOLLIVER, 'the proxy closed the connection');
+    dial(TOLLIVER, 'connected');
+    // Cloudflare kept your character, so the game sends no login.
+    vitals(TOLLIVER, 700, 900);
+    expect(s.vitals.getVitalsHistoryOf(TOLLIVER)).toHaveLength(2);
+    expect(s.affects.getAffects()?.map((a) => a.name)).toEqual(['armor']);
+    // The level you gain later is no login.
+    gmcp(TOLLIVER, 'Char.Status', { name: 'Tolliver', level: 39 });
+    expect(s.affects.getAffects()?.map((a) => a.name)).toEqual(['armor']);
+  });
+
+  it('clears the last values once nobody plays there', async () => {
+    const s = await load();
+    const clear = () => {
+      expect(s.vitals.getVitals()).toBeNull();
+      expect(s.affects.getAffects()).toBeNull();
+    };
+    const again = () => {
+      dial(TOLLIVER, 'connected');
+      playing(TOLLIVER);
+      drop(TOLLIVER, 'server closed connection');
+      expect(s.vitals.getVitals()).not.toBeNull();
+    };
+    // Your Disconnect between two tries cancels them first.
+    again();
+    redial(TOLLIVER, { kind: 'waiting', try: 1, tries: 8, seconds: 3 });
+    redial(TOLLIVER, { kind: 'cancelled' });
+    expect(s.vitals.getVitals()).not.toBeNull();
+    drop(TOLLIVER, null);
+    clear();
+    // A quit, a ban, the end of the session and a login elsewhere.
+    for (const why of ['quit', 'banned', 'ended', 'taken']) {
+      again();
+      redial(TOLLIVER, { kind: 'declined', why });
+      clear();
+    }
+    // Reconnect turned off leaves them, and another world clears them.
+    again();
+    redial(TOLLIVER, { kind: 'declined', why: 'off' });
+    expect(s.vitals.getVitals()).not.toBeNull();
+    fire('session://state', {
+      session: TOLLIVER,
+      kind: 'connecting',
+      host: 'localhost',
+      port: 4000,
+      tls: false,
+    });
+    clear();
+  });
+
+  it('keeps what the game hid hidden while the link is down', async () => {
+    const s = await load();
+    playing(TOLLIVER);
+    fire('session://hidden', {
+      session: TOLLIVER,
+      vitals: true,
+      affects: true,
+      opponent: false,
+      tank: false,
+      group: false,
+    });
+    expect(s.vitals.getVitals()?.hidden).toBe(true);
+    drop(TOLLIVER, 'connection reset by server');
+    expect(s.vitals.getVitals()?.hidden).toBe(true);
+    expect(s.affects.getAffectsHidden()).toBe(true);
+    // The backend starts over, and reports only what it hides again.
+    dial(TOLLIVER, 'connected');
+    vitals(TOLLIVER, 700, 900);
+    expect(s.vitals.getVitals()).toMatchObject({ hp: 700, hidden: false });
   });
 
   it('gives each session its own chat, room and game time', async () => {

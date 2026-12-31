@@ -47,7 +47,7 @@ export function VitalsPage({ target, navSeq, config, setConfig, onError }: Setti
   const [state, setState] = useState<PreviewState>('now');
   const [designs, setDesigns] = useState(false);
   const designsButton = useRef<HTMLButtonElement | null>(null);
-  const { mark, top, fits, pinned } = usePinned();
+  const { top, fits } = useKept();
   // A link or a search hit opens what holds its row.
   const [seen, setSeen] = useState<number | null>(null);
   if (seen !== navSeq) {
@@ -86,12 +86,11 @@ export function VitalsPage({ target, navSeq, config, setConfig, onError }: Setti
   };
   return (
     <>
-      <div ref={mark} aria-hidden="true" />
       <Section
         sectionRef={top}
         id="vitals"
         title="Your vitals"
-        className={cx('st-vitals-top', !text && fits && 'is-kept', pinned && 'is-pinned')}
+        className={cx('st-vitals-top', !text && fits && 'is-kept')}
         actions={
           <>
             <Button ref={designsButton} onClick={() => setDesigns(true)}>
@@ -138,24 +137,16 @@ export function VitalsPage({ target, navSeq, config, setConfig, onError }: Setti
  *  preview scrolls away with the rest, so the rows keep their room. */
 const KEPT_SHARE = 0.62;
 /** The room a section that scrolls away needs over that to be kept again.
- *  It is more than the padding and the hint that come and go with being
- *  kept, so the page never goes back and forth at one height. */
+ *  It is more than the padding that comes and goes with being kept, so
+ *  the page never goes back and forth at one height. */
 const KEPT_MARGIN = 48;
 
-/** Holds the section `top` lands on at the top of the page: whether it
- *  fits there, and whether the page has scrolled past `mark`, the element
- *  above it, so it is held now. */
-function usePinned() {
-  const [mark, setMark] = useState<HTMLElement | null>(null);
+/** Whether the section `top` lands on fits at the top of the page as you
+ *  scroll. Nothing in it changes with the scroll, since a change of its
+ *  height there moves the page and can undo itself in a loop. */
+function useKept() {
   const [top, setTop] = useState<HTMLElement | null>(null);
-  const [pinned, setPinned] = useState(false);
   const [fits, setFits] = useState(true);
-  useEffect(() => {
-    if (!mark || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting));
-    observer.observe(mark);
-    return () => observer.disconnect();
-  }, [mark]);
   useEffect(() => {
     const page = top?.closest<HTMLElement>('.st-content');
     if (!top || !page || typeof ResizeObserver === 'undefined') return;
@@ -168,5 +159,5 @@ function usePinned() {
     observer.observe(page);
     return () => observer.disconnect();
   }, [top]);
-  return { mark: setMark, top: setTop, fits, pinned: pinned && fits };
+  return { top: setTop, fits };
 }

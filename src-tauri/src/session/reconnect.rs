@@ -263,7 +263,7 @@ impl LinkWatch {
 }
 
 /// `session://reconnect`: where the redial of a session stands, for the
-/// reconnect notice of the page half.
+/// line at the bottom of the window.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum ReconnectPayload {

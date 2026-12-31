@@ -38,23 +38,47 @@ export function VitalsPane() {
     const fit = fitRef.current;
     // A folded pane hides its body, which then has no height to read.
     if (!body || !fit || folded) return;
+    const spareNow = () => body.style.getPropertyValue('--vitals-spare');
+    const giveSpare = (spare: string) => {
+      if (spareNow() !== spare) body.style.setProperty('--vitals-spare', spare);
+    };
+    // What your vitals take with a chart at its own height. A number
+    // beside the chart can be the taller of the two, so what the chart
+    // grew by is not what the pane grew by.
+    const read = () => {
+      const spare = spareNow();
+      const grows = fit.querySelector('[data-grows]') !== null;
+      if (grows) giveSpare('0px');
+      const height = Math.ceil(fit.getBoundingClientRect().height);
+      if (grows) giveSpare(spare);
+      return height;
+    };
     const measure = () => {
-      const chart = fit.querySelector<HTMLElement>('[data-grows-from]');
-      const grown = chart
-        ? chart.getBoundingClientRect().height - Number(chart.dataset.growsFrom)
-        : 0;
-      const height = Math.ceil(fit.getBoundingClientRect().height - grown);
-      const spare = `${Math.max(0, body.clientHeight - height)}px`;
-      if (body.style.getPropertyValue('--vitals-spare') !== spare) {
-        body.style.setProperty('--vitals-spare', spare);
-      }
+      const height = read();
+      giveSpare(`${Math.max(0, body.clientHeight - height)}px`);
       setTakes(height);
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    // A new size of the pane can size the chart at once. A new size of
+    // your vitals cannot, since the browser reports an error when what it
+    // just measured changes again. The next frame does it, and by then a
+    // pane that hugs your vitals has its new height.
+    let frame = 0;
+    const observer = new ResizeObserver((entries) => {
+      cancelAnimationFrame(frame);
+      if (entries.some((entry) => entry.target === body)) {
+        measure();
+        return;
+      }
+      setTakes(read());
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(body);
     observer.observe(fit);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [folded]);
 
   // Folded, a pane that would show your opponent alone goes, since a fold

@@ -3110,7 +3110,21 @@ You asked for VT2 that day, before your check of VT1. It was built December 30 a
 - `Theme colors only`, `Color by how full`, `Status line style`, `Characters for Blocks` and the rows of your opponent, which the board leaves out, stay. The rows of your opponent show when you click it in `In a fight`.
 - The menu of your vitals lists the twelve designs under `Design`, and `Values` is `Number`. A design that replaces something you set for one vital says so, with `Undo`.
 - An update of your vitals takes 1.6 to 2.0 ms in the development build in headless Chrome, and 1.3 to 1.8 ms on main. Gauges, the largest difference, takes 0.2 to 0.3 ms more.
-- Checked in headless Chrome beside the boards, at 900 by 640 and 820 by 560, at panel size 16, in Triad and in Rubric, with the drag, the keys and Escape. The app window itself waits for your check.
+- Checked in headless Chrome beside the boards, at 900 by 640 and 820 by 560, at panel size 16, in Triad and in Rubric, with the drag, the keys and Escape. You looked at it in the app window on December 31.
+- A fix from that look, built that day on feat/lost-link. The hint under your vitals went away as you scrolled, which moved the page and brought the hint back, over and over. The hint now stays, and nothing in the top part changes its height as you scroll.
+- A second fix from your look that day, on the same branch. With `Health first` or `One chart`, a vital that got shorter, such as one with the meter `None`, showed an error notice, since the pane sized its chart while the browser measured it. The pane now sizes the chart on the next frame, and it no longer ends 3 px too short. The browser message about a size that changed again no longer opens the error notice, since nothing breaks.
+
+LL1 was built December 31 on feat/lost-link, and you said it works in the dev window that day. On your word it went into main that day, with the two fixes to VT1 and VT2 above.
+
+- A link that stops keeps your last values. The map, chat, affects, vitals and the other panes of game values dim, through every try, until the game sends new ones. `Disconnect`, a quit, a ban, another session that takes your character and a dial to another world clear them, as before. Chat keeps the rule it had.
+- One line takes the place of the status line. It says what happened, what Vosh does next and which try runs, with `Cancel` and `Connect now`. The notice at the bottom right and the two toasts are gone. The reason still prints in the terminal.
+- `Close`, which the board leaves out, gives the status line back when no try runs. `Cancel` does the same while the tries run.
+- In a narrow window the line drops the number of the try first, then one of its two sentences, so no word is cut.
+- The title keeps the name of your character while the link is down. After `Cancel` during a try, it no longer stays on `Connecting`.
+- A Connect that never reached the game now reads `Vosh could not connect.` The old toast said `Connection lost`.
+- A row in the sessions sidebar shows no health or fight from before the link stopped. Its words, such as `Reconnecting, try 2 of 8`, are not on the board and did not change.
+- An update of your vitals takes 1.9 to 2.0 ms in the development build in headless Chrome, and 1.8 to 1.9 ms on main.
+- Checked in headless Chrome beside the board, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with vitals in the status line and a pane in the sidebar.
 
 ## Part 5. Decisions for you
 

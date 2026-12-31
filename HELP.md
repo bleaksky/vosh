@@ -45,13 +45,13 @@ For each try that fails, the terminal shows a `[reconnect]` line with the reason
 
 Some events start no new tries. Vosh never dials again after your `Disconnect`, after a `quit` you typed, or after a line from the game that ends your visit. An example of that line is `You have escaped from the Forsaken Lands.` A drop at the account menu or at the login prompt also starts nothing. When another session logs in as the character this one plays, the game closes this connection. Vosh then leaves it closed.
 
-While Vosh dials again, a notice at the bottom right shows the progress for the session in front. It counts down to each try, such as `Reconnecting in 6s` with `Try 2 of 8`. To dial at once, click `Reconnect now`, press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux, or choose the `Connect to` row. `Cancel` or `Disconnect` stops the tries. While a try dials, the notice reads `Connecting`. When all 8 tries fail, it reads `Vosh stopped after 8 tries`, and `Try again` dials the world one more time.
+While the connection is down, a line at the bottom of the window takes the place of the status line. It tells you what happened and what Vosh does next, such as `The connection stopped.`, `Vosh connects again in 6s`, and `Try 2 of 8`. To connect immediately, click `Connect now`, press `Cmd+R` on macOS or `Ctrl+R` on Windows and Linux, or choose the `Connect to` row. `Cancel` or `Disconnect` stops the tries. During a try, the line reads `Vosh connects now`. When all 8 tries fail, it reads `Vosh stopped after 8 tries`. To try one more time, click `Connect now`. When a connection that you start does not reach the game, the line reads `Vosh could not connect.` To see the status line again, click `Close`.
 
-Through every try, the status dot keeps its error ring.
+Your panes keep their last values while the connection is down. The map, your chat, your affects, and your vitals are dim, because they show the time before the connection stopped. The title band keeps the name of your character. When you log in, the game sends new values and the panes are bright again. Your `Disconnect` clears your affects, your vitals, your group, and your stats.
 
-When the connection drops and Vosh won't dial again, a notice reads `Vosh will not reconnect`. It tells you why, such as `you quit`, `the game banned this account`, or `another session took Orla`.
+When you or the game ends the session, Vosh does not connect again. It clears the same values. The line tells you why, such as `You quit.`, `The game banned this account.`, or `Another session took Orla.`
 
-To stop the automatic reconnect for a profile, turn off `Connect again if the connection stops` in Settings under General, then Connection. A drop then shows only `Connection lost`. You can also turn on the `Connection` alert preset, in Get alerts at 3.9. Vosh then gets your attention when the connection drops, when a reconnect gets to the login, and when Vosh stops trying.
+To stop the automatic reconnect for a profile, turn off `Connect again if the connection stops` in Settings under General, then Connection. The line then reads only `The connection stopped.`, and you click `Connect now` when you want to connect. You can also turn on the `Connection` alert preset, in Get alerts at 3.9. Vosh then gets your attention when the connection drops, when a reconnect gets to the login, and when Vosh stops trying.
 
 Two things reset between connections. The chat pane empties when you choose `Disconnect` or connect to another world. A drop keeps it, so your tells are still there when Vosh reconnects. Session variables set with `#var` clear when the next connection opens, so they never last longer than a connection. Aliases, triggers, macros, and profile variables stay loaded, because they are part of your profile and not of the connection.
 
@@ -166,7 +166,7 @@ Every row shows one mark at its left, and so does the row in front.
 
 A row shows one mark at a time. The triangle comes first, then the hand, then the spinner.
 
-The tick sound plays only for the session in front. The `Connected`, `Connection lost`, and reconnect notices also speak only for it.
+The tick sound plays only for the session in front. The `Connected` notice and the line about a connection that stopped are also only for it.
 
 Each session keeps these things of its own.
 
@@ -1963,7 +1963,7 @@ Under General, `Font and size` in Use the same settings for all characters decid
 
 <!-- id: fix-it.reconnect -->
 
-The session button in the title band holds the connection controls. Its dot shows idle, connecting, connected, or an error. After a connection fails, the button reads `Not connected`. Point at it to see why.
+The session button in the title band holds the connection controls. Its dot shows idle, connecting, connected, or an error. After a connection stops, the button reads `Not connected`, with the name of your character if you were logged in. Point at it to see why.
 
 - Click the session button and choose `Disconnect`. Wait for the dot to go idle.
 - To check the address of this session, choose `Edit the connection…`. The form holds `Host`, `Port`, and `Use TLS`. The defaults are `play.theforsakenlands.com` on port `1848` with TLS off. Click `Save`.

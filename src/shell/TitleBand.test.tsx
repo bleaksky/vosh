@@ -51,6 +51,7 @@ const connection: Connection = {
   status: { kind: 'idle' },
   live: false,
   redialing: false,
+  lost: false,
   target: { host: 'play.theforsakenlands.com', port: 1848, tls: false },
   world: 'Aabahran',
   character: null,

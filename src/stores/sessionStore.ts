@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 import { onGmcpPackage, onState, type StatePayload } from '../ipc/session';
 import { createStore } from './store';
+import { LOGIN_PACKAGES, subscribeLinkEnds, type LinkEnd } from './session/linkEnds';
 import {
   getSelected,
   getSessions,
@@ -61,6 +62,12 @@ interface SessionStoreSpec<S, V> {
   /** The change a connection state makes. Without it a disconnect
    *  puts back `state`, and connecting or connected changes nothing. */
   connection?: (state: S, payload: StatePayload) => S;
+  /** Keep the state while the link is down, so the panes go on showing
+   *  your last values, by the rule in session/linkEnds.ts. `login` puts
+   *  back `state` once the game names who you are on the next link, and
+   *  `live` once it sends any of your values. It takes the place of
+   *  `connection`. */
+  keeps?: 'login' | 'live';
   /** The store's other session events. Each one starts hearing its
    *  event and runs every change it hears through `apply`, with the
    *  session it names, which publishes the result. */
@@ -86,12 +93,18 @@ interface Slot<S> {
   generation: number;
   /** The snapshot was asked for. */
   asked: boolean;
+  /** The state is from before the link stopped, and nothing new came
+   *  for it. */
+  stale: boolean;
 }
+
+const names = (name: string): boolean => (LOGIN_PACKAGES as readonly string[]).includes(name);
 
 export function createSessionStore<S, V = S>({
   state: initial,
   packages = {},
   connection,
+  keeps,
   events = [],
   snapshot,
   view = (state) => state as unknown as V,
@@ -105,7 +118,7 @@ export function createSessionStore<S, V = S>({
   const connectionChange =
     connection ??
     ((state: S, payload: StatePayload) =>
-      payload.kind === 'disconnected' ? fresh(payload.session) : state);
+      payload.kind === 'disconnected' && !keeps ? fresh(payload.session) : state);
   let started = false;
   /** Settles once every listener is in, for a store with a snapshot. */
   let listening: Promise<unknown> = Promise.resolve();
@@ -115,7 +128,7 @@ export function createSessionStore<S, V = S>({
   function slot(session: number): Slot<S> {
     let held = slots.get(session);
     if (!held) {
-      held = { state: fresh(session), generation: 0, asked: false };
+      held = { state: fresh(session), generation: 0, asked: false, stale: false };
       slots.set(session, held);
     }
     return held;
@@ -141,6 +154,33 @@ export function createSessionStore<S, V = S>({
   function hear(session: number, change: Change<S>): void {
     slot(session).generation += 1;
     apply(session, change);
+  }
+
+  /** Apply the change a package brought. The first one of a login that
+   *  names you starts from nothing, whether this store or the rule of
+   *  the link hears it first. */
+  function take(name: string, change: (state: S, data: unknown) => S) {
+    return (data: unknown, session: number): void => {
+      const held = slot(session);
+      const from = held.stale && names(name);
+      held.stale = false;
+      hear(session, (state) => change(from ? fresh(session) : state, data));
+    };
+  }
+
+  /** Do what an end of the link, or a login after one, does to the
+   *  state of a store that keeps its last values. */
+  function linkEnd(session: number, end: LinkEnd): void {
+    if (end.kind === 'refused') return;
+    const held = slot(session);
+    const { stale } = held;
+    held.stale = end.kind === 'lost';
+    if (end.kind === 'lost') return;
+    const goes =
+      end.kind === 'over' ||
+      end.kind === 'moved' ||
+      (stale && (end.kind === 'login' || keeps === 'live'));
+    if (goes) apply(session, () => fresh(session));
   }
 
   /** Ask for a session's snapshot, the first time only. */
@@ -185,9 +225,7 @@ export function createSessionStore<S, V = S>({
     publish();
     const heard: unknown[] = [
       ...Object.entries(packages).map(([name, change]) =>
-        onGmcpPackage<unknown>(name, (data, session) =>
-          hear(session, (state) => change(state, data)),
-        ),
+        onGmcpPackage<unknown>(name, take(name, change)),
       ),
       ...events.map((event) => event(hear)),
       onState((payload) => {
@@ -195,6 +233,7 @@ export function createSessionStore<S, V = S>({
         apply(payload.session, (state) => connectionChange(state, payload));
       }),
     ];
+    if (keeps) subscribeLinkEnds(linkEnd);
     subscribeSelected(follow);
     subscribeSessions(dropGone);
     if (!snapshot) return;

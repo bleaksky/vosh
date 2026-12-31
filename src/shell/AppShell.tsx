@@ -109,6 +109,8 @@ interface Props {
   statusStyle?: StatusStyle;
   /** The side the panel sits on. The sessions sidebar takes the other. */
   panelSide?: PanelSide;
+  /** The link is down, so the values the panes show are old and dim. */
+  lost?: boolean;
   panel: ReactNode;
   onMouseUp?: (event: MouseEvent<HTMLElement>) => void;
   /** Floating surfaces: menus, the palette, toasts, dialogs. */
@@ -148,6 +150,7 @@ export function AppShell({
   arrange = null,
   statusStyle = 'compact',
   panelSide = 'right',
+  lost = false,
   panel,
   onMouseUp,
   children,
@@ -261,6 +264,7 @@ export function AppShell({
       data-panel={panelOpen ? 'open' : 'hidden'}
       data-status-style={statusStyle}
       data-panel-side={panelSide}
+      data-link={lost ? 'lost' : undefined}
       data-lead={sessionsToggle === null ? undefined : sessions === null ? 'band' : 'sidebar'}
       style={frame}
       onMouseUp={onMouseUp}

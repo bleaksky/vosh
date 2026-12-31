@@ -19,8 +19,8 @@ import { createSessionStore } from '../sessionStore';
 
 export type HiddenState = HiddenPayload;
 
-/** Nothing hidden, the state before the first report and after a
- *  disconnect. */
+/** Nothing hidden, the state before the first report and after your
+ *  Disconnect. */
 export const NOTHING_HIDDEN: HiddenState = {
   vitals: false,
   tank: false,
@@ -58,8 +58,12 @@ function report(state: HiddenState, payload: unknown): HiddenState {
   return same(state, next) ? state : next;
 }
 
+// A link that stops keeps the flags with the values they hide. The
+// backend forgets them there and reports only what changes from
+// nothing hidden, so they go once the game sends your values again.
 const store = createSessionStore<HiddenState>({
   state: NOTHING_HIDDEN,
+  keeps: 'live',
   events: [
     (apply) => onHidden((payload, session) => apply(session, (state) => report(state, payload))),
   ],

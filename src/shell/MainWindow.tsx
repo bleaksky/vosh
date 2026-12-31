@@ -3,7 +3,6 @@ import type { TerminalHandle } from '../terminal/terminalHandle';
 import { nativeSurfaceEnabled } from '../terminal/terminalRenderer';
 import { Input, type InputHandle } from '../input/Input';
 import { useMacroKeys } from '../input/useMacroKeys';
-import { ReconnectNotice } from './overlays/ReconnectNotice';
 import { CornerNotices } from './overlays/CornerNotices';
 import { TerminalMenu } from '../terminal/TerminalMenu';
 import { ScreenReaderFeed } from '../terminal/ScreenReaderFeed';
@@ -17,6 +16,7 @@ import { SessionSidebar, type SessionSidebarHandle } from './SessionSidebar';
 import { SessionsToggle } from './SessionsToggle';
 import { SnoopSplit } from './SnoopSplit';
 import { TitleBand } from './TitleBand';
+import { LinkLine } from './LinkLine';
 import { StatusLine } from './StatusLine';
 import { PanelHost, SidebarPanes } from '../panel/PanelHost';
 import {
@@ -640,27 +640,25 @@ function MainWindow() {
         input={inputElement}
         statusStyle={statusStyle}
         panelSide={panelSide}
+        lost={connection.lost}
         statusLine={
-          <StatusLine
-            connected={connection.live}
-            character={connection.character ?? null}
-            showVitals={lineShowsVitals}
-            textColors={textColors}
-          />
+          <LinkLine
+            session={selected}
+            onConnect={() => void connection.connect()}
+            onError={handleError}
+          >
+            <StatusLine
+              connected={connection.live}
+              character={connection.character ?? null}
+              showVitals={lineShowsVitals}
+              textColors={textColors}
+            />
+          </LinkLine>
         }
         panel={<PanelHost promptShow={promptShow} textSize={panelTextPx} textColors={textColors} />}
       >
         <ArrangeGhost />
-        <CornerNotices
-          reconnect={
-            <ReconnectNotice
-              session={selected}
-              onTryAgain={() => void connection.connect()}
-              onError={handleError}
-            />
-          }
-          offer={<WritingOffer onOpen={openWriting} />}
-        />
+        <CornerNotices offer={<WritingOffer onOpen={openWriting} />} />
         <GetStarted
           play={{
             live: connected,

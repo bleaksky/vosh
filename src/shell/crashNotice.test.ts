@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crashNotice, errorText } from './crashNotice';
+import { crashNotice, errorText, onlyResized } from './crashNotice';
 
 // The crash notice an uncaught error paints. At boot it takes the top of
 // the window. Once the app has mounted it keeps to the corner below the
@@ -153,6 +153,13 @@ describe('the crash notice', () => {
         ?.all('button')
         .map((b) => b.textContent),
     ).toEqual(['Copied', 'Close']);
+  });
+
+  it('knows a size that only changed as the browser measured it', () => {
+    expect(onlyResized('ResizeObserver loop completed with undelivered notifications.')).toBe(true);
+    expect(onlyResized('ResizeObserver loop limit exceeded')).toBe(true);
+    expect(onlyResized("Can't find variable: ResizeObserver")).toBe(false);
+    expect(onlyResized('undefined is not an object')).toBe(false);
   });
 
   it('names an error by its message and stack', () => {

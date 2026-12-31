@@ -6,8 +6,8 @@ import { getVitalsOf } from './vitalsStore';
 // The rounds of the fight now, for the fight chart: your health and
 // your opponent's at each Char.Combat the game sends while you fight,
 // one a round, in whole percent. A health the game hides is null. A new
-// opponent starts the rounds over, and the end of a fight or a
-// disconnect forgets them.
+// opponent starts the rounds over, and the end of a fight or a new
+// login forgets them.
 
 /** How many rounds the chart keeps, more than a wide panel shows. */
 export const FIGHT_ROUNDS = 80;
@@ -45,6 +45,7 @@ function healthOf(session: number): number | null {
 
 const store = createSessionStore<FightRounds | null>({
   state: null,
+  keeps: 'login',
   events: [
     (apply) =>
       subscribeCombatOf((session) =>

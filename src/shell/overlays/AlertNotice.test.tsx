@@ -122,7 +122,7 @@ describe('the alert notice', () => {
     expect(html).not.toContain('ov-update-meta');
   });
 
-  it('sits under the reconnect notice and over Get started and a preset fix', async () => {
+  it('sits over Get started and a preset fix', async () => {
     await seed();
     const getStarted = await import('../getStarted/getStartedStore');
     getStarted.openList();
@@ -133,13 +133,10 @@ describe('the alert notice', () => {
       removed: [],
     });
     const { CornerNotices } = await import('./CornerNotices');
-    const html = renderToStaticMarkup(<CornerNotices reconnect={<p>reconnect</p>} />);
-    const order = [
-      '<p>reconnect</p>',
-      'Tell from Maren',
-      'Get started</span>',
-      'ov-update is-warn',
-    ].map((s) => html.indexOf(s));
+    const html = renderToStaticMarkup(<CornerNotices />);
+    const order = ['Tell from Maren', 'Get started</span>', 'ov-update is-warn'].map((s) =>
+      html.indexOf(s),
+    );
     expect(order[0]).toBeGreaterThan(0);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });

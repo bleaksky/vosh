@@ -3,10 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { dismissToast, getToasts } from '../stores/toasts';
 import { FakeDocument, FakeElement, FakeNode } from '../test/fakeDom';
 
-// The toasts a drop of the selected session shows. Tolliver plays
-// session 1, the selected one, and Orla plays session 2 behind it. The
-// reconnect notice takes the place of the Connection lost toast, and a
-// drop Vosh will not redial says why.
+// What the window writes and shows as a link comes and goes. Tolliver
+// plays session 1, the selected one, and Orla plays session 2 behind it.
 
 type Handler = (event: { payload: unknown }) => void;
 const handlers = vi.hoisted(() => new Map<string, Handler>());
@@ -27,6 +25,13 @@ vi.mock('../stores/session/sessionsStore', () => ({
   ],
 }));
 vi.mock('../stores/session/connectionStore', () => ({ noteConnectionError: () => {} }));
+const written = vi.hoisted(() => [] as [string, number][]);
+vi.mock('../ipc/terminal', () => ({
+  terminalLocalWrite: (text: string, _after: unknown, session: number) => {
+    written.push([text, session]);
+    return Promise.resolve();
+  },
+}));
 vi.mock('../terminal/terminalRenderer', () => ({ nativeSurfaceEnabled: () => false }));
 vi.mock('./launchNotices', () => ({ showLaunchNotices: () => Promise.resolve() }));
 
@@ -54,6 +59,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  written.length = 0;
   const { useSessionTerminals } = await import('./useSessionTerminals');
   function Probe() {
     useSessionTerminals(1, [1, 2]);
@@ -82,40 +88,37 @@ const redial = (session: number, payload: object) =>
   fire('session://reconnect', { session, ...payload });
 const shown = () => getToasts().map(({ message, meta }) => [message, meta]);
 
-const LOST = ['Connection lost', 'connection reset by server'];
-
-describe('the toasts of a drop', () => {
-  it('give way to the notice at the first wait of a redial', async () => {
+describe('a drop', () => {
+  it('shows no toast, since the line at the bottom says it', async () => {
     await drop(1);
-    expect(shown()).toEqual([LOST]);
     await redial(1, { kind: 'waiting', try: 1, tries: 8, seconds: 3 });
+    await redial(1, { kind: 'declined', why: 'quit' });
     expect(shown()).toEqual([]);
   });
 
-  it('say why Vosh will not redial after your quit', async () => {
+  it('gives its reason in the terminal of its session', async () => {
     await drop(1);
-    await redial(1, { kind: 'declined', why: 'quit' });
-    expect(shown()).toEqual([['Vosh will not reconnect', 'you quit']]);
-  });
-
-  it('name a ban and the character another session took', async () => {
-    await redial(1, { kind: 'declined', why: 'banned' });
-    await redial(1, { kind: 'declined', why: 'taken' });
-    expect(shown()).toEqual([
-      ['Vosh will not reconnect', 'the game banned this account'],
-      ['Vosh will not reconnect', 'another session took Tolliver'],
+    await drop(2);
+    expect(written).toEqual([
+      ['\x1b[31m[connection reset by server]\x1b[0m\r\n', 1],
+      ['\x1b[31m[connection reset by server]\x1b[0m\r\n', 2],
     ]);
   });
+});
 
-  it('keep Connection lost while Reconnect is off', async () => {
-    await drop(1);
-    await redial(1, { kind: 'declined', why: 'off' });
-    expect(shown()).toEqual([LOST]);
-  });
-
-  it('stay quiet for a session behind the selected one', async () => {
-    await drop(2);
-    await redial(2, { kind: 'declined', why: 'quit' });
+describe('a connect', () => {
+  it('shows a toast for the selected session only', async () => {
+    const connected = (session: number) =>
+      fire('session://state', {
+        session,
+        kind: 'connected',
+        host: 'play.theforsakenlands.com',
+        port: 1848,
+        tls: false,
+      });
+    await connected(2);
     expect(shown()).toEqual([]);
+    await connected(1);
+    expect(shown()).toEqual([['Connected', 'play.theforsakenlands.com:1848']]);
   });
 });

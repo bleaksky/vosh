@@ -1228,8 +1228,7 @@
 
 /* Your vitals at the top of the Vitals page. The section stays at the top
    as the page scrolls, up over the 8 px the page keeps clear there, on
-   the window's own ground, and drops its hint. The space the hint had
-   goes under the section, so the rows do not jump. */
+   the window's own ground. It keeps one height, so the rows never jump. */
 .st-vitals-top.is-kept {
   position: sticky;
   z-index: 6;
@@ -1245,14 +1244,6 @@
 
 .st-vitals-top.is-kept + .st-section {
   margin-top: 6px;
-}
-
-.st-vitals-top.is-kept.is-pinned {
-  margin-bottom: 28px;
-}
-
-.st-vitals-top.is-pinned .st-vitals-hint {
-  display: none;
 }
 
 .st-block.st-vitals-stage {

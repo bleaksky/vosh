@@ -442,6 +442,85 @@
   color: var(--warn);
 }
 
+/* The line that takes the status line's place while the link is down.
+   As the column runs short, the try goes first and then the sentence
+   the line can spare, each as a whole, so the count is never cut. The
+   widths count in the line's own text size. */
+.shell-linkline {
+  container: linkline / inline-size;
+  gap: 10px;
+}
+.shell-linkline > .shell-linkline-what,
+.shell-linkline > .shell-linkline-next {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell-linkline-what {
+  font-weight: 500;
+  color: var(--text);
+}
+.shell-linkline-next {
+  color: var(--secondary);
+}
+@container linkline (max-width: 49.9em) {
+  .shell-linkline-try {
+    display: none;
+  }
+}
+@container linkline (max-width: 44em) {
+  .shell-linkline-spare {
+    display: none;
+  }
+}
+.shell-linkline-actions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.shell-linkline-actions button {
+  margin: 0;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  color: var(--text);
+}
+.shell-linkline-actions button.is-go {
+  font-weight: 500;
+  color: var(--accent);
+}
+.shell-linkline-actions button.is-away {
+  visibility: hidden;
+}
+.shell-linkline-actions button:hover {
+  background: var(--hover);
+}
+.shell-linkline-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* While the link is down the panes keep your last values and dim them.
+   The pane's name, its menu and the room under the map stay as they
+   are, and so do your drafts, which are not from the game, and a line
+   that says a pane is empty. The status line's vitals dim too once you
+   close the line above. */
+.shell[data-link='lost']
+  :is(
+    .pane:not(.pane-writing) .pane-body:not(:has(.pane-empty)),
+    .pane-map-box canvas,
+    .shell-status-vital,
+    .shell-status-foe,
+    .shell-status-text,
+    .shell-bar-vital,
+    .shell-bar-foe
+  ) {
+  opacity: 0.55;
+}
+
 /* The round trip to the game reads in tertiary while fine, the warn
    tone above from 300 ms, and the danger text tone from a second. The
    text color alone changes, so the tick keeps the only ground. */

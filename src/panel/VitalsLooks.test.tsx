@@ -148,8 +148,8 @@ describe('the looks of the Vitals pane', () => {
   });
 
   it('says how tall each chart starts, so a taller pane can add to it', () => {
-    expect(draw(HEALTH_FIRST)).toContain('data-grows-from="36"');
-    expect(draw(ONE_CHART)).toContain('data-grows-from="82"');
-    expect(draw(FULL_BARS)).not.toContain('data-grows-from');
+    expect(draw(HEALTH_FIRST)).toContain('data-grows=""');
+    expect(draw(ONE_CHART)).toContain('data-grows=""');
+    expect(draw(FULL_BARS)).not.toContain('data-grows');
   });
 });

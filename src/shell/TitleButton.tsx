@@ -41,21 +41,28 @@ export const TitleButton = forwardRef<HTMLButtonElement, Props>(function TitleBu
   { connection, open, folded, onToggle },
   ref,
 ) {
-  const { status, character, world } = connection;
+  const { status, character, world, lost } = connection;
   const rows = useSessions();
   const selected = useSelected();
   const live = status.kind === 'connected' || status.kind === 'connecting' ? status : null;
+  const row = rows.find((r) => r.id === selected);
+  // After a drop the row still names the character you played, so the
+  // title keeps the name through every try of a redial. Once a try
+  // reaches the game, nobody is logged in until the game says who.
+  const down = lost && status.kind !== 'connected';
   const { who, place } = sessionLabel(
     {
       id: selected,
-      name: rows.find((row) => row.id === selected)?.name ?? null,
-      character,
+      name: row?.name ?? null,
+      character: character ?? (down ? (row?.character ?? null) : null),
       host: live?.host ?? null,
       port: live?.port ?? null,
     },
     rows,
   );
   const where = place ?? world;
+  /** Who you played as the link stopped. */
+  const left = down ? who : null;
   const elsewhere = useWaitingElsewhere(rows, selected);
   const waiting = folded ? elsewhere : 0;
   useWindowTitle(windowTitle(status, who, where));
@@ -72,19 +79,21 @@ export const TitleButton = forwardRef<HTMLButtonElement, Props>(function TitleBu
       break;
     case 'connecting':
       dot = 'connecting';
-      primary = 'Connecting';
-      secondary = where;
-      label = `Connecting to ${where}`;
+      primary = left ?? 'Connecting';
+      secondary = left ? 'Connecting' : where;
+      label = left ? `${left}, connecting to ${where}` : `Connecting to ${where}`;
       break;
     case 'error':
       dot = 'error';
-      primary = 'Not connected';
-      label = `Not connected. ${status.message}`;
+      primary = left ?? 'Not connected';
+      secondary = left && 'Not connected';
+      label = `${left ? `${left}, not connected` : 'Not connected'}. ${status.message}`;
       break;
     default:
       dot = 'idle';
-      primary = 'Not connected';
-      label = 'Not connected';
+      primary = left ?? 'Not connected';
+      secondary = left && 'Not connected';
+      label = left ? `${left}, not connected` : 'Not connected';
   }
 
   return (
