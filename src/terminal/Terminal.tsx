@@ -297,6 +297,12 @@ export function Terminal({
     });
     washRef.current = washFieldsFor(getCurrentThemeId(), themeTerminalColorsRef.current);
     const fields = () => washRef.current;
+    // The live pane follows its newest rows, but not while you hold its
+    // scrollbar (src/terminal/liveBar.ts).
+    let away = false;
+    const followTail = () => {
+      if (!away) keepTail(term);
+    };
     const washed = () => washWidthRef.current.painted(term.cols);
 
     // Every write to this xterm goes through one ordered writer, which
@@ -610,7 +616,7 @@ export function Terminal({
           term.scrollToLine(top);
         } else {
           padToBottom();
-          keepTail(term);
+          followTail();
         }
         loading = false;
         release();
@@ -774,7 +780,7 @@ export function Terminal({
         // the new bottom row before any subsequent content writes.
         mirror.write(() => {
           padToBottom();
-          keepTail(term);
+          followTail();
         });
       }
     });
@@ -812,7 +818,7 @@ export function Terminal({
         // nothing, since a resize may have left xterm's scrollbar a
         // frame behind (src/terminal/terminalRows.ts).
         if (!quietRef.current) {
-          mirror.write(() => keepTail(term));
+          mirror.write(() => followTail());
         }
       }
       // Feed the decoded text into the recent-names cache so Tab
@@ -886,6 +892,10 @@ export function Terminal({
       session,
       gone: () => gone,
       loading: () => loading,
+      leaveTail: (next) => {
+        away = next;
+        followTail();
+      },
     });
     onReadyRef.current?.(handle);
 

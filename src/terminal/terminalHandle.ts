@@ -50,6 +50,9 @@ export interface TerminalHandle {
   slideScreen: (slide: Slide | null) => void;
   /** Jump the viewport to the live tail. */
   scrollToBottom: () => void;
+  /** Let the live pane leave its newest rows, true while you hold its
+   *  scrollbar, or bring it back to them and keep it there. */
+  leaveTail: (away: boolean) => void;
   /** True when the viewport is anchored at the live tail (no scrollback offset). */
   isAtBottom: () => boolean;
   /** Current cols × rows the pane shows. */
@@ -158,6 +161,8 @@ export interface HandleParts {
   gone(): boolean;
   /** True while the pane still writes its scrollback in slices. */
   loading(): boolean;
+  /** Whether the live pane may leave its newest rows. */
+  leaveTail(away: boolean): void;
 }
 
 // The ground under the text as #rrggbb. While the pane lifts your prompt
@@ -209,6 +214,7 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     session,
     gone,
     loading,
+    leaveTail,
   } = parts;
   const markLine = (row: number): LineMark | null => {
     const buffer = term.buffer.active;
@@ -283,6 +289,7 @@ export function terminalHandle(parts: HandleParts): TerminalHandle {
     scrollLines: live((n: number) => term.scrollLines(n), undefined),
     slideScreen: live((next: Slide | null) => screenSlide.show(next), undefined),
     scrollToBottom: live(() => term.scrollToBottom(), undefined),
+    leaveTail: live(leaveTail, undefined),
     refresh: live(() => {
       if (term.rows > 0) term.refresh(0, term.rows - 1);
     }, undefined),
