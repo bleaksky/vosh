@@ -3101,6 +3101,17 @@ VT1 was built that day on feat/vitals-pane, and your check of it waits.
 - An update of your vitals costs the same as on main, about 1.8 ms with Rows and with each new look, over 240 updates in headless Chrome.
 - Checked in headless Chrome beside the boards, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with no cut or overlapping text.
 
+You asked for VT2 that day, before your check of VT1. It was built December 30 and 31 on feat/vitals-page, on top of VT1, and your check of both waits.
+
+- The Vitals page shows your vitals at the top as the panel draws them, and they stay in view while you scroll. In a window too short for that, they scroll away with the page. A click on a vital shows its rows, and a drag or Shift with an arrow key moves it.
+- Each vital can take a meter, a chart of its last minute, a size, a width, a number, a color and two warning limits of its own. Vosh saves only what differs from your design, in `[ui.vitals_each]`.
+- `Start from a design…` shows the twelve designs. The other eleven styles are meters now, or the chart of the last minute. A profile that uses one of them keeps it.
+- `Warn before you run low` gave way to the two limits. A profile that had it on shows 67 and 34 for each vital. In the three new looks your health now also turns yellow under 67 percent, as the board shows. The limits work on the status line too.
+- `Theme colors only`, `Color by how full`, `Status line style`, `Characters for Blocks` and the rows of your opponent, which the board leaves out, stay. The rows of your opponent show when you click it in `In a fight`.
+- The menu of your vitals lists the twelve designs under `Design`, and `Values` is `Number`. A design that replaces something you set for one vital says so, with `Undo`.
+- An update of your vitals takes 1.6 to 2.0 ms in the development build in headless Chrome, and 1.3 to 1.8 ms on main. Gauges, the largest difference, takes 0.2 to 0.3 ms more.
+- Checked in headless Chrome beside the boards, at 900 by 640 and 820 by 560, at panel size 16, in Triad and in Rubric, with the drag, the keys and Escape. The app window itself waits for your check.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

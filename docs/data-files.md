@@ -136,6 +136,13 @@ and without it the pane is as tall as your vitals.
 `full_bars` and `one_chart`. Older builds do not know them and draw your
 `vitals_density`.
 
+`[ui.vitals_each.hp]`, and the same for `mana` and `move`, holds what
+you changed for that vital alone. It takes `meter`, `minute`, `size`,
+`width`, `values`, `warn` and `low`, and leaves out each one that
+matches your design. A value it does not know is skipped, and the
+others still load. 0.99.15 draws your `vitals_style` for every vital
+and keeps the table in the file as it is.
+
 `[prompt]` keeps your design as a prompt script in `script`. `template`
 beside it holds the design in the old codes that the script came from,
 and a build before the script draws that one. With no `script`, or one
