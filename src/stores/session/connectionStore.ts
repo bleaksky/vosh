@@ -42,6 +42,10 @@ const failed = (message: string): SessionConnection => ({
   character: null,
 });
 
+/** A session whose dial, if one ran, was cut short. */
+const cut = (now: SessionConnection): SessionConnection =>
+  now.status.kind === 'connecting' ? IDLE : now;
+
 /** Take the character a packet names, when it names one. */
 function named(now: SessionConnection, data: unknown): SessionConnection {
   const name = (data as { name?: unknown } | null)?.name;
@@ -85,6 +89,8 @@ const store = createSessionStore<SessionConnection>({
     (apply) =>
       onReconnect((payload, session) => {
         if (payload.kind === 'failed') apply(session, () => failed(payload.reason));
+        // A cancel can cut a try short as it dials, so no state follows.
+        else if (payload.kind === 'cancelled') apply(session, cut);
       }),
   ],
 });
