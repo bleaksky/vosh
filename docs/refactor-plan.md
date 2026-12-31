@@ -3114,7 +3114,7 @@ You asked for VT2 that day, before your check of VT1. It was built December 30 a
 - A fix from that look, built that day on feat/lost-link. The hint under your vitals went away as you scrolled, which moved the page and brought the hint back, over and over. The hint now stays, and nothing in the top part changes its height as you scroll.
 - A second fix from your look that day, on the same branch. With `Health first` or `One chart`, a vital that got shorter, such as one with the meter `None`, showed an error notice, since the pane sized its chart while the browser measured it. The pane now sizes the chart on the next frame, and it no longer ends 3 px too short. The browser message about a size that changed again no longer opens the error notice, since nothing breaks.
 
-LL1 was built December 31 on feat/lost-link, and you said it works in the dev window that day.
+LL1 was built December 31 on feat/lost-link, and you said it works in the dev window that day. On your word it went into main that day, with the two fixes to VT1 and VT2 above.
 
 - A link that stops keeps your last values. The map, chat, affects, vitals and the other panes of game values dim, through every try, until the game sends new ones. `Disconnect`, a quit, a ban, another session that takes your character and a dial to another world clear them, as before. Chat keeps the rule it had.
 - One line takes the place of the status line. It says what happened, what Vosh does next and which try runs, with `Cancel` and `Connect now`. The notice at the bottom right and the two toasts are gone. The reason still prints in the terminal.
