@@ -120,15 +120,15 @@ export function chatFilterLabel(filter: ChatFilter): string {
 export function chatEmptyText(filter: ChatFilter, owned: ReadonlySet<string>): string {
   switch (filter.kind) {
     case 'channels':
-      return `${listJoin(filter.channels.map(channelName))} messages show up here as they come in.`;
+      return `${listJoin(filter.channels.map(channelName))} messages show here.`;
     case 'none':
-      return 'Pick the channels this pane shows from the menu up top.';
+      return 'Choose the channels for this pane in the menu at the top.';
     case 'all':
-      return 'Chat appears when someone talks on a channel.';
+      return 'What people say to you shows here.';
     default: {
       const names = [...owned].sort().map(channelName);
       const but = names.length > 0 ? ` but ${listJoin(names)}` : '';
-      return `Messages on every channel${but} show up here as they come in.`;
+      return `Messages on every channel${but} show here.`;
     }
   }
 }

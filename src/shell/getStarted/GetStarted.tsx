@@ -42,8 +42,12 @@ export function GetStarted({ play, covered, ...card }: Props) {
 
   const [was, setWas] = useState(view.shows);
   const [folding, setFolding] = useState(false);
+  // Where the card stands holds from the moment it opens, so a connect
+  // folds it from its place.
+  const [centered, setCentered] = useState(!play.live);
   if (view.shows !== was) {
     setWas(view.shows);
+    if (view.shows === 'open') setCentered(!play.live);
     setFolding(was === 'open' && view.shows === 'folded' && !covered && !systemReducesMotion());
   }
   if (covered && folding) setFolding(false);
@@ -55,6 +59,7 @@ export function GetStarted({ play, covered, ...card }: Props) {
       facts={facts}
       play={play}
       folding={folding}
+      centered={centered}
       onFolded={() => setFolding(false)}
       {...card}
     />

@@ -9,14 +9,18 @@ import {
 } from 'react';
 import { usePlayPalette } from '../../theme/fitGameColors';
 import { roomNameColor, terrainLabel, type RoomNameGround } from './roomName';
+import { knownWorld } from '../../lib/knownWorlds';
+import { useSelectedRow } from '../../stores/session/sessionsStore';
 import { groupPeople, useRoom, type RoomInfo, type RoomPerson } from '../../stores/gmcp/roomStore';
 import { themeTokens, type XtermPalette } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
 import { MapView } from './MapView';
 import { mapBandLayout, mapBandPeople, mapBandRows } from './mapBand';
 import { PaneHeader, PaneMeta } from '../PaneHeader';
-import { exitsLabel } from '../paneText';
-import { PaneTextSizeContext } from '../paneTextSize';
+import { usePanelFaceVersion } from '../panelFace';
+import { exitLetters, exitsLabel } from '../paneText';
+import { PaneTextSizeContext, usePaneText } from '../paneTextSize';
+import { useGiveWay } from '../../lib/useGiveWay';
 
 // The Map pane: the server map drawing in a box inset 8 px
 // with radius 8, then a band of dense rows for the room you stand in,
@@ -28,8 +32,17 @@ import { PaneTextSizeContext } from '../paneTextSize';
 // people past the last slot on that slot, and a short pane gives up
 // people slots before the terrain row, and that row before the name.
 
+/** What the pane says before the first map. Vosh knows which worlds
+ *  send one, and another game may never do it. */
+function mapEmptyText(host: string | null): string {
+  return host === null || knownWorld(host)
+    ? 'Your map shows here after you log in.'
+    : 'Your map shows here if this game sends one.';
+}
+
 export function MapPane() {
   const { info, people } = useRoom();
+  const host = useSelectedRow()?.host ?? null;
   const theme = useActiveTheme();
   const palette = usePlayPalette();
   const ground = useMemo(() => themeTokens(theme), [theme]);
@@ -41,7 +54,7 @@ export function MapPane() {
     <>
       <PaneHeader meta={info?.area ? <PaneMeta>{info.area}</PaneMeta> : null} />
       <div ref={boxRef} className="pane-map-box">
-        <MapView emptyText="The map appears when your MUD sends Map.Tiles." />
+        <MapView emptyText={mapEmptyText(host)} />
       </div>
       <ul
         ref={rowsRef}
@@ -76,8 +89,6 @@ export function MapBandRows({
   const { shown, rest } = mapBandPeople(groupPeople(people), layout.people);
   const others = rest.reduce((sum, g) => sum + g.count, 0);
   const color = info ? roomNameColor(info.sector, palette, ground) : null;
-  const terrain = info ? terrainLabel(info.sector, info.terrain) : null;
-  const region = info?.region ?? null;
   const exits = info && info.exits.length > 0 ? exitsLabel(info.exits) : null;
 
   return (
@@ -92,26 +103,7 @@ export function MapBandRows({
           </span>
         )}
       </li>
-      {layout.where && (
-        <li className="pane-row pane-map-where">
-          {terrain && <span className="pane-map-terrain">{terrain}</span>}
-          {region && (
-            <span className="pane-map-region" title={region}>
-              {terrain && (
-                <span className="pane-map-sep" aria-hidden="true">
-                  ·
-                </span>
-              )}
-              {region}
-            </span>
-          )}
-          {exits && (
-            <span className="pane-map-exits" title={exits}>
-              {exits}
-            </span>
-          )}
-        </li>
-      )}
+      {layout.where && <WhereRow info={info} />}
       {shown.map((g) => (
         <li key={g.name} className="pane-row pane-map-person">
           <span className="pane-row-name">{g.name}</span>
@@ -124,6 +116,47 @@ export function MapBandRows({
         </li>
       )}
     </>
+  );
+}
+
+/** Whether the terrain row cuts its region or its exits short. */
+function whereCut(row: HTMLElement): boolean {
+  return [...row.querySelectorAll<HTMLElement>('.pane-map-region, .pane-map-exits')].some(
+    (el) => el.scrollWidth > el.clientWidth,
+  );
+}
+
+/** The terrain row: the room's terrain and region, and its exits at the
+ *  right. Where a narrow panel or large text would cut a word short, the
+ *  exits change to the letters you type for them. */
+function WhereRow({ info }: { info: RoomInfo | null }) {
+  const ref = useRef<HTMLLIElement | null>(null);
+  const terrain = info ? terrainLabel(info.sector, info.terrain) : null;
+  const region = info?.region ?? null;
+  const exits = info && info.exits.length > 0 ? exitsLabel(info.exits) : null;
+  const { size } = usePaneText();
+  const face = usePanelFaceVersion();
+  const key = `${size}|${face}|${terrain ?? ''}|${region ?? ''}|${exits ?? ''}`;
+  const letters = useGiveWay(ref, 1, key, whereCut) > 0;
+  return (
+    <li ref={ref} className="pane-row pane-map-where">
+      {terrain && <span className="pane-map-terrain">{terrain}</span>}
+      {region && (
+        <span className="pane-map-region" title={region}>
+          {terrain && (
+            <span className="pane-map-sep" aria-hidden="true">
+              ·
+            </span>
+          )}
+          {region}
+        </span>
+      )}
+      {info && exits && (
+        <span className="pane-map-exits" title={exits}>
+          {letters ? exitLetters(info.exits) : exits}
+        </span>
+      )}
+    </li>
   );
 }
 

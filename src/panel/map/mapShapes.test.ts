@@ -16,7 +16,7 @@ import {
 const DARK: MapShapeInks = {
   light: false,
   ground: '#050403',
-  tertiary: '#63615f',
+  tertiary: '#7f7c7b',
   accent: '#ef8f2f',
 };
 const LIGHT: MapShapeInks = {

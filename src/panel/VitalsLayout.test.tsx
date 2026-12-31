@@ -93,7 +93,7 @@ describe('VitalsLayout', () => {
 
   it('holds its height and says why until your vitals come', () => {
     const html = draw({ style: 'health_first', each: { hp: { meter: 'orb' } } }, { vitals: null });
-    expect(html).toContain('Vitals appear when you log in.');
+    expect(html).toContain('Your health, mana and moves show here.');
     expect(html).toContain('class="vitals-built-held" aria-hidden="true"');
   });
 

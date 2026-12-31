@@ -307,8 +307,8 @@
 }
 
 /* The exits sit at the right of the terrain row, so the room name has
-   its whole row. On a narrow panel they give way with an ellipsis once
-   the row runs short. */
+   its whole row. Where the row runs short they change to letters
+   (WhereRow), and give way with an ellipsis if those do not fit. */
 .pane-map-where .pane-map-exits {
   min-width: 0;
   margin-left: auto;

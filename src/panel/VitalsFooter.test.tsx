@@ -231,7 +231,9 @@ describe('VitalsBlock', () => {
     expect(draw({}, { density: 'line', vitals: null, combat: null })).toContain(
       '--vitals-min-height:48px',
     );
-    expect(draw({}, { vitals: null, combat: null })).toContain('Vitals appear when you log in.');
+    expect(draw({}, { vitals: null, combat: null })).toContain(
+      'Your health, mana and moves show here.',
+    );
   });
 
   it('draws ? for each hidden vital, quiet, with empty meters, in every option', () => {

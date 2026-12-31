@@ -274,7 +274,7 @@ describe('Import under Characters', () => {
   });
 });
 
-describe('Show me on Track the affects you keep up', () => {
+describe('Show me on Choose the affects to track', () => {
   it('points at Add affect, the anchor its link names, with the line its ring says', async () => {
     let add: FakeElement | undefined;
     await run((root) => {

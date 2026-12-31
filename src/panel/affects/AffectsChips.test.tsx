@@ -133,7 +133,9 @@ function flatRule(selector: string): string {
 
 describe('ChipsView', () => {
   it('says the same sentences as the other styles in place of chips', () => {
-    expect(draw(null)).toContain('<p class="pane-empty">Affects appear when you log in.</p>');
+    expect(draw(null)).toContain(
+      '<p class="pane-empty">Your spells and their hours show here.</p>',
+    );
     const hidden = draw([], { hidden: true });
     expect(hidden).toContain('The game hides your affects right now.');
     expect(hidden).not.toContain('missing');

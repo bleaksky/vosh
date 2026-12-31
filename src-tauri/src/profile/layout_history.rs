@@ -192,7 +192,9 @@ fn push(file: &mut HistoryFile, entry: Earlier) {
 /// On the first launch of `version`, keep each profile's layout as its
 /// file holds it, marked with the version. Runs at launch before any
 /// profile opens, so nothing this version does has touched the files.
-/// `layouts/.seen.toml` names the last version that did this.
+/// `layouts/.seen.toml` names the last version that did this. Without
+/// it, a stock layout is the one a new install wrote a moment ago, which
+/// you never had before, so it is not kept.
 pub(crate) fn note_update(set: &ProfileSet, app_data: &Path, version: &str, now: i64) {
     let seen_path = paths::layouts_seen_path(app_data);
     let seen: Seen = std::fs::read_to_string(&seen_path)
@@ -213,6 +215,9 @@ pub(crate) fn note_update(set: &ProfileSet, app_data: &Path, version: &str, now:
         let Some(panes) = config.ui.panes else {
             continue;
         };
+        if seen.version.is_empty() && panes == PaneLayoutPersist::stock_layout() {
+            continue;
+        }
         let mut file = read_file(app_data, &entry.name);
         push(
             &mut file,
@@ -383,12 +388,15 @@ mod tests {
         assert_eq!(
             read(dir.path(), "default"),
             Vec::<Earlier>::new(),
-            "a profile with no file keeps none"
+            "what a new install wrote is no earlier layout"
         );
 
         note_update(&set, dir.path(), "0.95.7", 20);
         let kept = read(dir.path(), "Tolliver");
         assert_eq!(kept.len(), 1, "the same layout again takes the new mark");
+        assert_eq!(kept[0].version.as_deref(), Some("0.95.7"));
+        let kept = read(dir.path(), "default");
+        assert_eq!(kept.len(), 1, "a later version keeps it like any other");
         assert_eq!(kept[0].version.as_deref(), Some("0.95.7"));
     }
 

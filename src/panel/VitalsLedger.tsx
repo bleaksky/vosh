@@ -11,6 +11,7 @@ import {
   type ShownVital,
   type VitalInks,
   type VitalTone,
+  VITALS_EMPTY,
 } from './vitalsView';
 
 // Ledger: a column for each vital, the pane
@@ -57,7 +58,7 @@ export function VitalsLedger({
       style={{ '--vitals-figure': `${ledgerFigurePx(fit, size)}px` } as CSSProperties}
     >
       {place === 'top' && foe}
-      {waiting && <p className="panel-vitals-empty">Vitals appear when you log in.</p>}
+      {waiting && <p className="panel-vitals-empty">{VITALS_EMPTY}</p>}
       {rows.length > 0 && (
         <div className="vitals-ledger-columns">
           {rows.map((row) => (

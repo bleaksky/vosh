@@ -20,7 +20,7 @@
 //   text tiers  the foreground, lifted at its hue to 6.0:1 on the panel
 //               when it reads under that, then the foreground over the
 //               panel at the alpha that reaches 6.0:1 (secondary) and
-//               3.1:1 (tertiary)
+//               4.5:1 (tertiary)
 //   title       the secondary tier. frame.css dims it to tertiary while
 //               the window is unfocused.
 //   status      ANSI red, yellow, green lifted at their hue to 3:1
@@ -48,7 +48,9 @@
 //
 // Tertiary and the status colors also draw on raised surfaces (menu
 // shortcuts, palette keycaps, a danger row), so their floors hold on
-// whichever of the panel and raised reads worse.
+// whichever of the panel and raised reads worse. Tertiary draws in the
+// input band too, which on paper is the darkest of the three, so its
+// floor holds there as well.
 //
 // A theme can pin any token with an override, and a pin wins as it
 // stands. Overridden base colors (bg, panel, raised, text, the status
@@ -120,7 +122,8 @@ export interface ChromeTokens {
   text: string;
   /// Row text and labels, 6:1 on the panel.
   secondary: string;
-  /// Meta, captions, and caps labels, 3.1:1 on the panel.
+  /// Meta, captions, and caps labels, 4.5:1 on the panel, on raised
+  /// and in the input band.
   tertiary: string;
   /// Window title in the title band, the secondary tier.
   title: string;
@@ -190,7 +193,7 @@ export type ChromeColorKey = (typeof CHROME_COLOR_KEYS)[number];
 
 export const APPEARANCE_THRESHOLD = 0.6;
 export const SECONDARY_CONTRAST = 6.0;
-export const TERTIARY_CONTRAST = 3.1;
+export const TERTIARY_CONTRAST = 4.5;
 export const STATUS_CONTRAST = 3.0;
 export const STATUS_TEXT_CONTRAST = 4.5;
 export const ON_ACCENT_CONTRAST = 4.5;
@@ -795,11 +798,16 @@ export function deriveChrome(
     solveAlphaForContrast(text.rgb, panel.rgb, SECONDARY_CONTRAST).color,
   );
   // Tertiary is the foreground over the panel at the lowest alpha that
-  // clears 3.1:1 on both grounds.
-  let tertiary = text.rgb;
+  // clears 4.5:1 on the panel, on raised and in the input band. Where a
+  // theme sets those so far apart that it would read as strong as
+  // secondary, it stops there, so the tiers stay ordered.
+  const quietGrounds = [...grounds, inputband.rgb];
+  const secondaryReads = contrast(secondary.rgb, panel.rgb);
+  let tertiary = secondary.rgb;
   for (let i = 0; i <= 100; i += 1) {
     const c = composite(text.rgb, panel.rgb, i / 100);
-    if (grounds.every((ground) => contrast(c, ground) >= TERTIARY_CONTRAST)) {
+    if (contrast(c, panel.rgb) >= secondaryReads) break;
+    if (quietGrounds.every((ground) => contrast(c, ground) >= TERTIARY_CONTRAST)) {
       tertiary = c;
       break;
     }

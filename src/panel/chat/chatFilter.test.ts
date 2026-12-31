@@ -161,31 +161,29 @@ describe('channelName', () => {
 describe('chatEmptyText', () => {
   it('names the channel a pane shows', () => {
     expect(chatEmptyText({ kind: 'channels', channels: ['tell'] }, new Set())).toBe(
-      'Tell messages show up here as they come in.',
+      'Tell messages show here.',
     );
     expect(chatEmptyText({ kind: 'channels', channels: ['gtell', 'say', 'tell'] }, new Set())).toBe(
-      'Gtell, Say, and Tell messages show up here as they come in.',
+      'Gtell, Say, and Tell messages show here.',
     );
     expect(chatEmptyText({ kind: 'none' }, new Set())).toBe(
-      'Pick the channels this pane shows from the menu up top.',
+      'Choose the channels for this pane in the menu at the top.',
     );
   });
 
   it('names the channels Everything else leaves to their own panes', () => {
-    expect(chatEmptyText({ kind: 'rest' }, new Set())).toBe(
-      'Messages on every channel show up here as they come in.',
-    );
+    expect(chatEmptyText({ kind: 'rest' }, new Set())).toBe('Messages on every channel show here.');
     expect(chatEmptyText({ kind: 'rest' }, new Set(['tell']))).toBe(
-      'Messages on every channel but Tell show up here as they come in.',
+      'Messages on every channel but Tell show here.',
     );
     expect(chatEmptyText({ kind: 'rest' }, new Set(['tell', 'gtell', 'say']))).toBe(
-      'Messages on every channel but Gtell, Say, and Tell show up here as they come in.',
+      'Messages on every channel but Gtell, Say, and Tell show here.',
     );
   });
 
   it('keeps the All line', () => {
     expect(chatEmptyText({ kind: 'all' }, new Set(['tell']))).toBe(
-      'Chat appears when someone talks on a channel.',
+      'What people say to you shows here.',
     );
   });
 });

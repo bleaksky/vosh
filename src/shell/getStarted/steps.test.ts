@@ -26,14 +26,20 @@ describe('stepsFor', () => {
     expect(steps.filter((s) => s.afterLogin).map((s) => s.id)).toEqual(['affects', 'prompt']);
     expect(steps.map((s) => s.title)).toEqual([
       'Connect to The Forsaken Lands',
-      'Color what the game prints',
-      'Add Chat and Group',
-      'Track the affects you keep up',
-      'Customize your prompt',
+      'Add color to the game text',
+      'Add the Chat and Group panes',
+      'Choose the affects to track',
+      'Change your prompt',
     ]);
     expect(steps[0]?.line).toBe(
-      "Vosh dials play.theforsakenlands.com on port 1848, and you log in at the game's own prompt.",
+      'Vosh connects to play.theforsakenlands.com on port 1848. Then log in, or make a character.',
     );
+  });
+
+  it('names only the Group pane once you have Chat', () => {
+    const panes = stepsFor(FORSAKEN, ['map', 'chat', 'affects'])[2];
+    expect(panes?.title).toBe('Add the Group pane');
+    expect(panes?.line).toBe('The Group pane shows everyone in your group, with their health.');
   });
 
   it('lists two steps on another game, named for its host', () => {
@@ -70,10 +76,14 @@ describe('doneByFacts', () => {
     expect(doneByFacts(FORSAKEN.host, { ...NOTHING, enabledPresets: null })).toEqual([]);
   });
 
-  it('finishes presets on a suggestion, panes on Chat or Group and affects on one tracked', () => {
+  it('finishes presets on a suggestion, panes on Group and affects on one tracked', () => {
     const id = suggestedPresets(FORSAKEN.host)[0]?.id ?? '';
     const facts = { ...NOTHING, enabledPresets: [id], panes: ['map', 'group'], tracked: 1 };
     expect(doneByFacts(FORSAKEN.host, facts)).toEqual(['presets', 'panes', 'affects']);
+  });
+
+  it('leaves the panes step open with only the Chat pane', () => {
+    expect(doneByFacts(FORSAKEN.host, { ...NOTHING, panes: ['map', 'chat'] })).toEqual([]);
   });
 
   it('finishes nothing by facts on another game', () => {

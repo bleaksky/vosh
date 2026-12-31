@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultLayout, type PaneLayout, type PaneSplit } from './paneLayout';
+import { stockLayout, type PaneLayout, type PaneSplit } from './paneLayout';
 
 // The palette's Reset the panel layout row and what it runs. The store and
 // the pane layout module are real. The backend is a fake that keeps one
@@ -60,7 +60,7 @@ tauri.invoke.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
   if (cmd === 'pane_layout_reset') {
     if (failReset) return Promise.reject(new Error('disk full'));
     generation += 1;
-    saved = { ...saved, root: defaultLayout().root };
+    saved = { ...saved, root: stockLayout().root };
     return Promise.resolve({ ...saved, generation });
   }
   return Promise.resolve();
@@ -80,11 +80,11 @@ beforeEach(async () => {
 });
 
 describe('resetPanelLayout', () => {
-  it('puts back the stock map over affects tree through the backend', async () => {
+  it('puts back the stock layout through the backend', async () => {
     const before = generation;
     await resetPanelLayout();
     expect(calls('pane_layout_reset')).toEqual([['pane_layout_reset', { profile: null }]]);
-    expect(getPanelLayout()?.root).toEqual(defaultLayout().root);
+    expect(getPanelLayout()?.root).toEqual(stockLayout().root);
     // The backend saves the reset, so this window writes nothing.
     expect(calls('pane_layout_set')).toHaveLength(0);
     // The next edit targets the tree the reset made.
@@ -107,8 +107,8 @@ describe('resetPanelLayout', () => {
       .map((c) => c[0] as string)
       .filter((cmd) => cmd === 'pane_layout_set' || cmd === 'pane_layout_reset');
     expect(order).toEqual(['pane_layout_set', 'pane_layout_reset']);
-    expect(getPanelLayout()?.root).toEqual(defaultLayout().root);
-    expect(saved.root).toEqual(defaultLayout().root);
+    expect(getPanelLayout()?.root).toEqual(stockLayout().root);
+    expect(saved.root).toEqual(stockLayout().root);
   });
 
   it('says so when the reset fails', async () => {

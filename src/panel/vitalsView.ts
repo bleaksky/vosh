@@ -135,6 +135,8 @@ export function shownVitals(vitals: Vitals, on: readonly Vital[]): Vital[] {
 
 /** Each vital's name in the footer. */
 export const VITAL_LABELS: Record<Vital, string> = { hp: 'Health', mana: 'Mana', move: 'Moves' };
+/** What your vitals say before the game sends any. */
+export const VITALS_EMPTY = 'Your health, mana and moves show here.';
 
 /** The short labels Classic and Inset write, as the first status bar
  *  did. */

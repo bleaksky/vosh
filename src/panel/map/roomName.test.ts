@@ -229,8 +229,8 @@ describe('the sector slot table', () => {
 describe('roomNameColor', () => {
   const sectors = ROOM_INFO_TERRAINS.map((_, i) => i);
 
-  it('reads at 4.5:1 on the panel for every sector on every built in theme', () => {
-    expect(ROOM_NAME_CONTRAST).toBe(4.5);
+  it('reads at 6:1 on the panel for every sector on every built in theme', () => {
+    expect(ROOM_NAME_CONTRAST).toBe(6);
     for (const theme of BUILTIN_THEMES) {
       const tokens = themeTokens(theme);
       const panel = hex(tokens.panel);
@@ -251,16 +251,16 @@ describe('roomNameColor', () => {
       const quiet = contrast(hex(tokens.tertiary), panel);
       for (const sector of sectors) {
         const name = contrast(hex(roomNameColor(sector, theme.xterm, tokens)!), panel);
-        // The one ground rule holds the quiet tier at 3.1:1 on menus too,
-        // a step over the panel, so on the panel it reads up to 4.1:1 and
-        // a name at 4.5:1 stands less than 1 above it. The High Contrast
-        // pair pins every tier at 7:1 or better, and the name reads as
-        // strong as its tier.
+        // The one ground rule holds the quiet tier at 4.5:1 on menus too,
+        // a step over the panel, so on the panel it reads up to 5.9:1 and
+        // a name at 6:1 still stands over it. The High Contrast pair pins
+        // every tier at 7:1 or better, and the name reads as strong as
+        // its tier.
         if (quiet >= 7) {
           expect(name, `${theme.id} ${sector}`).toBeGreaterThanOrEqual(7);
           continue;
         }
-        expect(name, `${theme.id} ${sector}`).toBeGreaterThan(quiet + 0.4);
+        expect(name, `${theme.id} ${sector}`).toBeGreaterThan(quiet);
       }
     }
   });

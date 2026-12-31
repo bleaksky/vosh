@@ -59,41 +59,44 @@ export function suggestedPresets(host: string): Preset[] {
 }
 
 /** The steps for the world you connect to, in the order the card lists
- *  them. */
-export function stepsFor(target: ConnectionTarget): Step[] {
+ *  them. `panes` are the ones you have, since the panes step names only
+ *  what you lack. */
+export function stepsFor(target: ConnectionTarget, panes: readonly string[] = []): Step[] {
   const world = knownWorld(target.host);
   const name = world?.name ?? target.host.trim();
   const connect: Step = {
     id: 'connect',
     title: `Connect to ${name}`,
-    line: `Vosh dials ${target.host.trim()} on port ${target.port}, and you log in at the game's own prompt.`,
+    line: `Vosh connects to ${target.host.trim()} on port ${target.port}. Then log in, or make a character.`,
     afterLogin: false,
   };
   const prompt: Step = {
     id: 'prompt',
-    title: 'Customize your prompt',
-    line: 'Lift your prompt onto a band, or pin it above the command line so it never scrolls away.',
+    title: 'Change your prompt',
+    line: 'Put your prompt on a band, or pin it above the command line so it does not scroll away.',
     afterLogin: !!world,
   };
   if (!world) return [connect, prompt];
+  const hasChat = panes.includes('chat');
+  const group = 'The Group pane shows everyone in your group, with their health.';
   return [
     connect,
     {
       id: 'presets',
-      title: 'Color what the game prints',
-      line: 'Presets color lines the game prints, so what matters stands out.',
+      title: 'Add color to the game text',
+      line: 'Presets add color to lines of the game, so the important ones are easy to see.',
       afterLogin: false,
     },
     {
       id: 'panes',
-      title: 'Add Chat and Group',
-      line: 'Chat gathers tells and channels in a pane of their own. Group shows everyone in your group with their health.',
+      title: hasChat ? 'Add the Group pane' : 'Add the Chat and Group panes',
+      line: hasChat ? group : `The Chat pane shows tells and channels. ${group}`,
       afterLogin: false,
     },
     {
       id: 'affects',
-      title: 'Track the affects you keep up',
-      line: 'Name the spells you keep up. Affects lists each one and marks it missing when it drops.',
+      title: 'Choose the affects to track',
+      line: 'Choose the spells you keep on. The Affects pane lists each one, and shows it as missing when it ends.',
       afterLogin: true,
     },
     prompt,
@@ -113,14 +116,14 @@ function socialPanes(facts: GetStartedFacts): string[] {
   return ['Chat', 'Group'].filter((pane) => facts.panes.includes(pane.toLowerCase()));
 }
 
-/** The steps the facts finish on a world: a suggestion on, a Chat or
- *  Group pane, and an affect tracked. Connect and the prompt finish on
- *  what happens, not on what holds. */
+/** The steps the facts finish on a world: a suggestion on, the Group
+ *  pane, and an affect tracked. Connect and the prompt finish on what
+ *  happens, not on what holds. */
 export function doneByFacts(host: string, facts: GetStartedFacts): StepId[] {
   if (!onForsakenLands(host)) return [];
   const done: StepId[] = [];
   if (suggestionsOn(host, facts) > 0) done.push('presets');
-  if (socialPanes(facts).length > 0) done.push('panes');
+  if (facts.panes.includes('group')) done.push('panes');
   if (facts.tracked > 0) done.push('affects');
   return done;
 }

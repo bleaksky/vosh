@@ -118,11 +118,18 @@ describe('the other choices', () => {
 });
 
 describe('Reset to default', () => {
+  // What a new install starts with.
+  const stock = (patch: Partial<UiConfig> = {}) =>
+    config({ vitals_colors: { hp: 2, mana: 4 }, ...patch });
+
   it('waits until something differs, and leaves your design and place out', () => {
-    expect(canReset(config())).toBe(false);
-    expect(canReset(config({ vitals_style: 'dials', vitals_place: 'status' }))).toBe(false);
+    expect(canReset(stock())).toBe(false);
+    expect(canReset(stock({ vitals_colors: { mana: 4, hp: 2 } }))).toBe(false);
+    expect(canReset(stock({ vitals_style: 'dials', vitals_place: 'status' }))).toBe(false);
     const changes: Partial<UiConfig>[] = [
-      { vitals_colors: { mana: 12 } },
+      { vitals_colors: {} },
+      { vitals_colors: { hp: 2, mana: 12 } },
+      { vitals_colors: { hp: 2, mana: 4, move: 3 } },
       { vitals_order: ['move', 'hp', 'mana'] },
       { vitals_off: ['opponent'] },
       { vitals_hit: true },
@@ -132,7 +139,7 @@ describe('Reset to default', () => {
       { vitals_glyphs: 'line' },
       { vitals_each: { hp: { warn: 50 } } },
     ];
-    for (const change of changes) expect(canReset(config(change))).toBe(true);
+    for (const change of changes) expect(canReset(stock(change))).toBe(true);
   });
 
   it('puts every change back', () => {
@@ -144,6 +151,7 @@ describe('Reset to default', () => {
     const next = { ...changed, ...resetFields(changed) } as UiConfig;
     expect(canReset(next)).toBe(false);
     expect(next.vitals_each).toEqual({});
+    expect(next.vitals_colors).toEqual({ hp: 2, mana: 4 });
   });
 
   it('puts back the text it started from under Text', () => {

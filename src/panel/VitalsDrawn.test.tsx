@@ -115,7 +115,7 @@ describe('Bands', () => {
     expect(bandsHeight(12, 3)).toBe(1 + 9 + 3 * 27 + 2 * 5 + 11);
     expect(bandsHeight(16, 1)).toBe(1 + 12 + (21 + 4 + 8) + 15);
     const html = draw(BANDS, {}, { vitals: null, combat: null });
-    expect(html).toContain('Vitals appear when you log in.');
+    expect(html).toContain('Your health, mana and moves show here.');
     expect(html).toContain(`--vitals-min-height:${bandsHeight(12, 3)}px`);
   });
 });
@@ -165,7 +165,7 @@ describe('Ladders', () => {
 
   it('holds the height of your vitals while it waits for them', () => {
     const html = draw(BESIDE, {}, { vitals: null, combat: null });
-    expect(html).toContain('Vitals appear when you log in.');
+    expect(html).toContain('Your health, mana and moves show here.');
     expect(html).toContain(`--vitals-min-height:${marksHeight(12, 3)}px`);
   });
 });

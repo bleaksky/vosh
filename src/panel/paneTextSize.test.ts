@@ -248,7 +248,7 @@ const SCALED: [string, string, string, string][] = [
   ['.panel-vitals-line', 'height', '16px', '21px'],
   ['.panel-vitals-line', 'font-size', '12px', '16px'],
   ['.panel-vitals-line', 'line-height', '16px', '21px'],
-  ['.panel-vitals-empty', 'height', '16px', '21px'],
+  ['.panel-vitals-empty', 'min-height', '16px', '21px'],
   ['.panel-vitals-empty', 'font-size', '12px', '16px'],
   ['.panel-vitals-empty', 'line-height', '16px', '21px'],
   ['.panel-vitals-ledger', 'padding', '10px 0 12px', '13px 0 16px'],

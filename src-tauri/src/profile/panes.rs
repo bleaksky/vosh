@@ -140,8 +140,8 @@ fn default_pane_weight() -> f64 {
     1.0
 }
 
-/// The map's share of the stock layout, over affects. The Vitals pane
-/// under them hugs, so the two share what it leaves.
+/// The map's share over affects in a profile that saved no layout. The
+/// Vitals pane under them hugs, so the two share what it leaves.
 const DEFAULT_MAP_WEIGHT: f64 = 0.525;
 const DEFAULT_AFFECTS_WEIGHT: f64 = 0.475;
 
@@ -150,12 +150,30 @@ const DEFAULT_AFFECTS_WEIGHT: f64 = 0.475;
 /// they are.
 const HUG_WEIGHT: f64 = 0.0001;
 
-/// The sidebar with no panes, the stock one.
+/// The sidebar with no panes.
 fn empty_sidebar() -> PaneNode {
     PaneNode::split("sidebar", "column", Vec::new())
 }
 
-/// Map above affects above vitals, the stock layout.
+/// Map above chat above affects above vitals, the stock layout. A new
+/// install starts with it, and Reset to default puts it back. Mirrored
+/// by `stockLayout` in src/panel/paneLayout.ts.
+fn stock_pane_root() -> PaneNode {
+    PaneNode::split(
+        "root",
+        "column",
+        vec![
+            PaneNode::leaf("map", 0.4),
+            PaneNode::leaf("chat", 0.35),
+            PaneNode::leaf("affects", 0.25),
+            PaneNode::leaf("vitals", HUG_WEIGHT),
+        ],
+    )
+}
+
+/// Map above affects above vitals, what a profile that saved no layout
+/// shows. It was the stock layout before chat joined it, so a profile
+/// from then keeps the panel it had.
 fn default_pane_root() -> PaneNode {
     PaneNode::split(
         "root",
@@ -257,7 +275,17 @@ impl PaneNode {
 }
 
 impl PaneLayoutPersist {
-    /// Map above affects above vitals with the panel open.
+    /// What a new install starts with, the stock layout with the panel
+    /// open.
+    pub(crate) fn stock_layout() -> Self {
+        Self {
+            root: stock_pane_root(),
+            ..Self::default_layout()
+        }
+    }
+
+    /// Map above affects above vitals with the panel open, for a profile
+    /// that saved no layout.
     pub(crate) fn default_layout() -> Self {
         Self {
             version: PANE_LAYOUT_VERSION,
@@ -269,15 +297,14 @@ impl PaneLayoutPersist {
         }
     }
 
-    /// This panel with the stock map, affects and vitals and an empty
-    /// sidebar, keeping whether the panel shows and how wide it is. What
+    /// This panel with the stock panes and an empty sidebar, keeping whether the panel shows and how wide it is. What
     /// Reset to default puts back.
     pub(crate) fn with_default_tree(&self) -> Self {
         Self {
             version: PANE_LAYOUT_VERSION,
             panel_open: self.panel_open,
             panel_width: self.panel_width,
-            root: default_pane_root(),
+            root: stock_pane_root(),
             sidebar: empty_sidebar(),
             extra: self.extra.clone(),
         }
@@ -756,9 +783,26 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn stock_layout_has_chat_between_the_map_and_affects() {
+        let layout = PaneLayoutPersist::stock_layout();
+        assert!(layout.panel_open);
+        assert_eq!(
+            leaf_panes(&layout.root),
+            ["map", "chat", "affects", "vitals"]
+        );
+        for (pane, share) in layout.root.children.iter().zip([0.4, 0.35, 0.25]) {
+            assert!(close(pane.weight, share), "{:?}", pane.pane);
+        }
+        // Already canonical, so a sanitize pass leaves it alone.
+        let mut again = layout.clone();
+        again.sanitize();
+        assert_eq!(again, layout);
+    }
+
+    #[test]
     fn with_default_tree_keeps_the_panel_and_replaces_the_tree() {
         let reset = custom_layout().with_default_tree();
-        assert_eq!(reset.root, PaneLayoutPersist::default_layout().root);
+        assert_eq!(reset.root, PaneLayoutPersist::stock_layout().root);
         assert_eq!(reset.panel_open, custom_layout().panel_open);
         assert_eq!(reset.panel_width, custom_layout().panel_width);
     }

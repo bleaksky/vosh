@@ -100,7 +100,7 @@ export function end(): void {
   const { saved } = store.get();
   update({ shows: 'shut', page: null });
   if (saved?.atLaunch) save({ ...saved, atLaunch: false });
-  pushToast({ kind: 'info', message: 'Get started closed', meta: 'Help opens it again' });
+  pushToast({ kind: 'info', message: 'Get started closed', meta: 'You can open it again in Help' });
 }
 
 /** Whether a game line or packet may still finish the connect step. */

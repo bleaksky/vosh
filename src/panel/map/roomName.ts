@@ -1,5 +1,5 @@
 import type { AnsiSlot } from '../../theme/baseAnsi';
-import { STATUS_TEXT_CONTRAST, type ChromeTokens } from '../../theme/chrome';
+import { SECONDARY_CONTRAST, type ChromeTokens } from '../../theme/chrome';
 import { liftAtHue, parseHex, toHex } from '../../theme/color';
 import { SECTORS } from './mapPalette';
 import type { XtermPalette } from '../../theme/themes';
@@ -33,9 +33,9 @@ import type { XtermPalette } from '../../theme/themes';
 // Each color moves in OKLCH lightness at its own hue until it reads on
 // the panel, the way the chat pane lifts its channel colors. The name
 // is the words of its row, with the terrain row under it in the quiet
-// tier at 3.1:1, so it holds the 4.5:1 the chrome gives words in a
-// status color rather than the 3:1 of a chat line. Only the pane's ink
-// moves.
+// tier, which reads up to 5.9:1 on the panel. So the name holds the
+// 6:1 of the secondary tier, and never reads fainter than its terrain.
+// Only the pane's ink moves.
 
 /** The ANSI slot the terminal draws a room's name in, by sector index,
  *  from the code room_color_table in tables.c gives the sector. Index 0
@@ -58,8 +58,8 @@ export const SECTOR_NAME_SLOTS: readonly AnsiSlot[] = [
 ];
 
 /** The contrast the room's name holds on the panel, the chrome's floor
- *  for words drawn in a status color. */
-export const ROOM_NAME_CONTRAST = STATUS_TEXT_CONTRAST;
+ *  for row text, a step over the quiet row under it. */
+export const ROOM_NAME_CONTRAST = SECONDARY_CONTRAST;
 
 /** The ground the pane draws on, from the theme's chrome tokens. */
 export type RoomNameGround = Pick<ChromeTokens, 'panel' | 'appearance'>;
@@ -74,7 +74,7 @@ export function sectorNameSlot(sector: number | null): AnsiSlot | null {
 
 /** The color the pane draws a room's name in: the theme's color for the
  *  sector's slot, lighter on a dark panel or darker on a light one where
- *  it would read under 4.5:1, at its own hue. Null for a sector past the
+ *  it would read under 6:1, at its own hue. Null for a sector past the
  *  table. A slot or panel that does not parse as hex draws as given. */
 export function roomNameColor(
   sector: number | null,

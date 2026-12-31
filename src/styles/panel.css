@@ -1973,10 +1973,9 @@ body.is-arranging-drag * {
 
 .panel-vitals-empty {
   margin: 0;
-  height: var(--mud-line);
+  min-height: var(--mud-line);
   font-size: var(--mud-text);
   line-height: var(--mud-line);
-  white-space: nowrap;
   color: var(--tertiary);
 }
 

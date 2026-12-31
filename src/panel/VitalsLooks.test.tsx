@@ -128,7 +128,7 @@ describe('the looks of the Vitals pane', () => {
   it('holds its height and says so while it waits for your vitals', () => {
     for (const fit of LOOKS) {
       const html = draw(fit, {}, { vitals: null });
-      expect(words(html), fit.style).toBe('Vitals appear when you log in.');
+      expect(words(html), fit.style).toBe('Your health, mana and moves show here.');
       expect(html, fit.style).toMatch(/--vitals-min-height:1\d\dpx/);
     }
   });

@@ -116,8 +116,13 @@ export function resetFields(config: Pick<UiConfig, 'vitals_style' | 'vitals_dens
 /** Whether Reset to default has something to undo. */
 export function canReset(config: UiConfig): boolean {
   if (shownStyle(config) === 'text') return textDiffers(config);
-  return (Object.keys(DEFAULT_VITALS_CUSTOM) as (keyof typeof DEFAULT_VITALS_CUSTOM)[]).some(
-    (field) => JSON.stringify(config[field]) !== JSON.stringify(DEFAULT_VITALS_CUSTOM[field]),
+  const { vitals_colors: colors, ...rest } = DEFAULT_VITALS_CUSTOM;
+  return (
+    // Color by color, since a color you pick goes to the end.
+    VITALS.some((vital) => config.vitals_colors[vital] !== colors[vital]) ||
+    (Object.keys(rest) as (keyof typeof rest)[]).some(
+      (field) => JSON.stringify(config[field]) !== JSON.stringify(rest[field]),
+    )
   );
 }
 

@@ -214,7 +214,7 @@ describe('Ledger', () => {
 
   it('holds the room of its columns while it waits for your vitals', () => {
     const html = draw({}, { vitals: null, combat: null });
-    expect(html).toContain('Vitals appear when you log in.');
+    expect(html).toContain('Your health, mana and moves show here.');
     expect(html).toContain('--vitals-min-height:64px');
   });
 });

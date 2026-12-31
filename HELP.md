@@ -202,19 +202,23 @@ On macOS, `Quit Vosh` and `Cmd+Q` ask first only while two or more sessions are 
 
 <!-- id: get-connected.get-started -->
 
-Get started is a short list of things to turn on in Vosh. Each thing has a line that tells what it does. The list opens on its own the first time you start Vosh, and you can open it again here.
+The first time you start Vosh, a card in the middle of the window welcomes you. Click `Connect` to play The Forsaken Lands. To play a different game, click `Play another game…` and type its address. Then log in, or make a character.
+
+The card also has a short list of steps. Each step adds one thing to Vosh. You can do the steps at any time, and you can open the list again here.
 
 [Open Get started](vosh:get-started)
 
-A new install starts with every preset off. The list suggests the presets for the world you connect to, each with a sample. A switch turns a preset on at once.
+A new install starts with all presets off. The list suggests the presets for the world you connect to, each with a sample. A switch turns on a preset immediately.
+
+While you are connected, the list opens above the command line. To put it away, press `Esc`. A small notice at the bottom right keeps your place, and `Open` brings the list back.
 
 | What                          | Where it lives                              |
 | ----------------------------- | ------------------------------------------- |
 | Connect to The Forsaken Lands | The session button, or `Cmd+R`              |
-| Color what the game prints    | Settings, Automation, Presets               |
-| Add Chat and Group            | Arrange mode, the layout button in the band |
-| Track the affects you keep up | Settings, Characters, Tracked affects       |
-| Customize your prompt         | The first row when you right click the text |
+| Add color to the game text    | Settings, Automation, Presets               |
+| Add the Group pane            | Arrange mode, the layout button in the band |
+| Choose the affects to track   | Settings, Characters, Tracked affects       |
+| Change your prompt            | The first row when you right click the text |
 | Read back while you play      | Scroll up, `Cmd+\` or a middle click        |
 
 On macOS, choose Get started in the Help menu. On any system, press `Cmd+K` on macOS or `Ctrl+K` on Windows and Linux, and type get started.
@@ -1106,7 +1110,7 @@ The menu of a heading also has `Select all in` and the name of the group, which 
 
 <!-- id: shape.arrange-panels -->
 
-The panel holds your panes. At first it is on the right side of the window. At first it shows the map, your affects, and your vitals, from top to bottom. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
+The panel holds your panes. At first it is on the right side of the window. At first it shows the map, the chat, your affects, and your vitals, from top to bottom. A profile from before Vosh had this layout keeps the panes it has. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
 
 - To show or hide the panel, click the panel button at the right end of the title band. You can also press `Cmd+Shift+L` on macOS or `Ctrl+Shift+L` on Windows and Linux. Or choose `Show the panel` in the View menu or the command palette. While the panel is hidden, your vitals move to the status line.
 - To share the space between two panes, drag the line between them. You can also press `Tab` to get to a line. The arrow keys then move it 8 points, or 32 points with `Shift`.
@@ -1139,7 +1143,7 @@ Vosh also keeps the layouts that each character had before, up to 20 of them. Wh
 
 - To put an earlier layout back, click `Earlier layouts` in arrange mode, or in Settings under Characters, then Panel layout. Each row tells until when you had that layout. A row marked `Before 0.95.6` is the layout that you had before that update.
 
-To start again, choose `Reset the panel layout` in the View menu or the command palette. Or choose `Reset to default` in Settings under Characters, then Panel layout. The panes go back to the map over your affects, and the sidebar loses its panes. The panel keeps its width, and it stays shown or hidden.
+To start again, choose `Reset the panel layout` in the View menu or the command palette. Or choose `Reset to default` in Settings under Characters, then Panel layout. The panel then shows the map, the chat, your affects, and your vitals, and the sidebar loses its panes. The panel keeps its width, and it stays shown or hidden.
 
 Settings under Characters draws the sidebar and the panel of each character under Panel layout, on the sides the window shows them. You can arrange a character there without playing it.
 
@@ -1153,12 +1157,12 @@ To open Settings, click the gear at the right end of the title band, after the p
 
 <!-- id: shape.use-the-map -->
 
-The Map pane draws the map that the game sends. At first it is at the top of the panel. Its header names the area you are in.
+The Map pane draws the map that the game sends. At first it is at the top of the panel. Its header names the area you are in. In `Squares` and in 3D, the room you are in is solid in the accent color of your theme.
 
 - To show or hide the map, choose `Show map` in the View menu or the command palette. Or add it in arrange mode.
 - Read the rows under the drawing. The first row names the room you stand in. The name takes the color that the terminal shows it in, from the colors of your theme. Examples are gray for a room inside, yellow for a field, and blue for a lake you can't swim.
 - When the panel would make that color hard to see, the pane draws it a little lighter or darker. A few rooms take a color of their own from their area. The game leaves that color out of `Room.Info`, so the pane shows the usual color for their terrain.
-- The second row names the terrain and the region, such as `Inside` and `Coastal North`. The exits show at its right. The other rows list the people here. A name that more than one person shares has a count beside it. When more people are here than fit, the last row counts the others.
+- The second row names the terrain and the region, such as `Inside` and `Coastal North`. The exits show at its right. If the row is too narrow for the words, the exits show as letters, such as `n e s`. The other rows list the people here. A name that more than one person shares has a count beside it. When more people are here than fit, the last row counts the others.
 - A short pane removes rows of people first, then the terrain row. It keeps the room, with its exits beside the name.
 - To open the map menu, point at the drawing and click the sliders button in its bottom right corner.
 - To change how the map draws, choose `Squares`, `Glyphs`, `Tileset`, or `3D`. In Squares and 3D, a short tick out of a room marks an exit that goes past the room beside it.
@@ -1168,13 +1172,13 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset the view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
 - In 3D, choose the floors it draws with `Your floor`, `One floor up and down`, or `Every floor`. The floors above you draw as outlines, and the floors below fade. `Every floor` numbers each floor by its steps from yours. Turn on `Terrain sprites` to paint the terrain of each room on its roof.
 
-Vosh remembers the style, the zoom, the 3D view, and the tileset. Until the game sends `Map.Tiles`, the pane says that the map shows when your MUD sends it. `Room.Info` names the room, its exits, its terrain, its region, and the area. `Room.Chars` lists the people.
+Vosh remembers the style, the zoom, the 3D view, and the tileset. Before you log in, the pane tells you that your map shows there. The game sends the map in `Map.Tiles`. `Room.Info` names the room, its exits, its terrain, its region, and the area. `Room.Chars` lists the people.
 
 ### 4.3 Use the chat pane
 
 <!-- id: shape.chat-pane -->
 
-The chat pane collects channel talk in its own buffer, with one line for each message. To add it, use arrange mode, or choose `Show chat` in the View menu.
+The chat pane collects channel talk in its own buffer, with one line for each message. A new install shows it below the map. If your panel does not have it, use arrange mode, or choose `Show chat` in the View menu.
 
 - Lines come in on their own. `Comm.Channel` GMCP fills the pane automatically.
 - A line reads like `[tell] Tolliver: meet at the bank`. The tag names the channel, and the speaker is bold. This is also true for a name of more than one word, such as `a Blackwatch villager`. Wrapped lines start two cells in, so the tags make a column at the left edge.
@@ -1221,7 +1225,7 @@ A design changes all your vitals at the same time. Then you can change each vita
 
 A design replaces the meter, the chart, the size, and the width that you set for a vital. Your colors, the form of your numbers, and your limits stay.
 
-A new install starts with `Health first`. When you update Vosh, your profiles keep the look they have. Some looks from earlier versions, such as `Orbs`, are meters now. To get such a look again, choose its meter for each vital. For `Orbs`, `Vials`, and `Slats`, start from `Dials`. For the others, start from `Rows`. For `Traces`, choose the meter `None` and turn on `Show the last minute`.
+A new install starts with `Health first`, a green health, and a blue mana. When you update Vosh, your profiles keep the look and the colors they have. Some looks from earlier versions, such as `Orbs`, are meters now. To get such a look again, choose its meter for each vital. For `Orbs`, `Vials`, and `Slats`, start from `Dials`. For the others, start from `Rows`. For `Traces`, choose the meter `None` and turn on `Show the last minute`.
 
 #### Change one vital
 
@@ -1255,7 +1259,7 @@ Choose `In a fight` above your vitals, then click your opponent.
 - While your prompt is pinned, the panel hides your vitals, and the other panes use the space. In a fight, your opponent keeps its row. To keep the vitals, turn off `Hide vitals while your prompt is pinned`, or choose another place for your prompt. They also come back while prompts are off in the game, because the band then has no prompt to show.
 - Turn on `Color by how full` to color each vital by how much of it is left, in place of its color. A vital is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. The colors come from your theme. The `Compact` status line does not show this.
 - Turn on `Theme colors only` to keep your vitals to the colors of your theme. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
-- `Reset to default` at the top of the page puts each vital back as your design draws it, in the usual order. It also puts back your opponent and turns off the switches for colors and hits. It does not change your design or the place your vitals show. The button stays dim until you change something.
+- `Reset to default` at the top of the page puts each vital back as your design draws it, in the usual order. It makes your health green and your mana blue, as on a new install. It also puts back your opponent and turns off the switches for colors and hits. It does not change your design or the place your vitals show. The button is dim when there is nothing to put back.
 
 #### Write your vitals as text
 
@@ -1617,7 +1621,7 @@ On a Mac, the blur shows only while Reduce transparency is off in the Accessibil
 
 #### Show the map behind the text
 
-Vosh can draw the map behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text. It looks the same as the Map pane in `Squares`.
+Vosh can draw the map behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text. It looks the same as the Map pane in `Squares`, but the room you are in has only an outline.
 
 - Open Settings, choose Theme, and go to Map behind the text.
 - Turn on `Map behind the text`. If you do not see the map, take one step in the game.
@@ -1626,7 +1630,7 @@ Vosh can draw the map behind the text of the game. The map is at the right side 
 - Leave `Dim in a fight` on to make the map less bright while you fight. Turn it off to keep the same brightness.
 - Turn on `Explore mode` to see which rooms you explored.
 
-The room you are in has the accent color of your theme. Each room has the color of its terrain, and each door has the color it has in the Map pane. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
+The outline of the room you are in has the accent color of your theme. Each room has the color of its terrain, and each door has the color it has in the Map pane. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
 
 #### Find rooms you have not explored
 

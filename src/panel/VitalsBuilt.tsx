@@ -14,7 +14,14 @@ import {
   type PlanRow,
   type StylePart,
 } from './vitalTraits';
-import { maxOf, meterFill, vitalChanges, type ShownVital, type VitalInks } from './vitalsView';
+import {
+  maxOf,
+  meterFill,
+  vitalChanges,
+  type ShownVital,
+  type VitalInks,
+  VITALS_EMPTY,
+} from './vitalsView';
 
 // Your vitals once you changed one of them alone, in the rows vitalsPlan
 // (vitalTraits.ts) lays out. A style of the panel draws the parts it can,
@@ -159,7 +166,7 @@ export function VitalsBuilt({
       {options.opponent === 'top' && foe && <div className="vitals-built-foe is-top">{foe}</div>}
       {waiting ? (
         <div className="vitals-built-waiting">
-          <p className="panel-vitals-empty">Vitals appear when you log in.</p>
+          <p className="panel-vitals-empty">{VITALS_EMPTY}</p>
           <div className="vitals-built-held" aria-hidden="true">
             {body}
           </div>

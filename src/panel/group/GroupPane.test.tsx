@@ -35,13 +35,15 @@ describe('GroupPaneView', () => {
   });
 
   it('waits for a group while you are solo', () => {
-    expect(draw(packet('group-info-solo.gmcp'))).toContain('Group appears when you join a group.');
+    expect(draw(packet('group-info-solo.gmcp'))).toContain(
+      'Your group shows here when you join one.',
+    );
   });
 
   it('says the game hides your group and shows no health from before', () => {
     const html = draw(packet('group-info-hidden.gmcp'));
     expect(html).toContain('<p class="pane-empty">The game hides your group right now.</p>');
-    expect(html).not.toContain('Group appears when you join a group.');
+    expect(html).not.toContain('Your group shows here when you join one.');
     expect(html).not.toContain('pane-member');
     expect(html).not.toContain('%');
     expect(html).not.toContain('pane-meta');

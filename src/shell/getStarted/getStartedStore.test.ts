@@ -130,7 +130,7 @@ describe('Get started store', () => {
     s.noteFacts({
       character: 'Orla',
       enabledPresets: ['none'],
-      panes: ['map', 'chat'],
+      panes: ['map', 'group'],
       tracked: 0,
       promptPlace: null,
     });
@@ -151,7 +151,7 @@ describe('Get started store', () => {
     expect(saves().at(-1)).toEqual(['get_started_set', { atLaunch: false, done: [] }]);
     expect(getToasts().at(-1)).toMatchObject({
       message: 'Get started closed',
-      meta: 'Help opens it again',
+      meta: 'You can open it again in Help',
     });
     fire('vosh://get-started-open', null);
     expect(s.getGetStarted()).toMatchObject({ shows: 'open', page: null });

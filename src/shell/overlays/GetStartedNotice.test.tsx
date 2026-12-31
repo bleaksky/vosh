@@ -76,7 +76,7 @@ describe('the Get started notice', () => {
     expect(store.getGetStarted().shows).toBe('shut');
     expect(toasts.getToasts().at(-1)).toMatchObject({
       message: 'Get started closed',
-      meta: 'Help opens it again',
+      meta: 'You can open it again in Help',
     });
   });
 });

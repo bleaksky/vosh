@@ -19,7 +19,6 @@ const INKS: MapInks = {
   tertiary: '#6b7385',
   sep: '#3b4252',
   accent: '#88c0d0',
-  accentSoft: 'rgba(136, 192, 208, 0.13)',
   font: 'sans-serif',
   labelPx: 10,
 };
@@ -125,6 +124,19 @@ describe('drawMap3D', () => {
         expect(markFill, where).toBeGreaterThan(roofFill);
       }
     }
+  });
+
+  it('fills your roof solid in the accent', () => {
+    const { ctx, fills } = recorder();
+    drawMap3D(ctx, 300, 348, VAL_MIRAN, DEFAULT_MAP_3D_VIEW, 2, INKS, null);
+    const scene = sceneOf(VAL_MIRAN, DEFAULT_MAP_3D_VIEW.floors);
+    const cam = cameraFor(300, 348, scene, DEFAULT_MAP_3D_VIEW, 2);
+    const you = scene.you!;
+    const roof = square(cam, you.x, you.y, roofAt(you.z), TILE / 2 + 2 / cam.ppc);
+    const mine = fills.filter(
+      (f) => f.pts.length === 4 && f.pts.every((p, i) => near(p, roof[i], 1e-9)),
+    );
+    expect(mine.map((f) => f.style)).toEqual([INKS.accent]);
   });
 
   describe('a walk', () => {

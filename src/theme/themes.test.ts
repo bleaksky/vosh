@@ -139,7 +139,7 @@ const NORD: TokenSheet = {
     inputband: '#353b46',
     text: '#e5e9f0',
     secondary: '#c0c7d3',
-    tertiary: '#7b8294',
+    tertiary: '#9ca4b6',
     title: '#c0c7d3',
     raised: '#2e3440',
     accent: '#88c0d0',
@@ -171,7 +171,7 @@ const EMBER: TokenSheet = {
     inputband: '#080807',
     text: '#c0bdbb',
     secondary: '#8e8b89',
-    tertiary: '#63615f',
+    tertiary: '#7f7c7b',
     title: '#8e8b89',
     raised: '#100f0e',
     accent: '#ef8f2f',
@@ -203,7 +203,7 @@ const RUBRIC: TokenSheet = {
     inputband: '#e7ddc7',
     text: '#151d2a',
     secondary: '#525558',
-    tertiary: '#83817d',
+    tertiary: '#5f6162',
     title: '#525558',
     raised: '#f5efe4',
     accent: '#3656b1',
@@ -272,6 +272,10 @@ describe('contrast floors', () => {
       );
       expect(on('warn', raised), 'warn on raised').toBeGreaterThanOrEqual(STATUS_CONTRAST);
       expect(on('success', raised), 'success on raised').toBeGreaterThanOrEqual(STATUS_CONTRAST);
+      // The command line writes its hint in the quiet tier too.
+      expect(on('tertiary', hex(t.inputband)), 'tertiary in the input band').toBeGreaterThanOrEqual(
+        TERTIARY_CONTRAST,
+      );
       expect(on('title', bg), 'title').toBeGreaterThanOrEqual(3);
       expect(on('accent', bg), 'accent').toBeGreaterThanOrEqual(3);
       expect(on('onAccent', hex(t.accent)), 'onAccent').toBeGreaterThanOrEqual(ON_ACCENT_CONTRAST);
@@ -888,7 +892,7 @@ describe('fitted game colors', () => {
       selrow: '#eff2f6',
       inputband: '#dfe3ea',
       secondary: '#4c566a',
-      tertiary: '#6a7488',
+      tertiary: '#5c6579',
       raised: '#eff2f6',
       accent: '#5374b3',
       onAccent: '#ffffff',
@@ -943,7 +947,7 @@ describe('fitted game colors', () => {
       selrow: '#434c5e',
       inputband: '#3b4252',
       secondary: '#b1bbd1',
-      tertiary: '#929db2',
+      tertiary: '#a3aec3',
       raised: '#3b4252',
       accent: '#86cfe1',
       onAccent: '#1a1f2a',
@@ -1035,7 +1039,8 @@ describe('color vision swaps', () => {
   // their window tokens, digested from that commit. Color vision
   // changes none of them. The tokens digest is that commit's with its
   // solid hover dropped and its menu highlight named hover, since the
-  // two became one wash.
+  // two became one wash, and with its tertiary dropped, since QT1 lifted
+  // that gray from 3.1:1 to 4.5:1 and moved no other color.
   it('fits and paints Typical byte for byte as at a206426c', () => {
     // Foxberry and Foxberry Night came after that commit.
     const shipped = kept(BUILTIN_THEMES).filter(
@@ -1047,7 +1052,8 @@ describe('color vision swaps', () => {
     expect(digest(JSON.stringify(shipped.map((t) => [t.id, playPalette(t, true)])))).toBe(
       '3fcb0e5b',
     );
-    expect(digest(JSON.stringify(shipped.map((t) => [t.id, themeTokens(t)])))).toBe('38e29067');
+    const others = shipped.map((t) => [t.id, { ...themeTokens(t), tertiary: undefined }]);
+    expect(digest(JSON.stringify(others))).toBe('39529ed7');
     for (const theme of BUILTIN_THEMES) {
       expect(themeTokens(theme, 'typical'), theme.id).toEqual(themeTokens(theme));
     }

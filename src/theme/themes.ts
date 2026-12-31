@@ -380,8 +380,9 @@ const nord: AppTheme = {
   },
   // Nord, measured from a published terminal theme file. The panel and
   // floating surfaces stay on the terminal ground, and the text tiers
-  // follow nord5 rather than the terminal's nord4 foreground. Danger
-  // words use a lighter red.
+  // follow nord5 rather than the terminal's nord4 foreground. The
+  // quietest one is lighter than the theme file draws it, so small text
+  // reads at 4.5:1. Danger words use a lighter red.
   chrome: {
     panel: '#2e3440',
     raised: '#2e3440',
@@ -389,7 +390,7 @@ const nord: AppTheme = {
     selrow: '#3b4252',
     text: '#e5e9f0',
     secondary: '#c0c7d3',
-    tertiary: '#7b8294',
+    tertiary: '#9ca4b6',
     accent: '#88c0d0',
     dangerText: '#dc8a92',
   },
@@ -1614,8 +1615,9 @@ const icebergDark: AppTheme = {
 // and the fit moves 15 slots, the greens and the yellows furthest, to
 // pass all 46. The window follows its VS Code theme: its blue, the color
 // of its buttons and links, is the accent, since its pink cursor sits too
-// near the danger red, and the lines, the surfaces and the two quiet text
-// tiers are its own grays, each within a shade of the derived one.
+// near the danger red, and the lines, the surfaces and the quiet text
+// are its own grays, each within a shade of the derived one. Its dimmest
+// gray is darkened at its own hue, so small text reads at 4.5:1.
 const foxberry: AppTheme = {
   id: 'foxberry',
   label: 'Foxberry',
@@ -1670,7 +1672,7 @@ const foxberry: AppTheme = {
     selrow: '#eff2f6',
     inputband: '#dfe3ea',
     secondary: '#4c566a',
-    tertiary: '#6a7488',
+    tertiary: '#5c6579',
     raised: '#eff2f6',
     accent: '#5374b3',
     field: '#eff2f6',
@@ -1690,7 +1692,8 @@ const foxberry: AppTheme = {
 // yellow and bright red. The window takes the role colors of its own
 // ports: the frost cyan accent, Polar Night surfaces for raised, the
 // divider, the input band and the picked row, its border gray for the
-// line, and its muted and dim grays for the two quiet text tiers, each
+// line, and its muted and dim grays for the two quiet text tiers, the
+// dim one lifted at its own hue so small text reads at 4.5:1. Each is
 // within dE 4 of the one the rule derives. The field keeps the rule's
 // wash, since a field in the raised gray would vanish on the prompt card
 // and one in the row gray would hide the pressed segment.
@@ -1748,7 +1751,7 @@ const foxberryNight: AppTheme = {
     selrow: '#434c5e',
     inputband: '#3b4252',
     secondary: '#b1bbd1',
-    tertiary: '#929db2',
+    tertiary: '#a3aec3',
     raised: '#3b4252',
     accent: '#86cfe1',
   },

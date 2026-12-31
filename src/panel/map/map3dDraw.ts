@@ -426,39 +426,39 @@ function drawWalk(
   ctx.restore();
 }
 
-/** Your room. Its roof clears to the ground and takes the accent tint,
- *  as Squares draws your cell, with a ring just outside its edge over a
- *  casing of the ground, and a pin standing on it. Drawn last, so no
+/** Your room. Its roof is one solid block in the accent, as Squares
+ *  draws your cell, a little larger than the roofs around it, over a
+ *  casing of the ground, with a pin standing on it. Drawn last, so no
  *  floor above hides it, and held apart from any terrain whatever the
  *  accent is. */
 function drawYou(ctx: CanvasRenderingContext2D, cam: Camera, r: Room3d, inks: MapInks) {
   const h = roofAt(r.z);
-  const hf = TILE / 2;
-  path(ctx, square(cam, r.x, r.y, h, hf));
-  ctx.fillStyle = inks.ground;
-  ctx.fill();
-  ctx.fillStyle = inks.accentSoft;
-  ctx.fill();
+  const foot = project(cam, r.x, r.y, h);
+  const headY = foot.y - Math.max(10, Math.min(18, TILE * foot.scale * 0.95));
+  const stem = (width: number, color: string) => {
+    ctx.beginPath();
+    ctx.moveTo(foot.x, foot.y);
+    ctx.lineTo(foot.x, headY);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
+  const roof = square(cam, r.x, r.y, h, TILE / 2 + 2 / cam.ppc);
   ctx.lineJoin = 'round';
-  path(ctx, square(cam, r.x, r.y, h, hf + 2 / cam.ppc));
+  ctx.lineCap = 'round';
+  // Both casings go under the roof, so nothing cuts into the block.
+  path(ctx, roof);
   ctx.lineWidth = 4.5;
   ctx.strokeStyle = inks.ground;
   ctx.stroke();
+  stem(4.5, inks.ground);
+  path(ctx, roof);
+  ctx.fillStyle = inks.accent;
+  ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = inks.accent;
   ctx.stroke();
-  const foot = project(cam, r.x, r.y, h);
-  const headY = foot.y - Math.max(10, Math.min(18, TILE * foot.scale * 0.95));
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(foot.x, foot.y);
-  ctx.lineTo(foot.x, headY);
-  ctx.lineWidth = 4.5;
-  ctx.strokeStyle = inks.ground;
-  ctx.stroke();
-  ctx.lineWidth = 1.75;
-  ctx.strokeStyle = inks.accent;
-  ctx.stroke();
+  stem(1.75, inks.accent);
   ctx.beginPath();
   ctx.arc(foot.x, headY, 3.8, 0, Math.PI * 2);
   ctx.lineWidth = 3;

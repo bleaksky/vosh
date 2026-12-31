@@ -65,7 +65,7 @@ export function affectsEmptyText(
   rows: readonly unknown[],
 ): string | null {
   if (hidden) return 'The game hides your affects right now.';
-  if (current === null) return 'Affects appear when you log in.';
+  if (current === null) return 'Your spells and their hours show here.';
   if (rows.length === 0) return 'Nothing affects you right now.';
   return null;
 }
@@ -73,4 +73,23 @@ export function affectsEmptyText(
 /** Exits in the Map pane's room row, `north east south`. */
 export function exitsLabel(exits: readonly string[]): string {
   return exits.join(' ');
+}
+
+const EXIT_LETTERS: Readonly<Record<string, string>> = {
+  north: 'n',
+  east: 'e',
+  south: 's',
+  west: 'w',
+  up: 'u',
+  down: 'd',
+  northeast: 'ne',
+  northwest: 'nw',
+  southeast: 'se',
+  southwest: 'sw',
+};
+
+/** The same exits in the letters you type for them, `n e s`, for a row
+ *  too narrow for the words. An exit with another name keeps it. */
+export function exitLetters(exits: readonly string[]): string {
+  return exits.map((e) => (Object.hasOwn(EXIT_LETTERS, e) ? EXIT_LETTERS[e] : e)).join(' ');
 }

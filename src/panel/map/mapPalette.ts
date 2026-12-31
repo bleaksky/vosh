@@ -71,10 +71,9 @@ export const MAP_COLORS = {
   get panel(): string {
     return readCssVar('--panel', readCssVar('--bg', '#090e13'));
   },
-  /// Player's room cell uses a sector-style fill+border pair: a dim
-  /// tint of the accent inside with the bright accent as the outline,
-  /// so the player tile reads the same shape as a regular sector tile,
-  /// just in the user's chosen accent color.
+  /// Your room, solid in the accent. A loaded tileset draws the room's
+  /// own tile instead, under a dim tint of the accent (originFill) with
+  /// the accent as its outline.
   get origin(): string {
     return readCssVar('--accent', '#ff3399');
   },
@@ -114,8 +113,6 @@ export interface MapInks {
   tertiary: string;
   sep: string;
   accent: string;
-  /** The accent at 13 percent, the fill of your cell in Squares. */
-  accentSoft: string;
   /** The panel face, for the floor numbers. */
   font: string;
   /** The floor numbers' size in px, 10 on a 12 px panel and scaled
@@ -156,7 +153,6 @@ export function mapInks(): MapInks {
     tertiary: readCssVar('--tertiary', '#646260'),
     sep: readCssVar('--sep', '#1d1b19'),
     accent: MAP_COLORS.origin,
-    accentSoft: MAP_COLORS.originFill,
     font: readPanelFace(),
     labelPx: textPx(10, readPanelTextPx()),
   };

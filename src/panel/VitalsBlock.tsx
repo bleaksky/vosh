@@ -26,6 +26,7 @@ import {
   type VitalInks,
   type VitalsGeometry,
   type VitalTone,
+  VITALS_EMPTY,
 } from './vitalsView';
 
 /** No trail on any mark, for a footer drawn without Show each hit. */
@@ -257,7 +258,7 @@ export function StyleBlock({
       {options.opponent === 'top' && opponent}
       {mine === 0 ? null : waiting ? (
         <div className="panel-vitals-row">
-          <p className="panel-vitals-empty">Vitals appear when you log in.</p>
+          <p className="panel-vitals-empty">{VITALS_EMPTY}</p>
         </div>
       ) : line ? (
         <div className="panel-vitals-row panel-vitals-oneline">

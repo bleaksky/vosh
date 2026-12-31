@@ -380,8 +380,9 @@ export function normalizeVitalsGlyphs(value: unknown): VitalsGlyphs {
 }
 
 /** What Reset to default on the Vitals page puts back. Every vital
- *  on in today's order with Default colors, your opponent on top,
- *  Current and max, Line, and the warning, Show each hit and Color by
+ *  on in today's order, green health and blue mana as a new install
+ *  has them (NEW_INSTALL_VITALS_COLORS in src-tauri/src/profile/set.rs),
+ *  your opponent on top, Current and max, Line, and the warning, Show each hit and Color by
  *  how full off, with Blocks in full blocks. Your style, where your
  *  vitals show and Hide vitals while your prompt is pinned stay as they
  *  are. */
@@ -404,7 +405,7 @@ export const DEFAULT_VITALS_CUSTOM: Pick<
 > = {
   vitals_order: [...VITALS],
   vitals_off: [],
-  vitals_colors: {},
+  vitals_colors: { hp: 2, mana: 4 },
   vitals_hex: {},
   vitals_theme_only: false,
   vitals_opponent: 'top',
@@ -462,6 +463,8 @@ export function vitalsOptionsOf(config: Pick<UiConfig, VitalsFields>): VitalsOpt
 
 export const DEFAULT_VITALS_OPTIONS: VitalsOptions = vitalsOptionsOf({
   ...DEFAULT_VITALS_CUSTOM,
+  // A profile that saved no color draws its vitals in none.
+  vitals_colors: {},
   vitals_style: null,
   vitals_density: 'rows',
   vitals_place: 'panel',

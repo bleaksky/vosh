@@ -27,7 +27,7 @@ export function ImmPane() {
       />
       <div className="pane-body">
         {!state.received ? (
-          <p className="pane-empty">Staff queues appear when you log in as an immortal.</p>
+          <p className="pane-empty">The staff queues show here when you log in as an immortal.</p>
         ) : rows.length === 0 ? (
           <p className="pane-empty">No staff queue needs you right now.</p>
         ) : (
