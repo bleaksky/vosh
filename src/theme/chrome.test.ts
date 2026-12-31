@@ -99,9 +99,18 @@ describe('derivation rules', () => {
       const t = deriveChrome(x);
       const panel = hex(t.panel);
       expect(contrast(hex(t.secondary), panel)).toBeGreaterThanOrEqual(SECONDARY_CONTRAST);
-      expect(contrast(hex(t.tertiary), panel)).toBeGreaterThanOrEqual(TERTIARY_CONTRAST);
+      for (const ground of [t.panel, t.raised, t.inputband]) {
+        expect(contrast(hex(t.tertiary), hex(ground))).toBeGreaterThanOrEqual(TERTIARY_CONTRAST);
+      }
       expect(contrast(hex(t.tertiary), panel)).toBeLessThan(SECONDARY_CONTRAST);
     }
+  });
+
+  it('never lifts the quiet tier past the secondary one', () => {
+    // A raised surface this far off the panel would take the quiet tier
+    // to 8:1 on the panel, so it stops at the secondary tier.
+    const t = deriveChrome(ember, { raised: '#3a3a3a' });
+    expect(t.tertiary).toBe(t.secondary);
   });
 
   it('lifts a foreground too dim for the secondary floor', () => {

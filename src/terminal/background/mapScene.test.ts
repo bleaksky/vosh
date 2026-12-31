@@ -7,7 +7,7 @@ import { mapScene, sceneLight, type SceneSpace } from './mapScene';
 const INKS: MapShapeInks = {
   light: false,
   ground: '#050403',
-  tertiary: '#63615f',
+  tertiary: '#7f7c7b',
   accent: '#ef8f2f',
 };
 const WIDE: SceneSpace = { width: 1250, height: 560, textX: 14, cell: 7.8 };
