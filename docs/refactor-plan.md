@@ -3077,7 +3077,7 @@ You passed on a report from Windows that day. The scrollbar was no longer smooth
 - After a wheel scroll, a page key or a drag of the scrollbar left the history a row too high, since the slide stayed after it came to rest.
 - A drag of the scrollbar of the live text fought the game. Each new line threw the text down to the newest rows. It now stays where you drag it, and the split opens there when you let go (`src/terminal/liveBar.ts`). The live half has no scrollbar of its own while the split is open.
 - The history shows a frame later, once xterm drew the rows it scrolled to. Before, each open showed the rows it held last for a frame.
-- Checked in headless Chrome at 100, 125 and 150 percent with a full scrollback and with room left in it, frame by frame, and once with the WebGL renderer. Your check on Windows waits.
+- Checked in headless Chrome at 100, 125 and 150 percent with a full scrollback and with room left in it, frame by frame, and once with the WebGL renderer. On your word that day they went into main, with no release yet. Your check on Windows waits.
 
 ## Part 5. Decisions for you
 
