@@ -417,8 +417,8 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
   {
     label: 'Show your vitals in',
     description:
-      'Status line moves them under the terminal, in the style of the status line. The panes then use the room of the footer.',
-    keywords: 'vitals place panel status line footer where health mana moves',
+      'Status line moves them under the terminal, in the style of the status line. The other panes then use the space.',
+    keywords: 'vitals place panel pane status line footer where health mana moves',
     target: at('vitals', 'where', 'place'),
   },
   {

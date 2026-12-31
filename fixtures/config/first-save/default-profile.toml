@@ -41,6 +41,7 @@ vitals_values = "current-max"
 vitals_meter = "line"
 vitals_warn_thirds = false
 vitals_hide_when_pinned = true
+vitals_style = "health_first"
 moons_position = "right-edge"
 chip_style = "value_only"
 tick_count = "up"

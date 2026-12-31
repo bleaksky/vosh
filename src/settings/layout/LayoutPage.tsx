@@ -388,7 +388,7 @@ export function VitalsSection({
       <Section id="where" title="Where">
         <Row
           label="Show your vitals in"
-          description="Status line moves them under the terminal, in the style of the status line. The panes then use the room of the footer."
+          description="Status line moves them under the terminal, in the style of the status line. The other panes then use the space."
           anchor="place"
         >
           <Segmented

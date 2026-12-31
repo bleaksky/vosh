@@ -49,7 +49,7 @@ describe('VitalsSection', () => {
     expect(labels).toEqual(['Show your vitals in', 'Hide vitals while your prompt is pinned']);
     expect(html).not.toContain('Density');
     expect(html).toContain(
-      'Status line moves them under the terminal, in the style of the status line. The panes then use the room of the footer.',
+      'Status line moves them under the terminal, in the style of the status line. The other panes then use the space.',
     );
     expect(html).toContain(
       'The panes use their room, and your opponent keeps its row in a fight. Turn this off if your prompt does not show your vitals.',
