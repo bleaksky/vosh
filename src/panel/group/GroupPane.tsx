@@ -47,7 +47,7 @@ export function GroupPaneView({
 
   let empty: string | null = null;
   if (hidden) empty = 'The game hides your group right now.';
-  else if (members.length === 0) empty = 'Group appears when you join a group.';
+  else if (members.length === 0) empty = 'Your group shows here when you join one.';
 
   return (
     <>

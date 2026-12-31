@@ -65,7 +65,7 @@ export function affectsEmptyText(
   rows: readonly unknown[],
 ): string | null {
   if (hidden) return 'The game hides your affects right now.';
-  if (current === null) return 'Affects appear when you log in.';
+  if (current === null) return 'Your spells and their hours show here.';
   if (rows.length === 0) return 'Nothing affects you right now.';
   return null;
 }

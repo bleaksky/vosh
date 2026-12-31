@@ -342,7 +342,7 @@ export function MapView({ emptyText }: MapViewProps = {}) {
       const px = readPanelTextPx();
       ctx.fillStyle = '#6e7681';
       ctx.font = `${px}px ${readPanelMarkFace()}`;
-      ctx.fillText('Map.Tiles payload has no grid yet', 10, textPx(22, px));
+      ctx.fillText('The game sent no map for this room.', 10, textPx(22, px));
       return;
     }
 

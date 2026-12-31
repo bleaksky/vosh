@@ -314,10 +314,10 @@ describe('ChatPane', () => {
     expect(header({ rest: '1' })).toContain('aria-label="Channel, All"');
     const tell = header({ channel: 'tell' });
     expect(tell).toContain('aria-label="Channel, Tell"');
-    expect(tell).toContain('Tell messages show up here as they come in.');
+    expect(tell).toContain('Tell messages show here.');
     const both = header({ channel: 'gtell', channels: 'gtell,tell' });
     expect(both).toContain('aria-label="Channel, Gtell, Tell"');
-    expect(both).toContain('Gtell and Tell messages show up here as they come in.');
+    expect(both).toContain('Gtell and Tell messages show here.');
     expect(header({})).toContain('aria-label="Channel, All"');
   });
 
@@ -325,7 +325,7 @@ describe('ChatPane', () => {
     two({}, { channel: 'tell' });
     const rest = header({}, 'chat');
     expect(rest).toContain('aria-label="Channel, Everything else"');
-    expect(rest).toContain('Messages on every channel but Tell show up here as they come in.');
+    expect(rest).toContain('Messages on every channel but Tell show here.');
     panel.layout = null;
   });
 });

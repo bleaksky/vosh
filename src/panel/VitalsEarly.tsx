@@ -15,6 +15,7 @@ import {
   VITAL_SHORT,
   type ShownVital,
   type VitalInks,
+  VITALS_EMPTY,
 } from './vitalsView';
 
 // Classic and Inset, two looks from the first versions of Vosh.
@@ -120,7 +121,7 @@ function EarlyRows({
   return (
     <div className={`vitals-early is-${kind}`}>
       {place === 'top' && foe}
-      {waiting && <p className="panel-vitals-empty">Vitals appear when you log in.</p>}
+      {waiting && <p className="panel-vitals-empty">{VITALS_EMPTY}</p>}
       {rows.map(children)}
       {place === 'bottom' && foe}
     </div>

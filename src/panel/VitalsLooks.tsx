@@ -23,6 +23,7 @@ import {
   VITAL_LABELS,
   type ShownVital,
   type VitalInks,
+  VITALS_EMPTY,
 } from './vitalsView';
 
 // The three looks made for the Vitals pane.
@@ -79,7 +80,7 @@ export function VitalsLooks(props: LooksProps) {
     >
       <div className={`vitals-look is-${fit.style.replace('_', '-')}`}>
         {place === 'top' && foe}
-        {waiting && <p className="panel-vitals-empty">Vitals appear when you log in.</p>}
+        {waiting && <p className="panel-vitals-empty">{VITALS_EMPTY}</p>}
         {fit.style === 'health_first' && <HealthFirst {...props} {...fit.fit} />}
         {fit.style === 'full_bars' && <FullBars {...props} max={fit.fit === 'full'} />}
         {fit.style === 'one_chart' && <OneChart {...props} under={fit.fit === 'under'} />}

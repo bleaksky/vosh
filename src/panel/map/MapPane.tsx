@@ -9,6 +9,8 @@ import {
 } from 'react';
 import { usePlayPalette } from '../../theme/fitGameColors';
 import { roomNameColor, terrainLabel, type RoomNameGround } from './roomName';
+import { knownWorld } from '../../lib/knownWorlds';
+import { useSelectedRow } from '../../stores/session/sessionsStore';
 import { groupPeople, useRoom, type RoomInfo, type RoomPerson } from '../../stores/gmcp/roomStore';
 import { themeTokens, type XtermPalette } from '../../theme/themes';
 import { useActiveTheme } from '../../theme/useActiveTheme';
@@ -28,8 +30,17 @@ import { PaneTextSizeContext } from '../paneTextSize';
 // people past the last slot on that slot, and a short pane gives up
 // people slots before the terrain row, and that row before the name.
 
+/** What the pane says before the first map. Vosh knows which worlds
+ *  send one, and another game may never do it. */
+function mapEmptyText(host: string | null): string {
+  return host === null || knownWorld(host)
+    ? 'Your map shows here after you log in.'
+    : 'Your map shows here if this game sends one.';
+}
+
 export function MapPane() {
   const { info, people } = useRoom();
+  const host = useSelectedRow()?.host ?? null;
   const theme = useActiveTheme();
   const palette = usePlayPalette();
   const ground = useMemo(() => themeTokens(theme), [theme]);
@@ -41,7 +52,7 @@ export function MapPane() {
     <>
       <PaneHeader meta={info?.area ? <PaneMeta>{info.area}</PaneMeta> : null} />
       <div ref={boxRef} className="pane-map-box">
-        <MapView emptyText="The map appears when your MUD sends Map.Tiles." />
+        <MapView emptyText={mapEmptyText(host)} />
       </div>
       <ul
         ref={rowsRef}

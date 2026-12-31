@@ -8,6 +8,7 @@ import {
   widestOpponentHealth,
   type ShownVital,
   type VitalInks,
+  VITALS_EMPTY,
 } from './vitalsView';
 
 // The rows Gauges and Pips share (VitalsGauges.tsx, VitalsPips.tsx):
@@ -46,7 +47,7 @@ export function VitalsMarks({
   return (
     <div className={`vitals-marks is-${kind}${under ? ' is-under' : ''}`}>
       {place === 'top' && foe}
-      {waiting && <p className="panel-vitals-empty">Vitals appear when you log in.</p>}
+      {waiting && <p className="panel-vitals-empty">{VITALS_EMPTY}</p>}
       {rows.map((row) => (
         <MarkRow key={row.key} row={row} ink={inks[row.key]}>
           {mark(row)}

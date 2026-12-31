@@ -98,7 +98,7 @@ const list = (name: string) => groupCurrentAffects(aabahranPacket(name).data);
 
 describe('TimersView', () => {
   it('waits for your affects before the first list', () => {
-    expect(draw(null, false)).toContain('Affects appear when you log in.');
+    expect(draw(null, false)).toContain('Your spells and their hours show here.');
   });
 
   it('says the game hides your affects and marks nothing missing', () => {

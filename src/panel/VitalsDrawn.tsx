@@ -11,6 +11,7 @@ import {
   type OpponentHealth,
   type ShownVital,
   type VitalInks,
+  VITALS_EMPTY,
 } from './vitalsView';
 
 // What the eight drawn styles share. Your
@@ -91,7 +92,7 @@ export function DrawnVitals({
   return (
     <div className={`vitals-drawn is-${kind}`}>
       {place === 'top' && foe}
-      {waiting && <p className="panel-vitals-empty">Vitals appear when you log in.</p>}
+      {waiting && <p className="panel-vitals-empty">{VITALS_EMPTY}</p>}
       {children}
       {place === 'bottom' && foe}
     </div>

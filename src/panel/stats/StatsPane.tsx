@@ -79,7 +79,7 @@ export function StatsPane() {
       <PaneHeader />
       {stats === null ? (
         <div className="pane-body">
-          <p className="pane-empty">Stats appear when you log in.</p>
+          <p className="pane-empty">Your stats show here after you log in.</p>
         </div>
       ) : (
         <StatsBody stats={stats} style={style} level={level} />

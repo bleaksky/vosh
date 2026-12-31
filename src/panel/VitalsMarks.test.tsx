@@ -194,7 +194,7 @@ describe('Gauges', () => {
 
   it('holds a row for each vital while it waits for your vitals', () => {
     const html = draw(GAUGES, {}, { vitals: null, combat: null });
-    expect(html).toContain('Vitals appear when you log in.');
+    expect(html).toContain('Your health, mana and moves show here.');
     expect(html).toContain('--vitals-min-height:87px');
   });
 });
