@@ -139,13 +139,13 @@ export async function onReconnect(
   });
 }
 
-/** Dial a session that waits to reconnect now, Reconnect now on the
- *  notice. Rust answers an error when no redial waits. */
+/** Dial a session that waits to reconnect now, Connect now on the line
+ *  at the bottom. Rust answers an error when no redial waits. */
 export async function reconnectNow(session: number): Promise<void> {
   await invoke('session_reconnect_now', { session });
 }
 
-/** End the redials of a session, Cancel on the notice. */
+/** End the redials of a session, Cancel on the same line. */
 export async function reconnectCancel(session: number): Promise<void> {
   await invoke('session_reconnect_cancel', { session });
 }

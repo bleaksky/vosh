@@ -14,6 +14,7 @@ import { worldName } from '../../lib/knownWorlds';
 import { errorText } from '../../lib/text';
 import { pushToast } from '../toasts';
 import { useSessionConnection, type ConnectionStatus } from './connectionStore';
+import { useLostLink } from './lostLinkStore';
 import { useReconnect, waitingTarget } from './reconnectStore';
 import { getSelected, getSessions, useSelectedRow } from './sessionsStore';
 
@@ -178,7 +179,7 @@ export async function connectTo(target: ConnectionTarget, session: number): Prom
 }
 
 /** Connect `session` to `target`, or while a redial of it waits to dial
- *  that same target, dial that try now, as Reconnect now on the notice
+ *  that same target, dial that try now, as Connect now on the line
  *  does. A connect to another world ends the series. Cmd+R, the session
  *  menu's Connect to row and the palette reach it. */
 export async function connectOrRedial(target: ConnectionTarget, session: number): Promise<void> {
@@ -207,6 +208,9 @@ export interface Connection {
   live: boolean;
   /** A redial waits or dials after a drop, so Disconnect can end it. */
   redialing: boolean;
+  /** The link stopped, and what the panes and the title still show of
+   *  the session is from before it. */
+  lost: boolean;
   /** Where Connect dials the selected session next, its own target or
    *  else the saved world. */
   target: ConnectionTarget;
@@ -236,6 +240,7 @@ export function useConnection(onError: (message: string, session: number) => voi
   const live = status.kind === 'connecting' || status.kind === 'connected';
   const redial = useReconnect().kind;
   const redialing = redial === 'waiting' || redial === 'dialing';
+  const { lost } = useLostLink();
 
   // The actions read the newest values through refs, so they never
   // dial a stale target.
@@ -282,6 +287,7 @@ export function useConnection(onError: (message: string, session: number) => voi
     status,
     live,
     redialing,
+    lost,
     target,
     world,
     character,

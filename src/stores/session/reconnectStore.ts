@@ -6,17 +6,18 @@ import {
 } from '../../ipc/session';
 import { createSessionStore } from '../sessionStore';
 
-// Where the redial of each session stands after a drop, for the
-// reconnect notice. The notice of the selected session counts down
-// while a try waits, says which try dials, and once the tries run out
-// holds until you connect again. session://reconnect moves it. A try
-// that fails leaves it as it is, since the next wait or the end of the
-// series follows. A try that reaches the game, your Cancel and a drop
-// Vosh does not redial clear it. A stopped notice clears at the
-// session's next connect, so Try again or Cmd+R takes it away. The
-// store also keeps where the session last dialed, which is where a
-// series that drop starts dials each try, since Rust keeps the address
-// the drop left and not the one you save after it.
+// Where the redial of each session stands after a drop, for the line at
+// the bottom (shell/LinkLine.tsx). The line of the selected session
+// counts down while a try waits, says which try dials, and once the
+// tries run out holds until you close it or connect again.
+// session://reconnect moves it. A try that fails leaves it as it is,
+// since the next wait or the end of the series follows. A try that
+// reaches the game, your Cancel and a drop Vosh does not redial clear
+// it. A stopped series clears at the session's next connect, so Connect
+// now or Cmd+R takes it away. The store also keeps where the session
+// last dialed, which is where a series that drop starts dials each try,
+// since Rust keeps the address the drop left and not the one you save
+// after it.
 
 export type Reconnect =
   | { kind: 'none' }
@@ -56,7 +57,7 @@ function redialed(now: Reconnect, payload: ReconnectPayload): Reconnect {
   }
 }
 
-/** Each try dials as a connect does, so only a stopped notice clears at
+/** Each try dials as a connect does, so only a stopped series clears at
  *  a connect, and a drop changes nothing. */
 function connected(now: Redial, payload: StatePayload): Redial {
   if (payload.kind === 'disconnected') return now;

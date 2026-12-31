@@ -159,7 +159,7 @@ pub(crate) const ALERTS_ENDED: &str = "session://alerts-ended";
 /// [`crate::session::reconnect::ReconnectPayload`]. `onReconnect` hears
 /// it, and the session's row in the sessions sidebar shows the spinner
 /// through the tries and the triangle when no link comes of them. The
-/// reconnect notice will hear it too.
+/// line at the bottom of the window hears it too.
 pub(crate) const RECONNECT: &str = "session://reconnect";
 /// The `[lua]` lines a step added to the session's Output ring, and the
 /// lines you typed in the Scripts console. The payload is a

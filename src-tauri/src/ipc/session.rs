@@ -375,7 +375,8 @@ pub(crate) async fn session_disconnect(
 const NOT_REDIALING: &str = "Vosh is not waiting to reconnect this session.";
 
 /// Dial at once in the series of redials `session` runs after a drop,
-/// Reconnect now on the notice. Its count goes on from the try it dials.
+/// Connect now on the line at the bottom. Its count goes on from the try
+/// it dials.
 #[tauri::command]
 pub(crate) async fn session_reconnect_now(
     state: State<'_, SharedState>,
@@ -390,7 +391,7 @@ pub(crate) async fn session_reconnect_now(
 }
 
 /// End the series of redials `session` runs after a drop, Cancel on the
-/// notice.
+/// same line.
 #[tauri::command]
 pub(crate) async fn session_reconnect_cancel<R: tauri::Runtime>(
     app: AppHandle<R>,
