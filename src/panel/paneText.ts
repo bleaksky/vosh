@@ -74,3 +74,22 @@ export function affectsEmptyText(
 export function exitsLabel(exits: readonly string[]): string {
   return exits.join(' ');
 }
+
+const EXIT_LETTERS: Readonly<Record<string, string>> = {
+  north: 'n',
+  east: 'e',
+  south: 's',
+  west: 'w',
+  up: 'u',
+  down: 'd',
+  northeast: 'ne',
+  northwest: 'nw',
+  southeast: 'se',
+  southwest: 'sw',
+};
+
+/** The same exits in the letters you type for them, `n e s`, for a row
+ *  too narrow for the words. An exit with another name keeps it. */
+export function exitLetters(exits: readonly string[]): string {
+  return exits.map((e) => (Object.hasOwn(EXIT_LETTERS, e) ? EXIT_LETTERS[e] : e)).join(' ');
+}

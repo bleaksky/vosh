@@ -35,6 +35,11 @@ vi.mock('@tauri-apps/api/event', () => ({
   }),
 }));
 
+// How many of its steps a row too narrow for its text lets go. The DOM
+// measures it, so a test sets it.
+const gaveWay = vi.hoisted(() => ({ steps: 0 }));
+vi.mock('../../lib/useGiveWay', () => ({ useGiveWay: () => gaveWay.steps }));
+
 const kansoTheme = findTheme('kanso-zen');
 const rubricTheme = findTheme('rubric');
 const kanso = themeTokens(kansoTheme);
@@ -209,6 +214,18 @@ describe('the band under the map', () => {
     expect(region).toContain('min-width: 0;');
     expect(region).toContain('text-overflow: ellipsis;');
     expect(region).toContain('white-space: nowrap;');
+  });
+
+  it('writes the exits in letters where the row cannot hold the words', () => {
+    gaveWay.steps = 1;
+    try {
+      const [, where] = band(ICE_BARS);
+      expect(where.html).toContain('<span class="pane-map-exits" title="west">w</span>');
+      expect(where.text).toBe('Inside·Coastal Northw');
+    } finally {
+      gaveWay.steps = 0;
+    }
+    expect(band(ICE_BARS)[1].html).toContain('title="west">west</span>');
   });
 
   it('sets the exits at the right of the terrain row', () => {

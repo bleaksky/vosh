@@ -1162,7 +1162,7 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - To show or hide the map, choose `Show map` in the View menu or the command palette. Or add it in arrange mode.
 - Read the rows under the drawing. The first row names the room you stand in. The name takes the color that the terminal shows it in, from the colors of your theme. Examples are gray for a room inside, yellow for a field, and blue for a lake you can't swim.
 - When the panel would make that color hard to see, the pane draws it a little lighter or darker. A few rooms take a color of their own from their area. The game leaves that color out of `Room.Info`, so the pane shows the usual color for their terrain.
-- The second row names the terrain and the region, such as `Inside` and `Coastal North`. The exits show at its right. The other rows list the people here. A name that more than one person shares has a count beside it. When more people are here than fit, the last row counts the others.
+- The second row names the terrain and the region, such as `Inside` and `Coastal North`. The exits show at its right. If the row is too narrow for the words, the exits show as letters, such as `n e s`. The other rows list the people here. A name that more than one person shares has a count beside it. When more people are here than fit, the last row counts the others.
 - A short pane removes rows of people first, then the terrain row. It keeps the room, with its exits beside the name.
 - To open the map menu, point at the drawing and click the sliders button in its bottom right corner.
 - To change how the map draws, choose `Squares`, `Glyphs`, `Tileset`, or `3D`. In Squares and 3D, a short tick out of a room marks an exit that goes past the room beside it.

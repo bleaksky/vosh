@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultLayout, paneRef, splitPane } from './paneLayout';
 import type { ImmQueues } from '../stores/gmcp/immStore';
 import { immRows, immSummary } from './imm/immRows';
-import { affectHours, affectWords, chatTime, exitsLabel } from './paneText';
+import { affectHours, affectWords, chatTime, exitLetters, exitsLabel } from './paneText';
 
 // paneActions pulls in the Tauri bridge through the layout store, so
 // stub it. The pure tree helper under test never calls it.
@@ -65,6 +65,13 @@ describe('row text', () => {
   // The vitals values moved to vitalsView.ts with the Values row.
   it('formats exits the way the mockup does', () => {
     expect(exitsLabel(['north', 'east', 'south', 'west'])).toBe('north east south west');
+  });
+
+  it('writes the exits in the letters you type where the words do not fit', () => {
+    expect(exitLetters(['north', 'east', 'south', 'west', 'up', 'down'])).toBe('n e s w u d');
+    expect(exitLetters(['northeast', 'southwest'])).toBe('ne sw');
+    // An exit with a name of its own keeps it.
+    expect(exitLetters(['west', 'portal'])).toBe('w portal');
   });
 });
 

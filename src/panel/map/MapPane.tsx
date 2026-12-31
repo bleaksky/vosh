@@ -17,8 +17,10 @@ import { useActiveTheme } from '../../theme/useActiveTheme';
 import { MapView } from './MapView';
 import { mapBandLayout, mapBandPeople, mapBandRows } from './mapBand';
 import { PaneHeader, PaneMeta } from '../PaneHeader';
-import { exitsLabel } from '../paneText';
-import { PaneTextSizeContext } from '../paneTextSize';
+import { usePanelFaceVersion } from '../panelFace';
+import { exitLetters, exitsLabel } from '../paneText';
+import { PaneTextSizeContext, usePaneText } from '../paneTextSize';
+import { useGiveWay } from '../../lib/useGiveWay';
 
 // The Map pane: the server map drawing in a box inset 8 px
 // with radius 8, then a band of dense rows for the room you stand in,
@@ -87,8 +89,6 @@ export function MapBandRows({
   const { shown, rest } = mapBandPeople(groupPeople(people), layout.people);
   const others = rest.reduce((sum, g) => sum + g.count, 0);
   const color = info ? roomNameColor(info.sector, palette, ground) : null;
-  const terrain = info ? terrainLabel(info.sector, info.terrain) : null;
-  const region = info?.region ?? null;
   const exits = info && info.exits.length > 0 ? exitsLabel(info.exits) : null;
 
   return (
@@ -103,26 +103,7 @@ export function MapBandRows({
           </span>
         )}
       </li>
-      {layout.where && (
-        <li className="pane-row pane-map-where">
-          {terrain && <span className="pane-map-terrain">{terrain}</span>}
-          {region && (
-            <span className="pane-map-region" title={region}>
-              {terrain && (
-                <span className="pane-map-sep" aria-hidden="true">
-                  ·
-                </span>
-              )}
-              {region}
-            </span>
-          )}
-          {exits && (
-            <span className="pane-map-exits" title={exits}>
-              {exits}
-            </span>
-          )}
-        </li>
-      )}
+      {layout.where && <WhereRow info={info} />}
       {shown.map((g) => (
         <li key={g.name} className="pane-row pane-map-person">
           <span className="pane-row-name">{g.name}</span>
@@ -135,6 +116,47 @@ export function MapBandRows({
         </li>
       )}
     </>
+  );
+}
+
+/** Whether the terrain row cuts its region or its exits short. */
+function whereCut(row: HTMLElement): boolean {
+  return [...row.querySelectorAll<HTMLElement>('.pane-map-region, .pane-map-exits')].some(
+    (el) => el.scrollWidth > el.clientWidth,
+  );
+}
+
+/** The terrain row: the room's terrain and region, and its exits at the
+ *  right. Where a narrow panel or large text would cut a word short, the
+ *  exits change to the letters you type for them. */
+function WhereRow({ info }: { info: RoomInfo | null }) {
+  const ref = useRef<HTMLLIElement | null>(null);
+  const terrain = info ? terrainLabel(info.sector, info.terrain) : null;
+  const region = info?.region ?? null;
+  const exits = info && info.exits.length > 0 ? exitsLabel(info.exits) : null;
+  const { size } = usePaneText();
+  const face = usePanelFaceVersion();
+  const key = `${size}|${face}|${terrain ?? ''}|${region ?? ''}|${exits ?? ''}`;
+  const letters = useGiveWay(ref, 1, key, whereCut) > 0;
+  return (
+    <li ref={ref} className="pane-row pane-map-where">
+      {terrain && <span className="pane-map-terrain">{terrain}</span>}
+      {region && (
+        <span className="pane-map-region" title={region}>
+          {terrain && (
+            <span className="pane-map-sep" aria-hidden="true">
+              ·
+            </span>
+          )}
+          {region}
+        </span>
+      )}
+      {info && exits && (
+        <span className="pane-map-exits" title={exits}>
+          {letters ? exitLetters(info.exits) : exits}
+        </span>
+      )}
+    </li>
   );
 }
 
