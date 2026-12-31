@@ -113,6 +113,12 @@ export function keepTail(view: TailView): void {
 // the divider. The pane asks for its first row back in the same task,
 // before a frame shows the slide.
 //
+// It asks for the line and not for its row number. A buffer keeps as many
+// rows as its scrollback and its screen together, so a full one drops a
+// line at its top for each row the screen loses. Every row number then
+// moves up by one, and a row held by number climbed a line with each step
+// of a divider pushed up (2026-12-30).
+//
 // xterm's scrollbar still stands on the row from before the resize, and
 // it measures every scroll from there. So a scroll to a line lands as far
 // past the row as the resize moved it, in this frame and in any later
@@ -122,14 +128,27 @@ export function keepTail(view: TailView): void {
 
 /** The parts of xterm the history pane's first row needs. */
 export interface TopView {
-  buffer: { active: { viewportY: number } };
+  buffer: { active: { viewportY: number; baseY: number; cursorY: number } };
   scrollLines(lines: number): void;
+  registerMarker(
+    offset: number,
+  ): { readonly line: number; readonly isDisposed: boolean; dispose(): void } | undefined;
 }
 
-/** Brings the history pane back to the row `top` it showed first before
- *  a resize, and asks nothing of xterm while it still shows it. */
-export function holdTop(view: TopView, top: number): void {
+/** Runs `resize`, a change of rows alone, and brings the history pane back
+ *  to the line it showed first. Asks nothing of xterm while it still shows
+ *  it. A line the resize dropped leaves the pane at the top. */
+export function holdTop(view: TopView, resize: () => void): void {
   const b = view.buffer.active;
+  const before = b.viewportY;
+  const mark = view.registerMarker(before - (b.baseY + b.cursorY));
+  let top = before;
+  try {
+    resize();
+    if (mark) top = mark.isDisposed ? 0 : mark.line;
+  } finally {
+    mark?.dispose();
+  }
   if (b.viewportY === top) return;
   const away = top > 0 ? -1 : 1;
   view.scrollLines(away);

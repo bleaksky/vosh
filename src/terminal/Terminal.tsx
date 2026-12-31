@@ -305,7 +305,16 @@ export function Terminal({
     // resize goes through it too, so xterm takes a size only once it has
     // parsed what it holds. A copy that fills anew from the scrollback
     // gets a writer of its own (see the mirror below).
-    let writer = new RegionWriter(term);
+    //
+    // The history pane keeps its first row through a change of rows, so its
+    // text holds still while the divider moves. A new width wraps the lines
+    // anew, and no row is the same one then.
+    const resizeTerm = (cols: number, rows: number) => {
+      const resize = () => term.resize(cols, rows);
+      if (quietRef.current && cols === term.cols && rows !== term.rows) holdTop(term, resize);
+      else resize();
+    };
+    let writer = new RegionWriter(term, resizeTerm);
     // The writer leaves your mark out after a prompt that ends in >, so
     // it holds the mark the command line echoes with, now and after each
     // Settings save or profile switch.
@@ -380,17 +389,7 @@ export function Terminal({
       fit,
       sizer,
       host,
-      // The history pane keeps its first row through a change of rows,
-      // so its text holds still while the divider moves. A new width
-      // wraps the lines anew, and no row is the same one then.
-      resize: (cols, rows) => {
-        const top =
-          quietRef.current && cols === term.cols && rows !== term.rows
-            ? term.buffer.active.viewportY
-            : null;
-        writer.resize(cols, rows);
-        if (top !== null) holdTop(term, top);
-      },
+      resize: (cols, rows) => writer.resize(cols, rows),
       lent: () => lentRef.current,
       anchor: () => anchorRef.current,
       quiet: () => quietRef.current,
@@ -599,7 +598,7 @@ export function Terminal({
       if (sliced || held) held = [];
       if (sliced) loading = true;
       writer.dispose();
-      writer = new RegionWriter(term);
+      writer = new RegionWriter(term, resizeTerm);
       writer.setEchoMark(echoMarkNow());
       if (lifts) writer.onErase((row, col) => lifts.dropFrom(row, col));
       writer.local('\x1bc');

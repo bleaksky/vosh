@@ -11,7 +11,7 @@
 //
 // xterm draws the rows of a scroll on the next frame, not at once. The
 // shift counts from the rows xterm drew, and the pane sets it again each
-// time xterm draws (screenShift), so the text never jumps back a row
+// time xterm draws (ScreenSlide), so the text never jumps back a row
 // while xterm catches up.
 
 /** A line xterm keeps track of through trimmed history. */
@@ -31,7 +31,7 @@ export interface SmoothView {
   cellH(): number;
   scrollLines(lines: number): void;
   /** Show the history at `slide.pos`, shifting the pane's screen from the
-   *  rows xterm drew last, now and each time it draws (screenShift). Null
+   *  rows xterm drew last, now and each time it draws (ScreenSlide). Null
    *  puts the screen back. */
   slide(slide: Slide | null): void;
   /** Keep track of buffer row `row`, or null when the pane cannot. */
@@ -55,6 +55,76 @@ export interface Slide {
 export function screenShift(drawnTop: number, slide: Slide): number {
   const { pos, cellH } = slide;
   return Math.min(cellH, Math.max(-cellH, drawnTop * cellH - pos));
+}
+
+/** What a pane's screen slide reads and moves. */
+interface SlidingScreen {
+  /** The buffer row at the top of the pane. */
+  viewportY(): number;
+  mark(row: number): SmoothMark | null;
+  /** Shift the screen by `px`, and give the px it took. */
+  shift(px: number): number;
+}
+
+/** The slide a pane's screen shows, counted from the rows xterm drew
+ *  last. It keeps the line at the top of those rows and not its number,
+ *  since a full buffer drops its oldest lines as new output comes, and
+ *  xterm draws nothing for that while the pane shows the same text. */
+export class ScreenSlide {
+  private slide: Slide | null = null;
+  // The line at the top of the rows xterm drew last, and the row it was on
+  // when the slide last counted from it. Null until the first slide, so
+  // the live pane, which never slides, keeps none.
+  private drawn: SmoothMark | null = null;
+  private drawnAt: number | null = null;
+
+  constructor(private readonly screen: SlidingScreen) {}
+
+  /** Show the history at `next`, or put the screen back. */
+  show(next: Slide | null): void {
+    if (this.drawnAt === null) this.take();
+    this.follow();
+    this.slide = next;
+    this.settle();
+  }
+
+  /** xterm drew its rows. */
+  drew(): void {
+    if (this.drawnAt === null) return;
+    this.follow();
+    this.take();
+    if (this.slide) this.settle();
+  }
+
+  // Place the screen, and end a slide that sits on the rows xterm drew
+  // with no scroll left to draw. One that stayed would shift the next
+  // scroll, by a page key or the scrollbar, a row off its place.
+  private settle(): void {
+    const drawn = this.drawnAt ?? 0;
+    const at = this.screen.shift(this.slide ? screenShift(drawn, this.slide) : 0);
+    if (at === 0 && drawn === this.screen.viewportY()) this.slide = null;
+  }
+
+  // Move with the lines a full buffer dropped since the last look.
+  private follow(): void {
+    const { drawn, drawnAt } = this;
+    if (!drawn || drawnAt === null) return;
+    const line = drawn.isDisposed ? 0 : drawn.line;
+    if (line === drawnAt) return;
+    if (this.slide) {
+      const { pos, cellH, down } = this.slide;
+      this.slide = { pos: pos + (line - drawnAt) * cellH, cellH, down };
+    }
+    this.drawnAt = line;
+  }
+
+  private take(): void {
+    const top = this.screen.viewportY();
+    if (this.drawn && !this.drawn.isDisposed && this.drawn.line === top) return;
+    this.drawn?.dispose();
+    this.drawn = this.screen.mark(top);
+    this.drawnAt = top;
+  }
 }
 
 /** How quickly the history eases toward its target, the time it takes to

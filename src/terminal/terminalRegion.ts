@@ -292,7 +292,12 @@ export class RegionWriter {
    *  that ends in `>`. Empty while the mark is off. */
   private echoMark = DEFAULT_ECHO_MARK;
 
-  constructor(term: RegionTerminal) {
+  /** `resizeTerm` gives xterm a size, at once or once it may take one. */
+  constructor(
+    term: RegionTerminal,
+    private readonly resizeTerm: (cols: number, rows: number) => void = (cols, rows) =>
+      term.resize(cols, rows),
+  ) {
     this.term = term;
     this.osc = term.parser.registerOscHandler(REGION_OSC, (data) => {
       this.onMark(data);
@@ -493,7 +498,7 @@ export class RegionWriter {
     this.size = null;
     if (!size || this.disposed) return;
     try {
-      this.term.resize(size.cols, size.rows);
+      this.resizeTerm(size.cols, size.rows);
     } catch {
       // xterm takes no size before its page lays it out. The next fit
       // tries again.

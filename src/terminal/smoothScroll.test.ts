@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placement, screenShift, SmoothScroll, type Slide, type SmoothView } from './smoothScroll';
+import { placement, ScreenSlide, screenShift, SmoothScroll, type SmoothView } from './smoothScroll';
 
 describe('placement', () => {
   it('shows the row a whole position falls on, unshifted', () => {
@@ -52,18 +52,12 @@ function pane(top = 500) {
     // Where the history showed, in px from its top, at each frame.
     painted: [] as number[],
   };
-  let slide: Slide | null = null;
   let toDraw = false;
-  const place = () => {
-    state.shift = slide ? screenShift(state.drawn, slide) : 0;
-    if (state.shift !== 0) state.shifts.push(state.shift);
-  };
   const draw = () => {
     if (!toDraw) return;
     toDraw = false;
     state.drawn = state.top;
-    place();
-    if (state.shift === 0) slide = null;
+    screen.drew();
   };
   // Lines the pane keeps track of, which a trim moves up.
   const marks: { line: number; isDisposed: boolean; dispose: () => void }[] = [];
@@ -87,11 +81,17 @@ function pane(top = 500) {
       state.scrolls += 1;
       toDraw = true;
     },
-    slide: (next) => {
-      slide = next;
-      place();
-    },
+    slide: (next) => screen.show(next),
   };
+  const screen = new ScreenSlide({
+    viewportY: view.viewportY,
+    mark: view.mark,
+    shift: (px) => {
+      state.shift = px;
+      if (px !== 0) state.shifts.push(px);
+      return px;
+    },
+  });
   const queue: FrameRequestCallback[] = [];
   let time = 0;
   const frames = {
@@ -125,7 +125,12 @@ function pane(top = 500) {
     state.drawn = Math.max(0, state.drawn - n);
     for (const m of marks) m.line -= n;
   };
-  return { state, scroll, run, rests, queue, trim };
+  // Something else scrolls the pane, as a page key or the scrollbar does.
+  const jump = (n: number) => {
+    view.scrollLines(n);
+    draw();
+  };
+  return { state, scroll, run, rests, queue, trim, jump };
 }
 
 describe('SmoothScroll', () => {
@@ -285,5 +290,56 @@ describe('SmoothScroll', () => {
     scroll.stop();
     expect(state.shift).toBe(0);
     expect(Number.isInteger(state.top)).toBe(true);
+  });
+});
+
+describe('ScreenSlide', () => {
+  it('lets the slide go at rest, so a page key lands on whole rows', () => {
+    const { state, scroll, run, jump } = pane();
+    scroll.by(-60);
+    run();
+    expect(state.top).toBe(497);
+    jump(-10);
+    expect(state.shift).toBe(0);
+    jump(3);
+    expect(state.shift).toBe(0);
+  });
+
+  it('goes on evenly while a full buffer drops lines xterm draws nothing for', () => {
+    const { state, scroll, run, trim } = pane();
+    scroll.by(-60);
+    run();
+    // Four lines came while the history rested, then one in each frame.
+    // Where the text sits, counted from a line that stays, only goes up,
+    // and by less than a row a frame.
+    trim(4);
+    state.painted.length = 0;
+    const at: number[] = [497 * 20];
+    scroll.by(-60);
+    for (let gone = 4; gone < 10; gone++) {
+      run(1);
+      at.push(state.painted.at(-1)! + gone * 20);
+      trim(1);
+    }
+    run();
+    const moves = at.slice(1).map((y, i) => y - at[i]);
+    expect(moves.every((m) => m <= 0 && m > -21)).toBe(true);
+    expect(state.top).toBe(497 - 4 - 6 - 3);
+    expect(state.shift).toBe(0);
+  });
+
+  it('keeps no mark in a pane that never slides', () => {
+    let marks = 0;
+    const slide = new ScreenSlide({
+      viewportY: () => 5,
+      mark: () => {
+        marks += 1;
+        return null;
+      },
+      shift: (px) => px,
+    });
+    slide.drew();
+    slide.drew();
+    expect(marks).toBe(0);
   });
 });
