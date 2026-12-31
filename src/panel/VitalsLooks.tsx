@@ -10,9 +10,7 @@ import {
   fullBarsHeight,
   healthFirstHeight,
   healthsOf,
-  LEAD_CHART_H,
   minuteOf,
-  ONE_CHART_H,
   oneChartHeight,
 } from './vitalsLooksFit';
 import {
@@ -113,7 +111,7 @@ function HealthFirst({
         </div>
         <div className="vitals-lead-now">
           <Figure row={lead} max={max} className="vitals-lead-figure" />
-          <GrowChart from={LEAD_CHART_H} className="vitals-lead-chart">
+          <GrowChart className="vitals-lead-chart">
             {lead.pct !== null && (
               <ChartLine points={minuteOf(history, lead.key, lead.pct)} width={1.75} area />
             )}
@@ -199,7 +197,7 @@ export function SharedChart({
   const lines = rows.map((row, i) => ({ row, width: [2, 1.5][i] ?? 1.25, area: i === 0 }));
   return (
     <div className="vitals-chart-box">
-      <GrowChart from={ONE_CHART_H} className="vitals-chart">
+      <GrowChart className="vitals-chart">
         <line className="vitals-chart-foot" x1="0" x2="100" y1="100" y2="100" />
         <line className="vitals-chart-third" x1="0" x2="100" y1="66.67" y2="66.67" />
         {foe.length > 0 && (

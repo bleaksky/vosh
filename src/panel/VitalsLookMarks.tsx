@@ -6,21 +6,21 @@ import { linePath, type ChartPoint } from './vitalsLooksFit';
 // The marks Health first, Full bars, One chart and the cell of one vital
 // share: the line under a vital, the fill of a bar, and a chart.
 
-/** A chart that grows with the pane from `from` px, stretched to its
- *  box, or keeps its height with none. */
+/** A chart stretched to its box. One that `grows` takes the room a
+ *  taller pane leaves over. */
 export function GrowChart({
-  from,
+  grows = true,
   className,
   children,
 }: {
-  from: number | null;
+  grows?: boolean;
   className: string;
   children: ReactNode;
 }) {
   return (
     <svg
       className={className}
-      data-grows-from={from ?? undefined}
+      data-grows={grows ? '' : undefined}
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
       aria-hidden="true"

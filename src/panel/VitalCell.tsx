@@ -5,7 +5,7 @@ import { VitalMark } from './VitalMark';
 import type { HitView } from './vitalsHit';
 import { rowFigure } from './vitalsLedgerFit';
 import { ChartLine, GrowChart } from './VitalsLookMarks';
-import { LEAD_CHART_H, minuteOf } from './vitalsLooksFit';
+import { minuteOf } from './vitalsLooksFit';
 import type { VitalTraits } from './vitalTraits';
 import { changeClass, changeText, toneProps, VITAL_LABELS, type ShownVital } from './vitalsView';
 
@@ -56,7 +56,7 @@ export function VitalCell({
   const number = <span>{figure.current}</span>;
   const chart = fit.chart !== null && row.pct !== null && (
     <GrowChart
-      from={grows ? LEAD_CHART_H : null}
+      grows={grows}
       className={`${fit.chart === 'beside' ? 'vitals-lead-chart' : 'vitals-cell-chart'}${grows ? '' : ' is-fixed'}`}
     >
       <ChartLine points={minuteOf(history, row.key, row.pct)} width={1.75} area />
