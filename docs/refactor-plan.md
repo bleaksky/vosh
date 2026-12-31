@@ -3152,6 +3152,17 @@ You asked for the next item on December 31, before your check of FL1. DF1 was bu
 - `Earlier layouts` starts empty on a new install, since the layout Vosh wrote is not one you had before.
 - Checked in headless Chrome with sample play, at 1600, 1280, 900 and 700 px wide, at panel size 16, in a fight with low health, and in Triad, Rubric, Obsidian Ember, Vellum, Nord, Foxberry and Phosphor. In a window of 900 by 620 at panel size 16, the chat has room for about one line.
 
+You asked for QT1 on December 31, before your check of FL1 and DF1. QT1 was built that day on feat/quiet-text, on top of DF1 and with main merged in, and waits for your check.
+
+- The quietest gray reads at 4.5 to 1 in every built in theme, on the panel, on menus and in the command line band. It read at about 3.1 to 1 before. It stays under the brighter gray, though the two are closer now. A theme of your own that sets this gray keeps it.
+- Nord, Foxberry and Foxberry Night set that gray by hand, so each has a new one at its own hue. A comparison with the code before showed that no other color of a built in theme changed.
+- The name of your room now reads at 6 to 1 or better, up from 4.5, so it never looks fainter than the terrain line under it. The board leaves this out.
+- Your room is solid in the accent color in Squares, as the board shows. The board has no 3D map. There your room is one solid block under its pin.
+- Glyphs, a loaded tileset and the map behind the text did not change. Behind the text your room keeps its outline, since the text of the game draws over it.
+- The row under the map no longer cuts words at panel size 16, a fix offered with DF1. Where the words do not fit, the exits show as letters, such as `n e s`. Letters still get cut in a very narrow panel, such as 200 px at size 16.
+- A step to a new room takes 1.0 to 1.1 ms in the development build in headless Chrome, and 0.9 ms before the row under the map changed.
+- Checked in headless Chrome beside the board, at 1280 and 900 px wide, at panel size 16, in Triad, Rubric, Nord, Foxberry and Foxberry Night, with the 3D and Glyphs maps, the map behind the text and Settings.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
