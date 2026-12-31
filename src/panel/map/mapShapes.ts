@@ -85,7 +85,8 @@ function line(
 }
 
 /** The map in Squares, with the rooms of `explored` filled in explore
- *  mode. The room at [row][col] centers where `place` puts it. */
+ *  mode. Your room keeps its outline here, where the Map pane fills it,
+ *  since the text of the game draws over it. The room at [row][col] centers where `place` puts it. */
 export function mapShapes(
   payload: MapTilesPayload,
   place: GridPlace,

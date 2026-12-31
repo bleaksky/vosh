@@ -224,7 +224,7 @@ describe('the Squares painter', () => {
     );
   });
 
-  it('puts your room at the middle of the canvas in the accent, sized by the zoom', () => {
+  it('puts your room at the middle of the canvas solid in the accent, sized by the zoom', () => {
     // zoom, then the pitch floor(20 * zoom) and the side floor(pitch *
     // 0.55), never under 8.
     const steps: [number, number, number][] = [
@@ -238,7 +238,7 @@ describe('the Squares painter', () => {
       const { anchor, calls } = squares(VAL_MIRAN, zoom);
       expect(anchor.pitch, `zoom ${zoom}`).toBe(pitch);
       const rect = box(150, 174, size);
-      const fills = calls.filter((c) => c.op === 'fillRect' && c.state.fillStyle === ACCENT_SOFT);
+      const fills = calls.filter((c) => c.op === 'fillRect' && c.state.fillStyle === ACCENT);
       expect(
         fills.map((c) => c.args),
         `zoom ${zoom}`,

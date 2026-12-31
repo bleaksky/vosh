@@ -303,9 +303,9 @@ export function drawSquares(
   const onPath = walkRooms(walk);
 
   // Squares, FL web map style: dim sector fill + 0.8-alpha sector border,
-  // and your room in the accent over its soft fill. A light theme fills
-  // each room from its sector over the paper (roomFill), so your room
-  // stays the only accent square. Each cell's alpha tracks Manhattan
+  // and your room solid in the accent. A light theme fills each room
+  // from its sector over the paper (roomFill), so your room stays the
+  // only accent square. Each cell's alpha tracks Manhattan
   // distance from the player so the player sits in a bright pool that
   // fades outward. A room on the walk shown takes the path color at
   // full alpha.
@@ -327,11 +327,9 @@ export function drawSquares(
     ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
 
     if (isCenter) {
-      // Player cell follows the same fill+border convention as a
-      // sector tile, just in pink: dim pink interior with a bright
-      // pink outline. Full alpha so it stays bright against the
-      // depth-faded neighbors.
-      ctx.fillStyle = MAP_COLORS.originFill;
+      // Your room is one solid square in the accent, as large as the
+      // rooms around it with their outline, so you find it at a glance.
+      ctx.fillStyle = MAP_COLORS.origin;
       ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
       ctx.strokeStyle = MAP_COLORS.origin;
       ctx.lineWidth = 1;

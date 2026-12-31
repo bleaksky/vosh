@@ -1157,7 +1157,7 @@ To open Settings, click the gear at the right end of the title band, after the p
 
 <!-- id: shape.use-the-map -->
 
-The Map pane draws the map that the game sends. At first it is at the top of the panel. Its header names the area you are in.
+The Map pane draws the map that the game sends. At first it is at the top of the panel. Its header names the area you are in. In `Squares` and in 3D, the room you are in is solid in the accent color of your theme.
 
 - To show or hide the map, choose `Show map` in the View menu or the command palette. Or add it in arrange mode.
 - Read the rows under the drawing. The first row names the room you stand in. The name takes the color that the terminal shows it in, from the colors of your theme. Examples are gray for a room inside, yellow for a field, and blue for a lake you can't swim.
@@ -1621,7 +1621,7 @@ On a Mac, the blur shows only while Reduce transparency is off in the Accessibil
 
 #### Show the map behind the text
 
-Vosh can draw the map behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text. It looks the same as the Map pane in `Squares`.
+Vosh can draw the map behind the text of the game. The map is at the right side of the terminal, to the right of column 80, where the game writes little text. It looks the same as the Map pane in `Squares`, but the room you are in has only an outline.
 
 - Open Settings, choose Theme, and go to Map behind the text.
 - Turn on `Map behind the text`. If you do not see the map, take one step in the game.
@@ -1630,7 +1630,7 @@ Vosh can draw the map behind the text of the game. The map is at the right side 
 - Leave `Dim in a fight` on to make the map less bright while you fight. Turn it off to keep the same brightness.
 - Turn on `Explore mode` to see which rooms you explored.
 
-The room you are in has the accent color of your theme. Each room has the color of its terrain, and each door has the color it has in the Map pane. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
+The outline of the room you are in has the accent color of your theme. Each room has the color of its terrain, and each door has the color it has in the Map pane. When the terminal is narrow, the left side of the map fades out. When there is almost no room to the right of column 80, the map does not show. A click goes to the text and not to the map. Each profile keeps its own choice. The map behind the text is off at first.
 
 #### Find rooms you have not explored
 
