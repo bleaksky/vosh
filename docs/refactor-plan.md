@@ -3112,6 +3112,18 @@ You asked for VT2 that day, before your check of VT1. It was built December 30 a
 - An update of your vitals takes 1.6 to 2.0 ms in the development build in headless Chrome, and 1.3 to 1.8 ms on main. Gauges, the largest difference, takes 0.2 to 0.3 ms more.
 - Checked in headless Chrome beside the boards, at 900 by 640 and 820 by 560, at panel size 16, in Triad and in Rubric, with the drag, the keys and Escape. The app window itself waits for your check.
 
+LL1 was built December 31 on feat/lost-link, and waits for your check.
+
+- A link that stops keeps your last values. The map, chat, affects, vitals and the other panes of game values dim, through every try, until the game sends new ones. `Disconnect`, a quit, a ban, another session that takes your character and a dial to another world clear them, as before. Chat keeps the rule it had.
+- One line takes the place of the status line. It says what happened, what Vosh does next and which try runs, with `Cancel` and `Connect now`. The notice at the bottom right and the two toasts are gone. The reason still prints in the terminal.
+- `Close`, which the board leaves out, gives the status line back when no try runs. `Cancel` does the same while the tries run.
+- In a narrow window the line drops the number of the try first, then one of its two sentences, so no word is cut.
+- The title keeps the name of your character while the link is down. After `Cancel` during a try, it no longer stays on `Connecting`.
+- A Connect that never reached the game now reads `Vosh could not connect.` The old toast said `Connection lost`.
+- A row in the sessions sidebar shows no health or fight from before the link stopped. Its words, such as `Reconnecting, try 2 of 8`, are not on the board and did not change.
+- An update of your vitals takes 1.9 to 2.0 ms in the development build in headless Chrome, and 1.8 to 1.9 ms on main.
+- Checked in headless Chrome beside the board, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with vitals in the status line and a pane in the sidebar. The app window and the native Mac renderer wait for your check.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.
