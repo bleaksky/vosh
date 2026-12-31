@@ -3136,6 +3136,14 @@ You asked for FL1 on December 31. It was built that day on feat/first-launch, an
 - The text of your empty vitals wraps, so it is not cut at panel size 16.
 - Checked in headless Chrome beside the board, at 1280, 900 and 700 px wide, at panel size 16, in Triad and in Rubric. The app window waits for your check.
 
+You asked for the next item on December 31, before your check of FL1. DF1 was built that day on feat/new-install-defaults, on top of FL1, and waits for your check.
+
+- A new install shows the map, the chat, your affects and your vitals, with health in the green of your theme and mana in its blue. Vosh writes both into the first profile of a new install.
+- Your profiles do not change. A profile that saved no layout still shows the map over your affects, and vitals with no color stay that way.
+- A reset gives every profile what a new install has. `Reset the panel layout`, `Reset to default` under Panel layout and `Start from the default` in arrange mode put Chat in the panel. `Reset to default` on the Vitals page makes health green and mana blue, so on a profile with other colors that button is on.
+- `Earlier layouts` starts empty on a new install, since the layout Vosh wrote is not one you had before.
+- Checked in headless Chrome with sample play, at 1600, 1280, 900 and 700 px wide, at panel size 16, in a fight with low health, and in Triad, Rubric, Obsidian Ember, Vellum, Nord, Foxberry and Phosphor. In a window of 900 by 620 at panel size 16, the chat has room for about one line.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

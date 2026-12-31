@@ -1110,7 +1110,7 @@ The menu of a heading also has `Select all in` and the name of the group, which 
 
 <!-- id: shape.arrange-panels -->
 
-The panel holds your panes. At first it is on the right side of the window. At first it shows the map, your affects, and your vitals, from top to bottom. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
+The panel holds your panes. At first it is on the right side of the window. At first it shows the map, the chat, your affects, and your vitals, from top to bottom. A profile from before Vosh had this layout keeps the panes it has. The sidebar on the other side of the window can hold panes too. With one session, the sidebar shows while it holds a pane. With two or more sessions, its panes go below the list of sessions. Vosh keeps the panes of each character.
 
 - To show or hide the panel, click the panel button at the right end of the title band. You can also press `Cmd+Shift+L` on macOS or `Ctrl+Shift+L` on Windows and Linux. Or choose `Show the panel` in the View menu or the command palette. While the panel is hidden, your vitals move to the status line.
 - To share the space between two panes, drag the line between them. You can also press `Tab` to get to a line. The arrow keys then move it 8 points, or 32 points with `Shift`.
@@ -1143,7 +1143,7 @@ Vosh also keeps the layouts that each character had before, up to 20 of them. Wh
 
 - To put an earlier layout back, click `Earlier layouts` in arrange mode, or in Settings under Characters, then Panel layout. Each row tells until when you had that layout. A row marked `Before 0.95.6` is the layout that you had before that update.
 
-To start again, choose `Reset the panel layout` in the View menu or the command palette. Or choose `Reset to default` in Settings under Characters, then Panel layout. The panes go back to the map over your affects, and the sidebar loses its panes. The panel keeps its width, and it stays shown or hidden.
+To start again, choose `Reset the panel layout` in the View menu or the command palette. Or choose `Reset to default` in Settings under Characters, then Panel layout. The panel then shows the map, the chat, your affects, and your vitals, and the sidebar loses its panes. The panel keeps its width, and it stays shown or hidden.
 
 Settings under Characters draws the sidebar and the panel of each character under Panel layout, on the sides the window shows them. You can arrange a character there without playing it.
 
@@ -1178,7 +1178,7 @@ Vosh remembers the style, the zoom, the 3D view, and the tileset. Before you log
 
 <!-- id: shape.chat-pane -->
 
-The chat pane collects channel talk in its own buffer, with one line for each message. To add it, use arrange mode, or choose `Show chat` in the View menu.
+The chat pane collects channel talk in its own buffer, with one line for each message. A new install shows it below the map. If your panel does not have it, use arrange mode, or choose `Show chat` in the View menu.
 
 - Lines come in on their own. `Comm.Channel` GMCP fills the pane automatically.
 - A line reads like `[tell] Tolliver: meet at the bank`. The tag names the channel, and the speaker is bold. This is also true for a name of more than one word, such as `a Blackwatch villager`. Wrapped lines start two cells in, so the tags make a column at the left edge.
@@ -1225,7 +1225,7 @@ A design changes all your vitals at the same time. Then you can change each vita
 
 A design replaces the meter, the chart, the size, and the width that you set for a vital. Your colors, the form of your numbers, and your limits stay.
 
-A new install starts with `Health first`. When you update Vosh, your profiles keep the look they have. Some looks from earlier versions, such as `Orbs`, are meters now. To get such a look again, choose its meter for each vital. For `Orbs`, `Vials`, and `Slats`, start from `Dials`. For the others, start from `Rows`. For `Traces`, choose the meter `None` and turn on `Show the last minute`.
+A new install starts with `Health first`, a green health, and a blue mana. When you update Vosh, your profiles keep the look and the colors they have. Some looks from earlier versions, such as `Orbs`, are meters now. To get such a look again, choose its meter for each vital. For `Orbs`, `Vials`, and `Slats`, start from `Dials`. For the others, start from `Rows`. For `Traces`, choose the meter `None` and turn on `Show the last minute`.
 
 #### Change one vital
 
@@ -1259,7 +1259,7 @@ Choose `In a fight` above your vitals, then click your opponent.
 - While your prompt is pinned, the panel hides your vitals, and the other panes use the space. In a fight, your opponent keeps its row. To keep the vitals, turn off `Hide vitals while your prompt is pinned`, or choose another place for your prompt. They also come back while prompts are off in the game, because the band then has no prompt to show.
 - Turn on `Color by how full` to color each vital by how much of it is left, in place of its color. A vital is green from 80%, yellow from 60%, orange from 40%, red from 20%, and dark red under 20%. The colors come from your theme. The `Compact` status line does not show this.
 - Turn on `Theme colors only` to keep your vitals to the colors of your theme. Then `Custom…` goes from the list, and a vital with a color of your own shows in `Default`. Vosh keeps that color. It comes back when you turn off `Theme colors only`.
-- `Reset to default` at the top of the page puts each vital back as your design draws it, in the usual order. It also puts back your opponent and turns off the switches for colors and hits. It does not change your design or the place your vitals show. The button stays dim until you change something.
+- `Reset to default` at the top of the page puts each vital back as your design draws it, in the usual order. It makes your health green and your mana blue, as on a new install. It also puts back your opponent and turns off the switches for colors and hits. It does not change your design or the place your vitals show. The button is dim when there is nothing to put back.
 
 #### Write your vitals as text
 
