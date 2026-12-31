@@ -3126,6 +3126,16 @@ LL1 was built December 31 on feat/lost-link, and you said it works in the dev wi
 - An update of your vitals takes 1.9 to 2.0 ms in the development build in headless Chrome, and 1.8 to 1.9 ms on main.
 - Checked in headless Chrome beside the board, at 1280 and 900 px wide, at panel size 16, in Triad and in Rubric, with vitals in the status line and a pane in the sidebar.
 
+You asked for FL1 on December 31. It was built that day on feat/first-launch, and waits for your check.
+
+- While you are not connected, Get started stands in the middle of the terminal. Until your first connect it reads `Welcome to Vosh`, with `Connect` and `Play another game…` at its top and the other steps under them.
+- A step opens its page in the same place. While you are connected, the list opens above the command line as before, so it never covers the game text.
+- The steps, their pages, the notes and the toast of Get started are STE100 now.
+- The panes step reads `Add the Group pane` when you have the Chat pane, and `Add the Chat and Group panes` when you do not. The Group pane finishes it.
+- The empty panes say what they show, such as `Your map shows here after you log in.` The map pane no longer names `Map.Tiles`. The group, stats and staff panes and the filtered chat pane took the same words, which the board leaves out. For another game, the map pane reads `Your map shows here if this game sends one.`
+- The text of your empty vitals wraps, so it is not cut at panel size 16.
+- Checked in headless Chrome beside the board, at 1280, 900 and 700 px wide, at panel size 16, in Triad and in Rubric. The app window waits for your check.
+
 ## Part 5. Decisions for you
 
 In the order of the answer sheet. Each says which phase waits on it.

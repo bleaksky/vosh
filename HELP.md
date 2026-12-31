@@ -202,19 +202,23 @@ On macOS, `Quit Vosh` and `Cmd+Q` ask first only while two or more sessions are 
 
 <!-- id: get-connected.get-started -->
 
-Get started is a short list of things to turn on in Vosh. Each thing has a line that tells what it does. The list opens on its own the first time you start Vosh, and you can open it again here.
+The first time you start Vosh, a card in the middle of the window welcomes you. Click `Connect` to play The Forsaken Lands. To play a different game, click `Play another game…` and type its address. Then log in, or make a character.
+
+The card also has a short list of steps. Each step adds one thing to Vosh. You can do the steps at any time, and you can open the list again here.
 
 [Open Get started](vosh:get-started)
 
-A new install starts with every preset off. The list suggests the presets for the world you connect to, each with a sample. A switch turns a preset on at once.
+A new install starts with all presets off. The list suggests the presets for the world you connect to, each with a sample. A switch turns on a preset immediately.
+
+While you are connected, the list opens above the command line. To put it away, press `Esc`. A small notice at the bottom right keeps your place, and `Open` brings the list back.
 
 | What                          | Where it lives                              |
 | ----------------------------- | ------------------------------------------- |
 | Connect to The Forsaken Lands | The session button, or `Cmd+R`              |
-| Color what the game prints    | Settings, Automation, Presets               |
-| Add Chat and Group            | Arrange mode, the layout button in the band |
-| Track the affects you keep up | Settings, Characters, Tracked affects       |
-| Customize your prompt         | The first row when you right click the text |
+| Add color to the game text    | Settings, Automation, Presets               |
+| Add the Group pane            | Arrange mode, the layout button in the band |
+| Choose the affects to track   | Settings, Characters, Tracked affects       |
+| Change your prompt            | The first row when you right click the text |
 | Read back while you play      | Scroll up, `Cmd+\` or a middle click        |
 
 On macOS, choose Get started in the Help menu. On any system, press `Cmd+K` on macOS or `Ctrl+K` on Windows and Linux, and type get started.
@@ -1168,7 +1172,7 @@ The Map pane draws the map that the game sends. At first it is at the top of the
 - In 3D, drag the map to turn and tilt it. To put north back at the top, double click it or choose `Reset the view`. You can also press `Tab` to get to the map, then turn and tilt it with the arrow keys. While the map is turned, a compass in its top right corner points north.
 - In 3D, choose the floors it draws with `Your floor`, `One floor up and down`, or `Every floor`. The floors above you draw as outlines, and the floors below fade. `Every floor` numbers each floor by its steps from yours. Turn on `Terrain sprites` to paint the terrain of each room on its roof.
 
-Vosh remembers the style, the zoom, the 3D view, and the tileset. Until the game sends `Map.Tiles`, the pane says that the map shows when your MUD sends it. `Room.Info` names the room, its exits, its terrain, its region, and the area. `Room.Chars` lists the people.
+Vosh remembers the style, the zoom, the 3D view, and the tileset. Before you log in, the pane tells you that your map shows there. The game sends the map in `Map.Tiles`. `Room.Info` names the room, its exits, its terrain, its region, and the area. `Room.Chars` lists the people.
 
 ### 4.3 Use the chat pane
 
