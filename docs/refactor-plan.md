@@ -2898,6 +2898,14 @@ Two fixes to the prompt editor, from your report on 0.99.8 that day.
 - The list of values that % opens is at least 280 px wide and opened at the caret, so near the right edge the card cut it off. It now has its own width wherever it opens, and near the right edge it opens to the left.
 - Tests cover a selection on a design that gets shorter under it, copying and widening past the end, and the list near the right edge. Each failed before its fix.
 
+#### December 22. A fix to the Readout bars in a narrow Stats pane
+
+You said on December 22 that the Stats pane did not look like the mockup. Your pane is about 240 px wide and the mockup drew 360 px, and each Readout bar shrank its own segments to fit. The fix was built that day on fix/readout-segs. It was left out of 0.99.11 to 0.99.15 by mistake, and went into main on your word on December 31. Your check of it in the app waits.
+
+- Every stat bar uses one segment width, so a longer bar means more room to grow.
+- Once a segment would draw under 4 px, Readout drops the max and closes the gaps to 1 px, which you picked that day.
+- Checked in headless Chrome beside main on December 31, at 200, 240, 300 and 360 px wide.
+
 #### December 24. PE1 to PE5, a prompt editor in blocks with a script under it
 
 You asked on December 24 to review the prompt editor again and to think of it as a restructure, since it was hard to use and still looked wrong in places. You asked for tests with else, and, or and xor, for "has a value", for the colors of the game to come off, and for functions of your own, with a new script language if it needs one. From three mockups you chose Blocks, as long as the script works too, and said to build it exactly as drawn. A second mockup added the controls the first one left out, and you liked the additions that day. The two mockups are the spec, and any difference needs a new mockup first.
