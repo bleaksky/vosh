@@ -216,8 +216,34 @@ export function isPaneType(value: unknown): value is PaneType {
   return typeof value === 'string' && (PANE_TYPES as readonly string[]).includes(value);
 }
 
+/** Map above chat above affects above vitals, the stock layout. A new
+ *  install starts with it, and a reset puts it back. Mirrored by
+ *  stock_pane_root in src-tauri/src/profile/panes.rs. */
+export function stockLayout(): PaneLayout {
+  const leaf = (pane: PaneType, weight: number): PaneLeaf => ({
+    id: pane,
+    pane,
+    weight,
+    props: {},
+  });
+  return {
+    ...defaultLayout(),
+    root: {
+      id: 'root',
+      split: 'column',
+      weight: 1,
+      children: [
+        leaf('map', 0.4),
+        leaf('chat', 0.35),
+        leaf('affects', 0.25),
+        leaf('vitals', HUG_WEIGHT),
+      ],
+    },
+  };
+}
+
 /** Map above affects above vitals with the panel open and an empty
- *  sidebar, the stock layout. */
+ *  sidebar, what a profile that saved no layout shows. */
 export function defaultLayout(): PaneLayout {
   return {
     version: PANE_LAYOUT_VERSION,
@@ -233,8 +259,8 @@ export function emptySidebar(): PaneSplit {
   return { id: 'sidebar', split: 'column', weight: 1, children: [] };
 }
 
-// The map's share of the stock layout, over affects. The Vitals pane
-// under them hugs, so the two share what it leaves.
+// The map's share over affects in a profile that saved no layout. The
+// Vitals pane under them hugs, so the two share what it leaves.
 const DEFAULT_MAP_WEIGHT = 0.525;
 const DEFAULT_AFFECTS_WEIGHT = 0.475;
 

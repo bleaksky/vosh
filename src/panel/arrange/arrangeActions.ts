@@ -3,10 +3,10 @@ import { profileInFront } from '../../stores/session/sessionsStore';
 import { pushToast } from '../../stores/toasts';
 import {
   acceptPaneLayout,
-  defaultLayout,
   flushPaneLayout,
   sanitizeLayout,
   setProfileTrees,
+  stockLayout,
 } from '../paneLayout';
 import { loneChatToAll } from '../paneActions';
 import { getPanelLayout, setPanelOpen } from '../panelLayoutStore';
@@ -68,7 +68,7 @@ export function cancelArranging(): void {
 
 /** Start the draft again from the stock layout, as one step. */
 export function arrangeDefault(): void {
-  arrangeFrom(defaultLayout());
+  arrangeFrom(stockLayout());
 }
 
 /** Start the draft again from an earlier layout, as one step. */

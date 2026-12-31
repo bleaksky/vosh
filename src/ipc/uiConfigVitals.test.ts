@@ -249,6 +249,7 @@ describe('vitals options', () => {
     const reset = vitalsOptionsOf({ ...picked, ...DEFAULT_VITALS_CUSTOM });
     expect(reset).toEqual({
       ...DEFAULT_VITALS_OPTIONS,
+      colors: { hp: 2, mana: 4 },
       style: 'gauges',
       place: 'status',
       hide_when_pinned: false,

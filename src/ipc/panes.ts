@@ -28,8 +28,7 @@ export function paneLayoutSet(save: {
   return invoke<boolean>('pane_layout_set', { ...save });
 }
 
-/** Put a profile's panes back to the stock map over affects tree,
- *  keeping whether its panel shows and how wide it is. Returns the new
+/** Put a profile's panes back to the stock layout, keeping whether its panel shows and how wide it is. Returns the new
  *  layout as the backend sends it. The live profile saves it at once and
  *  every window hears it through vosh://pane-layout-changed. Pages reset
  *  through resetPaneLayout in panel/paneLayout.ts, which cleans the tree. */

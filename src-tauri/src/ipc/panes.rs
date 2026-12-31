@@ -94,8 +94,8 @@ pub(crate) async fn pane_layout_set(
     Ok(true)
 }
 
-/// Put a profile's panes back to the stock map over affects tree,
-/// keeping whether its panel shows and how wide it is. The selected
+/// Put a profile's panes back to the stock layout, keeping whether its
+/// panel shows and how wide it is. The selected
 /// session's profile when `profile` is absent.
 ///
 /// A profile a session plays resets in memory and saves at once, unless

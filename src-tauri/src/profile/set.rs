@@ -37,6 +37,7 @@ use crate::disk::save::{persist_state, PERSIST_LOCK};
 use crate::loadouts::presets::PRESETS_OFF;
 use crate::profile::file::{ConfigError, ProfileConfig};
 use crate::profile::login_match::AutoMatch;
+use crate::profile::panes::PaneLayoutPersist;
 use crate::profile::shared::{GlobalConfig, ScopeConfig};
 use crate::sessions::{SessionId, SessionRow};
 
@@ -228,6 +229,10 @@ const NEW_INSTALL_LIGHT_THEME: &str = "rubric";
 /// The vitals style a new install starts with. A profile with no style
 /// keeps its density.
 const NEW_INSTALL_VITALS: &str = "health_first";
+/// The colors a new install gives your vitals, as slots of the theme,
+/// green for health and blue for mana. Reset to default puts them back,
+/// from `DEFAULT_VITALS_CUSTOM` in src/ipc/uiConfigVitals.ts.
+const NEW_INSTALL_VITALS_COLORS: [(&str, u8); 2] = [("hp", 2), ("mana", 4)];
 
 /// Live in-memory view of the profile collection. Held in `AppState`
 /// behind a `Mutex` so commands can mutate it. The active in-memory
@@ -722,8 +727,10 @@ impl ProfileSet {
 }
 
 /// Write what a new install starts with in the app data folder `root`:
-/// global.toml on Triad, and profiles/default.toml with every preset off
-/// and your vitals in Health first.
+/// global.toml on Triad, and profiles/default.toml with every preset
+/// off, the stock panes with chat, and your vitals in Health first with
+/// green health and blue mana. Only this profile saves them, so one
+/// from an earlier Vosh keeps what it shows.
 /// When the profile file does not save, global.toml goes too, so the
 /// folder still holds nothing of yours.
 fn write_new_install(root: &Path) -> Result<(), ProfileSetError> {
@@ -735,6 +742,10 @@ fn write_new_install(root: &Path) -> Result<(), ProfileSetError> {
     let mut profile = ProfileConfig::fresh();
     profile.ui.enabled_presets = vec![PRESETS_OFF.to_string()];
     profile.ui.vitals_style = Some(NEW_INSTALL_VITALS.to_string());
+    profile.ui.vitals_colors = NEW_INSTALL_VITALS_COLORS
+        .map(|(vital, slot)| (vital.to_string(), slot))
+        .into();
+    profile.ui.panes = Some(PaneLayoutPersist::stock_layout());
     let global_body = toml::to_string_pretty(&global)?;
     let profile_body = toml::to_string_pretty(&profile)?;
     let global_path = paths::global_path(root);
@@ -968,6 +979,23 @@ pub(crate) mod tests {
             std::fs::read_to_string(&global).unwrap(),
             "theme = \"nord\"\n"
         );
+    }
+
+    #[test]
+    fn an_empty_folder_starts_with_chat_and_colored_vitals() {
+        let dir = tempdir().unwrap();
+        ProfileSet::load_or_migrate(dir.path().to_path_buf()).unwrap();
+        let path = paths::profile_path(dir.path(), DEFAULT_PROFILE_NAME);
+        let ui = ProfileConfig::load(&path).unwrap().ui;
+        assert_eq!(ui.pane_layout(), PaneLayoutPersist::stock_layout());
+        assert_eq!(
+            ui.vitals_colors,
+            [("hp".to_string(), 2), ("mana".to_string(), 4)].into()
+        );
+        // A profile that saved neither keeps the panel and colors it had.
+        let old = ProfileConfig::default().ui;
+        assert_eq!(old.pane_layout(), PaneLayoutPersist::default_layout());
+        assert!(old.vitals_colors.is_empty());
     }
 
     #[test]

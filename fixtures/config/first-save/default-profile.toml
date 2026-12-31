@@ -49,6 +49,35 @@ affects_style = "timers"
 affects_marker = "dot"
 affects_tint = false
 
+[ui.panes]
+version = 2
+panel_open = true
+
+[ui.panes.root]
+id = "root"
+split = "column"
+weight = 1.0
+
+[[ui.panes.root.children]]
+id = "map"
+pane = "map"
+weight = 0.4
+
+[[ui.panes.root.children]]
+id = "chat"
+pane = "chat"
+weight = 0.35
+
+[[ui.panes.root.children]]
+id = "affects"
+pane = "affects"
+weight = 0.25
+
+[[ui.panes.root.children]]
+id = "vitals"
+pane = "vitals"
+weight = 0.0001
+
 [ui.vitals]
 show_bar = true
 show_percent = true
@@ -72,6 +101,10 @@ mv_color = ""
 use_color_ramp = true
 bar_font = ""
 low_hp_vignette = false
+
+[ui.vitals_colors]
+hp = 2
+mana = 4
 
 [plugins]
 enabled = []
