@@ -72,7 +72,7 @@ export function arrowPick(
 
 /** The names of the kinds of style the gallery shows one at a time, in
  *  the order of VITALS_STYLE_FAMILIES. */
-export const VITALS_KIND_LABELS = ['Rows', 'Bars', 'Instruments', 'Text'] as const;
+export const VITALS_KIND_LABELS = ['At a glance', 'Rows', 'Bars', 'Instruments', 'Text'] as const;
 
 /** The kind of style, as an index into VITALS_STYLE_FAMILIES, that
  *  holds `style`. */
@@ -83,6 +83,12 @@ export function kindOf(style: VitalsStyle): number {
 
 /** What each style does, the caption's first sentence. */
 const STYLE_CAPTIONS: Readonly<Record<VitalsStyle, string>> = {
+  health_first:
+    'Health first. The first vital is large, with a chart of the last minute. The others share a row below it. A vital turns red below one third.',
+  full_bars:
+    'Full bars. Each vital fills a bar, with its name and its value inside. A vital turns red below one third.',
+  one_chart:
+    'One chart. One chart shows the last minute of all your vitals, with a number for each below it. A vital turns red below one third.',
   rows: 'Rows. Each vital gets a row of its own, its value at the right and a line under it.',
   line: 'One line. Health, Mana and Moves share one row and keep their lines.',
   ledger: 'Ledger. Each vital is a column, its name over a large figure and a line under it.',

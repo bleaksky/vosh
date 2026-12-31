@@ -86,7 +86,13 @@ describe('the Style gallery', () => {
     const html = draw();
     expect(radios(html).map((r) => r.split(' ')[0])).toEqual(['rows', 'line', 'ledger']);
     expect(names(html)).toEqual(['Rows', 'One line', 'Ledger']);
-    expect(segmentsOf(html)).toEqual(['Rows pressed', 'Bars', 'Instruments', 'Text']);
+    expect(segmentsOf(html)).toEqual([
+      'At a glance',
+      'Rows pressed',
+      'Bars',
+      'Instruments',
+      'Text',
+    ]);
     expect(html).toContain('data-st-anchor="style"');
     expect(html).toContain('<legend class="visually-hidden">Style</legend>');
   });
@@ -218,14 +224,14 @@ describe('the arrow keys', () => {
   });
 
   it('go around the ends, as in any radio group', () => {
-    expect(arrowPick('ArrowRight', 'text')).toBe('rows');
-    expect(arrowPick('ArrowLeft', 'rows')).toBe('text');
+    expect(arrowPick('ArrowRight', 'text')).toBe('health_first');
+    expect(arrowPick('ArrowLeft', 'health_first')).toBe('text');
   });
 
   it('leave every other key alone', () => {
     expect(arrowPick('Tab', 'rows')).toBeNull();
     // Among the tiles of one kind, the arrows go around that kind.
-    const bars = VITALS_STYLE_FAMILIES[1];
+    const bars = VITALS_STYLE_FAMILIES[2];
     expect(arrowPick('ArrowRight', 'dashes', bars)).toBe('classic');
     expect(arrowPick('ArrowLeft', 'classic', bars)).toBe('dashes');
     expect(arrowPick('Enter', 'rows')).toBeNull();

@@ -2027,6 +2027,310 @@ body.is-arranging-drag * {
   --vital-value: var(--tertiary);
 }
 
+/* Health first, Full bars and One chart (VitalsLooks.tsx). A low vital
+   fills its block, its bar or its column in red. The charts add the room
+   a taller pane leaves over, --vitals-spare, up to a limit. */
+.panel-vitals-looks {
+  min-height: var(--vitals-min-height, 0);
+  padding: calc(round(8px * var(--mud-scale), 1px) - 1px) 0 12px;
+}
+
+.vitals-look {
+  font-size: var(--mud-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.vitals-look > .panel-vitals-empty {
+  padding: 0 12px 0 18px;
+}
+
+.vitals-look-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: 8px;
+  line-height: round(18px * var(--mud-scale), 1px);
+  white-space: nowrap;
+}
+
+.vitals-look-name {
+  color: var(--vital-label);
+}
+
+.vitals-tone.is-low .vitals-look-name {
+  font-weight: 600;
+  color: var(--danger-text);
+}
+
+.vitals-look-value {
+  font-weight: 500;
+  color: var(--vital-value);
+}
+
+.vitals-look-max {
+  font-weight: 400;
+  color: var(--secondary);
+}
+
+.vitals-look-change {
+  font-size: round(11px * var(--mud-scale), 1px);
+}
+
+.vitals-look-change.is-up {
+  color: var(--success);
+}
+
+.vitals-look-change.is-down {
+  color: var(--danger);
+}
+
+.vitals-tone.is-low .vitals-look-change.is-down {
+  color: var(--danger-text);
+}
+
+.vitals-look-meter {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--divider);
+  overflow: hidden;
+}
+
+.vitals-look-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--vital-mark);
+}
+
+.vitals-look-meter > .vitals-look-fill {
+  border-radius: 2px;
+}
+
+.vitals-look-gone {
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--vital-mark) 62%, transparent);
+}
+
+.vitals-look-foe {
+  padding: 3px 12px 3px 18px;
+}
+
+.vitals-look-foe:last-child:not(:first-child) {
+  padding-top: 9px;
+}
+
+.vitals-look-foe .vitals-look-name,
+.vitals-full > .vitals-look-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vitals-look-foe .vitals-look-value,
+.vitals-full-value {
+  flex: none;
+}
+
+.vitals-lead {
+  padding: 4px 12px 9px 18px;
+}
+
+.vitals-lead.is-low {
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
+}
+
+.vitals-lead-now {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 7px;
+}
+
+.vitals-lead-figure {
+  flex: none;
+  padding-bottom: round(7px * var(--mud-scale), 1px);
+  font-size: round(30px * var(--mud-scale), 1px);
+  line-height: round(34px * var(--mud-scale), 1px);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--vital-value);
+}
+
+.vitals-lead-figure > .vitals-look-max {
+  font-size: round(12px * var(--mud-scale), 1px);
+  line-height: round(12px * var(--mud-scale), 1px);
+}
+
+.vitals-lead-chart {
+  flex: 1 1 0;
+  min-width: 0;
+  height: min(160px, calc(36px + var(--vitals-spare, 0px)));
+  margin-bottom: 2px;
+  overflow: visible;
+}
+
+.vitals-look-rest.is-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.vitals-look-row {
+  min-width: 0;
+  padding: 6px 12px 2px 18px;
+}
+
+.vitals-look-rest.is-pair > .vitals-look-row:nth-child(even) {
+  padding-left: 6px;
+}
+
+.vitals-look-row .vitals-look-meter,
+.vitals-chart-column .vitals-look-meter {
+  height: 3px;
+}
+
+.vitals-chart-line {
+  fill: none;
+  stroke: var(--vital-mark);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.vitals-chart-area {
+  fill: var(--vital-mark);
+  opacity: 0.2;
+}
+
+.vitals-look.is-full-bars {
+  display: grid;
+  gap: 5px;
+  padding: 4px 12px 2px 18px;
+}
+
+.vitals-look.is-full-bars > .panel-vitals-empty {
+  padding: 0;
+}
+
+.vitals-full {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  column-gap: 8px;
+  height: round(25px * var(--mud-scale), 1px);
+  padding: 0 9px;
+  border-radius: 5px;
+  line-height: round(25px * var(--mud-scale), 1px);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--vital-mark) 14%, var(--panel));
+  overflow: hidden;
+}
+
+.vitals-full > .vitals-look-fill {
+  background: color-mix(in srgb, var(--vital-mark) 42%, var(--panel));
+}
+
+.vitals-full > .vitals-look-gone {
+  background: color-mix(in srgb, var(--vital-mark) 26%, var(--panel));
+}
+
+.vitals-full.is-low {
+  background: color-mix(in srgb, var(--vital-mark) 26%, var(--panel));
+}
+
+.vitals-full.is-low > .vitals-look-fill {
+  background: color-mix(in srgb, var(--vital-mark) 52%, var(--panel));
+}
+
+.vitals-full.is-low > .vitals-look-gone {
+  background: color-mix(in srgb, var(--vital-mark) 38%, var(--panel));
+}
+
+.vitals-full > .vitals-look-name,
+.vitals-full.is-low > .vitals-look-name {
+  position: relative;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.vitals-full-value {
+  position: relative;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.vitals-full .vitals-look-max {
+  color: var(--text);
+  opacity: 0.82;
+}
+
+.vitals-chart-box {
+  padding: 4px 12px 0 18px;
+}
+
+.vitals-chart {
+  display: block;
+  width: 100%;
+  height: min(240px, calc(82px + var(--vitals-spare, 0px)));
+  overflow: visible;
+}
+
+.vitals-chart-foot,
+.vitals-chart-third {
+  stroke: var(--divider);
+  vector-effect: non-scaling-stroke;
+}
+
+.vitals-chart-third {
+  stroke: var(--tertiary);
+  stroke-dasharray: 2 4;
+  opacity: 0.6;
+}
+
+.vitals-chart-figures {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 12px 0 18px;
+}
+
+.vitals-chart-column.is-low {
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger) 20%, transparent);
+}
+
+.vitals-chart-column > .vitals-look-name {
+  display: block;
+  font-size: round(11px * var(--mud-scale), 1px);
+  line-height: round(15px * var(--mud-scale), 1px);
+}
+
+.vitals-chart-figure {
+  display: flex;
+  align-items: baseline;
+  column-gap: 4px;
+  font-size: round(19px * var(--mud-scale), 1px);
+  line-height: round(23px * var(--mud-scale), 1px);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--vital-value);
+}
+
+.vitals-chart-figures.is-under .vitals-chart-figure {
+  flex-direction: column;
+}
+
+.vitals-chart-figure > .vitals-look-max {
+  font-size: round(11px * var(--mud-scale), 1px);
+  line-height: round(15px * var(--mud-scale), 1px);
+}
+
+.vitals-chart-column .vitals-look-meter {
+  margin-top: 3px;
+}
+
 /* Ledger. Columns under the pane label recipe, 10 px caps as MAP and
    AFFECTS head their panes, the figure at --vitals-figure, round(16 px
    x scale) until vitalsLedger.ts steps it down, the max at the caps

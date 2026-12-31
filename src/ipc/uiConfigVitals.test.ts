@@ -60,6 +60,9 @@ describe('vitals density', () => {
 describe('vitals style', () => {
   it('lists the styles in the order of the gallery', () => {
     expect(VITALS_STYLES).toEqual([
+      'health_first',
+      'full_bars',
+      'one_chart',
       'rows',
       'line',
       'ledger',

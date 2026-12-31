@@ -2535,9 +2535,28 @@ pub(crate) fn coerce_vitals_meter(value: String) -> String {
 
 /// The vitals styles the gallery adds to Rows and One line. Anything
 /// else saves as None, which draws `vitals_density`.
-pub(crate) const VITALS_STYLES: [&str; 18] = [
-    "ledger", "classic", "inset", "gauges", "pips", "bands", "ladders", "blocks", "traces",
-    "ticks", "dashes", "dials", "rings", "vials", "orbs", "candles", "slats", "text",
+pub(crate) const VITALS_STYLES: [&str; 21] = [
+    "health_first",
+    "full_bars",
+    "one_chart",
+    "ledger",
+    "classic",
+    "inset",
+    "gauges",
+    "pips",
+    "bands",
+    "ladders",
+    "blocks",
+    "traces",
+    "ticks",
+    "dashes",
+    "dials",
+    "rings",
+    "vials",
+    "orbs",
+    "candles",
+    "slats",
+    "text",
 ];
 
 /// The glyphs Blocks can draw with. Anything else saves as `blocks`.

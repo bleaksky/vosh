@@ -85,6 +85,9 @@ const METERS: readonly SegmentedOption<VitalsMeter>[] = [
 
 /** Why Meter goes quiet for each style that draws its own mark. */
 const OWN_MARKS: Partial<Record<VitalsStyle, string>> = {
+  health_first: 'Health first always shows its meters.',
+  full_bars: 'Full bars show their own bars, so they have no meter.',
+  one_chart: 'One chart always shows its meters.',
   gauges: 'Gauges show their own pill, so they have no meter.',
   pips: 'Pips show their own discs, so they have no meter.',
   bands: 'Bands show their own bars, so they have no meter.',

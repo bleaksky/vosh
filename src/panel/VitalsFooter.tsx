@@ -39,7 +39,8 @@ import { VitalsPips } from './VitalsPips';
 import { DrawnSection } from './VitalsDrawnSection';
 import { marksHeight } from './vitalsMarksFit';
 import { VitalsText, type TextColors } from './VitalsText';
-import { isDrawnFit, vitalsFitOf, type VitalsFit } from './vitalsFit';
+import { isDrawnFit, isLookFit, vitalsFitOf, type VitalsFit } from './vitalsFit';
+import { VitalsLooks } from './VitalsLooks';
 import { hitFill, type HitView, type HitViews } from './vitalsHit';
 import { HitGhost } from './HitGhost';
 import { useVitalsHits } from './useVitalsHits';
@@ -90,6 +91,9 @@ import { useVitalsHits } from './useVitalsHits';
 // out.
 
 // Text writes your vitals with your prompt's codes (VitalsText.tsx).
+
+// Health first, Full bars and One chart are the looks made for the pane
+// (VitalsLooks.tsx).
 
 // Ledger draws columns of figures under the pane label caps
 // (VitalsLedger.tsx). Meter sets the line under each column there.
@@ -261,6 +265,26 @@ export function VitalsBlock({
   const geometry = geometryAt(vitalsGeometry(options.meter), size);
   const label = mine === 0 ? 'Opponent' : 'Vitals';
   const waiting = vitals === null && mine > 0;
+  if (isLookFit(fit)) {
+    return (
+      <VitalsLooks
+        sectionRef={sectionRef}
+        label={label}
+        fit={fit}
+        size={size}
+        mine={mine}
+        rows={rows}
+        waiting={waiting}
+        combat={foe}
+        place={options.opponent}
+        inks={inks}
+        hits={hits}
+        fight={fight}
+        history={history}
+        values={options.values}
+      />
+    );
+  }
   if (fit.style === 'ledger') {
     return (
       <section

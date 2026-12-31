@@ -42,6 +42,9 @@ export function normalizeVitalsMeter(value: unknown): VitalsMeter {
 /** The styles of the gallery, in its order. Rows and One line are the
  *  two densities, and vitals_style holds the others. */
 export const VITALS_STYLES = [
+  'health_first',
+  'full_bars',
+  'one_chart',
   'rows',
   'line',
   'ledger',
@@ -71,6 +74,9 @@ export type VitalsStyle = (typeof VITALS_STYLES)[number];
  *  build reads a name it does not know as none and draws your density.
  *  Mirrors VITALS_STYLES in src-tauri/src/profile/ui.rs. */
 const SAVED_VITALS_STYLES = [
+  'health_first',
+  'full_bars',
+  'one_chart',
   'ledger',
   'classic',
   'inset',

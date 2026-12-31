@@ -14,6 +14,7 @@ import {
   type RingsFit,
   type RowMarkFit,
 } from './vitalsDrawnFit';
+import { fullBarsFit, healthFirstFit, oneChartFit, type HealthFirstFit } from './vitalsLooksFit';
 import { opponentHealth, widestOpponentHealth, VITAL_LABELS, type ShownVital } from './vitalsView';
 
 // How each drawn style fits a footer's width, for the footer under the
@@ -21,6 +22,7 @@ import { opponentHealth, widestOpponentHealth, VITAL_LABELS, type ShownVital } f
 
 /** The style the footer draws, with how it fits the panel's width. */
 export type VitalsFit =
+  | LookFit
   | { style: 'rows' }
   | { style: 'line'; fit: VitalsLineFit }
   | { style: 'ledger'; fit: LedgerFit }
@@ -33,6 +35,16 @@ export type VitalsFit =
   | { style: 'slats' }
   | { style: 'dials' | 'vials' | 'orbs'; fit: ColumnFit }
   | { style: 'rings'; fit: RingsFit };
+
+/** The three looks VitalsLooks draws, each with how it fits. */
+export type LookFit =
+  | { style: 'health_first'; fit: HealthFirstFit }
+  | { style: 'full_bars'; fit: 'full' | 'current' }
+  | { style: 'one_chart'; fit: 'beside' | 'under' };
+
+export function isLookFit(fit: VitalsFit): fit is LookFit {
+  return fit.style === 'health_first' || fit.style === 'full_bars' || fit.style === 'one_chart';
+}
 
 /** The drawn styles that keep a row for each vital, its mark
  *  between its label and its value, or under both. */
@@ -76,6 +88,13 @@ export function vitalsFitOf(
   measure: MeasureText,
   measureGame: MeasureText,
 ): VitalsFit {
+  if (style === 'health_first') {
+    return { style, fit: healthFirstFit(width, size, rows, values, measure) };
+  }
+  if (style === 'full_bars') return { style, fit: fullBarsFit(width, size, rows, measure) };
+  if (style === 'one_chart') {
+    return { style, fit: oneChartFit(width, size, rows, values, measure) };
+  }
   if (style === 'line') {
     const items = rows.map((row) => ({
       label: measure(VITAL_LABELS[row.key], size, 400),

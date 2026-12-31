@@ -127,6 +127,7 @@ describe('vitals menu', () => {
       family.map((choice) => choice.label),
     );
     expect(families).toEqual([
+      ['Health first', 'Full bars', 'One chart'],
       ['Rows', 'One line', 'Ledger'],
       [
         'Classic',
@@ -158,6 +159,9 @@ describe('vitals menu', () => {
     };
     const rows = styleRows(options);
     expect(labels(rows)).toEqual([
+      'Health first',
+      'Full bars',
+      'One chart',
       'Rows',
       'One line',
       'Ledger',

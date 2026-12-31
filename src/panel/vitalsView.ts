@@ -140,6 +140,9 @@ export const VITAL_SHORT: Record<Vital, string> = { hp: 'HP', mana: 'MN', move: 
 
 /** Each style's name, as the gallery and the vitals menu write it. */
 export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
+  health_first: 'Health first',
+  full_bars: 'Full bars',
+  one_chart: 'One chart',
   rows: 'Rows',
   line: 'One line',
   ledger: 'Ledger',
@@ -163,9 +166,10 @@ export const VITALS_STYLE_LABELS: Readonly<Record<VitalsStyle, string>> = {
 };
 
 /** The styles by family, as the vitals menu sets them apart with a
- *  line: the lines, the rows with a mark, the instruments, then Text
- *  Together they are VITALS_STYLES in order. */
+ *  line: the looks made for the pane, the lines, the rows with a mark,
+ *  the instruments, then Text. Together they are VITALS_STYLES in order. */
 export const VITALS_STYLE_FAMILIES: readonly (readonly VitalsStyle[])[] = [
+  ['health_first', 'full_bars', 'one_chart'],
   ['rows', 'line', 'ledger'],
   ['classic', 'inset', 'gauges', 'pips', 'bands', 'ladders', 'blocks', 'traces', 'ticks', 'dashes'],
   ['dials', 'rings', 'vials', 'orbs', 'candles', 'slats'],
